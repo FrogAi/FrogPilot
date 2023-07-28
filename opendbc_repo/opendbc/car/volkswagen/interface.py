@@ -44,13 +44,17 @@ class CarInterface(CarInterfaceBase):
       ret.networkLocation = NetworkLocation.gateway
       ret.dashcamOnly = is_release  # Release support needs HCA timeout fix, safety validation, revised J533 harness
 
-    elif ret.flags & VolkswagenFlags.MEB:
-      # Set global MEB parameters
-      safety_configs = [get_safety_config(structs.CarParams.SafetyModel.volkswagenMeb)]
+    elif ret.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
+      # Set global MEB and MQB Evo parameters
+      if ret.flags & VolkswagenFlags.MQB_EVO:
+        safety_configs = [get_safety_config(structs.CarParams.SafetyModel.noOutput)]
+        ret.transmissionType = TransmissionType.automatic
+      else:
+        safety_configs = [get_safety_config(structs.CarParams.SafetyModel.volkswagenMeb)]
+        ret.transmissionType = TransmissionType.direct
       if ret.flags & VolkswagenFlags.MEB_GEN2:
         safety_configs[0].safetyParam |= VolkswagenSafetyFlags.MEB_ALT_CRC.value
 
-      ret.transmissionType = TransmissionType.direct
       ret.steerControlType = structs.CarParams.SteerControlType.curvature
       ret.steerAtStandstill = True
 
@@ -70,7 +74,7 @@ class CarInterface(CarInterfaceBase):
       if 0x24C in fingerprint[0]:  # MEB_Side_Assist_01
         ret.flags |= VolkswagenFlags.HAS_BSM.value
 
-      if 0x25D in fingerprint[0]:  # KLR_01
+      if 0x25D in fingerprint[0] and ret.flags & VolkswagenFlags.MEB:  # KLR_01
         ret.flags |= VolkswagenFlags.STOCK_KLR_PRESENT.value
       if 0x3DC in fingerprint[0]:  # Gateway_73
         ret.flags |= VolkswagenFlags.ALT_GEAR.value
@@ -107,7 +111,7 @@ class CarInterface(CarInterfaceBase):
     if ret.flags & VolkswagenFlags.PQ or ret.flags & VolkswagenFlags.MLB:
       ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
-    elif ret.flags & VolkswagenFlags.MEB:
+    elif ret.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
       ret.steerActuatorDelay = 0.3
     else:
       ret.steerActuatorDelay = 0.1
@@ -122,7 +126,7 @@ class CarInterface(CarInterfaceBase):
     if ret.flags & VolkswagenFlags.MEB:
       ret.openpilotLongitudinalControl = True
       ret.longitudinalActuatorDelay = 0.3
-    else:
+    elif not ret.flags & VolkswagenFlags.MQB_EVO:
       ret.alphaLongitudinalAvailable = ret.networkLocation == NetworkLocation.gateway or docs
       if alpha_long:
         ret.openpilotLongitudinalControl = True
@@ -134,6 +138,10 @@ class CarInterface(CarInterfaceBase):
 
     if candidate == CAR.PORSCHE_MACAN_MK1:
       ret.steerActuatorDelay = 0.07
+
+    # No recording shows the Golf Mk8's and Octavia Mk4's messages, and they have no safety mode
+    if ret.flags & VolkswagenFlags.MQB_EVO:
+      ret.dashcamOnly = True
 
     ret.pcmCruise = not ret.openpilotLongitudinalControl
     ret.stopAccel = -0.55

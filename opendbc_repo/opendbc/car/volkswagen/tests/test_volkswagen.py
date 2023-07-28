@@ -2,11 +2,15 @@ import random
 import re
 import unittest
 
-from opendbc.car import DT_CTRL
+from opendbc.can import CANPacker
+from opendbc.car import Bus, DT_CTRL, gen_empty_fingerprint
+from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarParams
 from opendbc.car.volkswagen.carcontroller import HCAMitigation
-from opendbc.car.volkswagen.values import CAR, CarControllerParams as CCP, WMI, match_fw_to_car_fuzzy
+from opendbc.car.volkswagen.interface import CarInterface
+from opendbc.car.volkswagen.values import CAR, CarControllerParams as CCP, DBC, WMI, match_fw_to_car_fuzzy
 from opendbc.car.volkswagen.fingerprints import FW_VERSIONS
+from opendbc.testing import parameterized
 
 Ecu = CarParams.Ecu
 
@@ -28,6 +32,7 @@ class TestVolkswagenHCAMitigation(unittest.TestCase):
         should_nudge = actuator_value != 0 and frame == self.STUCK_TORQUE_FRAMES
         expected_torque = actuator_value - (1, -1)[actuator_value < 0] if should_nudge else actuator_value
         assert hca_mitigation.update(actuator_value, actuator_value) == expected_torque, f"{frame=}"
+
 
 class TestVolkswagenPlatformConfigs(unittest.TestCase):
   def test_spare_part_fw_pattern(self):
@@ -75,3 +80,44 @@ class TestVolkswagenPlatformConfigs(unittest.TestCase):
 
               expected_matches = {platform} if should_match else set()
               assert expected_matches == matches, "Bad match"
+
+
+class TestVolkswagenMqbEvo(unittest.TestCase):
+  def get_params(self, platform=CAR.VOLKSWAGEN_GOLF_MK8, gateway=True, is_release=False):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0][0x24C] = 16  # MEB_Side_Assist_01
+    if gateway:
+      fingerprint[1][0xFD] = 8
+    return CarInterface.get_params(platform, fingerprint, [], alpha_long=True, is_release=is_release, docs=False)
+
+  @parameterized("platform", [(CAR.SKODA_OCTAVIA_MK4,), (CAR.VOLKSWAGEN_GOLF_MK8,)])
+  def test_only_records(self, platform):
+    for gateway in (True, False):
+      for is_release in (True, False):
+        CP = self.get_params(platform, gateway, is_release)
+        assert CP.dashcamOnly and not CP.alphaLongitudinalAvailable
+        self.assertEqual([config.safetyModel for config in CP.safetyConfigs], [CarParams.SafetyModel.noOutput])
+
+  def test_readings(self):
+    CI = CarInterface(self.get_params())
+    packer = CANPacker(DBC[CI.CP.carFingerprint][Bus.pt])
+    CI.update([])
+
+    def update(message, bus, values):
+      return CI.update([(1, [packer.make_can_msg(message, bus, values)])])
+
+    for set_speed, expected in ((100.16, 100.16), (327.04, 0.)):  # the last is no set speed
+      CS = update("ACC_19", 2, {"ACC_Wunschgeschw_02": set_speed})
+      self.assertAlmostEqual(CS.cruiseState.speed * CV.MS_TO_KPH, expected, places=3)
+
+    for message, bus, signal in (("ACC_19", 2, "ACC_Limiter_Mode"), ("Motor_51", 0, "TSK_Limiter_ausgewaehlt")):
+      for value in (True, False):
+        self.assertEqual(update(message, bus, {signal: value}).cruiseState.nonAdaptive, value)
+
+    for status in range(8):
+      CS = update("Motor_51", 0, {"TSK_Status": status})
+      self.assertEqual((CS.cruiseState.available, CS.cruiseState.enabled, CS.accFaulted), (2 <= status <= 5, 3 <= status <= 5, status >= 6))
+
+    for side in ("Driver", "Passenger"):
+      CS = update("MEB_Side_Assist_01", 0, {f"Blind_Spot_Info_{side}": 1})
+      self.assertEqual((CS.leftBlindspot, CS.rightBlindspot), (side == "Driver", side == "Passenger"))

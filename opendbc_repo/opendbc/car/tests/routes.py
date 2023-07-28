@@ -30,6 +30,8 @@ non_tested_cars = [
   SUBARU.SUBARU_FORESTER_HYBRID,
   VOLKSWAGEN.PORSCHE_MACAN_MK1,
   HONDA.ACURA_TLX_2G,
+  VOLKSWAGEN.SKODA_OCTAVIA_MK4,
+  VOLKSWAGEN.VOLKSWAGEN_GOLF_MK8,
 
   # These had their DSUs unplugged, need new routes
   # TOYOTA.LEXUS_ES  # hybrid
