@@ -40,7 +40,7 @@ class CarState(CarStateBase):
   def update(self, pt_cp, cam_cp, ext_cp, trans_type):
     if self.CP.flags & VolkswagenFlags.PQ:
       return self.update_pq(pt_cp, cam_cp, ext_cp, trans_type)
-    elif self.CP.flags & VolkswagenFlags.MEB:
+    elif self.CP.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
       return self.update_meb(pt_cp, cam_cp, ext_cp)
 
     ret = car.CarState.new_message()
@@ -280,36 +280,51 @@ class CarState(CarStateBase):
     ret.espDisabled = bool(pt_cp.vl["ESP_21"]["ESP_Tastung_passiv"])
     ret.espActive = bool(pt_cp.vl["ESP_21"]["ESP_Eingriff"])
 
-    self.acc_type = ext_cp.vl["ACC_18"]["ACC_Typ"]
-    self.esp_standstill = bool(pt_cp.vl["ESC_50"]["Standstill"])
-    if self.CP.flags & VolkswagenFlags.MEB_GEN2:
-      self.esp_hold_confirmation = pt_cp.vl["VMM_02"]["HMS_Status"] == 1
-    else:
-      self.esp_hold_confirmation = self.esp_standstill
-    self.travel_assist_available = bool(cam_cp.vl["TA_01"]["Travel_Assist_Available"])
     ret.stockFcw = bool(ext_cp.vl["AWV_03"]["FCW_Active"])
-    ret.stockAeb = bool(ext_cp.vl["AWV_03"]["AEB_Active"])
 
     ret.cruiseState.available = pt_cp.vl["Motor_51"]["TSK_Status"] in (2, 3, 4, 5)
     ret.cruiseState.enabled = pt_cp.vl["Motor_51"]["TSK_Status"] in (3, 4, 5)
     ret.cruiseState.nonAdaptive = bool(pt_cp.vl["Motor_51"]["TSK_Limiter_ausgewaehlt"])
 
     tsk_faulted = pt_cp.vl["Motor_51"]["TSK_Status"] in (6, 7)
-    engine_off = pt_cp.vl["Motor_54"]["Engine_On"] == 0
-    long_control_inhibit = pt_cp.vl["VMM_02"]["Long_Control_Inhibit"] == 2
-    ret.accFaulted = (self.update_acc_fault(tsk_faulted, engine_off, long_control_inhibit) or
-                      ext_cp.vl["AWV_03"]["AWV_Unavailable"] == 1)  # AEB unavailable (i.e. radar covered)
 
-    # TSK winds braking down through brake_only after driver brakes at low speeds. Requesting drive-off in this
-    # state can fault TSK, and stock refuses to engage here as well, so block entry until it clears.
-    # Secondly, after harshly braking, long control is temporarily inhibited (ignored as a fault above)
-    ret.carNotReady = pt_cp.vl["Motor_51"]["TSK_Status"] == 5 or long_control_inhibit
+    if self.CP.flags & VolkswagenFlags.MQB_EVO:
+      # The signals for stock AEB and a covered radar aren't known
+      ret.accFaulted = tsk_faulted
+      ret.cruiseState.nonAdaptive |= bool(ext_cp.vl["ACC_19"]["ACC_Limiter_Mode"])
+      ret.cruiseState.speed = ext_cp.vl["ACC_19"]["ACC_Wunschgeschw_02"] * CV.KPH_TO_MS
+      if ret.cruiseState.speed > 90:  # no set speed
+        ret.cruiseState.speed = 0
+
+      self.esp_hold_confirmation = bool(pt_cp.vl["ESP_21"]["ESP_Haltebestaetigung"])
+      ret.cruiseState.standstill = self.CP.pcmCruise and self.esp_hold_confirmation
+
+    else:
+      ret.stockAeb = bool(ext_cp.vl["AWV_03"]["AEB_Active"])
+
+      self.acc_type = ext_cp.vl["ACC_18"]["ACC_Typ"]
+      self.esp_standstill = bool(pt_cp.vl["ESC_50"]["Standstill"])
+      if self.CP.flags & VolkswagenFlags.MEB_GEN2:
+        self.esp_hold_confirmation = pt_cp.vl["VMM_02"]["HMS_Status"] == 1
+      else:
+        self.esp_hold_confirmation = self.esp_standstill
+      self.travel_assist_available = bool(cam_cp.vl["TA_01"]["Travel_Assist_Available"])
+
+      engine_off = pt_cp.vl["Motor_54"]["Engine_On"] == 0
+      long_control_inhibit = pt_cp.vl["VMM_02"]["Long_Control_Inhibit"] == 2
+      ret.accFaulted = (self.update_acc_fault(tsk_faulted, engine_off, long_control_inhibit) or
+                        ext_cp.vl["AWV_03"]["AWV_Unavailable"] == 1)  # AEB unavailable (i.e. radar covered)
+
+      # TSK winds braking down through brake_only after driver brakes at low speeds. Requesting drive-off in this
+      # state can fault TSK, and stock refuses to engage here as well, so block entry until it clears.
+      # Secondly, after harshly braking, long control is temporarily inhibited (ignored as a fault above)
+      ret.carNotReady = pt_cp.vl["Motor_51"]["TSK_Status"] == 5 or long_control_inhibit
 
     ret.leftBlinker, ret.rightBlinker = self.update_blinker_from_stalk(240, pt_cp.vl["SMLS_01"]["BH_Blinker_li"],
                                                                             pt_cp.vl["SMLS_01"]["BH_Blinker_re"])
 
     if self.CP.enableBsm:
-      bsm_cp = pt_cp if self.CP.flags & VolkswagenFlags.MEB_GEN2 else ext_cp
+      bsm_cp = pt_cp if self.CP.flags & (VolkswagenFlags.MEB_GEN2 | VolkswagenFlags.MQB_EVO) else ext_cp
       ret.leftBlindspot = (bool(bsm_cp.vl["MEB_Side_Assist_01"]["Blind_Spot_Info_Driver"]) or
                            bool(bsm_cp.vl["MEB_Side_Assist_01"]["Blind_Spot_Warn_Driver"]))
       ret.rightBlindspot = (bool(bsm_cp.vl["MEB_Side_Assist_01"]["Blind_Spot_Info_Passenger"]) or
@@ -344,7 +359,7 @@ class CarState(CarStateBase):
   def get_can_parser(CP):
     if CP.flags & VolkswagenFlags.PQ:
       return CarState.get_can_parser_pq(CP)
-    elif CP.flags & VolkswagenFlags.MEB:
+    elif CP.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
       return CarState.get_can_parser_meb(CP)
 
     messages = [
@@ -383,7 +398,7 @@ class CarState(CarStateBase):
   def get_cam_can_parser(CP):
     if CP.flags & VolkswagenFlags.PQ:
       return CarState.get_cam_can_parser_pq(CP)
-    elif CP.flags & VolkswagenFlags.MEB:
+    elif CP.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
       return CarState.get_cam_can_parser_meb(CP)
 
     messages = []
@@ -468,15 +483,22 @@ class CarState(CarStateBase):
       ("ESP_21", 50),
       ("Motor_51", 50),
       ("QFK_01", 50),
-      ("VMM_02", 50),
       ("GRA_ACC_01", 33),
       ("Gateway_72", 10),
       ("Motor_14", 10),
-      ("Motor_54", 10),
       ("Airbag_02", 5),
       ("SMLS_01", 1),       # From Stalk Controls
       ("ZV_02", 0),         # Only read on cars whose gateway points to it for the doors
     ]
+
+    if CP.flags & VolkswagenFlags.MQB_EVO:
+      extra_signals = MqbEvoExtraSignals
+    else:
+      extra_signals = MebExtraSignals
+      messages += [
+        ("VMM_02", 50),
+        ("Motor_54", 10),
+      ]
 
     if CP.flags & VolkswagenFlags.ALT_GEAR:
       messages.append(("Gateway_73", 20))
@@ -487,10 +509,10 @@ class CarState(CarStateBase):
       messages.append(("KLR_01", 17))
 
     if CP.networkLocation == NetworkLocation.fwdCamera:
-      messages += MebExtraSignals.fwd_radar_messages
+      messages += extra_signals.fwd_radar_messages
 
-    if CP.enableBsm and (CP.flags & VolkswagenFlags.MEB_GEN2 or CP.networkLocation == NetworkLocation.fwdCamera):
-      messages += MebExtraSignals.bsm_radar_messages
+    if CP.enableBsm and (CP.flags & (VolkswagenFlags.MEB_GEN2 | VolkswagenFlags.MQB_EVO) or CP.networkLocation == NetworkLocation.fwdCamera):
+      messages += extra_signals.bsm_radar_messages
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus(CP).pt)
 
@@ -498,16 +520,21 @@ class CarState(CarStateBase):
   def get_cam_can_parser_meb(CP):
     messages = [
       # sig_address, frequency
-      ("TA_01", 10),
       ("EA_01", 1),
     ]
+
+    if CP.flags & VolkswagenFlags.MQB_EVO:
+      extra_signals = MqbEvoExtraSignals
+    else:
+      extra_signals = MebExtraSignals
+      messages.append(("TA_01", 10))
 
     if CP.networkLocation == NetworkLocation.fwdCamera:
       messages.append(("LDW_02", 10))
     else:
-      messages += MebExtraSignals.fwd_radar_messages
-      if CP.enableBsm and not CP.flags & VolkswagenFlags.MEB_GEN2:
-        messages += MebExtraSignals.bsm_radar_messages
+      messages += extra_signals.fwd_radar_messages
+      if CP.enableBsm and not CP.flags & (VolkswagenFlags.MEB_GEN2 | VolkswagenFlags.MQB_EVO):
+        messages += extra_signals.bsm_radar_messages
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus(CP).cam)
 
@@ -520,6 +547,13 @@ class MebExtraSignals:
   ]
   bsm_radar_messages = [
     ("MEB_Side_Assist_01", 20),
+  ]
+
+
+class MqbEvoExtraSignals(MebExtraSignals):
+  fwd_radar_messages = [
+    ("ACC_19", 50),
+    ("AWV_03", 1),                               # Front Collision Detection (1 Hz when inactive, 50 Hz when active)
   ]
 
 

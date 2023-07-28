@@ -5,6 +5,7 @@ import re
 from cereal import car, log
 from opendbc.can.packer import CANPacker
 from openpilot.common.conversions import Conversions as CV
+from openpilot.common.params import Params
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.volkswagen.carcontroller import CarController
 from openpilot.selfdrive.car.volkswagen.carstate import CarState
@@ -475,6 +476,49 @@ class TestVolkswagenMeb:
 
       assert CS.steeringPressed == pressed
       assert CS.steeringTorque == -torque
+
+
+class TestVolkswagenMqbEvo:
+  def get_params(self, candidate=CAR.VOLKSWAGEN_GOLF_MK8, gateway=True, offset=0):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[offset][0x24C] = 16  # MEB_Side_Assist_01
+    if gateway:
+      fingerprint[offset + 1][0xFD] = 8
+    return CarInterface.get_params(candidate, fingerprint, [], experimental_long=True, docs=False)
+
+  @pytest.mark.parametrize("candidate", [CAR.SKODA_OCTAVIA_MK4, CAR.VOLKSWAGEN_GOLF_MK8])
+  @pytest.mark.parametrize("gateway", [True, False])
+  @pytest.mark.parametrize("release", [True, False])
+  def test_only_records(self, candidate, gateway, release):
+    Params().put_bool("IsReleaseBranch", release)
+    CP = self.get_params(candidate, gateway)
+
+    assert CP.dashcamOnly and not CP.experimentalLongitudinalAvailable
+    assert [config.safetyModel for config in CP.safetyConfigs] == [SafetyModel.noOutput]
+
+  @pytest.mark.parametrize("offset", [0])
+  def test_readings(self, offset):
+    CI = CarInterface(self.get_params(offset=offset), CarController, CarState)
+    packer = CANPacker(DBC[CI.CP.carFingerprint]["pt"])
+
+    def update(message, bus, values):
+      return CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([packer.make_can_msg(message, bus + offset, values)])])
+
+    for set_speed, expected in ((100.16, 100.16), (327.04, 0)):  # the last is no set speed
+      CS = update("ACC_19", 2, {"ACC_Wunschgeschw_02": set_speed})
+      assert CS.cruiseState.speed * CV.MS_TO_KPH == pytest.approx(expected, abs=1e-3)
+
+    for message, bus, signal in (("ACC_19", 2, "ACC_Limiter_Mode"), ("Motor_51", 0, "TSK_Limiter_ausgewaehlt")):
+      for value in (True, False):
+        assert update(message, bus, {signal: value}).cruiseState.nonAdaptive == value
+
+    for status in range(8):
+      CS = update("Motor_51", 0, {"TSK_Status": status})
+      assert (CS.cruiseState.available, CS.cruiseState.enabled, CS.accFaulted) == (2 <= status <= 5, 3 <= status <= 5, status >= 6)
+
+    for side in ("Driver", "Passenger"):
+      CS = update("MEB_Side_Assist_01", 0, {f"Blind_Spot_Info_{side}": 1})
+      assert (CS.leftBlindspot, CS.rightBlindspot) == (side == "Driver", side == "Passenger")
 
 
 class TestVolkswagenPlatformConfigs:

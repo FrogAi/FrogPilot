@@ -45,13 +45,17 @@ class CarInterface(CarInterfaceBase):
       # Panda ALLOW_DEBUG firmware required.
       ret.dashcamOnly = True
 
-    elif ret.flags & VolkswagenFlags.MEB:
-      # Set global MEB parameters
-      safety_configs = [get_safety_config(car.CarParams.SafetyModel.volkswagenMeb)]
+    elif ret.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
+      # Set global MEB and MQB Evo parameters
+      if ret.flags & VolkswagenFlags.MQB_EVO:
+        safety_configs = [get_safety_config(car.CarParams.SafetyModel.noOutput)]
+        ret.transmissionType = TransmissionType.automatic
+      else:
+        safety_configs = [get_safety_config(car.CarParams.SafetyModel.volkswagenMeb)]
+        ret.transmissionType = TransmissionType.direct
       if ret.flags & VolkswagenFlags.MEB_GEN2:
         safety_configs[0].safetyParam |= Panda.FLAG_VOLKSWAGEN_MEB_ALT_CRC
 
-      ret.transmissionType = TransmissionType.direct
       ret.steerControlType = car.CarParams.SteerControlType.curvature
       ret.steerAtStandstill = True
 
@@ -71,7 +75,7 @@ class CarInterface(CarInterfaceBase):
       ret.enableBsm = 0x24C in fingerprint[0]  # MEB_Side_Assist_01
       ret.radarTimeStep = 0.04  # MEB_Distance_01 is sent at 25Hz
 
-      if 0x25D in fingerprint[0]:  # KLR_01
+      if 0x25D in fingerprint[0] and ret.flags & VolkswagenFlags.MEB:  # KLR_01
         ret.flags |= VolkswagenFlags.STOCK_KLR_PRESENT.value
       if 0x3DC in fingerprint[0]:  # Gateway_73
         ret.flags |= VolkswagenFlags.ALT_GEAR.value
@@ -105,7 +109,7 @@ class CarInterface(CarInterfaceBase):
     if ret.flags & VolkswagenFlags.PQ:
       ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
-    elif ret.flags & VolkswagenFlags.MEB:
+    elif ret.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
       ret.steerActuatorDelay = 0.3
     else:
       ret.steerActuatorDelay = 0.1
@@ -120,7 +124,7 @@ class CarInterface(CarInterfaceBase):
     if ret.flags & VolkswagenFlags.MEB:
       ret.openpilotLongitudinalControl = True
       ret.longitudinalActuatorDelay = 0.3
-    else:
+    elif not ret.flags & VolkswagenFlags.MQB_EVO:
       ret.experimentalLongitudinalAvailable = ret.networkLocation == NetworkLocation.gateway or docs
       if experimental_long:
         ret.openpilotLongitudinalControl = True
@@ -128,12 +132,16 @@ class CarInterface(CarInterfaceBase):
         if ret.transmissionType == TransmissionType.manual:
           ret.minEnableSpeed = 4.5
 
+    # No recording shows the Golf Mk8's and Octavia Mk4's messages, and they have no safety mode
+    if ret.flags & VolkswagenFlags.MQB_EVO:
+      ret.dashcamOnly = True
+
     ret.pcmCruise = not ret.openpilotLongitudinalControl
     ret.stopAccel = -0.55
     ret.autoResumeSng = ret.minEnableSpeed == -1
 
     CAN = CanBus(fingerprint=fingerprint)
-    if CAN.pt >= 4 and ret.flags & VolkswagenFlags.MEB:
+    if CAN.pt >= 4 and ret.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
       safety_configs.insert(0, get_safety_config(car.CarParams.SafetyModel.noOutput))
     ret.safetyConfigs = safety_configs
 
