@@ -217,7 +217,7 @@
 |Kia|Sorento 2018|Advanced Smart Cruise Control & LKAS|[Upstream](#upstream)|
 |Kia|Sorento 2019|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|Sorento 2021-23|Smart Cruise Control (SCC)|[Upstream](#upstream)|
-|Kia|Sorento Hybrid 2021-23|All|[Upstream](#upstream)|
+|Kia|Sorento Hybrid 2021-24|All|[Upstream](#upstream)|
 |Kia|Sorento Plug-in Hybrid 2022-23|All|[Upstream](#upstream)|
 |Kia|Sportage 2023-24|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|Sportage Hybrid 2023|Smart Cruise Control (SCC)|[Upstream](#upstream)|
