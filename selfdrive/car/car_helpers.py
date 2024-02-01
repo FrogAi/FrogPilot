@@ -8,6 +8,7 @@ from openpilot.selfdrive.car.interfaces import get_interface_attr
 from openpilot.selfdrive.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
 from openpilot.selfdrive.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
 from openpilot.selfdrive.car.fw_versions import get_fw_versions_ordered, get_present_ecus, match_fw_to_car, set_obd_multiplexing
+from openpilot.selfdrive.car.hyundai.values import get_platform_codes
 from openpilot.selfdrive.car.mock.values import CAR as MOCK
 from openpilot.common.swaglog import cloudlog
 import cereal.messaging as messaging
@@ -170,9 +171,10 @@ def fingerprint(logcan, sendcan, num_pandas):
 
   # If FW query returns exactly 1 candidate, use it
   if len(fw_candidates) == 1:
+    # a car that its messages recognize too isn't a guess
+    exact_match = exact_fw_match or car_fingerprint in fw_candidates
     car_fingerprint = list(fw_candidates)[0]
     source = car.CarParams.FingerprintSource.fw
-    exact_match = exact_fw_match
 
   if fixed_fingerprint:
     car_fingerprint = fixed_fingerprint
@@ -203,6 +205,11 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
   CP.carFw = car_fw
   CP.fingerprintSource = source
   CP.fuzzyFingerprint = not exact_match
+
+  # An unlisted Hyundai that matches by its camera's three character code can be a model year that isn't listed, so a release only records on it
+  if CP.carName == "hyundai" and not exact_match and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
+    if any(date is not None and len(date) == 3 for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == car.CarParams.Ecu.fwdCamera])):
+      CP.dashcamOnly = True
 
   return get_car_interface(CP), CP
 
