@@ -7,6 +7,7 @@ from opendbc.car.carlog import carlog
 from opendbc.car.structs import CarParams, CarParamsT
 from opendbc.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
 from opendbc.car.fw_versions import ObdCallback, get_fw_versions_ordered, get_present_ecus, match_fw_to_car
+from opendbc.car.hyundai.values import get_platform_codes
 from opendbc.car.mock.values import CAR as MOCK
 from opendbc.car.values import BRANDS
 from opendbc.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
@@ -162,6 +163,12 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
   CP.carFw = car_fw
   CP.fingerprintSource = source
   CP.fuzzyFingerprint = not exact_match
+
+  # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed.
+  # an unlisted Hyundai that matches by its camera's three character code can be a model year that isn't listed
+  if CP.brand == "hyundai" and not exact_match and source == CarParams.FingerprintSource.fw and is_release:
+    if any(date is not None and len(date) == 3 for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == CarParams.Ecu.fwdCamera])):
+      CP.dashcamOnly = True
 
   return interfaces[CP.carFingerprint](CP)
 

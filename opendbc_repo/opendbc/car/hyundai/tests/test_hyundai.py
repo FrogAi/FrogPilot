@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import Mock, patch
 
-from opendbc.car import gen_empty_fingerprint
+from opendbc.car import car_helpers, gen_empty_fingerprint
 from opendbc.car.structs import CarParams
 from opendbc.car.fw_versions import build_fw_dict
 from opendbc.car.hyundai.interface import CarInterface
@@ -13,31 +14,6 @@ from opendbc.car.hyundai.fingerprints import FW_VERSIONS
 from opendbc.testing import fuzzy_test
 
 Ecu = CarParams.Ecu
-
-# Some platforms have date codes in a different format we don't yet parse (or are missing).
-# For now, assert list of expected missing date cars
-NO_DATES_PLATFORMS = {
-  # CAN FD
-  CAR.KIA_SPORTAGE_5TH_GEN,
-  CAR.HYUNDAI_SANTA_CRUZ_1ST_GEN,
-  CAR.HYUNDAI_TUCSON_4TH_GEN,
-  # CAN
-  CAR.HYUNDAI_ELANTRA,
-  CAR.HYUNDAI_ELANTRA_GT_I30,
-  CAR.KIA_CEED,
-  CAR.KIA_CEED_PHEV,
-  CAR.KIA_FORTE,
-  CAR.KIA_OPTIMA_G4,
-  CAR.KIA_OPTIMA_G4_FL,
-  CAR.KIA_SORENTO,
-  CAR.HYUNDAI_KONA,
-  CAR.HYUNDAI_KONA_EV,
-  CAR.HYUNDAI_KONA_EV_2022,
-  CAR.HYUNDAI_KONA_HEV,
-  CAR.HYUNDAI_SONATA_LF,
-  CAR.HYUNDAI_VELOSTER,
-  CAR.HYUNDAI_KONA_2022,
-}
 
 CANFD_EXPECTED_ECUS = {Ecu.fwdCamera, Ecu.fwdRadar}
 
@@ -52,6 +28,11 @@ def cars_with(flags):
 
 
 class TestHyundaiFingerprint(unittest.TestCase):
+  def _dashcam_only(self, car_model, car_fw, is_release, exact_match=True, source=CarParams.FingerprintSource.fw):
+    match = (car_model, gen_empty_fingerprint(), "", car_fw, source, exact_match)
+    with patch.object(car_helpers, "fingerprint", return_value=match):
+      return car_helpers.get_car(Mock(), Mock(), Mock(), False, is_release).CP.dashcamOnly
+
   def test_feature_detection(self):
     # LKA steering
     for lka_steering in (True, False):
@@ -189,7 +170,7 @@ class TestHyundaiFingerprint(unittest.TestCase):
             assert 1 == len(result), f"Unable to parse FW: {fw}"
             codes |= result
 
-          if ecu[0] not in DATE_FW_ECUS or car_model in NO_DATES_PLATFORMS:
+          if ecu[0] not in DATE_FW_ECUS:
             assert all(date is None for _, date in codes)
           else:
             assert all(date is not None for _, date in codes)
@@ -214,6 +195,13 @@ class TestHyundaiFingerprint(unittest.TestCase):
     results = get_platform_codes([b"\xf1\x00CV1_ RDR -----      1.00 1.01 99110-CV000         "])
     assert results == {(b"CV1-CV000", None)}
 
+    # Some cameras have a three character code instead of a date
+    results = get_platform_codes([
+      b"\xf1\x00NX4 FR_CMR AT EUR LHD 1.00 2.02 99211-N9000 14E",
+      b"\xf1\x00OS9 LKAS AT USA LHD 1.00 1.00 95740-J9300 g21",
+    ])
+    assert results == {(b"NX4-N9000", b"14E"), (b"OS9-J9300", b"g21")}
+
     results = get_platform_codes([
       b"\xf1\x00DH LKAS 1.1 -150210",
       b"\xf1\x00AEhe SCC H-CUP      1.01 1.01 96400-G2000         ",
@@ -230,6 +218,50 @@ class TestHyundaiFingerprint(unittest.TestCase):
     assert results == {(b"LX2-S8100", b"220222"), (b"LX2-S8100", b"211103"),
                                (b"ON-S9100", b"190405"), (b"ON-S9100", b"190720")}
 
+  def test_fuzzy_dates(self):
+    # An unlisted camera has to have a date or a three character code within the listed ones
+    for car_model, camera, dates in (
+      # A51 to A54 are listed
+      (CAR.HYUNDAI_ELANTRA_GT_I30, b"\xf1\x00PD  LKAS AT EUR LHD 1.00 1.09 95740-G3000 ",
+       {b"A50": False, b"A51": True, b"A52": True, b"A54": True, b"A55": False}),
+      # 190422 to 211223 are listed
+      (CAR.HYUNDAI_SONATA, b"\xf1\x00DN8 MFC  AT EUR LHD 1.00 1.09 99211-L0000 ",
+       {b"190421": False, b"190422": True, b"200101": True, b"211223": True, b"211224": False, b"20A": False}),
+    ):
+      live_fw = {ecu[1:]: set(fws) for ecu, fws in FW_VERSIONS[car_model].items()}
+      for date, expected in dates.items():
+        live_fw[(0x7c4, None)] = {camera + date}
+        matches = match_fw_to_car_fuzzy(live_fw, "", FW_VERSIONS)
+        assert matches == ({car_model} if expected else set()), date
+
+  def test_fuzzy_code_on_release(self):
+    # an unlisted version with a three character code can be an unlisted model year, so it needs a drive first
+    for car_model, camera, exact_match, held in (
+      (CAR.HYUNDAI_ELANTRA_GT_I30, b"\xf1\x00PD  LKAS AT EUR LHD 1.00 1.09 95740-G3000 A52", False, True),
+      (CAR.HYUNDAI_ELANTRA_GT_I30, b"\xf1\x00PD  LKAS AT EUR LHD 1.00 1.09 95740-G3000 A52", True, False),
+      (CAR.HYUNDAI_SONATA, b"\xf1\x00DN8 MFC  AT EUR LHD 1.00 1.09 99211-L0000 200101", False, False),
+    ):
+      car_fw = [CarParams.CarFw(ecu=Ecu.fwdCamera, fwVersion=camera)]
+      for is_release in (False, True):
+        assert self._dashcam_only(car_model, car_fw, is_release, exact_match) == (held and is_release)
+
+  def test_fuzzy_other_steering_computer(self):
+    # 2022 Forte from Vietnam and 2024 Cerato from Australia, with the camera and radar parts of the listed Fortes and a steering computer of their own
+    for camera, eps in (
+      (b"\xf1\x00BDP LKAS AT KOR LHD 1.00 1.05 99211-M6500 744", b"\xf1\x00BD  MDPS C 1.00 1.02 56310M6610\x00 4BPDC102"),
+      (b"\xf1\x00BDP LKAS AT AUS RHD 1.01 1.06 99211-M6500 745", b"\xf1\x00BD  MDPS C 1.00 1.02 56310M6880\x00 4BPDC102"),
+    ):
+      live_fw = {
+        (0x7c4, None): {camera},
+        (0x7d0, None): {b"\xf1\x00BDPE_SCC F-CUPC     1.01 1.04 99110-M6500\x00\x00\x00\x00\x00\x00\x00\x00\x00"},
+        (0x7d4, None): {eps},
+      }
+      assert CAR.KIA_FORTE not in match_fw_to_car_fuzzy(live_fw, "", FW_VERSIONS)
+
+      # with a listed Forte's steering computer, it's a Forte
+      live_fw[(0x7d4, None)] = {FW_VERSIONS[CAR.KIA_FORTE][(Ecu.eps, 0x7d4, None)][0]}
+      assert match_fw_to_car_fuzzy(live_fw, "", FW_VERSIONS) == {CAR.KIA_FORTE}
+
   def test_fuzzy_excluded_platforms(self):
     # Asserts a list of platforms that will not fuzzy fingerprint with platform codes due to them being shared.
     # This list can be shrunk as we combine platforms and detect features
@@ -238,7 +270,6 @@ class TestHyundaiFingerprint(unittest.TestCase):
       CAR.GENESIS_G70_2020,
     }
     excluded_platforms |= cars_with(HyundaiFlags.CANFD) - cars_with(HyundaiFlags.EV) - CANFD_FUZZY_WHITELIST  # shared platform codes
-    excluded_platforms |= NO_DATES_PLATFORMS  # date codes are required to match
 
     platforms_with_shared_codes = set()
     for platform, fw_by_addr in FW_VERSIONS.items():

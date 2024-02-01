@@ -689,8 +689,14 @@ def match_fw_to_car_fuzzy(live_fw_versions, vin, offline_fw_versions) -> set[str
         if not len(expected_dates) or not len(found_dates):
           break
 
-        # Check any date within range in the database, format is %y%m%d
-        if not any(min(expected_dates) <= found_date <= max(expected_dates) for found_date in found_dates):
+        # Check any date within range in the database, format is %y%m%d or a three character code, which don't compare with each other
+        date_in_range = False
+        for found_date in found_dates:
+          comparable_dates = [date for date in expected_dates if len(date) == len(found_date)]
+          if len(comparable_dates) and min(comparable_dates) <= found_date <= max(comparable_dates):
+            date_in_range = True
+
+        if not date_in_range:
           break
 
       valid_found_ecus.add(addr)
@@ -716,7 +722,7 @@ HYUNDAI_VERSION_RESPONSE = bytes([uds.SERVICE_TYPE.READ_DATA_BY_IDENTIFIER + 0x4
 # Regex patterns for parsing platform code, FW date, and part number from FW versions
 PLATFORM_CODE_FW_PATTERN = re.compile(b'((?<=' + HYUNDAI_VERSION_REQUEST_LONG[1:] +
                                       b')[A-Z]{2}[A-Za-z0-9]{0,2})')
-DATE_FW_PATTERN = re.compile(b'(?<=[ -])([0-9]{6}$)')
+DATE_FW_PATTERN = re.compile(b'(?<=[ -])([0-9]{6}|[0-9A-Za-z]{3})$')  # either a date or a three character code, such as 14E
 PART_NUMBER_FW_PATTERN = re.compile(b'(?<=[0-9][.,][0-9]{2} )([0-9]{5}[-/]?[A-Z][A-Z0-9]{3}[0-9])')
 
 # We've seen both ICE and hybrid for these platforms, and they have hybrid descriptors (e.g. MQ4 vs MQ4H)
