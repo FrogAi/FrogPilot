@@ -152,6 +152,10 @@ class CarInterface(CarInterfaceBase):
     if candidate in (CAR.KIA_OPTIMA_H,):
       ret.dashcamOnly = True
 
+    # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
+    if candidate == CAR.KIA_K5_HEV_2024 and is_release:
+      ret.dashcamOnly = True
+
     return ret
 
   @staticmethod
