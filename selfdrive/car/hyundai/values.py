@@ -366,6 +366,12 @@ class CAR(Platforms):
     KIA_K5_2021.specs,
     flags=HyundaiFlags.MANDO_RADAR | HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.HYBRID,
   )
+  KIA_K5_HEV_2024 = HyundaiCanFDPlatformConfig(
+    [HyundaiCarDocs("Kia K5 Hybrid (without HDA II, Korea only) 2024", car_parts=CarParts.common([CarHarness.hyundai_m]))],
+    # mass: average from https://www.kia.com/kr/vehicles/k5/specification
+    CarSpecs(mass=1527, wheelbase=2.85, steerRatio=15.5, tireStiffnessFactor=0.5),  # steerRatio: measured on a drive
+    flags=HyundaiFlags.CANFD_NO_RADAR_DISABLE,
+  )
   KIA_K7_2017 = HyundaiPlatformConfig(
     [HyundaiCarDocs("Kia K7 2017", car_parts=CarParts.common([CarHarness.hyundai_c]))],
     CarSpecs(mass=1648, wheelbase=2.86, steerRatio=16.8),

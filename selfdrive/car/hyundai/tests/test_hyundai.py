@@ -17,6 +17,7 @@ from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CA
 from openpilot.selfdrive.car.hyundai.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
+from parameterized import parameterized
 
 Ecu = car.CarParams.Ecu
 ECU_NAME = {v: k for k, v in Ecu.schema.enumerants.items()}
@@ -419,6 +420,13 @@ class TestHyundaiRelease:
 
       assert CP.carFingerprint == CAR.HYUNDAI_KONA_EV
       assert CP.dashcamOnly == (held and release)
+
+  @parameterized.expand([(CAR.KIA_K5_HEV_2024,)])
+  def test_records(self, candidate):
+    for release in (False, True):
+      Params().put_bool("IsReleaseBranch", release)
+
+      assert CarInterface.get_params(candidate, gen_empty_fingerprint(), [], False, False).dashcamOnly == release
 
 
 class TestHyundaiCanfdBlindspots:
