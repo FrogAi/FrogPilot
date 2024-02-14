@@ -221,9 +221,9 @@ class Controls:
     if self.CP.passive:
       return
 
-    # Block resume if cruise never previously enabled
+    # Block resume if cruise never previously enabled. Volkswagens take the current speed, as their own cruise does
     resume_pressed = any(be.type in (ButtonType.accelCruise, ButtonType.resumeCruise) for be in CS.buttonEvents)
-    if not self.CP.pcmCruise and not self.v_cruise_helper.v_cruise_initialized and resume_pressed:
+    if not self.CP.pcmCruise and self.CP.carName != 'volkswagen' and not self.v_cruise_helper.v_cruise_initialized and resume_pressed:
       self.events.add(EventName.resumeBlocked)
 
     if not self.CP.notCar:
