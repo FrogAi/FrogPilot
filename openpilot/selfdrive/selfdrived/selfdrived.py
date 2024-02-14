@@ -209,9 +209,9 @@ class SelfdriveD:
     if self.CP.passive:
       return
 
-    # Block resume if cruise never previously enabled
+    # Block resume if cruise never previously enabled. Volkswagens take the current speed, as their own cruise does
     resume_pressed = any(be.type in (ButtonType.accelCruise, ButtonType.resumeCruise) for be in CS.buttonEvents)
-    if not self.CP.pcmCruise and CS.vCruise > 250 and resume_pressed:
+    if not self.CP.pcmCruise and self.CP.brand != 'volkswagen' and CS.vCruise > 250 and resume_pressed:
       self.events.add(EventName.resumeBlocked)
 
     # Handle DM
