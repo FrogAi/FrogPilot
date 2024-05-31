@@ -86,6 +86,9 @@ class CarInterface(CarInterfaceBase):
     else:
       # Shared configuration for non CAN-FD cars
       ret.alphaLongitudinalAvailable = not (ret.flags & (HyundaiFlags.LEGACY | HyundaiFlags.UNSUPPORTED_LONGITUDINAL))
+      # TODO: offer openpilot longitudinal on release when a FrogPilot drive shows it slowing for a car ahead, stopping, and pulling away
+      if candidate == CAR.GENESIS_G80 and is_release:
+        ret.alphaLongitudinalAvailable = False
       if 0x58b in fingerprint[0]:
         ret.flags |= HyundaiFlags.HAS_BSM.value
 

@@ -197,7 +197,8 @@ def create_acc_opt(packer, CP):
 
   # TODO: this needs to be detected and conditionally sent on unsupported long cars
   # On Camera SCC cars, FCA12 is not disabled, so we forward stock FCA12 back to the car forward hooks
-  if not (CP.flags & HyundaiFlags.CAMERA_SCC):
+  # Genesis G80 doesn't have FCA12, SCC12 tells it that AEB is disabled
+  if not (CP.flags & HyundaiFlags.CAMERA_SCC) and CP.carFingerprint != CAR.GENESIS_G80:
     fca12_values = {
       "FCA_DrvSetState": 2,
       "FCA_USM": 1, # AEB disabled

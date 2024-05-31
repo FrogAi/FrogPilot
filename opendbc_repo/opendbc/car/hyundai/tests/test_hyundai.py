@@ -1,15 +1,15 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from opendbc.car import car_helpers, gen_empty_fingerprint
-from opendbc.car.structs import CarParams
+from opendbc.can import CANParser
+from opendbc.car import Bus, car_helpers, gen_empty_fingerprint
+from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.fw_versions import build_fw_dict
 from opendbc.car.hyundai.interface import CarInterface
 from opendbc.car.hyundai.hyundaicanfd import CanBus
 from opendbc.car.hyundai.radar_interface import RADAR_START_ADDR
-from opendbc.car.hyundai.values import CAR, DATE_FW_ECUS, CANFD_FUZZY_WHITELIST, \
-                                         PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, \
-                                         HyundaiFlags, get_platform_codes, HyundaiSafetyFlags, match_fw_to_car_fuzzy
+from opendbc.car.hyundai.values import CAR, DBC, DATE_FW_ECUS, CANFD_FUZZY_WHITELIST, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, \
+                                       get_platform_codes, HyundaiSafetyFlags, match_fw_to_car_fuzzy
 from opendbc.car.hyundai.fingerprints import FW_VERSIONS
 from opendbc.testing import fuzzy_test
 
@@ -57,6 +57,35 @@ class TestHyundaiFingerprint(unittest.TestCase):
     for car_model in CAR:
       CP = CarInterface.get_params(car_model, fingerprint, [], False, False, False)
       assert bool(CP.flags & HyundaiFlags.ALT_LIMITS) == bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.ALT_LIMITS)
+
+  def test_longitudinal_held_on_release(self):
+    for car_model in (CAR.GENESIS_G80,):
+      for is_release in (True, False):
+        CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], True, is_release, False)
+        assert not CP.dashcamOnly
+        assert CP.alphaLongitudinalAvailable == CP.openpilotLongitudinalControl == (not is_release)
+
+  def test_aeb_disabled_status(self):
+    # openpilot longitudinal turns off the radar and its emergency braking, so one message has to tell the car that AEB is disabled
+    for car_model, fca11, expected_addrs in (
+      (CAR.GENESIS_G80, False, set()),
+      (CAR.GENESIS_G90, False, {0x483}),
+      (CAR.HYUNDAI_SONATA, True, {0x38D, 0x483}),
+    ):
+      with self.subTest(car_model=car_model.value):
+        fingerprint = gen_empty_fingerprint()
+        if fca11:
+          fingerprint[0][0x38D] = 8
+        CP = CarInterface.get_params(car_model, fingerprint, [], True, False, False)
+        assert CP.openpilotLongitudinalControl
+
+        CI = CarInterface(CP)
+        CI.update([])
+        _, sendcan = CI.apply(CarControl().as_reader(), 1)
+        parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("FCA11", 0), ("SCC12", 0)], 0)
+        parser.update([(1, sendcan)])
+        assert {addr for addr, _, _ in sendcan} & {0x38D, 0x483} == expected_addrs
+        assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
 
   def test_can_features(self):
     for car_model in CAR:
