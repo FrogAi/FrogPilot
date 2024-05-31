@@ -372,6 +372,7 @@ class TestHyundaiLaneIcons:
 class TestHyundaiLongitudinal:
   # openpilot longitudinal turns off the radar and its emergency braking, so one message has to tell the car that AEB is disabled
   @pytest.mark.parametrize("candidate, fca11, addresses", [
+    (CAR.GENESIS_G80, False, set()),
     (CAR.GENESIS_G90, False, {0x483}),
     (CAR.HYUNDAI_SONATA, True, {0x38D, 0x483}),
   ])
@@ -420,6 +421,16 @@ class TestHyundaiRelease:
 
       assert CP.carFingerprint == CAR.HYUNDAI_KONA_EV
       assert CP.dashcamOnly == (held and release)
+
+  @pytest.mark.parametrize("candidate", [CAR.GENESIS_G80])
+  def test_longitudinal_held_on_release(self, candidate):
+    for release in (False, True):
+      Params().put_bool("IsReleaseBranch", release)
+
+      CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], True, False)
+
+      assert not CP.dashcamOnly
+      assert CP.experimentalLongitudinalAvailable == CP.openpilotLongitudinalControl == (not release)
 
   @parameterized.expand([(CAR.KIA_K5_HEV_2024,)])
   def test_records(self, candidate):
