@@ -4,7 +4,7 @@ from openpilot.common.params import Params
 from openpilot.selfdrive.car.hyundai.hyundaicanfd import CanBus
 from openpilot.selfdrive.car.hyundai.values import HyundaiFlags, CAR, CCNC_CAR, DBC, CANFD_CAR, CAMERA_SCC_CAR, CANFD_RADAR_SCC_CAR, \
                                          CANFD_UNSUPPORTED_LONGITUDINAL_CAR, EV_CAR, HYBRID_CAR, LEGACY_SAFETY_MODE_CAR, \
-                                         UNSUPPORTED_LONGITUDINAL_CAR, Buttons
+                                         MODIFIED_CARS, STOCK_CARS, UNSUPPORTED_LONGITUDINAL_CAR, Buttons
 from openpilot.selfdrive.car.hyundai.radar_interface import RADAR_START_ADDR
 from openpilot.selfdrive.car import create_button_events, get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
@@ -23,6 +23,7 @@ class CarInterface(CarInterfaceBase):
   @staticmethod
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
     # FrogPilot variables
+    candidate = STOCK_CARS.get(candidate, candidate)
 
     ret.carName = "hyundai"
     ret.radarUnavailable = RADAR_START_ADDR not in fingerprint[1] or DBC[ret.carFingerprint]["radar"] is None
@@ -204,6 +205,14 @@ class CarInterface(CarInterfaceBase):
       ret.dashcamOnly = True
 
     # FrogPilot variables
+    # Only a smartMDPS sends 0x2AA
+    # Releases keep the minimum, since no drive shows one steering down to a stop
+    if 0x2AA in fingerprint[0] and candidate in MODIFIED_CARS:
+      if not Params().get_bool("IsReleaseBranch"):
+        ret.minSteerSpeed = 0.
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+
     # Releases only record on it, since no drive shows FrogPilot steering one at freeway speed and controlling its gas and brakes to a stop
     if candidate == CAR.HYUNDAI_AZERA_DIESEL_6TH_GEN:
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")

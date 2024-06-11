@@ -53,9 +53,11 @@ class CarControllerParams:
 
     # To determine the limit for your car, find the maximum value that the stock LKAS will request.
     # If the max stock LKAS request is <384, add your car to this list.
-    elif CP.carFingerprint in (CAR.GENESIS_G80, CAR.HYUNDAI_ELANTRA, CAR.HYUNDAI_ELANTRA_GT_I30, CAR.HYUNDAI_IONIQ, CAR.HYUNDAI_IONIQ_EV_LTD,
-                               CAR.HYUNDAI_SANTA_FE_PHEV_2022, CAR.HYUNDAI_SONATA_LF, CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_FORTE,
-                               CAR.KIA_K7_2017, CAR.KIA_NIRO_PHEV, CAR.KIA_NIRO_PHEV_2020, CAR.KIA_OPTIMA_H, CAR.KIA_OPTIMA_H_G4_FL, CAR.KIA_SORENTO):
+    elif CP.carFingerprint in (CAR.GENESIS_G80, CAR.HYUNDAI_ELANTRA, CAR.HYUNDAI_ELANTRA_GT_I30, CAR.HYUNDAI_ELANTRA_GT_I30_MODIFIED,
+                               CAR.HYUNDAI_ELANTRA_MODIFIED, CAR.HYUNDAI_IONIQ, CAR.HYUNDAI_IONIQ_EV_LTD, CAR.HYUNDAI_IONIQ_EV_LTD_MODIFIED,
+                               CAR.HYUNDAI_IONIQ_MODIFIED, CAR.HYUNDAI_SANTA_FE_PHEV_2022, CAR.HYUNDAI_SONATA_LF, CAR.HYUNDAI_SONATA_LF_HYBRID,
+                               CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_FORTE, CAR.KIA_K7_2017, CAR.KIA_NIRO_PHEV, CAR.KIA_NIRO_PHEV_2020,
+                               CAR.KIA_NIRO_PHEV_MODIFIED, CAR.KIA_OPTIMA_H, CAR.KIA_OPTIMA_H_G4_FL, CAR.KIA_SORENTO):
       self.STEER_MAX = 255
 
     # these cars have significantly more torque than most HKG; limit to 70% of max
@@ -829,6 +831,14 @@ class CAR(Platforms):
     CarSpecs(mass=1690, wheelbase=2.845, steerRatio=15.4, tireStiffnessFactor=0.3),  # wheelbase from Hyundai, the rest measured on its two public drives
     flags=HyundaiFlags.CLUSTER_GEARS | HyundaiFlags.MANDO_RADAR,
   )
+  HYUNDAI_ELANTRA_GT_I30_MODIFIED = HYUNDAI_ELANTRA_GT_I30.override(car_docs=[])
+  HYUNDAI_ELANTRA_MODIFIED = HYUNDAI_ELANTRA.override(car_docs=[])
+  HYUNDAI_GENESIS_MODIFIED = HYUNDAI_GENESIS.override(car_docs=[])
+  HYUNDAI_IONIQ_EV_LTD_MODIFIED = HYUNDAI_IONIQ_EV_LTD.override(car_docs=[])
+  HYUNDAI_IONIQ_MODIFIED = HYUNDAI_IONIQ.override(car_docs=[])
+  HYUNDAI_IONIQ_PHEV_2019_MODIFIED = HYUNDAI_IONIQ_PHEV_2019.override(car_docs=[])
+  KIA_NIRO_PHEV_MODIFIED = KIA_NIRO_PHEV.override(car_docs=[])
+  KIA_OPTIMA_G4_MODIFIED = KIA_OPTIMA_G4.override(car_docs=[])
 
 
 class Buttons:
@@ -1056,3 +1066,6 @@ UNSUPPORTED_LONGITUDINAL_CAR = CAR.with_flags(HyundaiFlags.LEGACY) | CAR.with_fl
 DBC = CAR.create_dbc_map()
 
 # FrogPilot variables
+# comma's names mean stock hardware, so a modified car, such as one with a smartMDPS, goes by another name
+STOCK_CARS = {car: CAR[car.removesuffix("_MODIFIED")] for car in CAR if car.endswith("_MODIFIED")}
+MODIFIED_CARS = {stock: modified for modified, stock in STOCK_CARS.items() if stock not in CANFD_CAR}
