@@ -1,6 +1,8 @@
 #include "selfdrive/ui/qt/home.h"
 
+#include <QDateTime>
 #include <QHBoxLayout>
+#include <QLocale>
 #include <QMouseEvent>
 #include <QStackedWidget>
 #include <QVBoxLayout>
@@ -14,6 +16,7 @@
 #endif
 
 // FrogPilot variables
+const char *const DEFAULT_MODEL_NAME = "Crumbly Cheddar";
 
 // HomeWindow: the container for the offroad and onroad UIs
 
@@ -133,6 +136,8 @@ OffroadHome::OffroadHome(QWidget* parent) : QFrame(parent) {
   header_layout->addWidget(alert_notif, 0, Qt::AlignHCenter | Qt::AlignLeft);
 
   // FrogPilot variables
+  date = new ElidedLabel();
+  header_layout->addWidget(date, 1, Qt::AlignHCenter | Qt::AlignLeft);
 
   version = new ElidedLabel();
   header_layout->addWidget(version, 0, Qt::AlignHCenter | Qt::AlignRight);
@@ -231,7 +236,7 @@ void OffroadHome::hideEvent(QHideEvent *event) {
 }
 
 void OffroadHome::refresh() {
-  version->setText(getBrand() + " " +  QString::fromStdString(params.get("UpdaterCurrentDescription")));
+  version->setText(getBrand() + " v" + getVersion() + " - " + DEFAULT_MODEL_NAME);
 
   bool updateAvailable = update_widget->refresh();
   int alerts = alerts_widget->refresh();
@@ -254,5 +259,21 @@ void OffroadHome::refresh() {
   }
 
   // FrogPilot variables
+  const QDateTime now = QDateTime::currentDateTime();
+
+  QString date_text = QLocale(uiState()->language.mid(5)).toString(now, tr("dddd, MMMM d"));
+  date->setText(date_text.replace(0, 1, date_text.at(0).toUpper()));
+
+  // A device that doesn't know its time zone yet runs on UTC, where it can already be tomorrow
+  date->setVisible(now.timeZoneAbbreviation() != "UTC" && util::system_time_valid());
+
+  // The date only shows where all of it fits
+  QLayoutItem *header = layout()->itemAt(0);
+  header->invalidate();
+
+  if (header->sizeHint().width() > rect().marginsRemoved(layout()->contentsMargins()).width()) {
+    date->hide();
+  }
+
   stats_widget->refresh();
 }

@@ -43,6 +43,7 @@ private:
   QPushButton* update_notif;
 
   // FrogPilot variables
+  ElidedLabel *date;
   FrogPilotStatsWidget *stats_widget;
 };
 
