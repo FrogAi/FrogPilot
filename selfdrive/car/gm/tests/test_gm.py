@@ -76,7 +76,7 @@ class TestGMEscaladeESV:
     (CAR.CADILLAC_ESCALADE_ESV, RADAR_HEADER_MSG, True, False),
     (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, RADAR_HEADER_MSG, False, False),
     (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, RADAR_HEADER_MSG, True, True),
-    (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, None, False, True),
+    (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, None, False, False),
   ])
   def test_dashcam(self, candidate, radar_message, release, dashcam_only):
     Params().put_bool("IsReleaseBranch", release)
@@ -149,6 +149,8 @@ class TestGMGasCommand:
 
 class TestGMRadarStartup:
   def test_gateway_car(self):
+    Params().put_bool("IsReleaseBranch", True)
+
     assert not gm_params(CAR.CHEVROLET_VOLT, CAMERA_DATA_HEADER_MSG).dashcamOnly
 
   def test_other_cars(self, mocker):

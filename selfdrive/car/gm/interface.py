@@ -160,10 +160,13 @@ class CarInterface(CarInterfaceBase):
     # These cars have been put into dashcam only due to both a lack of users and test coverage.
     # These cars likely still work fine. Once a user confirms each car works and a test route is
     # added to selfdrive/car/tests/routes.py, we can remove it from this list.
-    ret.dashcamOnly = candidate in {CAR.CADILLAC_ATS, CAR.HOLDEN_ASTRA, CAR.CHEVROLET_MALIBU, CAR.BUICK_REGAL} or \
-                      (ret.networkLocation == NetworkLocation.gateway and ret.radarUnavailable)
+    ret.dashcamOnly = (candidate in {CAR.CADILLAC_ATS, CAR.HOLDEN_ASTRA, CAR.CHEVROLET_MALIBU, CAR.BUICK_REGAL} or
+                       (ret.networkLocation == NetworkLocation.gateway and ret.radarUnavailable)) and is_release
 
     # FrogPilot variables
+    if candidate == CAR.CHEVROLET_VOLT and fingerprint[CanBus.CAMERA].get(0x180) == 4:
+      # On the camera harness, the brake commands reach the car only with the pedal's setup
+      ret.dashcamOnly = True
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
     if candidate in (CAR.CADILLAC_CT6_CC, CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CADILLAC_XT5_CC, CAR.CHEVROLET_MALIBU_CC, CAR.CHEVROLET_TRAILBLAZER_CC,
@@ -193,7 +196,7 @@ class CarInterface(CarInterfaceBase):
       ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
-    elif candidate == CAR.BUICK_LACROSSE:
+    elif candidate in (CAR.BUICK_LACROSSE, CAR.BUICK_REGAL, CAR.CADILLAC_ATS, CAR.CHEVROLET_MALIBU, CAR.HOLDEN_ASTRA):
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
     elif candidate == CAR.CADILLAC_ESCALADE:

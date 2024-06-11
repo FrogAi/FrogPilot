@@ -8,7 +8,7 @@ from openpilot.selfdrive.pandad.pandad_api_impl import can_list_to_can_capnp
 from openpilot.selfdrive.car.car_helpers import interfaces
 from openpilot.selfdrive.car.fingerprints import _FINGERPRINTS
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
-from openpilot.selfdrive.car.mazda.values import CAR as MAZDA
+from openpilot.selfdrive.car.subaru.values import CAR as SUBARU
 from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.controls.lib.events import EVENT_NAME
 from openpilot.system.manager.process_config import managed_processes
@@ -27,13 +27,12 @@ COROLLA_FW_VERSIONS = [
 COROLLA_FW_VERSIONS_FUZZY = COROLLA_FW_VERSIONS[:-1] + [(Ecu.dsu, 0x791, None, b'xxxxxx')]
 COROLLA_FW_VERSIONS_NO_DSU = COROLLA_FW_VERSIONS[:-1]
 
-CX5_FW_VERSIONS = [
-  (Ecu.engine, 0x7e0, None, b'PYNF-188K2-F\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'),
-  (Ecu.abs, 0x760, None, b'K123-437K2-E\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'),
-  (Ecu.eps, 0x730, None, b'KJ01-3210X-G-00\x00\x00\x00\x00\x00\x00\x00\x00\x00'),
-  (Ecu.fwdRadar, 0x764, None, b'K123-67XK2-F\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'),
-  (Ecu.fwdCamera, 0x706, None, b'B61L-67XK2-T\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'),
-  (Ecu.transmission, 0x7e1, None, b'PYNC-21PS1-B\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'),
+FORESTER_HYBRID_FW_VERSIONS = [
+  (Ecu.abs, 0x7b0, None, b'\xa3 \x19T\x00'),
+  (Ecu.eps, 0x746, None, b'\x8d\xc2\x00\x00'),
+  (Ecu.fwdCamera, 0x787, None, b'\x00\x00eY\x1f@ !'),
+  (Ecu.engine, 0x7e0, None, b'\xd2\xa1`r\x07'),
+  (Ecu.transmission, 0x7e1, None, b'\x1b\xa7@a\x00'),
 ]
 
 
@@ -45,8 +44,8 @@ CX5_FW_VERSIONS = [
   (EventName.startupMaster, TOYOTA.TOYOTA_COROLLA, COROLLA_FW_VERSIONS, "toyota"),
 
   # dashcamOnly car
-  (EventName.startupNoControl, MAZDA.MAZDA_CX5, CX5_FW_VERSIONS, "mazda"),
-  (EventName.startupNoControl, MAZDA.MAZDA_CX5, CX5_FW_VERSIONS, "mazda"),
+  (EventName.startupNoControl, SUBARU.SUBARU_FORESTER_HYBRID, FORESTER_HYBRID_FW_VERSIONS, "subaru"),
+  (EventName.startupNoControl, SUBARU.SUBARU_FORESTER_HYBRID, FORESTER_HYBRID_FW_VERSIONS, "subaru"),
 
   # unrecognized car with no fw
   (EventName.startupNoFw, None, None, ""),

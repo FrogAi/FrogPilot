@@ -84,6 +84,9 @@ class CarInterface(CarInterfaceBase):
           CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning, steering_angle_deadzone_deg=0.2)
 
         # FrogPilot variables
+        # The steering rack of a 2021 or newer TSS2 car, swapped into this one
+        if fw.ecu == "eps" and fw.fwVersion == b"8965B47070\x00\x00\x00\x00\x00\x00":
+          ret.carFingerprint = MODIFIED_CARS[candidate]
 
     elif candidate in (CAR.LEXUS_RX, CAR.LEXUS_RX_TSS2):
       stop_and_go = True

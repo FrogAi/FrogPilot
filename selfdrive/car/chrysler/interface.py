@@ -14,7 +14,7 @@ class CarInterface(CarInterfaceBase):
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
     ret.carName = "chrysler"
     # The Grand Cherokee SRT has no steering ratio or torque params of its own, and no drive shows that its EPS doesn't fault
-    ret.dashcamOnly = candidate in RAM_HD or candidate == CAR.JEEP_GRAND_CHEROKEE_SRT_2016
+    ret.dashcamOnly = candidate == CAR.JEEP_GRAND_CHEROKEE_SRT_2016 or (candidate in RAM_HD and (docs or Params().get_bool("IsReleaseBranch")))
 
     # radar parsing needs some work, see https://github.com/commaai/openpilot/issues/26842
     ret.radarUnavailable = True # DBC[candidate]['radar'] is None
