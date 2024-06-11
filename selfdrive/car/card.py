@@ -18,6 +18,8 @@ from openpilot.selfdrive.car.chrysler.values import ChryslerFlags
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 from openpilot.selfdrive.controls.lib.events import Events
 
+from openpilot.frogpilot.common import frogpilot_utilities
+
 REPLAY = "REPLAY" in os.environ
 
 EventName = car.CarEvent.EventName

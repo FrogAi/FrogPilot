@@ -33,6 +33,7 @@ from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
 
 from openpilot.system.hardware import HARDWARE
 
+from openpilot.frogpilot.common import frogpilot_utilities
 from openpilot.frogpilot.selfdrive.car.frogpilot_car_events import FrogPilotCarEvents
 from openpilot.frogpilot.selfdrive.controls.lib.frogpilot_events import EventName as FrogPilotEventName, FrogPilotEvents
 
