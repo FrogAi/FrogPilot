@@ -18,7 +18,10 @@ class CarState(CarStateBase):
     can_define = CANDefine(DBC[CP.carFingerprint]["pt"])
     if CP.transmissionType == TransmissionType.automatic:
       # FrogPilot variables
-      self.shifter_values = can_define.dv["PowertrainData_10"]["TrnRng_D_Rq"]
+      if CP.flags & FordFlags.RETROFIT:
+        self.shifter_values = can_define.dv["TransGearData"]["GearLvrPos_D_Actl"]
+      else:
+        self.shifter_values = can_define.dv["PowertrainData_10"]["TrnRng_D_Rq"]
 
     if CP.flags & FordFlags.CANFD:
       self.cluster_min_speed = CV.KPH_TO_MS * 1.5
@@ -36,7 +39,8 @@ class CarState(CarStateBase):
     # Occasionally on startup, the ABS module recalibrates the steering pinion offset, so we need to block engagement
     # The vehicle usually recovers out of this state within a minute of normal driving
     # FrogPilot variables
-    self.vehicle_sensors_valid = cp.vl["SteeringPinion_Data"]["StePinCompAnEst_D_Qf"] == 3
+    if not self.CP.flags & FordFlags.RETROFIT:
+      self.vehicle_sensors_valid = cp.vl["SteeringPinion_Data"]["StePinCompAnEst_D_Qf"] == 3
 
     # car speed
     ret.vEgoRaw = cp.vl["BrakeSysFeatures"]["Veh_V_ActlBrk"] * CV.KPH_TO_MS
@@ -58,7 +62,14 @@ class CarState(CarStateBase):
 
     # steering wheel
     # FrogPilot variables
-    ret.steeringAngleDeg = cp.vl["SteeringPinion_Data"]["StePinComp_An_Est"]
+    if self.CP.flags & FordFlags.RETROFIT:
+      ret.steeringAngleDeg = cp.vl["ParkAid_Data"]["ExtSteeringAngleReq2"]
+      # Only seen to be real in park assist's state 0. A request makes it park assist's target, and above 2276.5 it's unknown or invalid
+      self.vehicle_sensors_valid = (cp.vl["ParkAid_Data"]["ApaSys_D_Stat"] == 0 and cp.vl["ParkAid_Data"]["EPASExtAngleStatReq"] == 0 and
+                                    ret.steeringAngleDeg <= 2276.5)
+    else:
+      ret.steeringAngleDeg = cp.vl["SteeringPinion_Data"]["StePinComp_An_Est"]
+
     ret.steeringTorque = cp.vl["EPAS_INFO"]["SteeringColumnTorque"]
     ret.steeringPressed = self.update_steering_pressed(abs(ret.steeringTorque) > CarControllerParams.STEER_DRIVER_ALLOWANCE, 5)
     ret.steerFaultTemporary = cp.vl["EPAS_INFO"]["EPAS_Failure"] == 1
@@ -87,7 +98,11 @@ class CarState(CarStateBase):
     # gear
     if self.CP.transmissionType == TransmissionType.automatic:
       # FrogPilot variables
-      gear = self.shifter_values.get(cp.vl["PowertrainData_10"]["TrnRng_D_Rq"])
+      if self.CP.flags & FordFlags.RETROFIT:
+        gear = self.shifter_values.get(cp.vl["TransGearData"]["GearLvrPos_D_Actl"])
+      else:
+        gear = self.shifter_values.get(cp.vl["PowertrainData_10"]["TrnRng_D_Rq"])
+
       ret.gearShifter = self.parse_gear_shifter(gear)
     elif self.CP.transmissionType == TransmissionType.manual:
       ret.clutchPressed = cp.vl["Engine_Clutch_Data"]["CluPdlPos_Pc_Meas"] > 0
@@ -173,6 +188,13 @@ class CarState(CarStateBase):
       ]
 
     # FrogPilot variables
+    if CP.flags & FordFlags.RETROFIT:
+      messages.append(("ParkAid_Data", 50))
+      messages.remove(("SteeringPinion_Data", 100))
+
+      if CP.transmissionType == TransmissionType.automatic:
+        messages.append(("TransGearData", 50))
+        messages.remove(("PowertrainData_10", 10))
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus(CP).main)
 

@@ -37,7 +37,7 @@ class CarInterface(CarInterfaceBase):
     ret.longitudinalTuning.kiV = [0.5]
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.FORD_F_150_MK14_5, CAR.LINCOLN_NAVIGATOR_MK4):
+    if candidate in (CAR.FORD_F_150_MK14_5, CAR.FORD_FUSION_MK2, CAR.LINCOLN_NAVIGATOR_MK4):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     CAN = CanBus(fingerprint=fingerprint)
