@@ -28,12 +28,12 @@ def get_can_messages(CP, gearbox_msg):
     ("STEER_STATUS", 100),
   ]
 
-  if CP.carFingerprint in (CAR.ACURA_INTEGRA,):
+  if CP.carFingerprint in (CAR.ACURA_INTEGRA, CAR.ACURA_INTEGRA_MODIFIED):
     messages.append(("STANDSTILL", 50))
   else:
     messages.append(("ENGINE_DATA", 100))
 
-  if CP.carFingerprint != CAR.HONDA_ODYSSEY_TWN:
+  if CP.carFingerprint not in (CAR.HONDA_ODYSSEY_TWN, CAR.HONDA_ODYSSEY_TWN_MODIFIED):
     messages.append(("CAR_SPEED", 10))
 
   # These aren't known to be on the others
@@ -55,7 +55,9 @@ def get_can_messages(CP, gearbox_msg):
     ]
 
   if CP.carFingerprint in (CAR.HONDA_CRV_HYBRID, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.ACURA_RDX_3G, CAR.ACURA_RDX_3G_MMR, CAR.ACURA_TLX_2G, CAR.HONDA_E,
-                           CAR.HONDA_ODYSSEY_RC5, CAR.ACURA_RLX, CAR.HONDA_CLARITY):
+                           CAR.HONDA_ODYSSEY_RC5, CAR.ACURA_RLX, CAR.ACURA_RDX_3G_MMR_MODIFIED, CAR.ACURA_RDX_3G_MODIFIED, CAR.ACURA_RLX_MODIFIED,
+                           CAR.ACURA_TLX_2G_MODIFIED, CAR.HONDA_CIVIC_BOSCH_DIESEL_MODIFIED, CAR.HONDA_CLARITY, CAR.HONDA_CRV_HYBRID_MODIFIED,
+                           CAR.HONDA_E_MODIFIED, CAR.HONDA_ODYSSEY_RC5_MODIFIED):
     messages.append((gearbox_msg, 50))
   elif CP.transmissionType != TransmissionType.manual:
     messages.append((gearbox_msg, 100))
@@ -70,7 +72,8 @@ def get_can_messages(CP, gearbox_msg):
     messages.append(("DOORS_STATUS", 3))
 
   if CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_CIVIC_MODIFIED,
-                                                                CAR.HONDA_ODYSSEY_CHN_MODIFIED, CAR.HONDA_ODYSSEY_MODIFIED, CAR.HONDA_ODYSSEY_RC5}):
+                                                                CAR.HONDA_ODYSSEY_CHN_MODIFIED, CAR.HONDA_ODYSSEY_MODIFIED, CAR.HONDA_ODYSSEY_RC5,
+                                                                CAR.HONDA_ODYSSEY_RC5_MODIFIED}):
     messages.append(("EPB_STATUS", 50))
 
   if CP.carFingerprint in HONDA_BOSCH:
@@ -90,7 +93,7 @@ def get_can_messages(CP, gearbox_msg):
 
   if CP.carFingerprint in HONDA_BOSCH_RADARLESS:
     messages.append(("CRUISE_FAULT_STATUS", 50))
-  elif CP.openpilotLongitudinalControl and not (CP.carFingerprint == CAR.ACURA_MDX_4G and CP.flags & HondaFlags.BOSCH_ALT_BRAKE):
+  elif CP.openpilotLongitudinalControl and not (CP.carFingerprint in (CAR.ACURA_MDX_4G, CAR.ACURA_MDX_4G_MODIFIED) and CP.flags & HondaFlags.BOSCH_ALT_BRAKE):
     if CP.flags & HondaFlags.HYBRID:
       messages.append(("HYBRID_BRAKE_ERROR", 50))
     else:
@@ -108,9 +111,10 @@ class CarState(CarStateBase):
     super().__init__(CP)
     can_define = CANDefine(DBC[CP.carFingerprint]["pt"])
     self.gearbox_msg = "GEARBOX"
-    if CP.carFingerprint == CAR.HONDA_ACCORD and CP.transmissionType == TransmissionType.cvt:
+    if CP.carFingerprint in (CAR.HONDA_ACCORD, CAR.HONDA_ACCORD_MODIFIED) and CP.transmissionType == TransmissionType.cvt:
       self.gearbox_msg = "GEARBOX_15T"
-    elif CP.carFingerprint in (CAR.HONDA_CIVIC_2022, CAR.HONDA_HRV_3G) and CP.transmissionType == TransmissionType.cvt:
+    elif CP.carFingerprint in (CAR.HONDA_CIVIC_2022, CAR.HONDA_CIVIC_2022_MODIFIED, CAR.HONDA_HRV_3G,
+                               CAR.HONDA_HRV_3G_MODIFIED) and CP.transmissionType == TransmissionType.cvt:
       self.gearbox_msg = "GEARBOX_ALT"
     elif CP.carFingerprint in HONDA_SCM_CAR_STATE:
       self.gearbox_msg = "GEARBOX_AUTO"
@@ -157,7 +161,7 @@ class CarState(CarStateBase):
 
     # used for car hud message
     # TODO: find CAR_SPEED for HONDA_ODYSSEY_TWN or use ACC_HUD w/ detection
-    self.is_metric = self.CP.carFingerprint in (CAR.HONDA_ODYSSEY_TWN,) or not cp.vl["CAR_SPEED"]["IMPERIAL_UNIT"]
+    self.is_metric = self.CP.carFingerprint in (CAR.HONDA_ODYSSEY_TWN, CAR.HONDA_ODYSSEY_TWN_MODIFIED) or not cp.vl["CAR_SPEED"]["IMPERIAL_UNIT"]
 
     # ******************* parse out can *******************
 
@@ -170,7 +174,7 @@ class CarState(CarStateBase):
       cp.vl["WHEEL_SPEEDS"]["WHEEL_SPEED_RR"],
     )
     v_wheel = (ret.wheelSpeeds.fl + ret.wheelSpeeds.fr + ret.wheelSpeeds.rl + ret.wheelSpeeds.rr) / 4.0
-    if self.CP.carFingerprint in (CAR.ACURA_INTEGRA,):
+    if self.CP.carFingerprint in (CAR.ACURA_INTEGRA, CAR.ACURA_INTEGRA_MODIFIED):
       # doesn't send ENGINE_DATA
       self.wheels_moving.extend(cp.vl_all["STANDSTILL"]["WHEELS_MOVING"])
       ret.vEgoRaw = v_wheel
@@ -206,7 +210,7 @@ class CarState(CarStateBase):
       # FIXME: the stock camera stops steering on NO_TORQUE_ALERT_1
       ret.steerFaultTemporary = steer_status not in ("NORMAL", "LOW_SPEED_LOCKOUT", "NO_TORQUE_ALERT_2")
 
-    if (self.CP.carFingerprint == CAR.ACURA_MDX_4G) and (steer_status == "TJA_LOW_SPEED_LOCKOUT"):
+    if self.CP.carFingerprint in (CAR.ACURA_MDX_4G, CAR.ACURA_MDX_4G_MODIFIED) and (steer_status == "TJA_LOW_SPEED_LOCKOUT"):
       ret.steerFaultPermanent = False
       ret.steerFaultTemporary = False
 
@@ -214,7 +218,7 @@ class CarState(CarStateBase):
       ret.accFaulted = bool(cp.vl["CRUISE_FAULT_STATUS"]["CRUISE_FAULT"])
     else:
       if self.CP.openpilotLongitudinalControl:
-        if (self.CP.carFingerprint == CAR.ACURA_MDX_4G) and (self.CP.flags & HondaFlags.BOSCH_ALT_BRAKE):
+        if self.CP.carFingerprint in (CAR.ACURA_MDX_4G, CAR.ACURA_MDX_4G_MODIFIED) and (self.CP.flags & HondaFlags.BOSCH_ALT_BRAKE):
           ret.accFaulted = bool(cp.vl["BRAKE_MODULE"]["CRUISE_FAULT"])
         else:
           ret.accFaulted = bool(cp.vl[self.brake_error_msg]["BRAKE_ERROR_1"] or cp.vl[self.brake_error_msg]["BRAKE_ERROR_2"])
@@ -229,7 +233,7 @@ class CarState(CarStateBase):
 
     ret.espDisabled = cp.vl["VSA_STATUS"]["ESP_DISABLED"] != 0
 
-    if self.CP.carFingerprint not in (CAR.HONDA_ODYSSEY_TWN,):
+    if self.CP.carFingerprint not in (CAR.HONDA_ODYSSEY_TWN, CAR.HONDA_ODYSSEY_TWN_MODIFIED):
       self.dash_speed_seen = self.dash_speed_seen or cp.vl["CAR_SPEED"]["ROUGH_CAR_SPEED_2"] > 1e-3
       if self.dash_speed_seen:
         conversion = CV.KPH_TO_MS if self.is_metric else CV.MPH_TO_MS
@@ -243,7 +247,8 @@ class CarState(CarStateBase):
     ret.brakeHoldActive = cp.vl[self.brakehold_msg]["BRAKE_HOLD_ACTIVE"] == 1
 
     if self.CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_CIVIC_MODIFIED,
-                                                                       CAR.HONDA_ODYSSEY_CHN_MODIFIED, CAR.HONDA_ODYSSEY_MODIFIED, CAR.HONDA_ODYSSEY_RC5}):
+                                                                       CAR.HONDA_ODYSSEY_CHN_MODIFIED, CAR.HONDA_ODYSSEY_MODIFIED, CAR.HONDA_ODYSSEY_RC5,
+                                                                       CAR.HONDA_ODYSSEY_RC5_MODIFIED}):
       ret.parkingBrake = cp.vl["EPB_STATUS"]["EPB_STATE"] != 0
     else:
       ret.parkingBrake = bool(cp.vl[self.car_state_scm_msg]["PARKING_BRAKE_ON"])

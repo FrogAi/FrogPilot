@@ -58,12 +58,13 @@ class CarControllerParams:
     self.STEER_LOOKUP_BP = [v * -1 for v in CP.lateralParams.torqueBP][1:][::-1] + list(CP.lateralParams.torqueBP)
     self.STEER_LOOKUP_V = [v * -1 for v in CP.lateralParams.torqueV][1:][::-1] + list(CP.lateralParams.torqueV)
 
-    if CP.carFingerprint in (CAR.ACURA_RDX_3G_MMR, CAR.HONDA_ODYSSEY_5G_MMR):
+    if CP.carFingerprint in (CAR.ACURA_RDX_3G_MMR, CAR.ACURA_RDX_3G_MMR_MODIFIED, CAR.HONDA_ODYSSEY_5G_MMR, CAR.HONDA_ODYSSEY_5G_MMR_MODIFIED):
       self.BOSCH_GAS_LOOKUP_V = [0, 2000]
-    elif CP.carFingerprint == CAR.HONDA_CIVIC_BOSCH:
+    elif CP.carFingerprint in (CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_MODIFIED):
       self.BOSCH_GAS_LOOKUP_V = [0, 750]
 
-    if CP.carFingerprint == CAR.HONDA_ACCORD and CP.flags & HondaFlags.HYBRID:
+    if (CP.carFingerprint == CAR.HONDA_ACCORD or
+        (CP.carFingerprint == CAR.HONDA_ACCORD_MODIFIED and CP.flags & HondaFlags.MODIFIED_EPS)) and CP.flags & HondaFlags.HYBRID:
       # With no gas this car already slows about -0.4 to -0.5 m/s^2 (regen), so above ~13 mph taper the gas
       # down to zero at -0.45 instead of braking (and lighting the brake lights) for any request below -0.2.
       # The brake point must stay above openpilot's A_CRUISE_MIN (longitudinal_planner.py, -0.5 since
@@ -109,6 +110,7 @@ class HondaFlags(IntFlag):
 
   # FrogPilot variables
   HAS_PEDAL = 16384
+  MODIFIED_EPS = 131072
   NIDEC_BRAKE_TUNE = 262144
 
 
@@ -499,9 +501,25 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  ACURA_ADX_MODIFIED = ACURA_ADX.override(car_docs=[])
   ACURA_ILX_MODIFIED = ACURA_ILX.override(car_docs=[])
+  ACURA_INTEGRA_MODIFIED = ACURA_INTEGRA.override(car_docs=[])
+  ACURA_MDX_4G_MMR_MODIFIED = ACURA_MDX_4G_MMR.override(car_docs=[])
+  ACURA_MDX_4G_MODIFIED = ACURA_MDX_4G.override(car_docs=[])
+  ACURA_RDX_3G_MMR_MODIFIED = ACURA_RDX_3G_MMR.override(car_docs=[])
+  ACURA_RDX_3G_MODIFIED = ACURA_RDX_3G.override(car_docs=[])
   ACURA_RDX_MODIFIED = ACURA_RDX.override(car_docs=[])
+  ACURA_RLX_MODIFIED = ACURA_RLX.override(car_docs=[])
+  ACURA_TLX_2G_MMR_MODIFIED = ACURA_TLX_2G_MMR.override(car_docs=[])
+  ACURA_TLX_2G_MODIFIED = ACURA_TLX_2G.override(car_docs=[])
+  HONDA_ACCORD_11G_MODIFIED = HONDA_ACCORD_11G.override(car_docs=[])
+  HONDA_ACCORD_MODIFIED = HONDA_ACCORD.override(car_docs=[])
   HONDA_CITY_7G_MMR = HONDA_CITY_7G.override(car_docs=[HondaCarDocs("Honda City (Brazil only) 2025")])
+  HONDA_CITY_7G_MMR_MODIFIED = HONDA_CITY_7G_MMR.override(car_docs=[])
+  HONDA_CITY_7G_MODIFIED = HONDA_CITY_7G.override(car_docs=[])
+  HONDA_CIVIC_2022_MODIFIED = HONDA_CIVIC_2022.override(car_docs=[])
+  HONDA_CIVIC_BOSCH_DIESEL_MODIFIED = HONDA_CIVIC_BOSCH_DIESEL.override(car_docs=[])
+  HONDA_CIVIC_BOSCH_MODIFIED = HONDA_CIVIC_BOSCH.override(car_docs=[])
   HONDA_CIVIC_MODIFIED = HONDA_CIVIC.override(car_docs=[])
   HONDA_CLARITY = HondaNidecPlatformConfig(
     [HondaCarDocs("Honda Clarity Plug-in Hybrid 2018-21", "All", min_steer_speed=3. * CV.MPH_TO_MS)],
@@ -510,15 +528,32 @@ class CAR(Platforms):
     dbc_dict("honda_clarity_hybrid_2018_can_generated", "acura_ilx_2016_nidec"),
     flags=HondaFlags.HAS_ALL_DOOR_STATES | HondaFlags.HYBRID | HondaFlags.SCM_CAR_STATE,
   )
+  HONDA_CRV_5G_MODIFIED = HONDA_CRV_5G.override(car_docs=[])
+  HONDA_CRV_6G_MODIFIED = HONDA_CRV_6G.override(car_docs=[])
   HONDA_CRV_EU_MODIFIED = HONDA_CRV_EU.override(car_docs=[])
+  HONDA_CRV_HYBRID_MODIFIED = HONDA_CRV_HYBRID.override(car_docs=[])
   HONDA_CRV_MODIFIED = HONDA_CRV.override(car_docs=[])
   HONDA_CRV_SA_MODIFIED = HONDA_CRV_SA.override(car_docs=[])
+  HONDA_E_ADVANCE_MODIFIED = HONDA_E_ADVANCE.override(car_docs=[])
+  HONDA_E_MODIFIED = HONDA_E.override(car_docs=[])
+  HONDA_FIT_4G_MODIFIED = HONDA_FIT_4G.override(car_docs=[])
   HONDA_FIT_MODIFIED = HONDA_FIT.override(car_docs=[])
   HONDA_FREED_MODIFIED = HONDA_FREED.override(car_docs=[])
+  HONDA_HRV_3G_MODIFIED = HONDA_HRV_3G.override(car_docs=[])
   HONDA_HRV_MODIFIED = HONDA_HRV.override(car_docs=[])
+  HONDA_INSIGHT_MODIFIED = HONDA_INSIGHT.override(car_docs=[])
+  HONDA_NBOX_2G_MODIFIED = HONDA_NBOX_2G.override(car_docs=[])
+  HONDA_NVAN_MODIFIED = HONDA_NVAN.override(car_docs=[])
+  HONDA_ODYSSEY_5G_MMR_MODIFIED = HONDA_ODYSSEY_5G_MMR.override(car_docs=[])
   HONDA_ODYSSEY_CHN_MODIFIED = HONDA_ODYSSEY_CHN.override(car_docs=[])
   HONDA_ODYSSEY_MODIFIED = HONDA_ODYSSEY.override(car_docs=[])
+  HONDA_ODYSSEY_RC5_MODIFIED = HONDA_ODYSSEY_RC5.override(car_docs=[])
+  HONDA_ODYSSEY_TWN_MODIFIED = HONDA_ODYSSEY_TWN.override(car_docs=[])
+  HONDA_PASSPORT_4G_MODIFIED = HONDA_PASSPORT_4G.override(car_docs=[])
+  HONDA_PILOT_4G_MMR_MODIFIED = HONDA_PILOT_4G_MMR.override(car_docs=[])
+  HONDA_PILOT_4G_MODIFIED = HONDA_PILOT_4G.override(car_docs=[])
   HONDA_PILOT_MODIFIED = HONDA_PILOT.override(car_docs=[])
+  HONDA_PRELUDE_6G_MODIFIED = HONDA_PRELUDE_6G.override(car_docs=[])
   HONDA_RIDGELINE_MODIFIED = HONDA_RIDGELINE.override(car_docs=[])
 
 

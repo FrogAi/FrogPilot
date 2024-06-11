@@ -314,7 +314,8 @@ class CarInterface(CarInterfaceBase):
     ret.steerLimitTimer = 0.8
 
     # FrogPilot variables
-    if 0x201 in fingerprint[CAN.pt] and candidate in MODIFIED_CARS and ret.flags & HondaFlags.NIDEC:
+    if 0x201 in fingerprint[CAN.pt] and candidate in MODIFIED_CARS and candidate not in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN) and \
+       ret.flags & HondaFlags.NIDEC:
       ret.autoResumeSng = True
       ret.pcmCruise = False
 
@@ -335,6 +336,20 @@ class CarInterface(CarInterfaceBase):
     # Releases leave it off, since no drive shows FrogPilot braking firmly on one of these
     if candidate in (CAR.HONDA_CIVIC, CAR.HONDA_CRV, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE) and not Params().get_bool("IsReleaseBranch"):
       ret.flags |= HondaFlags.NIDEC_BRAKE_TUNE.value
+
+    if eps_modified:
+      # These already steer on the public release
+      # Releases only record on the others, since no drive shows FrogPilot steering one with a modified EPS
+      if candidate in (CAR.ACURA_ILX, CAR.ACURA_RDX, CAR.ACURA_RDX_3G, CAR.ACURA_RDX_3G_MMR, CAR.HONDA_ACCORD, CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_2022,
+                       CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.HONDA_CRV, CAR.HONDA_CRV_5G, CAR.HONDA_CRV_EU, CAR.HONDA_CRV_HYBRID,
+                       CAR.HONDA_E, CAR.HONDA_FIT, CAR.HONDA_FREED, CAR.HONDA_HRV, CAR.HONDA_HRV_3G, CAR.HONDA_INSIGHT, CAR.HONDA_ODYSSEY,
+                       CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE) or \
+         (candidate in MODIFIED_CARS and not Params().get_bool("IsReleaseBranch")):
+        ret.flags |= HondaFlags.MODIFIED_EPS.value
+
+        ret.carFingerprint = MODIFIED_CARS[candidate]
+      else:
+        ret.dashcamOnly = True
 
     return ret
 
