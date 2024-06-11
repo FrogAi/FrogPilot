@@ -112,6 +112,18 @@
         "button": "VEHICLE SETTINGS",
         "rows": [
           {
+            "description": "<b>WARNING: Selecting the wrong car can make openpilot steer, speed up, or brake too much or too little, so only select your exact make, model, and year.</b> Until you select your car here, openpilot only records your drives, because it does not recognize your car. With some cars in the list, openpilot only records your drives even after you select them, and the list does not mark those.<br><br>If your exact car is not in the list, select \"Detect automatically\". openpilot then only records your drives. Do not select a similar car from the same maker instead, even if openpilot can drive with it.<br><br>If your screen says \"CAN Error: Check Connections\", you probably selected the wrong car, and openpilot will not drive. A wrong car from the same maker, or from its sister brand, may not show this message, so read your selection again before you drive.<br><br>openpilot stops using your selection when it recognizes your car by itself, such as after an update adds your car. This setting is then hidden, but your selection stays saved.<br><br>Default: Detect automatically.",
+            "group_title": "Select your car's make",
+            "key": "PickedCar",
+            "kind": "picker",
+            "needs_restart": true,
+            "no_pick": "Detect automatically",
+            "notice": "Offroad_PickCar",
+            "options": "frogpilot_car_picks.json",
+            "options_title": "Select your car's exact model and year",
+            "title": "Car Model"
+          },
+          {
             "description": "<b>Extra settings just for your make of car.</b> You only see the ones that your car supports, and a higher \"Settings Level\" may show more of them.",
             "rows": [
               {

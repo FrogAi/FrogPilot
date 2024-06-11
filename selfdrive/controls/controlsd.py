@@ -213,6 +213,8 @@ class Controls:
 
     self.fppm = messaging.PubMaster(["frogpilotOnroadEvents"])
 
+    set_offroad_alert("Offroad_PickCar", not car_recognized)
+
     if not self.CP.dashcamOnly and frogpilot_utilities.is_pedal_missing(self.CP, self.params) and self.params.get_bool("OpenpilotEnabledToggle"):
       self.startup_event = None
 

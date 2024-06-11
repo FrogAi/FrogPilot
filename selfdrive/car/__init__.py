@@ -253,6 +253,7 @@ class PlatformConfig(Freezable):
 
   def __post_init__(self):
     # FrogPilot variables
+    self.names_before_init = [car_docs.name for car_docs in self.car_docs]
 
     self.init()
 

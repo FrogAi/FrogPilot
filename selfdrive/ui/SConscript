@@ -1,6 +1,6 @@
 import os
 import json
-Import('qt_env', 'arch', 'common', 'messaging', 'visionipc', 'transformations')
+Import('qt_env', 'arch', 'common', 'messaging', 'visionipc', 'transformations', 'msgq_python', 'opendbc_python', 'pandad_python')
 
 base_libs = [common, messaging, visionipc, transformations,
              'm', 'OpenCL', 'ssl', 'crypto', 'pthread'] + qt_env["LIBS"]
@@ -150,3 +150,7 @@ if arch in ['x86_64', 'aarch64', 'Darwin'] or GetOption('extras'):
   qt_env.Program("watch3", ["watch3.cc"], LIBS=qt_libs + ['common', 'json11', 'msgq', 'visionipc'])
 
 # FrogPilot variables
+car_picks = qt_env.Command("#frogpilot/selfdrive/ui/qt/offroad/frogpilot_car_picks.json",
+                           ["#frogpilot/selfdrive/ui/frogpilot_car_picks.py", "#selfdrive/car/__init__.py", "#selfdrive/car/docs_definitions.py",
+                            "#selfdrive/car/values.py", Glob("#selfdrive/car/*/values.py")], "frogpilot/selfdrive/ui/frogpilot_car_picks.py")
+qt_env.Depends(car_picks, [msgq_python, opendbc_python, pandad_python])

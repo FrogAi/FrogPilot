@@ -204,10 +204,13 @@ def get_car_interface(CP):
   return CarInterface(CP, CarController, CarState)
 
 
-def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1, dsu_harness=False):
+def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1, dsu_harness=False, picked_platform=None):
   candidate, fingerprints, vin, car_fw, source, exact_match = fingerprint(logcan, sendcan, num_pandas)
 
   # FrogPilot variables
+  if candidate is None and picked_platform in interfaces:
+    candidate = picked_platform
+    source = car.CarParams.FingerprintSource.fixed
 
   if candidate is None:
     cloudlog.event("car doesn't match any fingerprints", fingerprints=repr(fingerprints), error=True)

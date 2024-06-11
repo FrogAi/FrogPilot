@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import datetime
+import json
 import os
 import re
 import signal
@@ -46,6 +47,12 @@ def manager_init() -> None:
     # its files would still go to Konik
     Params().remove("AthenadUploadQueue")
     Params().remove("DongleId")
+
+  # an older version saved the picked car under these, with nothing or 0 for the name when none was picked
+  car_name_path = Path(Params().get_param_path("CarModelName"))
+
+  if car_name_path.is_file() and car_name_path.read_text() not in ("", "0"):
+    Params().put("PickedCar", json.dumps({"name": car_name_path.read_text(), "platform": Path(Params().get_param_path("CarModel")).read_text()}))
 
   frogpilot_settings_copy.sync(Params())
 

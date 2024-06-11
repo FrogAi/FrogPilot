@@ -231,8 +231,8 @@ def filter_log(data, CP):
 
 
 def get_private_addresses(CP, data):
-  # each address with the bits of it that stay
-  if CP is None or CP.carName not in PRIVATE_ADDRESSES:
+  # each address with the bits of it that stay. Someone picked a "fixed" car by hand, so its brand can be wrong
+  if CP is None or CP.carName not in PRIVATE_ADDRESSES or CP.fingerprintSource == "fixed":
     addresses = dict.fromkeys(set().union(*PRIVATE_ADDRESSES.values()), b"")
   else:
     addresses = dict.fromkeys(PRIVATE_ADDRESSES[CP.carName], b"") | USEFUL_BITS.get(CP.carName, {})

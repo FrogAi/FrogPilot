@@ -8,6 +8,7 @@ from openpilot.system.hardware.hw import Paths
 
 BOOT_LOGO_PATH = "/usr/comma/bg.png"
 BORDERS_PATH = os.path.join(BASEDIR, "frogpilot/system/assets/borders.json")
+CAR_PICKS_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/ui/qt/offroad/frogpilot_car_picks.json")
 CITIES_PATH = os.path.join(BASEDIR, "frogpilot/system/assets/cities.json")  # changed from GeoNames (https://www.geonames.org), CC BY 4.0
 FROGPILOT_BOOT_LOGO_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/assets/images/bg.png")
 FROGPILOT_MENU_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/ui/qt/offroad/frogpilot_menu.json")

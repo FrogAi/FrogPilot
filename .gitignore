@@ -82,3 +82,4 @@ poetry.toml
 Pipfile
 
 # FrogPilot variables
+frogpilot/selfdrive/ui/qt/offroad/frogpilot_car_picks.json

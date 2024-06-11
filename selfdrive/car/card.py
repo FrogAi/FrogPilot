@@ -44,6 +44,7 @@ class Car:
     self.params = Params()
 
     # FrogPilot variables
+    picked_car = frogpilot_variables.get_param(self.params, "PickedCar") or {}
 
     if CI is None:
       # wait for one pandaState and one CAN packet
@@ -53,7 +54,8 @@ class Car:
       num_pandas = len(messaging.recv_one_retry(self.sm.sock['pandaStates']).pandaStates)
       experimental_long_allowed = self.params.get_bool("ExperimentalLongitudinalEnabled")
       self.CI, self.CP = get_car(self.can_sock, self.pm.sock['sendcan'], experimental_long_allowed, num_pandas,
-                                 dsu_harness=frogpilot_variables.FrogPilotSettings(self.params).get_value("ToyotaDSUBypass"))
+                                 dsu_harness=frogpilot_variables.FrogPilotSettings(self.params).get_value("ToyotaDSUBypass"),
+                                 picked_platform=picked_car.get("platform"))
     else:
       self.CI, self.CP = CI, CI.CP
 
@@ -135,6 +137,8 @@ class Car:
     self.newer_eps = self.CP.carName == "chrysler" and self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS
 
     # FrogPilot variables
+    self.car_confirmed = not picked_car or self.CP.fingerprintSource != car.CarParams.FingerprintSource.fixed
+
     self.frogpilot_toggles_reader = frogpilot_toggles_reader.FrogPilotTogglesReader(self.sm)
 
     self.fppm = messaging.PubMaster(["frogpilotCarState"])
@@ -245,6 +249,10 @@ class Car:
     # Without openpilot's messages in its first few seconds, this car's cruise control locks itself for the whole drive
     if not initialized and self.CP.enableDsu:
       initialized = self.frogpilot_toggles is not None and self.sm.seen["carControl"]
+
+    # A picked car starts only once all of its messages have come in
+    self.car_confirmed |= CS.canValid
+    initialized &= self.car_confirmed
 
     if not self.CP.passive and initialized:
       self.controls_update(CS, self.sm['carControl'])
