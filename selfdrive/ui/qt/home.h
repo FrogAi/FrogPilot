@@ -16,6 +16,8 @@
 #include "selfdrive/ui/qt/widgets/offroad_alerts.h"
 #include "selfdrive/ui/ui.h"
 
+#include "frogpilot/selfdrive/ui/qt/widgets/frogpilot_stats_widget.h"
+
 class OffroadHome : public QFrame {
   Q_OBJECT
 
@@ -41,6 +43,7 @@ private:
   QPushButton* update_notif;
 
   // FrogPilot variables
+  FrogPilotStatsWidget *stats_widget;
 };
 
 class HomeWindow : public QWidget {

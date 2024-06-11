@@ -31,6 +31,27 @@
     "icon": "icon_system.svg",
     "pages": [
       {
+        "button": "DATA",
+        "rows": [
+          {
+            "buttons": [
+              {
+                "action": "reset_stats",
+                "button": "RESET",
+                "confirm_text": "Reset",
+                "question": "Reset all FrogPilot stats on this device to zero? This cannot be undone."
+              },
+              {
+                "action": "view_stats",
+                "button": "VIEW"
+              }
+            ],
+            "description": "<b>See how much you've driven with FrogPilot installed, or start counting again from zero.</b> Stats can only be reset while the car is off. They stay on your device unless \"Help Improve FrogPilot\" is on or you use FrogPilot.com to move them to another device. \"ALL TIME\" and \"PAST WEEK\" on your home screen are kept by comma, and \"RESET\" does not change them.",
+            "title": "FrogPilot Stats"
+          }
+        ]
+      },
+      {
         "button": "DEVICE CONTROLS",
         "rows": [
           {

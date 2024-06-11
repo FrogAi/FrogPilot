@@ -3,6 +3,8 @@
 #include <QCoreApplication>
 #include <QJsonDocument>
 
+#include "frogpilot/selfdrive/ui/frogpilot_stats.h"
+
 const QString ICONS_DIR = "../../frogpilot/selfdrive/assets/offroad/";
 
 // The same as in frogpilot_variables.py
@@ -147,6 +149,8 @@ AbstractControl *FrogPilotPanel::newRow(const QJsonValue &row) {
     }
 
     item = new FrogPilotButtonsControl(title, description, icon, buttons);
+  } else if (row["value"].isString()) {
+    item = new LabelControl(title, row["value"].toString(), description);
   } else if (key.isEmpty()) {
     item = new FrogPilotButtonsControl(title, description, icon, {newPageButton(rows, tr("MANAGE"))});
   } else if (row["kind"].toString() == "number") {
@@ -368,6 +372,9 @@ void FrogPilotPanel::refresh() {
 }
 
 void FrogPilotPanel::runAction(const QString &action) {
+  if (action == "reset_stats") {
+    reset_stats();
+  }
 }
 
 void FrogPilotPanel::selectTuningLevel(int tuning_level) {

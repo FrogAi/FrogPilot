@@ -149,15 +149,16 @@ OffroadHome::OffroadHome(QWidget* parent) : QFrame(parent) {
     home_layout->setContentsMargins(0, 0, 0, 0);
     home_layout->setSpacing(30);
 
-    // left: MapSettings/PrimeAdWidget
+    // left: MapSettings/FrogPilotStatsWidget
     QStackedWidget *left_widget = new QStackedWidget(this);
 #ifdef ENABLE_MAPS
     left_widget->addWidget(new MapSettings);
 #else
     left_widget->addWidget(new QWidget);
 #endif
-    left_widget->addWidget(new PrimeAdWidget);
     // FrogPilot variables
+    stats_widget = new FrogPilotStatsWidget;
+    left_widget->addWidget(stats_widget);
 
     left_widget->setStyleSheet("border-radius: 10px;");
 
@@ -253,4 +254,5 @@ void OffroadHome::refresh() {
   }
 
   // FrogPilot variables
+  stats_widget->refresh();
 }

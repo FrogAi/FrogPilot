@@ -5,7 +5,7 @@ import os
 
 from openpilot.common.basedir import BASEDIR
 
-from openpilot.frogpilot.common import frogpilot_paths
+from openpilot.frogpilot.common import frogpilot_paths, frogpilot_stats
 
 UI_DIR = os.path.join(BASEDIR, "selfdrive", "ui")
 TRANSLATIONS_DIR = os.path.join(UI_DIR, "translations")
@@ -24,7 +24,7 @@ def generate_translations_include():
 
   # FrogPilot variables
   with open(frogpilot_paths.FROGPILOT_MENU_PATH) as f:
-    for text in get_menu_texts(json.load(f)):
+    for text in get_menu_texts(json.load(f) + frogpilot_stats.get_rows()):
       content += f'QT_TRANSLATE_NOOP("FrogPilotPanel", {json.dumps(text, ensure_ascii=False)});\n'
 
   with open(TRANSLATIONS_INCLUDE_FILE, "w") as f:
