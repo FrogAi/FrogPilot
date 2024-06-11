@@ -7,6 +7,7 @@ import struct
 import subprocess
 import time
 from collections.abc import Generator, Iterator
+from pathlib import Path
 
 import requests
 
@@ -18,6 +19,8 @@ CAIBX_URL = "https://commadist.azureedge.net/agnosupdate/"
 AGNOS_MANIFEST_FILE = "system/hardware/tici/agnos.json"
 
 # FrogPilot variables
+# AGNOS 10.1's and 12.8's bootloaders. comma's newer ones refuse to start a comma 3
+TICI_ABL_HASHES = ("32a2174b5f764e95dfc54cf358ba01752943b1b3b90e626149c3da7d5f1830b6", "eeb89a74c968a5a2ffce96f23158b72e03e2814adf72ef59d1200ba8ea5d2f39")
 
 
 class StreamingDecompressor:
@@ -279,7 +282,7 @@ def flash_partition(target_slot_number: int, partition: dict, cloudlog, standalo
 
 
 def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
-  update = json.load(open(manifest_path))
+  update = load_manifest(manifest_path)
   for partition in update:
     if not partition.get('full_check', False):
       clear_partition_hash(target_slot_number, partition)
@@ -294,7 +297,7 @@ def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
 
 
 def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, standalone=False) -> None:
-  update = json.load(open(manifest_path))
+  update = load_manifest(manifest_path)
 
   cloudlog.info(f"Target slot {target_slot_number}")
 
@@ -326,11 +329,31 @@ def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, st
 
 
 def verify_agnos_update(manifest_path: str, target_slot_number: int) -> bool:
-  update = json.load(open(manifest_path))
+  update = load_manifest(manifest_path)
   return all(verify_partition(target_slot_number, partition) for partition in update)
 
 
 # FrogPilot variables
+class FrogPilotUnsupportedManifestError(Exception):
+  pass
+
+
+def load_manifest(manifest_path: str) -> list[dict]:
+  path = Path(manifest_path).resolve()
+
+  with open("/sys/firmware/devicetree/base/model") as f:
+    comma_3 = "comma tici" in f.read()
+
+  if comma_3 and path.with_name("c3_agnos.json").is_file():
+    path = path.with_name("c3_agnos.json")
+
+  update: list[dict] = json.loads(path.read_text())
+
+  if comma_3 and not any(partition["name"] == "abl" and partition["hash_raw"] in TICI_ABL_HASHES for partition in update):
+    raise FrogPilotUnsupportedManifestError(f"{path} can't start a comma 3")
+
+  return update
+
 
 if __name__ == "__main__":
   import argparse

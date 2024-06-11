@@ -408,7 +408,17 @@ class Updater:
     # TODO: show agnos download progress
     if AGNOS:
       # FrogPilot variables
-      handle_agnos_update()
+      # Not at the top, since it loads requests, 10 MB that only a download needs
+      from openpilot.system.hardware.tici.agnos import FrogPilotUnsupportedManifestError
+
+      try:
+        handle_agnos_update()
+      except FrogPilotUnsupportedManifestError:
+        set_offroad_alert("Offroad_BranchUnsupported", True, extra_text=branch)
+        set_offroad_alert("Offroad_NeosUpdate", False)
+        self.params.remove("UpdaterTargetBranch")
+
+        return
 
     # Create the finalized, ready-to-swap update
     self.params.put("UpdaterState", "finalizing update...")

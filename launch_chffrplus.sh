@@ -85,6 +85,14 @@ function launch {
           LAUNCHER_LOCATION="${BASH_SOURCE[0]}"
 
           # FrogPilot variables
+          # AGNOS 10.1 can't read the networks newer AGNOS saves
+          if [[ "$(unset AGNOS_VERSION; source "${STAGING_ROOT}/finalized/launch_env.sh"; echo $AGNOS_VERSION)" == 10.1* ]]; then
+            # NetworkManager writes them to /run as it starts, which can still be under way
+            sudo systemctl start NetworkManager
+            # Only root can list them
+            sudo sh -c "cp -n /run/NetworkManager/system-connections/netplan-NM-*.nmconnection /data/etc/NetworkManager/system-connections"
+            sync
+          fi
 
           mv $BASEDIR /data/safe_staging/old_openpilot
           mv "${STAGING_ROOT}/finalized" $BASEDIR
