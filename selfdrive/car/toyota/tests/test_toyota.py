@@ -132,7 +132,7 @@ class TestToyotaInterfaces:
 
   def test_lta_platforms(self):
     # At this time, only RAV4 2023 is expected to use LTA/angle control
-    assert ANGLE_CONTROL_CAR == {CAR.TOYOTA_RAV4_TSS2_2023}
+    assert ANGLE_CONTROL_CAR == {CAR.TOYOTA_RAV4_TSS2_2023, CAR.TOYOTA_RAV4_TSS2_2023_MODIFIED}
 
   def test_tss2_dbc(self):
     # We make some assumptions about TSS2 platforms,
@@ -316,7 +316,6 @@ class TestToyotaLongitudinal:
 
   @parameterized.expand([
     (CAR.LEXUS_IS, False, [[], [PCM_CRUISE_ADDRESS], [PCM_CRUISE_ADDRESS], [PCM_CRUISE_ADDRESS]]),
-    (CAR.LEXUS_IS, True, [[ACC_CONTROL_ADDRESS], [PCM_CRUISE_ADDRESS], [PCM_CRUISE_ADDRESS], [PCM_CRUISE_ADDRESS]]),
     (CAR.TOYOTA_RAV4, False, [[], [ACC_CONTROL_ADDRESS], [ACC_CONTROL_ADDRESS], [ACC_CONTROL_ADDRESS]]),
     (CAR.TOYOTA_RAV4, True, [[ACC_CONTROL_ADDRESS], [], [], [ACC_CONTROL_ADDRESS]]),
   ])

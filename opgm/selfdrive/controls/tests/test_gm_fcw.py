@@ -133,6 +133,7 @@ class TestGMPlannerFCW:
     (GM.CHEVROLET_BOLT_CC, False, True, -3.5),
     (GM.CHEVROLET_BOLT_CC, True, False, -0.9),
     (GM.CHEVROLET_EQUINOX_CC, True, False, -0.3),
+    (GM.CHEVROLET_VOLT_CC, True, False, -0.3),
   ])
   def test_braking_limit(self, candidate, experimental_long, pedal, hardest):
     plans = approach(gm_params(candidate, experimental_long, pedal=pedal), STEADY_LEAD_SPEED)

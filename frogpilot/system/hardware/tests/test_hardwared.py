@@ -76,17 +76,19 @@ class TestNetworkMetered:
 
 
 class TestOnroadCycle:
-  @pytest.mark.parametrize("ignition, car_messages, standstill, engaged, expected, waits", [
-    (False, "silent", False, False, [], False),
-    (True, "invalid", True, False, [(10, True)], True),
-    (True, "silent", True, False, [(10, True)], True),
-    (True, "valid", False, False, [(10, True)], True),
-    (True, "valid", True, False, [(10, True), (22, False), (32, True)], False),
-    (True, "valid", True, True, [(10, True)], True),
+  @pytest.mark.parametrize("ignition, controls_ready, car_messages, standstill, engaged, expected, waits", [
+    (False, True, "silent", False, False, [], False),
+    (True, False, "invalid", False, False, [(10, True), (22, False), (32, True)], False),
+    (True, True, "invalid", True, False, [(10, True)], True),
+    (True, True, "silent", True, False, [(10, True)], True),
+    (True, True, "valid", False, False, [(10, True)], True),
+    (True, True, "valid", True, False, [(10, True), (22, False), (32, True)], False),
+    (True, True, "valid", True, True, [(10, True)], True),
   ])
-  def test_request(self, ignition, car_messages, standstill, engaged, expected, waits, mocker):
+  def test_request(self, ignition, controls_ready, car_messages, standstill, engaged, expected, waits, mocker):
     params = Params()
     params.put("CompletedTrainingVersion", training_version)
+    params.put_bool("ControlsReady", controls_ready)
     params.put("HasAcceptedTerms", terms_version)
 
     car_state = messaging.new_message("carState", valid=car_messages != "invalid")
@@ -129,3 +131,31 @@ class TestOnroadCycle:
 
     assert changes == expected
     assert params.get_bool("OnroadCycleRequested") == waits
+
+
+class TestStatusPacket:
+  def test_location_while_paused(self, mocker):
+    params = Params()
+
+    gps_location = messaging.new_message("gpsLocationExternal", valid=True)
+    panda_states = messaging.new_message("pandaStates", 1, valid=True)
+
+    event = mocker.patch.object(hardwared.cloudlog, "event")
+    mocker.patch.object(messaging, "PubMaster")
+    mocker.patch.object(messaging.SubMaster, "update", autospec=True,
+                        side_effect=lambda sm, timeout: sm.update_msgs(time.monotonic(), [gps_location.as_reader(), panda_states.as_reader()]))
+
+    for no_uploads, only_while_driving, located in ((False, False, True), (True, False, False), (True, True, True)):
+      params.put_bool("DisableOnroadUploads", only_while_driving)
+      params.put_bool("NoUploads", no_uploads)
+
+      hw_queue = queue.Queue()
+      hw_queue.put(hardwared.HardwareState("cell4G", {"extra": "cell tower"}, "good", {}, False, [], []))
+
+      end_event = mocker.Mock()
+      end_event.is_set.side_effect = [False, True]
+      hardwared.hardware_thread(end_event, hw_queue)
+
+      packet = [call.kwargs for call in event.call_args_list if call.args == ("STATUS_PACKET",)][-1]
+      assert ("networkInfo" in packet["deviceState"]["deviceState"]) == located, (no_uploads, only_while_driving)
+      assert (packet["location"] is not None) == located, (no_uploads, only_while_driving)

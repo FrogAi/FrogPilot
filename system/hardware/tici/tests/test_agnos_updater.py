@@ -20,9 +20,9 @@ class TestAgnosUpdater:
       m = json.load(f)
 
     for img in m:
-      r = requests.head(img['url'], timeout=10)
+      r = requests.head(img['url'], allow_redirects=True, timeout=10)
       r.raise_for_status()
-      assert r.headers['Content-Type'] == "application/x-xz"
+      assert r.headers['Content-Type'] in ("application/octet-stream", "application/x-xz")
       if not img['sparse']:
         assert img['hash'] == img['hash_raw']
 

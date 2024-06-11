@@ -22,7 +22,7 @@ from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
 from parameterized import parameterized
 
-HONDA_FW_VERSION_RE = br"[A-Z0-9]{5}-[A-Z0-9]{3}(-|,)[A-Z0-9]{4}(\x00){2}$"
+HONDA_FW_VERSION_RE = br"[A-Z0-9]{5}(-|,)[A-Z0-9]{3}(-|,)[A-Z0-9]{4}(\x00){2}$"
 
 STEER_STATUSES = {"NORMAL": 0, "TJA_LOW_SPEED_LOCKOUT": 1, "LOW_SPEED_LOCKOUT": 3, "NO_TORQUE_ALERT_2": 4}
 
@@ -36,6 +36,22 @@ class TestHondaFingerprint:
           assert re.match(HONDA_FW_VERSION_RE, fw) is not None, fw
 
   # FrogPilot variables
+  def test_city_radar(self):
+    car_fw = [car.CarParams.CarFw(address=0x18dab0f1, brand="honda", fwVersion=b"8S102-T14-P020\x00\x00")]
+
+    assert match_fw_to_car(car_fw, VIN_UNKNOWN, log=False) == (True, {CAR.HONDA_CITY_7G_MMR})
+
+  @parameterized.expand([(b"39990-TRW-A020\x00\x00", True), (b"39990,TRW,A020\x00\x00", False)])
+  def test_clarity_firmware(self, eps_version, factory_eps):
+    parts = ((0x18da30f1, "eps", eps_version), (0x18da53f1, "srs", b"77959-TRW-A210\x00\x00"), (0x18da28f1, "vsa", b"57114-TRW-A010\x00\x00"))
+
+    car_fw = [car.CarParams.CarFw(address=address, brand="honda", ecu=ecu, fwVersion=version) for address, ecu, version in parts]
+
+    Params().put_bool("IsReleaseBranch", True)
+    CP = CarInterface.get_params(CAR.HONDA_CLARITY, gen_empty_fingerprint(), car_fw, docs=False, experimental_long=False)
+
+    assert match_fw_to_car(car_fw, VIN_UNKNOWN, log=False) == (True, {CAR.HONDA_CLARITY})
+    assert CP.dashcamOnly == (not factory_eps)
 
 
 class TestHondaAltRadar:
@@ -415,7 +431,7 @@ class TestHondaMinEnableSpeed:
 
     assert CP.minEnableSpeed == pytest.approx(30 * CV.KPH_TO_MS)
 
-  @parameterized.expand([(CAR.ACURA_RLX, True), (CAR.HONDA_CIVIC, True), (CAR.HONDA_ODYSSEY_TWN, False)])
+  @parameterized.expand([(CAR.ACURA_RLX, True), (CAR.HONDA_CIVIC, True), (CAR.HONDA_CLARITY, True), (CAR.HONDA_ODYSSEY_TWN, False)])
   def test_stop_and_go_nidec(self, candidate, stop_and_go):
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
 
@@ -438,7 +454,7 @@ class TestHondaMinSteerSpeed:
 
 class TestHondaMph:
   # The number each car sends for the speed it shows
-  @parameterized.expand([(CAR.HONDA_CIVIC, 90, 144), (CAR.HONDA_PILOT, 90, 145)])
+  @parameterized.expand([(CAR.HONDA_CIVIC, 90, 144), (CAR.HONDA_CLARITY, 90, 144), (CAR.HONDA_PILOT, 90, 145)])
   def test_set_speed(self, candidate, mph, sent):
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
     CI = CarInterface(CP, CarController, CarState)
@@ -514,6 +530,7 @@ class TestHondaNidecHybrid:
     (CAR.HONDA_ODYSSEY_TWN, (0x184, 0x223), True, True),
 
     # FrogPilot variables
+    (CAR.HONDA_CLARITY, (0x223,), True, True),
   ])
   def test_nidec_hybrid(self, candidate, messages, hybrid_brake, alt_brakehold):
     fingerprint = gen_empty_fingerprint()
@@ -598,14 +615,16 @@ class TestHondaRadarInterface:
 
 
 class TestHondaRadarlessBraking:
-  @parameterized.expand([(candidate, *addresses) for candidate in sorted(HONDA_BOSCH_RADARLESS - {CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5})
+  @parameterized.expand([(candidate, *addresses) for candidate in sorted(HONDA_BOSCH_RADARLESS)
+                         if candidate.removesuffix("_MODIFIED") not in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5)
                          for addresses in (({}, False), ({0x184: 8}, True), ({0x1BE: 3}, False))])
   def test_brake_assist(self, candidate, addresses, hybrid):
     fingerprint = gen_empty_fingerprint()
     fingerprint[0] = addresses
 
     CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=True)
-    while_braking = candidate == CAR.ACURA_ADX or (candidate == CAR.HONDA_CIVIC_2022 and hybrid)
+    stock_car = candidate.removesuffix("_MODIFIED")
+    while_braking = stock_car == CAR.ACURA_ADX or (stock_car == CAR.HONDA_CIVIC_2022 and hybrid)
 
     for accel, state, stopping_counter, brake_assist in ((-2., "pid", 0, while_braking), (-2., "stopping", 0, while_braking),
                                                          (-2., "stopping", 199, while_braking), (-2., "stopping", 200, True), (1., "pid", 0, False)):
@@ -646,7 +665,8 @@ class TestHondaRdx:
 
 
 class TestHondaRelease:
-  @parameterized.expand([(CAR.ACURA_INTEGRA,), (CAR.ACURA_RLX,), (CAR.HONDA_CRV_SA,), (CAR.HONDA_FIT_4G,), (CAR.HONDA_NVAN,), (CAR.HONDA_ODYSSEY_RC5,)])
+  @parameterized.expand([(CAR.ACURA_INTEGRA,), (CAR.ACURA_RLX,), (CAR.HONDA_CITY_7G_MMR,), (CAR.HONDA_CRV_SA,), (CAR.HONDA_FIT_4G,), (CAR.HONDA_NVAN,),
+                         (CAR.HONDA_ODYSSEY_RC5,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)

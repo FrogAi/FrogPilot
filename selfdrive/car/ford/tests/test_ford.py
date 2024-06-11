@@ -22,6 +22,8 @@ from openpilot.selfdrive.car.ford.values import CAR, CarControllerParams, DBC, F
 from openpilot.selfdrive.car.ford.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
+from panda.tests.libpanda import libpanda_py
+from panda.tests.safety.test_ford import checksum
 
 Ecu = car.CarParams.Ecu
 
@@ -203,7 +205,7 @@ class TestFordFW:
 
 
 class TestFordRelease:
-  @parameterized.expand([CAR.FORD_F_150_MK14_5, CAR.LINCOLN_NAVIGATOR_MK4])
+  @parameterized.expand([CAR.FORD_F_150_MK14_5, CAR.FORD_FUSION_MK2, CAR.LINCOLN_NAVIGATOR_MK4])
   def test_records(self, platform):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)
@@ -239,6 +241,54 @@ class TestFordCANFD:
     CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
 
     assert CS.cruiseState.speed == pytest.approx(80. * CV.KPH_TO_MS)
+
+
+class TestFordCurvatureError:
+  @parameterized.expand([
+    (CAR.FORD_BRONCO_SPORT_MK1, 0x3D3, 1),
+    (CAR.FORD_BRONCO_SPORT_MK1, 0x3D3, -1),
+    (CAR.FORD_ESCAPE_MK4, 0x3D3, 1),
+    (CAR.FORD_ESCAPE_MK4, 0x3D3, -1),
+    (CAR.FORD_F_150_MK14, 0x3D6, 1),
+    (CAR.FORD_F_150_MK14, 0x3D6, -1),
+    (CAR.FORD_F_150_MK14_5, 0x3D6, 1),
+    (CAR.FORD_F_150_MK14_5, 0x3D6, -1),
+  ])
+  def test_panda_never_refuses_steering(self, platform, address, direction):
+    """Brakes in a curve, straightens out, and runs the controller against the panda's own code, with each turn rate landing just before a new speed"""
+    CP = CarInterface.get_params(platform, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+    safety = libpanda_py.libpanda
+    safety.set_safety_hooks(CP.safetyConfigs[-1].safetyModel.raw, CP.safetyConfigs[-1].safetyParam)
+    safety.init_tests()
+
+    speed, sent, refused = 24.0, 0, 0
+    for frame in range(800):
+      safety.set_timer(frame * 10_000)
+      yaw_rate = 0.09 * direction * min(frame / 300, (800 - frame) / 100, 1.0)
+      can = [packer.make_can_msg("Yaw_Data_FD1", 0, {"VehYaw_W_Actl": yaw_rate, "VehYawWActl_D_Qf": 3, "VehRollYaw_No_Cnt": frame % 256})]
+      if frame % 2 == 0:
+        if frame > 300:
+          speed = max(speed - 0.06, 11.0)  # 3 m/s^2
+        reading = (speed + (0.03 if frame % 4 else -0.03)) * CV.MS_TO_KPH
+        can += [packer.make_can_msg("BrakeSysFeatures", 0, {"Veh_V_ActlBrk": reading, "VehVActlBrk_D_Qf": 3, "VehVActlBrk_No_Cnt": frame // 2 % 16}),
+                packer.make_can_msg("EngVehicleSpThrottle2", 0, {"Veh_V_ActlEng": reading, "VehVActlEng_D_Qf": 3})]
+      can = [checksum(msg) for msg in can]
+      for addr, _, dat, bus in can:
+        assert safety.safety_rx_hook(libpanda_py.make_CANPacket(addr, bus, dat))
+      safety.set_controls_allowed(True)
+      CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+      # once the car has its speed, ask for more than it's turning
+      CC = car.CarControl.new_message(enabled=True, latActive=frame > 100, actuators={"curvature": -0.02 * direction})
+      for addr, _, dat, bus in CI.apply(CC.as_reader(), 0)[1]:
+        if addr == address:
+          sent += 1
+          refused += not safety.safety_tx_hook(libpanda_py.make_CANPacket(addr, bus, dat))
+
+    assert sent == 160
+    assert refused == 0, f"{refused} of {sent} refused"
 
 
 class TestFordDashSpeed:

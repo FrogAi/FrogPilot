@@ -19,8 +19,8 @@ from openpilot.selfdrive.car.hyundai.hyundaicanfd import CanBus
 from openpilot.selfdrive.car.hyundai.interface import CarInterface
 from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CANFD_RADAR_SCC_CAR, CAN_GEARS, CAR, CCNC_CAR, CHECKSUM, DATE_FW_ECUS, DBC, \
                                                    HYBRID_CAR, EV_CAR, FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, \
-                                                   UNSUPPORTED_LONGITUDINAL_CAR, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, \
-                                                   get_platform_codes, Buttons, CarControllerParams
+                                                   TACO_TORQUE_HACK_CARS, UNSUPPORTED_LONGITUDINAL_CAR, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, \
+                                                   HyundaiFlags, get_platform_codes, Buttons, CarControllerParams
 from openpilot.selfdrive.car.hyundai.fingerprints import FINGERPRINTS, FW_VERSIONS
 from openpilot.selfdrive.car.lateral import get_max_angle_vm
 from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
@@ -208,7 +208,7 @@ class TestHyundaiFingerprint:
       assert not (ccnc and (CP.openpilotLongitudinalControl or CP.dashcamOnly))
 
     # with HDA II only the Kona Electric, the 2025 Carnival, and the cars steered by angle are supported
-    for car_model in CCNC_CAR:
+    for car_model in CCNC_CAR - set(TACO_TORQUE_HACK_CARS.values()):
       for lka_msg in (0x50, 0x110):
         fingerprint = gen_empty_fingerprint()
         fingerprint[CanBus(None, fingerprint).CAM][lka_msg] = 32
@@ -429,7 +429,7 @@ class TestHyundaiFingerprint:
 
   def test_canfd_ecu_whitelist(self):
     # Asserts only expected Ecus can exist in database for CAN-FD cars
-    for car_model in CANFD_CAR:
+    for car_model in CANFD_CAR - set(TACO_TORQUE_HACK_CARS.values()):
       ecus = {fw[0] for fw in FW_VERSIONS[car_model].keys()}
       ecus_not_in_whitelist = ecus - CANFD_EXPECTED_ECUS
       ecu_strings = ", ".join([f"Ecu.{ECU_NAME[ecu]}" for ecu in ecus_not_in_whitelist])
@@ -614,7 +614,7 @@ class TestHyundaiFingerprint:
       else:
         platforms_with_shared_codes.add(platform)
 
-    assert platforms_with_shared_codes == excluded_platforms
+    assert platforms_with_shared_codes == excluded_platforms - set(TACO_TORQUE_HACK_CARS.values())
 
 
 class TestHyundaiCancelButton:

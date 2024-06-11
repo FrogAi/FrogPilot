@@ -29,7 +29,7 @@ LAST_SET_SPEED_KPH = 108.
 
 # GM's flags mean something else on other brands
 def hyundai_params():
-  return car.CarParams(carFingerprint=HYUNDAI.HYUNDAI_SONATA, carName="hyundai", flags=GMFlags.CC_LONG.value, pcmCruise=True)
+  return car.CarParams(carFingerprint=HYUNDAI.HYUNDAI_SONATA, carName="hyundai", flags=GMFlags.CC_LONG.value, pcmCruise=True, safetyConfigs=[{}])
 
 
 class TestGMCarEvents:

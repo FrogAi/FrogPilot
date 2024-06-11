@@ -24,6 +24,7 @@ from openpilot.selfdrive.car.gm.tests.test_gm import CAMERA_DIAGNOSTIC_ADDRESS, 
 from openpilot.selfdrive.car.gm.values import ALT_ACCS, CAMERA_ACC_CAR, CAR, CC_ONLY_CAR, DBC, EV_CAR, GM_RX_OFFSET, MODIFIED_CARS, PEDAL_CAR, \
                                               SDGM_CAR, AccState, CanBus, CarControllerParams, CruiseButtons, Footnote, GMFlags, GMSafetyFlags
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
+from panda.tests.libpanda import libpanda_py
 
 AEB_ADDRESS = 0x320
 BUTTONS_ADDRESS = 0x1e1
@@ -244,6 +245,7 @@ class TestGMCarSetup:
     (CAR.CHEVROLET_SUBURBAN_CC, False, False, Panda.FLAG_GM_HW_CAM | Panda.FLAG_GM_NO_ACC | Panda.FLAG_GM_NO_ACC_PCM_CRUISE),
 
     # FrogPilot variables
+    (CAR.CHEVROLET_VOLT_CC, False, True, GMSafetyFlags.EV.value | Panda.FLAG_GM_HW_CAM | Panda.FLAG_GM_NO_ACC),
   ])
   def test_no_acc_release(self, candidate, cc_long, dashcam_only, safety_param):
     Params().put_bool("IsReleaseBranch", True)
@@ -321,9 +323,13 @@ class TestGMCCLongButtons:
 
     assert [button for _, button in gm_car.press(1, accel)] == presses
 
-  @parameterized.expand([(-0.2501, [CruiseButtons.CANCEL]), (-0.2499, [])])
-  def test_at_floor_gas(self, accel, presses):
-    gm_car = cc_long_car(CAR.CHEVROLET_EQUINOX_CC)
+  @parameterized.expand([
+    (CAR.CHEVROLET_EQUINOX_CC, -0.2501, [CruiseButtons.CANCEL]),
+    (CAR.CHEVROLET_EQUINOX_CC, -0.2499, []),
+    (CAR.CHEVROLET_VOLT_CC, -0.2501, [CruiseButtons.CANCEL]),
+  ])
+  def test_at_floor_gentle(self, candidate, accel, presses):
+    gm_car = cc_long_car(candidate)
     gm_car.set_cruise(24.5, 24.)
 
     assert [button for _, button in gm_car.press(1, accel)] == presses
@@ -432,7 +438,7 @@ class TestGMFallbackFingerprints:
   def test_can_fingerprints(self, car_model, fingerprints):
     assert fingerprints
 
-    if car_model in CC_ONLY_CAR:
+    if car_model in {CAR.CHEVROLET_TRAX, *CC_ONLY_CAR}:
       pedal_car_model = car_model
     else:
       pedal_car_model = None
@@ -444,7 +450,7 @@ class TestGMFallbackFingerprints:
       assert fingerprinted_car({**without_pedal, PEDAL_SENSOR_ADDRESS: 6}) == pedal_car_model, index
 
   def test_every_car(self):
-    assert set(FALLBACK_FINGERPRINTS) == {CAR.CADILLAC_ESCALADE_ESV_2016_CAD, *CC_ONLY_CAR}
+    assert set(FALLBACK_FINGERPRINTS) == {CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CHEVROLET_TRAX, *CC_ONLY_CAR}
 
   def test_ignored_messages(self):
     bus_0 = {**FALLBACK_FINGERPRINTS[CAR.CHEVROLET_EQUINOX_CC][0], 1880: 8, 0x7df: 8, 0x7e0: 8, 0x7e8: 8, 0x800: 8, 0x18daf110: 8}
@@ -477,7 +483,7 @@ class TestGMFallbackFingerprints:
 
 class TestGMModifiedCars:
   def test_every_car(self):
-    stock_cars = (CAMERA_ACC_CAR - ALT_ACCS - CC_ONLY_CAR - set(MODIFIED_CARS.values())) | {CAR.CHEVROLET_VOLT}
+    stock_cars = (CAMERA_ACC_CAR - ALT_ACCS - CC_ONLY_CAR - set(MODIFIED_CARS.values())) | {CAR.CADILLAC_XT4, CAR.CHEVROLET_VOLT}
 
     assert set(MODIFIED_CARS) == stock_cars
 
@@ -617,6 +623,23 @@ class TestGMNoCamera:
     assert CS.stockAeb
 
 
+class TestGMPanda:
+  @parameterized.expand([(False, False), (False, True), (True, False)])
+  def test_commands_allowed(self, experimental_long, pedal):
+    gm_car = GMCar(CAR.CHEVROLET_BOLT_CC, experimental_long, pedal)
+    gm_car.set_cruise(60., 60.)
+
+    safety = libpanda_py.libpanda
+    safety.set_safety_hooks(gm_car.CP.safetyConfigs[0].safetyModel.raw, gm_car.CP.safetyConfigs[0].safetyParam)
+    safety.set_cruise_engaged_prev(True)
+
+    for controls in ({"accel": -3., "enabled": True, "long_active": True}, {"accel": 1., "enabled": True, "long_active": True}, {"cancel": True}):
+      safety.set_controls_allowed("enabled" in controls)
+
+      for _, address, dat, bus in gm_car.run(100, **controls):
+        assert safety.safety_tx_hook(libpanda_py.make_CANPacket(address, bus, dat)), (controls, hex(address))
+
+
 class TestGMPedal:
   def test_acc_car_release(self):
     Params().put_bool("IsReleaseBranch", True)
@@ -717,6 +740,7 @@ class TestGMPedalStandstill:
     ({}, {"ECMEngineStatus": {"BrakePressed": 1}}),
 
     # FrogPilot variables
+    ({}, {"GAS_SENSOR": {"STATE": 1}}),
   ])
   def test_no_tap(self, controls, signals):
     gm_car = held_car(CAR.CHEVROLET_BOLT_EUV)
@@ -727,6 +751,19 @@ class TestGMPedalStandstill:
     sent = gm_car.run(1, **{"accel": 1., "enabled": True, "long_active": True, "resume": True, **controls})
 
     assert_pedal_command(sent_to(sent, PEDAL_COMMAND_ADDRESS), 0.)
+
+  def test_release(self):
+    for candidate in (CAR.CHEVROLET_BOLT_EUV, CAR.CHEVROLET_EQUINOX, CAR.CHEVROLET_SILVERADO, CAR.CHEVROLET_TRAILBLAZER, CAR.CHEVROLET_TRAX,
+                      CAR.CHEVROLET_VOLT):
+      for is_release in (False, True):
+        Params().put_bool("IsReleaseBranch", is_release)
+
+        CP = gm_params(candidate, experimental_long=True, pedal=True)
+
+        assert CP.carFingerprint == f"{candidate}_MODIFIED", (candidate, is_release)
+        assert bool(CP.flags & GMFlags.HAS_PEDAL) != is_release, (candidate, is_release)
+
+        assert vars(CarControllerParams(CP)) == vars(CarControllerParams(gm_params(candidate, experimental_long=True))), (candidate, is_release)
 
   def test_steering(self):
     modified_car = GMCar(CAR.CHEVROLET_BOLT_EUV_MODIFIED)
@@ -859,3 +896,14 @@ class TestGMVoltPedal:
 
 
 # FrogPilot variables
+class TestGMSDGMFingerprints:
+  def test_real_boot(self):
+    traverse_boot = {
+      190: 6, 193: 8, 197: 8, 201: 8, 208: 8, 209: 7, 211: 2, 241: 6, 249: 8, 288: 5, 289: 8, 298: 8, 304: 3, 309: 8, 313: 8, 320: 4, 322: 7, 328: 1, 352: 5,
+      381: 8, 384: 4, 386: 8, 388: 8, 413: 8, 451: 8, 452: 8, 453: 6, 455: 7, 463: 3, 479: 3, 481: 7, 485: 8, 489: 8, 497: 8, 500: 6, 501: 8, 510: 8, 532: 6,
+      560: 8, 562: 8, 563: 5, 608: 8, 609: 6, 610: 6, 611: 6, 612: 8, 613: 8, 707: 8, 715: 8, 717: 5, 753: 5, 761: 7, 840: 5, 842: 5, 844: 8, 869: 4, 880: 6,
+      977: 8, 1001: 8, 1011: 6, 1017: 8, 1020: 8, 1033: 7, 1034: 7, 1217: 8, 1221: 5, 1233: 8, 1249: 8, 1259: 8, 1261: 7, 1263: 4, 1265: 8, 1267: 1, 1280: 4,
+      1296: 4, 1300: 8, 1930: 7
+    }
+
+    assert fingerprinted_car(traverse_boot) == CAR.CHEVROLET_TRAVERSE

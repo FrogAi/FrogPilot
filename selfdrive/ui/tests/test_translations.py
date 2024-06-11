@@ -106,13 +106,16 @@ class TestTranslations:
     IGNORED_WORDS = {'pédale'}
 
     # FrogPilot variables
+    language = ET.parse(os.path.join(TRANSLATIONS_DIR, f"{self.file}.ts")).getroot().get("language")
 
-    match = re.search(r'_([a-zA-Z]{2,3})', self.file)
+    match = re.match(r'([a-z]{2,3})', language)
     assert match, f"{self.name} - could not parse language"
 
     response = requests.get(f"https://raw.githubusercontent.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/master/{match.group(1)}")
 
     # FrogPilot variables
+    if match.group(1) == "uk" and response.status_code == 404:
+      pytest.skip(f"{self.name} - no word list for {match.group(1)}")
 
     response.raise_for_status()
 
@@ -135,3 +138,48 @@ class TestTranslations:
 
 
 # FrogPilot variables
+@pytest.mark.parametrize("file", sorted(translation_files.values()))
+def test_brand_words(file):
+  STOCK_DROPS = {"main_de": 7, "main_ko": 1, "main_tr": 2}  # comma's own translations that leave one out
+
+  dropped = []
+  for message in ET.parse(os.path.join(TRANSLATIONS_DIR, f"{file}.ts")).getroot().iter("message"):
+    source = message.find("source").text
+    translation = " ".join(message.find("translation").itertext())
+
+    for word in ("comma", "FrogPilot", "openpilot", "The Pond"):
+      word_pattern = rf"(?<![A-Za-z0-9]){word}(?![A-Za-z0-9])"
+      if re.search(word_pattern, source) and not re.search(word_pattern, translation):
+        dropped.append((word, translation))
+
+  assert len(dropped) == STOCK_DROPS.get(file, 0), dropped
+
+
+def test_every_catalog_listed():
+  catalogs = {name.removesuffix(".ts") for name in os.listdir(TRANSLATIONS_DIR) if name.startswith("main_") and name.endswith(".ts")}
+
+  assert set(translation_files.values()) == catalogs - {"main_nl", "main_pl", "main_test_en"}
+
+
+@pytest.mark.parametrize("file", ["main_de", "main_es", "main_fr"])
+def test_form_of_address(file):
+  OTHER_FORM = {
+    "main_de": r"\b(?:Ihnen|Ihre?[mnrs]?|Sie(?! bleibt))\b",
+    "main_es": (r"(?i)\b(?:ud|uds|usted|ustedes)\b|(?:^|[.!?¡¿:;,\n]\s*|\b[yo]\s+)(?:Abra|Acepte|Active|Actualice|Alimente|Añada|Apague|Asegúrese|" +
+                r"Ayude|Cambie|Cierre|Compruebe|Conecte|Conéctese|Configure|Confirme|Continúe|Deje|Desactive|Descargue|Desinstale|Desplácese|" +
+                r"Edite|Elija|Elimine|Empareje|Empiece|Escriba|Espere|Evite|Finalice|Gestione|Grabe|Haga|Hágase|Ingrese|Intente|Introduzca|Lea|" +
+                r"Mantenga|Mejore|Muestre|Olvide|Presione|Previsualice|Pulse|Rechace|Reciba|Reinicie|Restablezca|Revise|Salga|Seleccione|Suba|" +
+                r"Tome|Toque|Use|Utilice|Vaya|Vuelva)\b"),
+    "main_fr": r"(?i)\bt(?:a|e|es|oi|on|u)\b|\bt['’]",
+  }
+
+  for message in ET.parse(os.path.join(TRANSLATIONS_DIR, f"{file}.ts")).getroot().iter("message"):
+    text = " ".join(message.find("translation").itertext())
+    assert not re.search(OTHER_FORM[file], text), f"{file}: {text!r}"
+
+
+@pytest.mark.parametrize("file", sorted(translation_files.values()))
+def test_translations_complete(file):
+  for message in ET.parse(os.path.join(TRANSLATIONS_DIR, f"{file}.ts")).getroot().iter("message"):
+    source = message.find("source").text
+    assert message.find("translation").get("type") != "unfinished", f"{file}: {source!r} is unfinished"

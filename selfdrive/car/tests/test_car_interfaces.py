@@ -20,6 +20,7 @@ from openpilot.selfdrive.car.gm.fingerprints import FALLBACK_FINGERPRINTS
 from openpilot.selfdrive.car.gm.values import MODIFIED_CARS
 from openpilot.selfdrive.car.interfaces import get_interface_attr
 from openpilot.selfdrive.car.nissan.values import CAR as NISSAN
+from openpilot.selfdrive.car.subaru.values import MODIFIED_CARS as SUBARU_MODIFIED_CARS
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
 from openpilot.selfdrive.car.volkswagen.values import CAR as VOLKSWAGEN
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle
@@ -44,6 +45,7 @@ CAR_MODELS = [*all_known_cars(), *FALLBACK_FINGERPRINTS, *MODIFIED_CARS.values()
 CAR_MODELS.append(CHRYSLER.RAM_1500_5TH_GEN_MODIFIED)
 
 # FrogPilot variables
+CAR_MODELS.extend(SUBARU_MODIFIED_CARS.values())
 
 
 def get_fuzzy_car_interface_args(draw: DrawType) -> dict:

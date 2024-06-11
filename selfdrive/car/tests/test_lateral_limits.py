@@ -12,7 +12,7 @@ from openpilot.selfdrive.car.fingerprints import all_known_cars
 from openpilot.selfdrive.car.gm.fingerprints import FALLBACK_FINGERPRINTS
 from openpilot.selfdrive.car.gm.values import MODIFIED_CARS
 from openpilot.selfdrive.car.interfaces import get_torque_params
-from openpilot.selfdrive.car.subaru.values import CAR as SUBARU
+from openpilot.selfdrive.car.subaru.values import CAR as SUBARU, MODIFIED_CARS as SUBARU_MODIFIED_CARS
 
 CAR_MODELS = all_known_cars()
 
@@ -24,6 +24,7 @@ CAR_MODELS.extend(MODIFIED_CARS.values())
 CAR_MODELS.append(CHRYSLER.RAM_1500_5TH_GEN_MODIFIED)
 
 # FrogPilot variables
+CAR_MODELS.extend(SUBARU_MODIFIED_CARS.values())
 
 # ISO 11270 - allowed up jerk is strictly lower than recommended limits
 MAX_LAT_ACCEL = 3.0              # m/s^2
@@ -48,7 +49,7 @@ class TestLateralLimits:
       pytest.skip("Platform is behind dashcamOnly")
 
     # TODO: test all platforms
-    if CP.lateralTuning.which() != 'torque' and cls.car_model != SUBARU.SUBARU_IMPREZA_2020:
+    if CP.lateralTuning.which() != 'torque' and cls.car_model not in (SUBARU.SUBARU_IMPREZA_2020, SUBARU.SUBARU_IMPREZA_MODIFIED):
       pytest.skip()
 
     if CP.notCar:

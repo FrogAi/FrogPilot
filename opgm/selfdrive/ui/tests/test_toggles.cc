@@ -18,7 +18,7 @@ public:
 
 TEST_CASE("TogglesPanel: alpha longitudinal description") {
   std::string fingerprint = GENERATE("CADILLAC_CT6_CC", "CADILLAC_XT5_CC", "CHEVROLET_BOLT_2017", "CHEVROLET_BOLT_2018", "CHEVROLET_BOLT_CC",
-                                     "CHEVROLET_EQUINOX_CC", "CHEVROLET_MALIBU_CC", "CHEVROLET_SUBURBAN_CC", "CHEVROLET_TRAILBLAZER_CC");
+                                     "CHEVROLET_EQUINOX_CC", "CHEVROLET_MALIBU_CC", "CHEVROLET_SUBURBAN_CC", "CHEVROLET_TRAILBLAZER_CC", "CHEVROLET_VOLT_CC");
 
   capnp::MallocMessageBuilder msg;
   cereal::CarParams::Builder CP = msg.initRoot<cereal::CarParams>();

@@ -434,3 +434,4 @@ class TestOnroad:
 
 
 # FrogPilot variables
+PROCS.update({"frogpilot.system.frogpilotd": 0})

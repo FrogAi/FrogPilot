@@ -31,12 +31,11 @@ class TestRegistration:
 
   def test_valid_cache(self, mocker):
     # if all params are written, return the cached dongle id
-    self.params.put("IMEI", "imei")
-    self.params.put("HardwareSerial", "serial")
     self._generate_keys()
 
     m = mocker.patch("openpilot.system.athena.registration.api_get", autospec=True)
     dongle = "DONGLE_ID_123"
+    m.return_value = MockResponse(json.dumps({'dongle_id': dongle}), 200)
     self.params.put("DongleId", dongle)
     assert register() == dongle
     assert not m.called

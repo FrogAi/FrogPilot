@@ -13,6 +13,6 @@ TRANSLATED="<translation>$TEST_TEXT<\/translation>"
 
 mkdir -p $UI_DIR/translations
 rm -f $TEST_TS_FILE $TEST_QM_FILE
-lupdate -recursive "$UI_DIR" -ts $TEST_TS_FILE
+lupdate -recursive "$UI_DIR" "$UI_DIR/../../frogpilot/selfdrive/ui" -ts $TEST_TS_FILE
 sed -i "s/$UNFINISHED/$TRANSLATED/" $TEST_TS_FILE
 lrelease $TEST_TS_FILE

@@ -1,0 +1,47 @@
+from cereal import car
+from openpilot.common.params import Params
+from openpilot.system.manager.process_config import managed_processes
+
+
+def running(started=False):
+  return {name for name, process in managed_processes.items() if process.should_run(started, Params(), car.CarParams.new_message())}
+
+
+class TestProcessConfig:
+  def test_lock_doors_pending(self):
+    running_before = running()
+
+    Params().put_bool("LockDoorsPending", True)
+
+    assert running() - running_before == {"camerad", "dmonitoringmodeld"}
+
+  def test_pause_drive_recording(self):
+    params = Params()
+    params.put_bool("DeviceManagement", False)
+
+    running_before = running(started=True)
+
+    params.put_bool("NoLogging", True)
+
+    assert running_before - running(started=True) == {"encoderd", "logcatd", "loggerd", "proclogd"}
+
+  def test_pending_while_checking(self, mocker):
+    cameras = [process for process in managed_processes.values() if process.name in ("camerad", "dmonitoringmodeld")]
+
+    pending = iter([False, True])
+
+    params = mocker.Mock()
+    params.get_bool.side_effect = lambda key: key == "LockDoorsPending" and next(pending)
+
+    # dmonitoringmodeld can join a camerad that kept running, but never a restarted one
+    assert [process.name for process in cameras if process.should_run(False, params, None)] == ["camerad"]
+
+  def test_share_data(self):
+    params = Params()
+    params.put_bool("ShareFrogPilotData", True)
+
+    for no_uploads, only_while_driving, shares in ((False, False, True), (True, False, False), (True, True, True)):
+      params.put_bool("DisableOnroadUploads", only_while_driving)
+      params.put_bool("NoUploads", no_uploads)
+
+      assert ("frogpilot_uploader" in running()) == shares, (no_uploads, only_while_driving)

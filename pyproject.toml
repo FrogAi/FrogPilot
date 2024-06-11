@@ -49,6 +49,7 @@ testpaths = [
   "realfast",
 
   # FrogPilot variables
+  "frogpilot",
 ]
 
 [tool.mypy]

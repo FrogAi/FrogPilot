@@ -1,3 +1,7 @@
+import json
+
+import cereal.messaging as messaging
+
 from cereal import car
 from openpilot.common.params import Params
 from openpilot.selfdrive.car.card import Car
@@ -7,6 +11,35 @@ from openpilot.selfdrive.car.toyota.interface import CarInterface
 from openpilot.selfdrive.car.toyota.values import CAR
 
 SECOC_KEY = bytes(range(16))  # made up
+
+
+class TestFrogPilotCard:
+  def test_setting_change(self, mocker):
+    Params().put_bool("OpenpilotEnabledToggle", True)
+
+    pm = messaging.PubMaster(["carControl", "frogpilotToggles", "onroadEvents"])
+
+    CP = CarInterface.get_non_essential_params(CAR.TOYOTA_COROLLA_TSS2)
+
+    card = Car(CI=CarInterface(CP, CarController, CarState))
+
+    update = mocker.patch.object(card.CI.CC, "update", wraps=card.CI.CC.update)
+
+    for reverse_cruise_increase in (True, False):
+      msg = messaging.new_message("frogpilotToggles", valid=True)
+      msg.frogpilotToggles.toggles = json.dumps({"lock_doors": False, "reverse_cruise_increase": reverse_cruise_increase, "unlock_doors": False})
+
+      # The first settings come before openpilot is ready
+      pm.send("frogpilotToggles", msg)
+
+      card.step()
+
+      pm.send("carControl", messaging.new_message("carControl"))
+      pm.send("onroadEvents", messaging.new_message("onroadEvents", 0))
+
+      card.step()
+
+      assert update.call_args.args[-1].reverse_cruise_increase == reverse_cruise_increase, reverse_cruise_increase
 
 
 class TestSecOCKey:
