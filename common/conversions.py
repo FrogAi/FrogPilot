@@ -19,3 +19,7 @@ class Conversions:
   LB_TO_KG = 0.453592
 
   # FrogPilot variables
+  FOOT_TO_METER = 0.3048
+  METER_TO_FOOT = 1. / FOOT_TO_METER
+  INCH_TO_CM = 2.54
+  CM_TO_INCH = 1. / INCH_TO_CM
