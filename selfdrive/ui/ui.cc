@@ -13,6 +13,8 @@
 #include "common/watchdog.h"
 #include "system/hardware/hw.h"
 
+#include "frogpilot/selfdrive/ui/frogpilot_ui.h"
+
 #define BACKLIGHT_DT 0.05
 #define BACKLIGHT_TS 10.00
 
@@ -228,6 +230,7 @@ static void update_state(UIState *s) {
                                  sm.rcv_frame("uiPlan") > scene.started_frame);
 
   // FrogPilot variables
+  frogpilot_update_state(s);
 }
 
 void ui_update_params(UIState *s) {

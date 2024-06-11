@@ -13,6 +13,8 @@ from openpilot.common.swaglog import cloudlog
 
 from openpilot.system import micd
 
+from openpilot.frogpilot.common import frogpilot_toggles_reader
+
 SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
 MAX_VOLUME = 1.0
@@ -152,9 +154,10 @@ class Soundd:
     # sounddevice must be imported after forking processes
     import sounddevice as sd
 
-    sm = messaging.SubMaster(['controlsState', 'microphone'])
+    sm = messaging.SubMaster(['controlsState', 'frogpilotToggles', 'microphone'])
 
     # FrogPilot variables
+    toggles_reader = frogpilot_toggles_reader.FrogPilotTogglesReader(sm)
 
     with self.get_stream(sd) as stream:
       rk = Ratekeeper(20)

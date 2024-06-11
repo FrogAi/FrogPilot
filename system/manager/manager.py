@@ -20,7 +20,7 @@ from openpilot.system.athena.registration import register, UNREGISTERED_DONGLE_I
 from openpilot.common.swaglog import cloudlog, add_file_handler
 from openpilot.system.version import get_build_metadata, terms_version, training_version
 
-from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths
+from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths, frogpilot_variables
 from openpilot.frogpilot.system.manager import frogpilot_helpers
 
 
@@ -54,6 +54,7 @@ def manager_init() -> None:
     default_params.append(("LastUpdateTime", datetime.datetime.utcnow().isoformat().encode('utf8')))
 
   # FrogPilot variables
+  default_params += [(key, default) for key, (_, default) in frogpilot_variables.DEFAULTS.items() if default is not None]
 
   if params.get_bool("RecordFrontLock"):
     params.put_bool("RecordFront", True)

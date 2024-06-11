@@ -680,3 +680,6 @@ SettingsWindow::SettingsWindow(QWidget *parent) : QFrame(parent) {
 }
 
 // FrogPilot variables
+void SettingsWindow::hideEvent(QHideEvent *event) {
+  request_toggles_update();
+}

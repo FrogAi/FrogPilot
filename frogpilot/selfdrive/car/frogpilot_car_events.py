@@ -1,5 +1,6 @@
 from cereal import car, custom
 
+from openpilot.frogpilot.common import frogpilot_variables
 from openpilot.frogpilot.selfdrive.controls.lib.frogpilot_events import FrogPilotEvents
 
 EventName = custom.FrogPilotOnroadEvent.OnroadEvent.EventName

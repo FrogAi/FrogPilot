@@ -26,6 +26,7 @@ protected:
   void showEvent(QShowEvent *event) override;
 
   // FrogPilot variables
+  void hideEvent(QHideEvent *event) override;
 
 signals:
   void closeSettings();

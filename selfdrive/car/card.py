@@ -18,7 +18,7 @@ from openpilot.selfdrive.car.chrysler.values import ChryslerFlags
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 from openpilot.selfdrive.controls.lib.events import Events
 
-from openpilot.frogpilot.common import frogpilot_utilities
+from openpilot.frogpilot.common import frogpilot_toggles_reader, frogpilot_utilities, frogpilot_variables
 
 REPLAY = "REPLAY" in os.environ
 
@@ -130,6 +130,8 @@ class Car:
     self.newer_eps = self.CP.carName == "chrysler" and self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS
 
     # FrogPilot variables
+    self.frogpilot_toggles_reader = frogpilot_toggles_reader.FrogPilotTogglesReader(self.sm)
+
     self.fppm = messaging.PubMaster(["frogpilotCarState"])
 
   def state_update(self) -> car.CarState:
@@ -151,6 +153,7 @@ class Car:
       self.can_log_mono_time = messaging.log_from_bytes(can_strs[0]).logMonoTime
 
     # FrogPilot variables
+    self.frogpilot_toggles = self.frogpilot_toggles_reader.update()
 
     return CS
 
@@ -218,7 +221,7 @@ class Car:
     if self.sm.all_alive(['carControl']):
       # send car controls over can
       now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
-      self.last_actuators_output, can_sends = self.CI.apply(CC, now_nanos)
+      self.last_actuators_output, can_sends = self.CI.apply(CC, now_nanos, self.frogpilot_toggles)
       self.pm.send('sendcan', can_list_to_can_capnp(can_sends, msgtype='sendcan', valid=CS.canValid))
 
       self.CC_prev = CC

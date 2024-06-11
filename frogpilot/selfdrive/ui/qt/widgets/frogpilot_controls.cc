@@ -4,6 +4,7 @@
 
 #include <QJsonDocument>
 
+#include "frogpilot/selfdrive/ui/frogpilot_ui.h"
 #include "frogpilot/selfdrive/ui/qt/offroad/frogpilot_settings.h"
 
 const int FAST_STEPS = 5;         // steps, a held button moves this many at once from the first multiple of it past this many single steps
@@ -11,7 +12,11 @@ const int REPEAT_INTERVAL = 150;  // ms, between a held button's steps
 
 static bool any_shown(const QJsonArray &entries) {
   for (const QJsonValue &entry : entries) {
-    if (entry["key"].isString() || !entry["rows"].isArray() || any_shown(entry["rows"].toArray())) {
+    if (entry["key"].isString()) {
+      if (uiState()->frogpilot_toggles.value("applies")[entry["key"].toString()].toBool()) {
+        return true;
+      }
+    } else if (!entry["rows"].isArray() || any_shown(entry["rows"].toArray())) {
       return true;
     }
   }
@@ -160,6 +165,9 @@ void FrogPilotNumberControl::save() {
   if (value != saved_value) {
     params.put(key, QString::number(value, 'f', decimals).toStdString());
     saved_value = value;
+
+    // The settings window asks for this before its pages hide
+    request_toggles_update();
   }
 }
 

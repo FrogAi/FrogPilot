@@ -6,6 +6,8 @@
 
 #include "selfdrive/ui/qt/widgets/scrollview.h"
 
+#include "frogpilot/selfdrive/ui/frogpilot_ui.h"
+
 const int BUTTON_MARGIN = 36;
 
 const int TEXT_MARGIN = 100;
@@ -96,6 +98,8 @@ FrogPilotShareDataPage::FrogPilotShareDataPage(QWidget *parent) : QFrame(parent)
 
 void FrogPilotShareDataPage::answer(bool share) {
   params.putBool("ShareFrogPilotData", share);
+
+  request_toggles_update();
 
   emit answered();
 }

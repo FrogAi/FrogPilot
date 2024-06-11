@@ -4,6 +4,7 @@
 #include <QScrollBar>
 #include <QScroller>
 
+#include "frogpilot/selfdrive/ui/frogpilot_ui.h"
 #include "frogpilot/selfdrive/ui/qt/widgets/frogpilot_controls.h"
 
 const char *const DEVICE_ID_DESCRIPTION = QT_TRANSLATE_NOOP(
@@ -63,8 +64,7 @@ protected:
 
 private:
   bool confirmDeveloper();
-
-  int tuningLevel();
+  bool needsStartingLevel();
 
   AbstractControl *newRow(const QJsonValue &row);
   AbstractControl *newSection(const QJsonValue &section);
@@ -85,6 +85,7 @@ private:
   void runAction(const QString &action);
   void selectTuningLevel(int tuning_level);
   void showNotices();
+  void updateToggles();
   void watchDescription(const QString &name, AbstractControl *row);
 
   Params params;

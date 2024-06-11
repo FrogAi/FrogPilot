@@ -3,6 +3,7 @@ import numpy as np
 import tomllib
 from abc import abstractmethod, ABC
 from enum import StrEnum
+from types import SimpleNamespace
 from typing import Any
 from collections.abc import Callable
 from functools import cache
@@ -102,7 +103,8 @@ class CarInterfaceBase(ABC):
     dbc_name = "" if self.cp is None else self.cp.dbc_name
     self.CC: CarControllerBase = CarController(dbc_name, CP, self.VM)
 
-  def apply(self, c: car.CarControl, now_nanos: int) -> tuple[car.CarControl.Actuators, list[tuple[int, int, bytes, int]]]:
+  def apply(self, c: car.CarControl, now_nanos: int,
+            frogpilot_toggles: SimpleNamespace | None = None) -> tuple[car.CarControl.Actuators, list[tuple[int, int, bytes, int]]]:
     # the driver can press the gas after openpilot made this command. safety then blocks its gas and brakes, so send the
     # one openpilot makes next, which still has the old longControlState
     if c.longActive and self.CS.out.gasPressed:
@@ -112,7 +114,7 @@ class CarInterfaceBase(ABC):
       c.cruiseControl.override = True
       c = c.as_reader()
 
-    return self.CC.update(c, self.CS, now_nanos)
+    return self.CC.update(c, self.CS, now_nanos, frogpilot_toggles)
 
   @staticmethod
   def get_pid_accel_limits(CP, current_speed, cruise_speed):
@@ -483,7 +485,8 @@ class CarControllerBase(ABC):
     pass
 
   @abstractmethod
-  def update(self, CC: car.CarControl.Actuators, CS: car.CarState, now_nanos: int) -> tuple[car.CarControl.Actuators, list[SendCan]]:
+  def update(self, CC: car.CarControl.Actuators, CS: car.CarState, now_nanos: int,
+             frogpilot_toggles: SimpleNamespace | None) -> tuple[car.CarControl.Actuators, list[SendCan]]:
     pass
 
 

@@ -5,6 +5,11 @@
 
 #include "frogpilot/selfdrive/ui/frogpilot_stats.h"
 
+// h, the driving that starts a device at a higher "Settings Level", as in the FrogPilot before this one
+const int ADVANCED_FROGPILOT_HOURS = 100;
+const int STANDARD_FROGPILOT_HOURS = 50;
+const int STANDARD_OPENPILOT_HOURS = 100;
+
 const QString ICONS_DIR = "../../frogpilot/selfdrive/assets/offroad/";
 
 // The same as in frogpilot_variables.py
@@ -21,6 +26,25 @@ const std::vector<std::pair<TuningLevel, const char *>> TUNING_LEVELS = {
   {ADVANCED, QT_TRANSLATE_NOOP("FrogPilotPanel", "Advanced")},
   {DEVELOPER, QT_TRANSLATE_NOOP("FrogPilotPanel", "Developer")},
 };
+
+static TuningLevel get_starting_level() {
+  // A lower level would hide a setting that was changed before the pick, and stop using it
+  const int changed_level = uiState()->frogpilot_toggles["changed_level"].toInt();
+
+  const double frogpilot_hours = get_stats()["FrogPilotSeconds"].toDouble() / (60 * 60);
+
+  const QByteArray openpilot_stats = QByteArray::fromStdString(Params().get("ApiCache_DriveStats"));
+
+  const double openpilot_hours = QJsonDocument::fromJson(openpilot_stats)["all"]["minutes"].toDouble() / 60;
+
+  if (changed_level >= ADVANCED || frogpilot_hours >= ADVANCED_FROGPILOT_HOURS) {
+    return ADVANCED;
+  } else if (changed_level == STANDARD || frogpilot_hours >= STANDARD_FROGPILOT_HOURS || openpilot_hours >= STANDARD_OPENPILOT_HOURS) {
+    return STANDARD;
+  } else {
+    return MINIMAL;
+  }
+}
 
 static bool needs_restart(const QJsonValue &row) {
   for (const QJsonValue &child : row["rows"].toArray()) {
@@ -56,7 +80,8 @@ FrogPilotPanel::FrogPilotPanel(QWidget *parent) : QWidget(parent) {
                                                    "drives your car<br>"
                                                    "Developer - Adds the rest, including gas, brake, and steering values that can make openpilot drive "
                                                    "unsafely if they're set wrong<br><br>"
-                                                   "Default: Advanced."),
+                                                   "Default: Minimal, Standard, or Advanced, based on the driving hours and settings saved on "
+                                                   "this device."),
                                                 ICONS_DIR + "icon_tuning.svg", tuning_level_texts);
   lists.last()->addItem(tuning_level_control);
 
@@ -68,6 +93,7 @@ FrogPilotPanel::FrogPilotPanel(QWidget *parent) : QWidget(parent) {
   }
 
   QObject::connect(tuning_level_control, &MultiButtonControl::buttonClicked, this, &FrogPilotPanel::selectTuningLevel);
+  QObject::connect(uiState(), &UIState::frogpilotTogglesChanged, this, &FrogPilotPanel::updateToggles);
 }
 
 bool FrogPilotPanel::goBack() {
@@ -80,6 +106,8 @@ bool FrogPilotPanel::goBack() {
   page->deleteLater();
 
   lists.last()->show();
+
+  openUnseenDescriptions();
 
   if (isVisible()) {
     // Each row closed its description as the page over it opened
@@ -106,7 +134,7 @@ void FrogPilotPanel::hideEvent(QHideEvent *event) {
 void FrogPilotPanel::showEvent(QShowEvent *event) {
   refresh();
 
-  if (seen_descriptions.isEmpty()) {
+  if (seen_descriptions.isEmpty() || needsStartingLevel()) {
     // The notices wait for their answers, so the tab has to finish showing first
     QMetaObject::invokeMethod(this, &FrogPilotPanel::showNotices, Qt::QueuedConnection);
   } else {
@@ -120,12 +148,8 @@ bool FrogPilotPanel::confirmDeveloper() {
                             tr("Switch"), tr("Cancel"), true, this).exec();
 }
 
-int FrogPilotPanel::tuningLevel() {
-  if (params.getBool("TuningLevelConfirmed")) {
-    return std::atoi(params.get("TuningLevel").c_str());
-  } else {
-    return ADVANCED;
-  }
+bool FrogPilotPanel::needsStartingLevel() {
+  return !uiState()->scene.ignition && !params.getBool("TuningLevelConfirmed");
 }
 
 AbstractControl *FrogPilotPanel::newRow(const QJsonValue &row) {
@@ -368,19 +392,23 @@ void FrogPilotPanel::openUnseenDescriptions() {
 }
 
 void FrogPilotPanel::refresh() {
-  tuning_level_control->setCheckedButton(tuningLevel());
+  tuning_level_control->setCheckedButton(uiState()->frogpilot_toggles["tuning_level"].toInt());
 }
 
 void FrogPilotPanel::runAction(const QString &action) {
   if (action == "reset_stats") {
     reset_stats();
+  } else if (action == "view_stats") {
+    openPage(get_stats_rows(uiState()->frogpilot_toggles["stats"].toArray()));
   }
 }
 
 void FrogPilotPanel::selectTuningLevel(int tuning_level) {
-  if (tuning_level != DEVELOPER || tuningLevel() == DEVELOPER || confirmDeveloper()) {
+  if (tuning_level != DEVELOPER || uiState()->frogpilot_toggles["tuning_level"].toInt() == DEVELOPER || confirmDeveloper()) {
     params.put("TuningLevel", std::to_string(tuning_level));
     params.putBool("TuningLevelConfirmed", true);
+
+    request_toggles_update();
   } else {
     refresh();
   }
@@ -388,6 +416,17 @@ void FrogPilotPanel::selectTuningLevel(int tuning_level) {
 
 // A notice also closes when the tab does, and then comes back the next time
 void FrogPilotPanel::showNotices() {
+  if (needsStartingLevel()) {
+    const TuningLevel starting_level = get_starting_level();
+
+    if (!ConfirmationDialog::rich(tr("FrogPilot set your \"Settings Level\" to \"%1\", based on the driving hours and settings saved on this device. "
+                                     "Change it at any time at the top of FrogPilot's settings.").arg(tr(TUNING_LEVELS[starting_level].second)), this)) {
+      return;
+    }
+
+    selectTuningLevel(starting_level);
+  }
+
   if (seen_descriptions.isEmpty()) {
     if (!ConfirmationDialog::rich(tr("Each setting shows the start of its description the first time you see it. "
                                      "Tap its name at any time to read the whole description, and tap again to close it."), this)) {
@@ -396,6 +435,18 @@ void FrogPilotPanel::showNotices() {
   }
 
   openUnseenDescriptions();
+}
+
+void FrogPilotPanel::updateToggles() {
+  refresh();
+
+  if (isVisible()) {
+    lists.last()->refresh();
+
+    if (!seen_descriptions.isEmpty()) {
+      openUnseenDescriptions();
+    }
+  }
 }
 
 void FrogPilotPanel::watchDescription(const QString &name, AbstractControl *row) {

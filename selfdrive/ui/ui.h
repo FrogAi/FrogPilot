@@ -7,6 +7,7 @@
 #include <QTimer>
 #include <QColor>
 #include <QFuture>
+#include <QJsonObject>
 #include <QPolygonF>
 #include <QTransform>
 
@@ -130,6 +131,9 @@ public:
   QTransform car_space_transform;
 
   // FrogPilot variables
+  std::string toggles_json;
+
+  QJsonObject frogpilot_toggles;
 
   std::unique_ptr<PubMaster> fppm;
 
@@ -142,6 +146,7 @@ signals:
   void devicePanelShown();
 
   // FrogPilot variables
+  void frogpilotTogglesChanged();
 
 private slots:
   void update();
