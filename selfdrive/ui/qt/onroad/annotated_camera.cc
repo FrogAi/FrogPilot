@@ -9,6 +9,7 @@
 #include "selfdrive/ui/qt/onroad/buttons.h"
 #include "selfdrive/ui/qt/util.h"
 
+#include "frogpilot/selfdrive/ui/frogpilot_ui.h"
 #include "frogpilot/selfdrive/ui/qt/onroad/frogpilot_annotated_camera.h"
 
 // Window that shows camera view and variety of info drawn on top
@@ -226,7 +227,7 @@ void AnnotatedCameraWidget::drawLaneLines(QPainter &painter, const UIState *s) {
 
   // lanelines
   for (int i = 0; i < std::size(scene.lane_line_vertices); ++i) {
-    painter.setBrush(QColor::fromRgbF(1.0, 1.0, 1.0, std::clamp<float>(scene.lane_line_probs[i], 0.0, 0.7)));
+    painter.setBrush(theme_color("LaneLines", QColor::fromRgbF(1.0, 1.0, 1.0, std::clamp<float>(scene.lane_line_probs[i], 0.0, 0.7))));
     painter.drawPolygon(scene.lane_line_vertices[i]);
   }
 
@@ -260,16 +261,30 @@ void AnnotatedCameraWidget::drawLaneLines(QPainter &painter, const UIState *s) {
       float saturation = fmin(fabs(acceleration[i] * 1.5), 1);
       float lightness = util::map_val(saturation, 0.0f, 1.0f, 0.95f, 0.62f);  // lighter when grey
       float alpha = util::map_val(lin_grad_point, 0.75f / 2.f, 0.75f, 0.4f, 0.0f);  // matches previous alpha fade
+      QColor path_color = QColor::fromHslF(path_hue / 360., saturation, lightness, alpha);
 
       // FrogPilot variables
+      if (s->theme != nullptr) {
+        path_color = interpColor(saturation, {0, 1}, {theme_color("Path", path_color), path_color});
+      }
 
-      bg.setColorAt(lin_grad_point, QColor::fromHslF(path_hue / 360., saturation, lightness, alpha));
+      bg.setColorAt(lin_grad_point, path_color);
 
       // Skip a point, unless next is last
       i += (i + 2) < max_len ? 1 : 0;
     }
 
   // FrogPilot variables
+  } else if (s->theme != nullptr) {
+    QColor path_color = s->theme->colors["Path"];
+    bg.setColorAt(0.0, path_color);
+
+    path_color.setAlphaF(0.5);
+    bg.setColorAt(0.5, path_color);
+
+    path_color.setAlphaF(0.1);
+    bg.setColorAt(1.0, path_color);
+
   } else {
     bg.setColorAt(0.0, QColor::fromHslF(148 / 360., 0.94, 0.51, 0.4));
     bg.setColorAt(0.5, QColor::fromHslF(112 / 360., 1.0, 0.68, 0.35));
@@ -353,7 +368,7 @@ void AnnotatedCameraWidget::drawLead(QPainter &painter, const cereal::RadarState
 
   // chevron
   QPointF chevron[] = {{x + (sz * 1.25), y + sz}, {x, y}, {x - (sz * 1.25), y + sz}};
-  painter.setBrush(redColor(fillAlpha));
+  painter.setBrush(theme_color("LeadMarker", redColor(fillAlpha)));
   painter.drawPolygon(chevron, std::size(chevron));
 
   painter.restore();
@@ -431,9 +446,10 @@ void AnnotatedCameraWidget::paintGL() {
   }
 
   // FrogPilot variables
+  bool turn_signal_shown = turn_signal_renderer.draw(painter, *s, size(), map_settings_btn->isEnabled());
 
   // DMoji
-  if (!hideBottomIcons && (sm.rcv_frame("driverStateV2") > s->scene.started_frame)) {
+  if (!hideBottomIcons && !turn_signal_shown && (sm.rcv_frame("driverStateV2") > s->scene.started_frame)) {
     update_dmonitoring(s, sm["driverStateV2"].getDriverStateV2(), dm_fade_state, rightHandDM);
     drawDriverState(painter, s);
   }
@@ -462,4 +478,5 @@ void AnnotatedCameraWidget::showEvent(QShowEvent *event) {
   prev_draw_t = millis_since_boot();
 
   // FrogPilot variables
+  turn_signal_renderer.reset();
 }

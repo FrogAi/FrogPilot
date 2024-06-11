@@ -4,6 +4,8 @@
 
 #include "selfdrive/ui/qt/util.h"
 
+#include "frogpilot/selfdrive/ui/frogpilot_ui.h"
+
 void Sidebar::drawMetric(QPainter &p, const QPair<QString, QString> &label, QColor c, int y) {
   const QRect rect = {30, y, 240, 126};
 
@@ -40,6 +42,7 @@ Sidebar::Sidebar(QWidget *parent) : QFrame(parent), onroad(false), flag_pressed(
   pm = std::make_unique<PubMaster, const std::initializer_list<const char *>>({"userFlag"});
 
   // FrogPilot variables
+  QObject::connect(uiState(), &UIState::frogpilotTogglesChanged, this, &Sidebar::updateTheme);
 }
 
 void Sidebar::mousePressEvent(QMouseEvent *event) {
@@ -63,6 +66,9 @@ void Sidebar::mouseReleaseEvent(QMouseEvent *event) {
     pm->send("userFlag", msg);
 
     // FrogPilot variables
+    if (home_button != nullptr) {
+      home_button->tap();
+    }
   } else if (settings_btn.contains(event->pos())) {
     emit openSettings();
   }
@@ -89,7 +95,7 @@ void Sidebar::updateState(const UIState &s) {
     connectStatus = ItemStatus{{tr("CONNECT"), tr("OFFLINE")}, warning_color};
   } else {
     connectStatus = nanos_since_boot() - last_ping < 80e9
-                        ? ItemStatus{{tr("CONNECT"), tr("ONLINE")}, good_color}
+                        ? ItemStatus{{tr("CONNECT"), tr("ONLINE")}, theme_color("Sidebar3", good_color)}
                         : ItemStatus{{tr("CONNECT"), tr("ERROR")}, danger_color};
   }
   setProperty("connectStatus", QVariant::fromValue(connectStatus));
@@ -97,13 +103,13 @@ void Sidebar::updateState(const UIState &s) {
   ItemStatus tempStatus = {{tr("TEMP"), tr("HIGH")}, danger_color};
   auto ts = deviceState.getThermalStatus();
   if (ts == cereal::DeviceState::ThermalStatus::GREEN) {
-    tempStatus = {{tr("TEMP"), tr("GOOD")}, good_color};
+    tempStatus = {{tr("TEMP"), tr("GOOD")}, theme_color("Sidebar1", good_color)};
   } else if (ts == cereal::DeviceState::ThermalStatus::YELLOW) {
     tempStatus = {{tr("TEMP"), tr("OK")}, warning_color};
   }
   setProperty("tempStatus", QVariant::fromValue(tempStatus));
 
-  ItemStatus pandaStatus = {{tr("VEHICLE"), tr("ONLINE")}, good_color};
+  ItemStatus pandaStatus = {{tr("VEHICLE"), tr("ONLINE")}, theme_color("Sidebar2", good_color)};
   if (s.scene.pandaType == cereal::PandaState::PandaType::UNKNOWN) {
     pandaStatus = {{tr("NO"), tr("PANDA")}, danger_color};
   } else if (s.scene.started && !sm["liveLocationKalman"].getLiveLocationKalman().getGpsOK()) {
@@ -112,6 +118,9 @@ void Sidebar::updateState(const UIState &s) {
   setProperty("pandaStatus", QVariant::fromValue(pandaStatus));
 
   // FrogPilot variables
+  if (home_button != nullptr && device()->isAwake()) {
+    home_button->updateState(onroad, flag_pressed);
+  }
 }
 
 void Sidebar::paintEvent(QPaintEvent *event) {
@@ -125,8 +134,19 @@ void Sidebar::paintEvent(QPaintEvent *event) {
   p.setOpacity(settings_pressed ? 0.65 : 1.0);
 
   // FrogPilot variables
+  const std::unique_ptr<FrogPilotTheme> &theme = uiState()->theme;
 
-  p.drawPixmap(settings_btn.x(), settings_btn.y(), settings_img);
+  if (theme != nullptr) {
+    FrogPilotAnimation &settings_button = theme->settings_button;
+
+    const int x = settings_btn.x() + (settings_btn.width() - settings_button.width) / 2;
+    const int y = settings_btn.y() + (settings_btn.height() - settings_button.height) / 2;
+
+    settings_button.draw(p, 0, x, y);
+  } else {
+    p.drawPixmap(settings_btn.x(), settings_btn.y(), settings_img);
+  }
+
   p.setOpacity(onroad && flag_pressed ? 0.65 : 1.0);
   p.drawPixmap(home_btn.x(), home_btn.y(), onroad ? flag_img : home_img);
   p.setOpacity(1.0);
@@ -152,3 +172,15 @@ void Sidebar::paintEvent(QPaintEvent *event) {
 }
 
 // FrogPilot variables
+void Sidebar::updateTheme() {
+  if (uiState()->theme == nullptr) {
+    delete home_button;
+    home_button = nullptr;
+  } else if (home_button == nullptr) {
+    home_button = new FrogPilotHomeButton(this);
+    home_button->setGeometry(home_btn);
+    home_button->show();
+  }
+
+  update();
+}

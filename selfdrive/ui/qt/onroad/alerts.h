@@ -13,6 +13,9 @@ public:
   void clear();
 
   // FrogPilot variables
+  cereal::ControlsState::AlertSize getAlertSize() const {
+    return alert.size;
+  }
 
 protected:
   struct Alert {

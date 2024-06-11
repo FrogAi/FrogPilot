@@ -17,6 +17,8 @@
 #include "common/timing.h"
 #include "system/hardware/hw.h"
 
+#include "frogpilot/selfdrive/ui/qt/frogpilot_theme.h"
+
 const int UI_BORDER_SIZE = 30;
 const int UI_HEADER_HEIGHT = 420;
 
@@ -134,6 +136,8 @@ public:
   std::string toggles_json;
 
   QJsonObject frogpilot_toggles;
+
+  std::unique_ptr<FrogPilotTheme> theme;
 
   std::unique_ptr<PubMaster> fppm;
 

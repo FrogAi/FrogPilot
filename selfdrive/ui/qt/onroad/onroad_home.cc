@@ -90,6 +90,7 @@ void OnroadWindow::updateState(const UIState &s) {
   }
 
   // FrogPilot variables
+  nvg->turn_signal_renderer.alert_size = alerts->getAlertSize();
 }
 
 void OnroadWindow::mousePressEvent(QMouseEvent* e) {

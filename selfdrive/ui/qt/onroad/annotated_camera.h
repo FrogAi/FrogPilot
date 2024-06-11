@@ -6,6 +6,8 @@
 #include "selfdrive/ui/qt/onroad/buttons.h"
 #include "selfdrive/ui/qt/widgets/cameraview.h"
 
+#include "frogpilot/selfdrive/ui/qt/onroad/frogpilot_turn_signal_renderer.h"
+
 class AnnotatedCameraWidget : public CameraWidget {
   Q_OBJECT
 
@@ -16,6 +18,7 @@ public:
   MapSettingsButton *map_settings_btn;
 
   // FrogPilot variables
+  FrogPilotTurnSignalRenderer turn_signal_renderer;
 
 private:
   void drawText(QPainter &p, int x, int y, const QString &text, int alpha = 255);

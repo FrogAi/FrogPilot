@@ -32,7 +32,8 @@ if maps:
   qt_env['CPPDEFINES'] += ["ENABLE_MAPS"]
 
 # FrogPilot variables
-widgets_src += ["#frogpilot/selfdrive/ui/frogpilot_ui.cc"]
+widgets_src += ["#frogpilot/selfdrive/ui/frogpilot_ui.cc", "#frogpilot/selfdrive/ui/qt/frogpilot_animation.cc",
+                "#frogpilot/selfdrive/ui/qt/frogpilot_theme.cc"]
 
 widgets = qt_env.Library("qt_widgets", widgets_src, LIBS=base_libs)
 Export('widgets')
@@ -48,7 +49,8 @@ qt_src = ["main.cc", "qt/sidebar.cc", "qt/body.cc",
 # FrogPilot variables
 qt_src += ["#frogpilot/selfdrive/ui/frogpilot_stats.cc", "#frogpilot/selfdrive/ui/qt/offroad/frogpilot_onboarding.cc",
            "#frogpilot/selfdrive/ui/qt/offroad/frogpilot_settings.cc", "#frogpilot/selfdrive/ui/qt/onroad/frogpilot_annotated_camera.cc",
-           "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_controls.cc", "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_stats_widget.cc"]
+           "#frogpilot/selfdrive/ui/qt/onroad/frogpilot_turn_signal_renderer.cc", "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_controls.cc",
+           "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_home_button.cc", "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_stats_widget.cc"]
 
 # build translation files
 with open(File("translations/languages.json").abspath) as f:

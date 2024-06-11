@@ -7,6 +7,8 @@
 
 #include "selfdrive/ui/ui.h"
 
+#include "frogpilot/selfdrive/ui/qt/widgets/frogpilot_home_button.h"
+
 typedef QPair<QPair<QString, QString>, QColor> ItemStatus;
 Q_DECLARE_METATYPE(ItemStatus);
 
@@ -61,4 +63,7 @@ private:
   std::unique_ptr<PubMaster> pm;
 
   // FrogPilot variables
+  void updateTheme();
+
+  FrogPilotHomeButton *home_button = nullptr;
 };
