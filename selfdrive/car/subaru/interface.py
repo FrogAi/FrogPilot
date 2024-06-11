@@ -3,8 +3,8 @@ from panda import Panda
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.disable_ecu import disable_ecu
-from openpilot.selfdrive.car.interfaces import CarInterfaceBase
-from openpilot.selfdrive.car.subaru.values import CAR, GLOBAL_ES_ADDR, SubaruFlags
+from openpilot.selfdrive.car.interfaces import CarInterfaceBase, get_torque_params
+from openpilot.selfdrive.car.subaru.values import CAR, GLOBAL_ES_ADDR, MODIFIED_CARS, CarControllerParams, SubaruFlags
 
 
 class CarInterface(CarInterfaceBase):
@@ -42,11 +42,16 @@ class CarInterface(CarInterfaceBase):
     ret.steerActuatorDelay = 0.1
 
     # FrogPilot variables
+    # An empty fingerprint, as the docs use, isn't a real car
+    if candidate in MODIFIED_CARS and len(fingerprint[0]) > 0:
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+
+    candidate = CAR[candidate.removesuffix("_MODIFIED")]
 
     if ret.flags & SubaruFlags.LKAS_ANGLE:
       ret.steerControlType = car.CarParams.SteerControlType.angle
     else:
-      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+      CarInterfaceBase.configure_torque_tune(ret.carFingerprint, ret.lateralTuning)
 
     if candidate in (CAR.SUBARU_ASCENT, CAR.SUBARU_ASCENT_2023):
       ret.steerActuatorDelay = 0.3  # end-to-end angle controller
@@ -102,6 +107,21 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[0].safetyParam |= Panda.FLAG_SUBARU_LONG
 
     # FrogPilot variables
+    if ret.carFingerprint in MODIFIED_CARS.values():
+      ret.safetyConfigs[0].safetyParam |= Panda.FLAG_SUBARU_RAISED_TORQUE
+
+      ret.maxLateralAccel = get_torque_params()[ret.carFingerprint]["MAX_LAT_ACCEL_MEASURED"]
+
+      # The gains are shares of the most torque, so they go down by as much as it went up
+      if candidate == CAR.SUBARU_IMPREZA:
+        stock_steer_max = CarControllerParams(car.CarParams.new_message(carFingerprint=candidate)).STEER_MAX
+
+        torque_ratio = stock_steer_max / CarControllerParams(ret).STEER_MAX
+
+        ret.lateralTuning.pid.kf *= torque_ratio
+
+        ret.lateralTuning.pid.kiV = [ki * torque_ratio for ki in ret.lateralTuning.pid.kiV]
+        ret.lateralTuning.pid.kpV = [kp * torque_ratio for kp in ret.lateralTuning.pid.kpV]
 
     return ret
 

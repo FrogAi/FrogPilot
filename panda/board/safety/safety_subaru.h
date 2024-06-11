@@ -129,12 +129,14 @@ const uint16_t SUBARU_PARAM_LONGITUDINAL = 2;
 const uint16_t SUBARU_PARAM_LKAS_ANGLE = 4;
 
 // FrogPilot variables
+const uint16_t SUBARU_PARAM_RAISED_TORQUE = 8;
 
 bool subaru_gen2 = false;
 bool subaru_longitudinal = false;
 bool subaru_lkas_angle = false;
 
 // FrogPilot variables
+bool subaru_raised_torque = false;
 
 
 static uint32_t subaru_get_checksum(const CANPacket_t *to_push) {
@@ -257,7 +259,15 @@ static bool subaru_tx_hook(const CANPacket_t *to_send) {
     const SteeringLimits limits = subaru_gen2 ? SUBARU_GEN2_STEERING_LIMITS : SUBARU_STEERING_LIMITS;
 
     // FrogPilot variables
-    violation |= steer_torque_cmd_checks(desired_torque, steer_req, limits);
+    if (subaru_raised_torque) {
+      const SteeringLimits SUBARU_GEN2_RAISED_STEERING_LIMITS = SUBARU_STEERING_LIMITS_GENERATOR(1500, 35, 50);
+      const SteeringLimits SUBARU_RAISED_STEERING_LIMITS      = SUBARU_STEERING_LIMITS_GENERATOR(3071, 50, 70);
+
+      const SteeringLimits raised_limits = subaru_gen2 ? SUBARU_GEN2_RAISED_STEERING_LIMITS : SUBARU_RAISED_STEERING_LIMITS;
+      violation |= steer_torque_cmd_checks(desired_torque, steer_req, raised_limits);
+    } else {
+      violation |= steer_torque_cmd_checks(desired_torque, steer_req, limits);
+    }
   }
 
   // check es_brake brake_pressure limits
@@ -357,6 +367,7 @@ static safety_config subaru_init(uint16_t param) {
   }
 
   // FrogPilot variables
+  subaru_raised_torque = GET_FLAG(param, SUBARU_PARAM_RAISED_TORQUE);
 
   return ret;
 }
