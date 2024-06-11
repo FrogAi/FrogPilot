@@ -4,6 +4,7 @@ from cereal import car, custom
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car.gm.values import GMFlags
 from openpilot.selfdrive.car.honda.values import HondaFlags
+from openpilot.selfdrive.car.psa.values import CAR as PSA
 
 from openpilot.frogpilot.common import frogpilot_variables
 from openpilot.frogpilot.selfdrive.controls.lib.frogpilot_events import FrogPilotEvents
@@ -13,14 +14,18 @@ EventName = custom.FrogPilotOnroadEvent.OnroadEvent.EventName
 
 class FrogPilotCarEvents:
   def __init__(self, CP: car.CarParams):
+    self.engaged_with_cruise = False
+
     self.pedal_fault_frames = 0
 
     self.has_honda_pedal = CP.carName == "honda" and CP.flags & HondaFlags.HAS_PEDAL
     self.has_pedal_long = CP.carName == "gm" and CP.flags & GMFlags.PEDAL_LONG
 
+    self.is_peugeot_508 = CP.carFingerprint == PSA.PSA_PEUGEOT_508
+
     self.CP = CP
 
-  def update(self, FPCS: custom.FrogPilotCarState, CS: car.CarState, long_active: bool, sm: messaging.SubMaster):
+  def update(self, FPCS: custom.FrogPilotCarState, CS: car.CarState, enabled: bool, long_active: bool, sm: messaging.SubMaster):
     events = FrogPilotEvents()
 
     # A good pedal reports a fault for 1 to 2 seconds with the ignition off, when the panda is in another safety mode
@@ -46,5 +51,12 @@ class FrogPilotCarEvents:
 
         if slows_too_little and sm["carOutput"].actuatorsOutput.gas <= 0.001:
           events.add(EventName.regenLimited)
+
+    # openpilot can't turn this car's cruise off
+    if self.is_peugeot_508:
+      self.engaged_with_cruise = CS.cruiseState.enabled and (enabled or self.engaged_with_cruise)
+
+      if not enabled and self.engaged_with_cruise:
+        events.add(EventName.cruiseStillOn)
 
     return events

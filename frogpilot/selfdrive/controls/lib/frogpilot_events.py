@@ -40,6 +40,11 @@ class FrogPilotEvents(Events):
           if DT_CTRL * (self.event_counters[e] + 1) >= alert.creation_delay:
             alert.alert_type = f"{FROGPILOT_EVENT_NAME[e]}/{et}"
             alert.event_type = et
+
+            # A sound only starts when it changes, so holding this one would silence comma's lane departure warning, which uses it too
+            if e == EventName.cruiseStillOn and DT_CTRL * self.event_counters[e] >= frogpilot_variables.CRUISE_STILL_ON_CHIME_TIME:
+              alert.audible_alert = AudibleAlert.none
+
             ret.append(alert)
     return ret
 
@@ -52,6 +57,20 @@ class FrogPilotEvents(Events):
         setattr(event, event_type, True)
       ret.append(event)
     return ret
+
+
+def cruise_still_on_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  # Never over driver monitoring, whose first alerts are also LOW
+  if any(event.permanent for event in sm["driverMonitoringState"].events):
+    priority = Priority.LOWER
+  else:
+    priority = Priority.LOW
+
+  return Alert(
+    "Steer Now",
+    "openpilot Is Off, but Cruise Is Still On",
+    AlertStatus.userPrompt, AlertSize.mid,
+    priority, VisualAlert.steerRequired, AudibleAlert.prompt, .1)
 
 
 def openpilot_crashed_alert(permanent: bool = False) -> AlertCallbackType:
@@ -72,6 +91,10 @@ FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   EventName.brakingUnavailable: {
     ET.NO_ENTRY: NoEntryAlert("Needs L or One-Pedal Driving"),
     ET.SOFT_DISABLE: user_soft_disable_alert("Go Back to L or One-Pedal Driving"),
+  },
+
+  EventName.cruiseStillOn: {
+    ET.PERMANENT: cruise_still_on_alert,
   },
 
   EventName.openpilotCrashed: {
