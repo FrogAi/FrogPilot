@@ -248,7 +248,9 @@ class Controls:
 
     # Check for user flag (bookmark) press
     # FrogPilot variables
-    if self.sm.updated['userFlag']:
+    if self.sm.updated["userFlag"] and self.params.get_bool("NoLogging"):
+      self.frogpilot_events.add(FrogPilotEventName.bookmarkNotSaved)
+    elif self.sm.updated['userFlag']:
       prime_type = self.params.get("PrimeType")
       paired = prime_type is not None and int(prime_type) >= 0
       self.events.add(EventName.userFlag if paired else EventName.userBookmarkNotPaired)

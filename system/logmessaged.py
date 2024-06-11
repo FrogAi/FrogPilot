@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import time
 import zmq
 from typing import NoReturn
 
@@ -23,6 +24,10 @@ def main() -> NoReturn:
   error_log_message_sock = messaging.pub_sock('errorLogMessage')
 
   # FrogPilot variables
+  no_logging = False
+
+  last_read = 0.
+
   params = Params()
 
   try:
@@ -30,6 +35,13 @@ def main() -> NoReturn:
       dat = b''.join(sock.recv_multipart())
 
       # FrogPilot variables
+      if time.monotonic() - last_read >= 1.:
+        last_read = time.monotonic()
+        no_logging = params.get_bool("NoLogging")
+
+      # stopping this process instead would leave up to 1,000 lines waiting in each of the others, and all of them would be saved later
+      if no_logging:
+        continue
 
       level = dat[0]
       record = dat[1:].decode("utf-8")
