@@ -5,6 +5,7 @@
 #include "system/hardware/hw.h"
 
 // FrogPilot variables
+const int SHARE_DATA_TIMEOUT = 300;  // s, what comma gives its own first start on the comma four
 
 MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
   main_layout = new QStackedLayout(this);
@@ -67,6 +68,18 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
   setAttribute(Qt::WA_NoSystemBackground);
 
   // FrogPilot variables
+  share_data_page = new FrogPilotShareDataPage(this);
+  main_layout->addWidget(share_data_page);
+  QObject::connect(share_data_page, &FrogPilotShareDataPage::answered, [=]() {
+    closeSettings();
+
+    device()->resetInteractiveTimeout();
+  });
+
+  QObject::connect(onboardingWindow, &OnboardingWindow::onboardingDone, this, &MainWindow::askToShareData);
+  QObject::connect(uiState(), &UIState::offroadTransition, this, &MainWindow::askToShareData, Qt::QueuedConnection);
+
+  askToShareData();
 }
 
 void MainWindow::openSettings(int index, const QString &param) {
@@ -95,6 +108,9 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
       device()->resetInteractiveTimeout();
 
       // FrogPilot variables
+      if (main_layout->currentWidget() == share_data_page) {
+        device()->resetInteractiveTimeout(SHARE_DATA_TIMEOUT);
+      }
 
       break;
     }
@@ -105,3 +121,10 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
 }
 
 // FrogPilot variables
+void MainWindow::askToShareData() {
+  if (onboardingWindow->completed() && !uiState()->scene.started && Params().get("ShareFrogPilotData").empty()) {
+    main_layout->setCurrentWidget(share_data_page);
+
+    device()->resetInteractiveTimeout(SHARE_DATA_TIMEOUT);
+  }
+}

@@ -6,6 +6,7 @@
 
 #include <QDebug>
 #include <QLabel>
+#include <QRegularExpression>
 
 #include "common/params.h"
 #include "common/util.h"
@@ -33,6 +34,9 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
 
   // FrogPilot variables
   addItem(new ParamControl("ShareFrogPilotData", FrogPilotPanel::tr(SHARE_DATA_TITLE), FrogPilotPanel::tr(SHARE_DATA_DESCRIPTION), ""));
+
+  device_id_label = new LabelControl(FrogPilotPanel::tr(DEVICE_ID_TITLE), "", FrogPilotPanel::tr(DEVICE_ID_DESCRIPTION));
+  addItem(device_id_label);
 
   // download update btn
   downloadBtn = new ButtonControl(tr("Download"), tr("CHECK"));
@@ -127,6 +131,11 @@ void SoftwarePanel::showEvent(QShowEvent *event) {
   updateLabels();
 
   // FrogPilot variables
+  QString device_id = QString::fromStdString(params.get("FrogPilotDongleId"));
+  device_id.replace(QRegularExpression("(.{4})(?!$)"), "\\1 ");
+
+  device_id_label->setText(device_id);
+  device_id_label->setVisible(!device_id.isEmpty());
 }
 
 void SoftwarePanel::updateLabels() {

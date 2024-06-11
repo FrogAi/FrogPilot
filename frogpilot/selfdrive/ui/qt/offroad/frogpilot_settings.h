@@ -6,6 +6,13 @@
 
 #include "frogpilot/selfdrive/ui/qt/widgets/frogpilot_controls.h"
 
+const char *const DEVICE_ID_DESCRIPTION = QT_TRANSLATE_NOOP(
+  "FrogPilotPanel",
+  "<b>The ID FrogPilot stores your device's data under.</b> Give it when you ask for a copy of your data or ask for it to be deleted. "
+  "It is not the \"Dongle ID\" on the Device page, which is comma's."
+);
+const char *const DEVICE_ID_TITLE = QT_TRANSLATE_NOOP("FrogPilotPanel", "FrogPilot Device ID");
+
 const char *const SHARE_DATA_DESCRIPTION = QT_TRANSLATE_NOOP(
   "FrogPilotPanel",
   "<b>Share your driving data to help make FrogPilot better on your car.</b> Drives shared by other owners helped tune FrogPilot. "
@@ -28,8 +35,10 @@ const char *const SHARE_DATA_DESCRIPTION = QT_TRANSLATE_NOOP(
   "Logs are stored under your device's ID and deleted within 9 days of being sent. A copy the developer is still working with can stay longer. "
   "If you linked your device to a FrogPilot.com account, its logs are tied to that account, and your public profile shows a badge while they come in.<br><br>"
   "Everything is sent while your car is off. Logs also wait for Wi-Fi or Ethernet, because each hour of driving takes about 400 MB. "
-  "A phone's hotspot counts as Wi-Fi and uses your phone's data unless you mark it as metered in the device's network settings. "
-  "The rest takes almost no data and is sent over any connection, including a SIM card.<br><br>"
+  "A phone's hotspot counts as Wi-Fi and uses your phone's data unless it is marked as metered, which makes your device wait for other Wi-Fi. "
+  "Android phones usually mark their own hotspot as metered. "
+  "You can mark any hotspot as metered or unmetered yourself in your device's network settings. "
+  "Everything except the logs takes almost no data and is sent over any connection, including a SIM card.<br><br>"
   "If you turn this off, FrogPilot works the same, but your drives stop helping future updates improve how your car drives. "
   "Sharing stops right away, and logs of drives made while this is off are never sent. "
   "FrogPilot's copies of your settings, stats, and city are deleted the next time your device connects to its server. "

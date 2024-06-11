@@ -129,4 +129,5 @@ private:
   ParamWatcher *fs_watch;
 
   // FrogPilot variables
+  LabelControl *device_id_label;
 };

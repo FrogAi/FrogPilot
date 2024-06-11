@@ -149,6 +149,7 @@ setproctitle = "*"
 pycryptodome = "*"  # used in updated/casync, panda, body, and a test
 
 # FrogPilot variables
+zstandard = "*"
 
 [tool.poetry.group.dev.dependencies]
 av = "*"
