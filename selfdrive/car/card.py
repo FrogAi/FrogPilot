@@ -97,6 +97,15 @@ class Car:
     # Write previous route's CarParams
     prev_cp = self.params.get("CarParamsPersistent")
     if prev_cp is not None:
+      # OPGM variables
+      # A start that misses a comma pedal gives the car its other name, which would drop the saved camera calibration and steering torque
+      with car.CarParams.from_bytes(prev_cp) as msg:
+        prev_CP = msg.as_builder()
+
+      if prev_CP.carFingerprint.removesuffix("_MODIFIED") == self.CP.carFingerprint.removesuffix("_MODIFIED"):
+        prev_CP.carFingerprint = self.CP.carFingerprint
+        prev_cp = prev_CP.to_bytes()
+
       self.params.put("CarParamsPrevRoute", prev_cp)
 
     # Write CarParams for controls and radard

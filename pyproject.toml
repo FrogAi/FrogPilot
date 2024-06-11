@@ -41,6 +41,9 @@ testpaths = [
   "tools/replay",
   "tools/cabana",
   "cereal/messaging/tests",
+
+  # OPGM variables
+  "opgm",
 ]
 
 [tool.mypy]

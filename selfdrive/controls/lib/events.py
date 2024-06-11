@@ -10,6 +10,7 @@ import cereal.messaging as messaging
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.git import get_short_branch
 from openpilot.common.realtime import DT_CTRL
+from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR
 from openpilot.selfdrive.locationd.calibrationd import MIN_SPEED_FILTER
 
 AlertSize = log.ControlsState.AlertSize
@@ -347,6 +348,9 @@ def wrong_car_mode_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
   text = "Enable Adaptive Cruise to Engage"
   if CP.carName == "honda":
     text = "Enable Main Switch to Engage"
+  # OPGM variables
+  elif CP.carFingerprint in CC_ONLY_CAR:
+    text = "Press Cruise On/Off, Then Press SET"
   return NoEntryAlert(text)
 
 

@@ -65,6 +65,18 @@ AbstractAlert::AbstractAlert(bool hasRebootBtn, QWidget *parent) : QFrame(parent
       background-color: white;
     }
   )");
+
+  // OPGM variables
+  pedal_long_btn = new QPushButton(tr("Do Not Show Again"));
+  pedal_long_btn->setVisible(false);
+  pedal_long_btn->setFixedSize(600, 125);
+  footer_layout->addWidget(pedal_long_btn, 0, Qt::AlignBottom | Qt::AlignRight);
+  QObject::connect(pedal_long_btn, &QPushButton::clicked, [=]() {
+    params.putBool("PedalLongNoticeDismissed", true);
+    params.remove("Offroad_PedalLong");
+  });
+  QObject::connect(pedal_long_btn, &QPushButton::clicked, this, &AbstractAlert::dismiss);
+  pedal_long_btn->setStyleSheet(R"(color: white; background-color: #4F4F4F;)");
 }
 
 int OffroadAlert::refresh() {
@@ -110,6 +122,10 @@ int OffroadAlert::refresh() {
     alertCount += !text.isEmpty();
   }
   snooze_btn->setVisible(!alerts["Offroad_ConnectivityNeeded"]->text().isEmpty());
+
+  // OPGM variables
+  pedal_long_btn->setVisible(!alerts["Offroad_PedalLong"]->text().isEmpty() && snooze_btn->isHidden());
+
   return alertCount;
 }
 

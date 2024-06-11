@@ -6,10 +6,12 @@ from panda import Panda
 
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
+from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car import create_button_events, get_safety_config
+from openpilot.selfdrive.car.gm.carcontroller import hands_back_to_slow, taps_pedal_at_stop
 from openpilot.selfdrive.car.gm.radar_interface import RADAR_HEADER_MSG, CAMERA_DATA_HEADER_MSG
-from openpilot.selfdrive.car.gm.values import CAR, CruiseButtons, CarControllerParams, GMSafetyFlags, EV_CAR, CAMERA_ACC_CAR, SDGM_CAR, \
-                                              ALT_ACCS, ASCM_INT, CanBus
+from openpilot.selfdrive.car.gm.values import CAR, CC_LONG_CAR, CC_ONLY_CAR, MODIFIED_CARS, NO_CAMERA_CAR, PEDAL_CAR, PEDAL_HELD_CAR, SDGM_CAR, STOCK_CARS, \
+                                              CruiseButtons, CarControllerParams, GMFlags, GMSafetyFlags, EV_CAR, CAMERA_ACC_CAR, ALT_ACCS, ASCM_INT, CanBus
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase, TorqueFromLateralAccelCallbackType, LateralAccelFromTorqueCallbackType
 
 ButtonType = car.CarState.ButtonEvent.Type
@@ -27,8 +29,19 @@ NON_LINEAR_TORQUE_PARAMS = {
   CAR.CHEVROLET_SILVERADO: [3.29974374, 1.0, 0.25571356, 0.0465122]
 }
 
+# OPGM variables
+CC_LONG_MIN_SPEED = 22 * CV.MPH_TO_MS  # m/s, a Bolt's cruise can hold 0.8 mph under its set speed and dips on hills, so it's under the 24 mph to turn on at
+
+RESUME_ALERT_DELAY = 1.  # s, GM's own cruise let go of every logged stop within 0.13 s of the driver's gas, so this leaves the tap room
+
 
 class CarInterface(CarInterfaceBase):
+  # OPGM variables
+  def __init__(self, CP, CarController, CarState):
+    super().__init__(CP, CarController, CarState)
+
+    self.resume_frames = 0
+
   @staticmethod
   def get_pid_accel_limits(CP, current_speed, cruise_speed):
     return CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX
@@ -41,7 +54,7 @@ class CarInterface(CarInterfaceBase):
     return 0.10006696 * sigmoid * (v_ego + 3.12485927)
 
   def get_steer_feedforward_function(self):
-    if self.CP.carFingerprint in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM):
+    if self.CP.carFingerprint in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT_MODIFIED):
       return self.get_steer_feedforward_volt
     else:
       return CarInterfaceBase.get_steer_feedforward_default
@@ -87,6 +100,10 @@ class CarInterface(CarInterfaceBase):
 
   @staticmethod
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
+    # OPGM variables
+    candidate = STOCK_CARS.get(candidate, candidate)
+    is_release = docs or Params().get_bool("IsReleaseBranch")
+
     # With the harness at the ASCM, the ASCM's messages are on the camera bus. The OBD-II harness puts the chassis bus there, with an 8-byte 0x180
     if candidate == CAR.CHEVROLET_VOLT and {0x180: 4, 0x2CB: 8, 0x370: 6}.items() <= fingerprint[CanBus.CAMERA].items():
       candidate = CAR.CHEVROLET_VOLT_ASCM
@@ -145,7 +162,8 @@ class CarInterface(CarInterfaceBase):
                       (ret.networkLocation == NetworkLocation.gateway and ret.radarUnavailable)
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CHEVROLET_VOLT_ASCM, CAR.GMC_YUKON) and (docs or Params().get_bool("IsReleaseBranch")):
+    if candidate in (CAR.CADILLAC_CT6_CC, CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CADILLAC_XT5_CC, CAR.CHEVROLET_MALIBU_CC, CAR.CHEVROLET_TRAILBLAZER_CC,
+                     CAR.CHEVROLET_VOLT_ASCM, CAR.GMC_YUKON) and is_release:
       ret.dashcamOnly = True
 
     # Start with a baseline tuning for all GM vehicles. Override tuning as needed in each model section below.
@@ -225,6 +243,104 @@ class CarInterface(CarInterfaceBase):
       ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
+    # OPGM variables
+    if candidate == CAR.CHEVROLET_VOLT:
+      # Only a Volt on the camera harness takes the pedal. The gateway harness puts the chassis bus, which sends an 8-byte 0x180, on bus 2,
+      # and a Volt with nothing on bus 2 can't be told apart
+      pedal_allowed = fingerprint[CanBus.CAMERA].get(0x180) != 8 and len(fingerprint[CanBus.CAMERA]) > 0
+    else:
+      pedal_allowed = (candidate in CAMERA_ACC_CAR and (candidate in EV_CAR or candidate not in CC_ONLY_CAR) and
+                       (candidate in CC_ONLY_CAR or experimental_long))
+
+    # Releases leave out PEDAL_HELD_CAR, since no drive shows the pedal pulling one away from a stop
+    pedal_car = candidate in PEDAL_CAR or (candidate in PEDAL_HELD_CAR and not is_release)
+    pedal_fitted = 0x201 in fingerprint[CanBus.POWERTRAIN]
+    has_pedal = pedal_allowed and pedal_car and pedal_fitted
+
+    if has_pedal:
+      ret.autoResumeSng = True
+      ret.openpilotLongitudinalControl = True
+      ret.pcmCruise = False
+
+      ret.flags |= GMFlags.HAS_PEDAL.value
+      ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_GAS_INTERCEPTOR
+
+      if candidate in CC_ONLY_CAR:
+        ret.experimentalLongitudinalAvailable = False
+
+        ret.minEnableSpeed = -1.
+
+        ret.flags |= GMFlags.PEDAL_LONG.value
+        ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_NO_ACC
+        ret.safetyConfigs[0].safetyParam &= ~Panda.FLAG_GM_HW_CAM_LONG
+
+        ret.longitudinalTuning.kiBP = [0., 3., 6., 35.]
+        ret.longitudinalTuning.kiV = [0.125, 0.175, 0.225, 0.33]
+      else:
+        ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_HW_CAM_LONG
+
+      if candidate == CAR.CHEVROLET_VOLT:
+        # openpilot sends the Volt's own ACC commands through the camera harness, under the ASCM Volt's gas, regen, and brake limits
+        ret.dashcamOnly = False
+        ret.radarUnavailable = True  # no radar
+
+        # OPGM's: engaging from a stop. On release builds a Volt without a pedal keeps stock's 18 mph
+        ret.minEnableSpeed = -1.
+
+        ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_HW_ASCM_LONG | Panda.FLAG_GM_HW_CAM
+
+        ret.networkLocation = NetworkLocation.fwdCamera
+
+    elif candidate in CC_ONLY_CAR:
+      ret.pcmCruise = True
+
+      ret.longitudinalActuatorDelay = 1.
+      ret.minEnableSpeed = 24 * CV.MPH_TO_MS
+
+      ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_NO_ACC
+
+      if candidate == CAR.CHEVROLET_SUBURBAN_CC:
+        ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_NO_ACC_PCM_CRUISE
+
+      ret.longitudinalTuning.kiBP = [0.]
+      ret.longitudinalTuning.kiV = [0.1]
+
+      # Releases only offer it on CC_LONG_CAR, since no drive shows the others' cruise taking openpilot's presses
+      if candidate not in CC_LONG_CAR and is_release:
+        ret.experimentalLongitudinalAvailable = False
+        ret.openpilotLongitudinalControl = False
+
+        ret.safetyConfigs[0].safetyParam &= ~Panda.FLAG_GM_HW_CAM_LONG
+      elif experimental_long:
+        ret.flags |= GMFlags.CC_LONG.value
+
+    # Releases keep the minimum, since no drive shows a Volt's openpilot turning on below 18 mph
+    if candidate == CAR.CHEVROLET_VOLT and not is_release:
+      ret.minEnableSpeed = -1.
+
+    if candidate in CC_ONLY_CAR:
+      ret.steerActuatorDelay = 0.2
+
+      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+
+    # An empty fingerprint is a placeholder for docs and tests, not a car without a camera
+    no_camera = (0x320 not in fingerprint[CanBus.CAMERA] and candidate in NO_CAMERA_CAR and candidate not in (ASCM_INT | SDGM_CAR) and
+                 len(fingerprint[CanBus.POWERTRAIN]) > 0 and ret.networkLocation == NetworkLocation.fwdCamera)
+
+    if no_camera:
+      ret.flags |= GMFlags.NO_CAMERA.value
+
+    if (no_camera or pedal_fitted) and candidate in MODIFIED_CARS:
+      specs = MODIFIED_CARS[candidate].config.specs
+
+      ret.centerToFront = specs.wheelbase * specs.centerToFrontRatio
+      ret.mass = specs.mass
+      ret.steerRatio = specs.steerRatio
+      ret.tireStiffnessFactor = specs.tireStiffnessFactor
+      ret.wheelbase = specs.wheelbase
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+
     return ret
 
   # returns a car.CarState
@@ -254,11 +370,44 @@ class CarInterface(CarInterfaceBase):
     if below_min_enable_speed and not (ret.standstill and (ret.brake >= 20 or (ret.brakePressed and self.CP.carFingerprint in ASCM_INT)) and
                                        self.CP.networkLocation == NetworkLocation.fwdCamera):
       events.add(EventName.belowEngageSpeed)
-    if ret.cruiseState.standstill:
+    if ret.cruiseState.standstill and not self.CP.flags & GMFlags.HAS_PEDAL:
       events.add(EventName.resumeRequired)
     if ret.vEgo < self.CP.minSteerSpeed:
       events.add(EventName.belowSteerSpeed)
 
+    # OPGM variables
+    # Lets go of the pedal and resets speed control while the car's own automatic braking acts, or the regen paddle is held at a stop
+    if (ret.regenBraking or ret.stockAeb) and self.CP.flags & GMFlags.PEDAL_LONG:
+      events.add(EventName.gasPressedOverride)
+
+    if self.CP.flags & GMFlags.CC_LONG:
+      # Within 1 mph of the speed it turns on at, openpilot hands back by canceling the car's cruise.
+      # The driver can turn it off too, which needs no alert, and their brake turns it off before it reads as pressed
+      cruise_canceled = not ret.cruiseState.enabled and self.CS.out.cruiseState.enabled and hands_back_to_slow(self.CP, c)
+      handed_back = cruise_canceled and ret.vEgo < self.CP.minEnableSpeed + CV.MPH_TO_MS
+
+      if handed_back or (ret.cruiseState.enabled and ret.vEgo < CC_LONG_MIN_SPEED):
+        events.add(EventName.speedTooLow)
+
+    # The pedal leaves a stop by itself, so only ask the driver when it didn't work
+    if taps_pedal_at_stop(self.CP, c, ret):
+      self.resume_frames += 1
+    else:
+      self.resume_frames = 0
+
+    if self.resume_frames * DT_CTRL > RESUME_ALERT_DELAY:
+      events.add(EventName.resumeRequired)
+
     ret.events = events.to_msg()
 
     return ret
+
+
+# OPGM variables
+NON_LINEAR_TORQUE_PARAMS.update({
+  CAR.CHEVROLET_BOLT_2017: [2.24, 1.1, 0.28, 0.],
+  CAR.CHEVROLET_BOLT_2018: NON_LINEAR_TORQUE_PARAMS[CAR.CHEVROLET_BOLT_EUV],
+  CAR.CHEVROLET_BOLT_CC: NON_LINEAR_TORQUE_PARAMS[CAR.CHEVROLET_BOLT_EUV],
+  CAR.CHEVROLET_BOLT_EUV_MODIFIED: NON_LINEAR_TORQUE_PARAMS[CAR.CHEVROLET_BOLT_EUV],
+  CAR.CHEVROLET_SILVERADO_MODIFIED: NON_LINEAR_TORQUE_PARAMS[CAR.CHEVROLET_SILVERADO],
+})

@@ -299,6 +299,31 @@ void TogglesPanel::updateToggles() {
     }
 
     experimental_mode_toggle->refresh();
+
+    // OPGM variables
+    const QStringList cc_long_cars = {"CADILLAC_CT6_CC", "CADILLAC_XT5_CC", "CHEVROLET_BOLT_2017", "CHEVROLET_BOLT_2018", "CHEVROLET_BOLT_CC",
+                                      "CHEVROLET_EQUINOX_CC", "CHEVROLET_MALIBU_CC", "CHEVROLET_SUBURBAN_CC", "CHEVROLET_TRAILBLAZER_CC"};
+    if (cc_long_cars.contains(CP.getCarFingerprint().cStr())) {
+      initial_cruise_speed->setVisible(hasLongitudinalControl(CP));
+      op_long_toggle->setDescription(tr("<b>WARNING: openpilot cannot stop this car or slow it quickly, so you must brake for sharp curves, red lights, stop "
+                                        "signs, and stopped, braking, or much slower traffic.</b><br><br>"
+                                        "When this is on, openpilot steers and also controls your speed, by raising and lowering your cruise control's speed. "
+                                        "It slows gradually for slower traffic ahead, without using the brakes. You could hit stopped traffic while openpilot "
+                                        "is still on, so brake as soon as you see it. When the traffic ahead is gone, openpilot speeds back up to the speed "
+                                        "you set.<br><br>"
+                                        "When \"Experimental Mode\" is also on, openpilot tries to slow for curves, red lights, and stop signs too. It can "
+                                        "miss them, and it slows just as gradually, so you must still brake for them.<br><br>"
+                                        "openpilot turns off, steering included, when you brake, when you use the regen paddle, or below about 25 mph "
+                                        "(40 km/h). A chime usually plays, and you must then steer and control your speed. To turn openpilot back on, "
+                                        "press SET above about 25 mph (40 km/h), with cruise control switched on.<br><br>"
+                                        "When this is off, openpilot only steers. Your cruise control holds the speed you set and does not slow for "
+                                        "traffic.<br><br>"
+                                        "If this car has automatic emergency braking (AEB), this setting does not change it. Turn this setting off before you "
+                                        "move the device to another car. If it stays on, openpilot may control that car's gas and brakes and turn off its "
+                                        "AEB.<br><br>"
+                                        "Alpha means this is an early version that is not fully tested.<br><br>"
+                                        "A change to this setting takes effect the next time you start the car."));
+    }
   } else {
     experimental_mode_toggle->setDescription(e2e_description);
     op_long_toggle->setVisible(false);

@@ -3,6 +3,7 @@ import pytest
 from cereal import car, log
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car.car_helpers import interfaces
+from openpilot.selfdrive.car.gm.values import CAR as GM
 from openpilot.selfdrive.controls.controlsd import Controls, SOFT_DISABLE_TIME
 from openpilot.selfdrive.controls.lib.events import Events, ET, Alert, Priority, AlertSize, AlertStatus, VisualAlert, \
                                           AudibleAlert, EVENTS
@@ -141,6 +142,7 @@ class TestStateMachine:
     self.set_healthy()
 
     cases = (
+      (GM.CHEVROLET_BOLT_CC, True, [], False),
       (MOCK.MOCK, False, [], False),
       (MOCK.MOCK, True, [], True),
       (MOCK.MOCK, True, [EventName.pcmEnable], False),

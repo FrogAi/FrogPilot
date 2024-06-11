@@ -5,7 +5,7 @@ from collections.abc import Callable
 from cereal import car
 from openpilot.common.params import Params
 from openpilot.selfdrive.car.interfaces import get_interface_attr
-from openpilot.selfdrive.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars, fits_messages
+from openpilot.selfdrive.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars, fallback_fingerprint, fits_messages
 from openpilot.selfdrive.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
 from openpilot.selfdrive.car.fw_versions import build_fw_dict, get_fw_versions_ordered, get_present_ecus, match_fw_to_car, match_fw_to_car_fuzzy, \
                                                 set_obd_multiplexing
@@ -174,6 +174,10 @@ def fingerprint(logcan, sendcan, num_pandas):
 
   exact_match = True
   source = car.CarParams.FingerprintSource.can
+
+  # OPGM variables
+  if car_fingerprint is None:
+    car_fingerprint = fallback_fingerprint(finger[0])
 
   # If FW query returns exactly 1 candidate, use it
   # GMs that differ can have the same camera, so a GM's messages have to leave it open and fit

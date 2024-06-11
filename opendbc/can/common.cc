@@ -6,6 +6,9 @@ void pedal_setup_signal(Signal &sig, const std::string& dbc_name, int line_num) 
   if (sig.name == "CHECKSUM_PEDAL") {
     DBC_ASSERT(sig.size == 8, "INTERCEPTOR CHECKSUM is not 8 bits long");
     sig.type = PEDAL_CHECKSUM;
+
+    // OPGM variables
+    sig.calc_checksum = &pedal_checksum;
   } else if (sig.name == "COUNTER_PEDAL") {
     DBC_ASSERT(sig.size == 4, "INTERCEPTOR COUNTER is not 4 bits long");
     sig.type = COUNTER;

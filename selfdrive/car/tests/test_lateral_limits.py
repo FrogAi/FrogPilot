@@ -8,10 +8,16 @@ import sys
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car.car_helpers import interfaces
 from openpilot.selfdrive.car.fingerprints import all_known_cars
+from openpilot.selfdrive.car.gm.fingerprints import FALLBACK_FINGERPRINTS
+from openpilot.selfdrive.car.gm.values import MODIFIED_CARS
 from openpilot.selfdrive.car.interfaces import get_torque_params
 from openpilot.selfdrive.car.subaru.values import CAR as SUBARU
 
 CAR_MODELS = all_known_cars()
+
+# OPGM variables
+CAR_MODELS.extend(FALLBACK_FINGERPRINTS)
+CAR_MODELS.extend(MODIFIED_CARS.values())
 
 # ISO 11270 - allowed up jerk is strictly lower than recommended limits
 MAX_LAT_ACCEL = 3.0              # m/s^2

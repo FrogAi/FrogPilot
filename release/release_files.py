@@ -128,6 +128,9 @@ whitelist = [
   "opendbc/tesla_radar_continental_generated.dbc",
 ]
 
+# OPGM variables
+whitelist.append("opendbc/gm_global_a_powertrain_volt_generated.dbc")
+
 
 if __name__ == "__main__":
   for f in Path(ROOT).rglob("**/*"):

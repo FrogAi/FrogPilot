@@ -1,11 +1,12 @@
 import copy
 from cereal import car
+from collections import deque
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.numpy_fast import mean
 from opendbc.can.can_define import CANDefine
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car.interfaces import CarStateBase
-from openpilot.selfdrive.car.gm.values import ALT_ACCS, ASCM_INT, DBC, AccState, CanBus, STEER_THRESHOLD, SDGM_CAR
+from openpilot.selfdrive.car.gm.values import ALT_ACCS, ASCM_INT, CAR, CC_ONLY_CAR, DBC, SDGM_CAR, AccState, CanBus, GMFlags, STEER_THRESHOLD
 
 TransmissionType = car.CarParams.TransmissionType
 NetworkLocation = car.CarParams.NetworkLocation
@@ -29,6 +30,9 @@ class CarState(CarStateBase):
     self.prev_distance_button = 0
     self.distance_button = 0
 
+    # OPGM variables
+    self.button_msgs = deque(maxlen=4)
+
   def update(self, pt_cp, cam_cp, loopback_cp):
     ret = car.CarState.new_message()
 
@@ -48,7 +52,10 @@ class CarState(CarStateBase):
       self.loopback_lka_steering_cmd_ts_nanos = loopback_cp.ts_nanos["ASCMLKASteeringCmd"]["RollingCounter"]
     if self.CP.networkLocation == NetworkLocation.fwdCamera:
       self.pt_lka_steering_cmd_counter = pt_cp.vl["ASCMLKASteeringCmd"]["RollingCounter"]
-      self.cam_lka_steering_cmd_counter = cam_cp.vl["ASCMLKASteeringCmd"]["RollingCounter"]
+
+      # OPGM variables
+      if not self.CP.flags & GMFlags.NO_CAMERA:
+        self.cam_lka_steering_cmd_counter = cam_cp.vl["ASCMLKASteeringCmd"]["RollingCounter"]
 
     left_whl_sign = -1 if pt_cp.vl["EBCMWheelSpdRear"]["RLWheelDir"] == 2 else 1
     right_whl_sign = -1 if pt_cp.vl["EBCMWheelSpdRear"]["RRWheelDir"] == 2 else 1
@@ -115,31 +122,52 @@ class CarState(CarStateBase):
 
     ret.cruiseState.enabled = pt_cp.vl["AcceleratorPedal2"]["CruiseState"] != AccState.OFF
     ret.cruiseState.standstill = pt_cp.vl["AcceleratorPedal2"]["CruiseState"] == AccState.STANDSTILL
-    if self.CP.networkLocation == NetworkLocation.fwdCamera:
-      if self.CP.carFingerprint not in ALT_ACCS:
+    if self.CP.networkLocation == NetworkLocation.fwdCamera and not self.CP.flags & GMFlags.NO_CAMERA:
+      # OPGM variables
+      if self.CP.carFingerprint not in (ALT_ACCS | CC_ONLY_CAR):
         ret.cruiseState.speed = cam_cp.vl["ASCMActiveCruiseControlStatus"]["ACCSpeedSetpoint"] * CV.KPH_TO_MS
-      else:
+      elif self.CP.carFingerprint in ALT_ACCS:
         ret.cruiseState.speed = pt_cp.vl["ECMCruiseControl"]["CruiseSetSpeed"] * CV.KPH_TO_MS
+
       if self.CP.carFingerprint not in (SDGM_CAR | ASCM_INT):
         ret.stockAeb = cam_cp.vl["AEBCmd"]["AEBCmdActive"] != 0
+
       # openpilot controls nonAdaptive when not pcmCruise. A Volt before 2019 has no non-adaptive mode and always reads 0
-      if self.CP.pcmCruise and self.CP.carFingerprint not in (ALT_ACCS | ASCM_INT):
+      if self.CP.pcmCruise and self.CP.carFingerprint not in (ALT_ACCS | ASCM_INT | CC_ONLY_CAR):
         ret.cruiseState.nonAdaptive = cam_cp.vl["ASCMActiveCruiseControlStatus"]["ACCCruiseState"] not in (2, 3)
 
     if self.CP.enableBsm:
       ret.leftBlindspot = pt_cp.vl["BCMBlindSpotMonitor"]["LeftBSM"] == 1
       ret.rightBlindspot = pt_cp.vl["BCMBlindSpotMonitor"]["RightBSM"] == 1
 
-    if self.CP.carFingerprint in ASCM_INT:
+    if self.CP.carFingerprint in ASCM_INT or (self.CP.carFingerprint == CAR.CHEVROLET_VOLT_MODIFIED and self.CP.flags & GMFlags.HAS_PEDAL):
       # The loose push rod above also turns on the ECM's brake flag, so this reads the brake module's pedal position, at 8 as stock reads the ECM's
       ret.brakePressed = pt_cp.vl["EBCMBrakePedalPosition"]["BrakePedalPosition"] >= 8
+
+    # OPGM variables
+    if self.CP.carFingerprint in CC_ONLY_CAR:
+      if len(pt_cp.vl_all["ASCMSteeringButton"]["RollingCounter"]) > 0:
+        self.button_msgs.append(copy.copy(pt_cp.vl["ASCMSteeringButton"]))
+
+      # Without ACC, the brake module can report ACC braking as unavailable for the whole drive
+      if self.CP.carFingerprint == CAR.CHEVROLET_SUBURBAN_CC:
+        ret.accFaulted = pt_cp.vl["AcceleratorPedal2"]["CruiseState"] == AccState.FAULTED
+      else:
+        ret.accFaulted = False
+        ret.cruiseState.enabled = pt_cp.vl["ECMEngineStatus"]["CruiseActive"] != 0
+
+      ret.cruiseState.speed = pt_cp.vl["ECMCruiseControl"]["CruiseSetSpeed"] * CV.KPH_TO_MS
+
+    if self.CP.flags & GMFlags.HAS_PEDAL:
+      ret.gas = (pt_cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS"] + pt_cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS2"]) // 2
+      ret.gasPressed = ret.gas > 550
 
     return ret
 
   @staticmethod
   def get_cam_can_parser(CP):
     messages = []
-    if CP.networkLocation == NetworkLocation.fwdCamera:
+    if CP.networkLocation == NetworkLocation.fwdCamera and not CP.flags & GMFlags.NO_CAMERA:
       messages += [
         ("ASCMLKASteeringCmd", 10),
         ("ASCMActiveCruiseControlStatus", 25),
@@ -149,7 +177,8 @@ class CarState(CarStateBase):
           ("AEBCmd", 10),
         ]
 
-      if CP.carFingerprint in ALT_ACCS:
+      # OPGM variables
+      if CP.carFingerprint in (ALT_ACCS | CC_ONLY_CAR):
         messages.remove(("ASCMActiveCruiseControlStatus", 25))
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus.CAMERA)
@@ -193,6 +222,29 @@ class CarState(CarStateBase):
       messages += [
         ("EBCMBrakePedalPosition", 100),
         ("ECMAcceleratorPos", 0),
+      ]
+
+    # OPGM variables
+    if CP.flags & GMFlags.HAS_PEDAL:
+      messages.append(("GAS_SENSOR", 50))
+
+      if CP.carFingerprint == CAR.CHEVROLET_VOLT_MODIFIED:
+        messages.append(("EBCMBrakePedalPosition", 100))
+
+    if CP.carFingerprint in CC_ONLY_CAR:
+      messages.remove(("ECMAcceleratorPos", 80))
+      messages.append(("ECMAcceleratorPos", 0))
+      messages.append(("ECMCruiseControl", 10))
+
+    if CP.carFingerprint in SDGM_CAR:
+      messages.remove(("AcceleratorPedal2", 33))
+      messages.remove(("ECMEngineStatus", 100))
+      messages.remove(("ECMPRDNL2", 10))
+
+      messages += [
+        ("AcceleratorPedal2", 40),
+        ("ECMEngineStatus", 80),
+        ("ECMPRDNL2", 40),
       ]
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus.POWERTRAIN)

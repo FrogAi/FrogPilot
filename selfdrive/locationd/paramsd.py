@@ -139,7 +139,7 @@ def main():
   # Check if car model and VIN match
   if params is not None:
     params = json.loads(params)
-    if params.get('carFingerprint', None) != CP.carFingerprint:
+    if params.get('carFingerprint', "").removesuffix("_MODIFIED") != CP.carFingerprint.removesuffix("_MODIFIED"):
       cloudlog.info("Parameter learner found parameters for wrong car.")
       params = None
 

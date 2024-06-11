@@ -507,3 +507,5 @@ def get_interface_attr(attr: str, combine_brands: bool = False, ignore_none: boo
   return result
 
 
+# OPGM variables
+INTERFACE_ATTR_FILE["FALLBACK_FINGERPRINTS"] = "fingerprints"

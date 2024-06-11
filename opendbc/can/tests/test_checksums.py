@@ -5,6 +5,19 @@ from opendbc.can.parser import CANParser
 from opendbc.can.packer import CANPacker
 from opendbc.can.tests.test_packer_parser import can_list_to_can_capnp
 
+# OPGM variables
+# GAS_SENSOR from a real comma pedal, on an Acura RDX in commaCarSegments
+PEDAL_FRAMES = [
+  bytes.fromhex("01eb03d857c0"),
+  bytes.fromhex("01ea03d858f8"),
+  bytes.fromhex("01eb03d95900"),
+  bytes.fromhex("01ea03d85a41"),
+  bytes.fromhex("01ea03d85bf7"),
+  bytes.fromhex("01ea03d85c5f"),
+  bytes.fromhex("01ea03d75db0"),
+  bytes.fromhex("01e903d75ea2"),
+]
+
 
 class TestCanChecksums(unittest.TestCase):
 
@@ -66,6 +79,39 @@ class TestCanChecksums(unittest.TestCase):
     parser.update_strings([can_list_to_can_capnp([[0x218, 0, bytes.fromhex("a044512400c4016e"), 0]])])
 
     self.assertEqual(len(parser.vl_all["MCU_chassisControl"]["MCU_chassisControlCounter"]), 1)
+
+  # OPGM variables
+  def test_pedal_bad_checksum(self):
+    parser = CANParser("gm_global_a_powertrain_generated", [("GAS_SENSOR", 0)], 0)
+
+    parser.update_strings([can_list_to_can_capnp([[0x201, 0, frame[:-1] + bytes([frame[-1] ^ 0xFF]), 0] for frame in PEDAL_FRAMES])])
+
+    assert len(parser.vl_all["GAS_SENSOR"]["INTERCEPTOR_GAS"]) == 0
+
+  def test_pedal_checksum(self):
+    parser = CANParser("gm_global_a_powertrain_generated", [("GAS_SENSOR", 0)], 0)
+    packer = CANPacker("gm_global_a_powertrain_generated")
+
+    for frame in PEDAL_FRAMES:
+      parser.update_strings([can_list_to_can_capnp([[0x201, 0, frame, 0]])])
+      values = {name: value for name, value in parser.vl["GAS_SENSOR"].items() if name != "CHECKSUM_PEDAL"}
+
+      assert packer.make_can_msg("GAS_SENSOR", 0, values)[2] == frame
+
+  def test_pedal_counter(self):
+    parser = CANParser("gm_global_a_powertrain_generated", [("GAS_SENSOR", 0)], 0)
+
+    parser.update_strings([can_list_to_can_capnp([[0x201, 0, PEDAL_FRAMES[0], 0]] * 10)])
+
+    assert len(parser.vl_all["GAS_SENSOR"]["INTERCEPTOR_GAS"]) < 10
+
+  def test_pedal_scale(self):
+    parser = CANParser("gm_global_a_powertrain_generated", [("GAS_SENSOR", 0)], 0)
+
+    parser.update_strings([can_list_to_can_capnp([[0x201, 0, PEDAL_FRAMES[0], 0]])])
+
+    assert parser.vl["GAS_SENSOR"]["INTERCEPTOR_GAS"] == 0x01eb
+    assert parser.vl["GAS_SENSOR"]["INTERCEPTOR_GAS2"] == 0x03d8
 
 
 if __name__ == "__main__":

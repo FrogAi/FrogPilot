@@ -1,5 +1,6 @@
 #include "safety_declarations.h"
 #include "can_definitions.h"
+#include "crc.h"
 
 // include the safety policies.
 #include "safety/safety_defaults.h"
@@ -360,6 +361,9 @@ int set_safety_hooks(uint16_t mode, uint16_t param) {
   ts_steer_req_mismatch_last = 0;
   valid_steer_req_count = 0;
   invalid_steer_req_count = 0;
+
+  // OPGM variables
+  enable_gas_interceptor = false;
 
   // reset samples
   reset_sample(&vehicle_speed);
@@ -949,4 +953,31 @@ void speed_mismatch_check(const float speed_2) {
   if (max_limit_check(speed_delta, MAX_SPEED_DELTA, -MAX_SPEED_DELTA)) {
     controls_allowed = false;
   }
+}
+
+// OPGM variables
+bool longitudinal_interceptor_checks(const CANPacket_t *to_send) {
+  bool gas_inactive = GET_BYTES(to_send, 0, 4) == 0U;
+  bool gas_valid = !brake_pressed_prev && get_longitudinal_allowed() && !regen_braking_prev;
+
+  return !((gas_inactive || gas_valid) && enable_gas_interceptor);
+}
+
+int gas_interceptor_get_gas(const CANPacket_t *to_push) {
+  int gas_track_1 = (GET_BYTE(to_push, 0) << 8) | GET_BYTE(to_push, 1);
+  int gas_track_2 = (GET_BYTE(to_push, 2) << 8) | GET_BYTE(to_push, 3);
+
+  return (gas_track_1 + gas_track_2) / 2;  // avg between 2 tracks
+}
+
+uint8_t gas_interceptor_get_counter(const CANPacket_t *to_push) {
+  return GET_BYTE(to_push, 4) & 0x0FU;
+}
+
+uint32_t gas_interceptor_compute_checksum(const CANPacket_t *to_push) {
+  return crc_checksum(to_push->data, 5, 0xD5U);
+}
+
+uint32_t gas_interceptor_get_checksum(const CANPacket_t *to_push) {
+  return GET_BYTE(to_push, 5);
 }

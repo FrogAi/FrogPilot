@@ -255,6 +255,9 @@ bool acc_main_on = false;  // referred to as "ACC off" in ISO 15622:2018
 int cruise_button_prev = 0;
 bool safety_rx_checks_invalid = false;
 
+// OPGM variables
+bool enable_gas_interceptor = false;
+
 // for safety modes with torque steering control
 int desired_torque_last = 0;       // last desired steer torque
 int rt_torque_last = 0;            // last desired torque for real time check
@@ -311,3 +314,15 @@ int alternative_experience = 0;
 uint32_t safety_mode_cnt = 0U;
 // allow 1s of transition timeout after relay changes state before assessing malfunctioning
 const uint32_t RELAY_TRNS_TIMEOUT = 1U;
+
+// OPGM variables
+#define GAS_INTERCEPTOR_RX_CHECK {.msg = {{0x201, 0, 6, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
+
+bool longitudinal_interceptor_checks(const CANPacket_t *to_send);
+
+int gas_interceptor_get_gas(const CANPacket_t *to_push);
+
+uint8_t gas_interceptor_get_counter(const CANPacket_t *to_push);
+
+uint32_t gas_interceptor_compute_checksum(const CANPacket_t *to_push);
+uint32_t gas_interceptor_get_checksum(const CANPacket_t *to_push);

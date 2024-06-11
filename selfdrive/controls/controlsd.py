@@ -19,6 +19,7 @@ from openpilot.common.realtime import config_realtime_process, Priority, Ratekee
 from openpilot.common.swaglog import cloudlog
 
 from openpilot.selfdrive.car.car_helpers import get_car_interface, get_startup_event
+from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR, GMFlags
 from openpilot.selfdrive.controls.lib.alertmanager import AlertManager, set_offroad_alert
 from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_INITIAL, VCruiseHelper, clip_curvature
 from openpilot.selfdrive.controls.lib.events import Events, ET
@@ -57,6 +58,10 @@ CSID_MAP = {"1": EventName.roadCameraError, "2": EventName.wideRoadCameraError, 
 ACTUATOR_FIELDS = tuple(car.CarControl.Actuators.schema.fields.keys())
 ACTIVE_STATES = (State.enabled, State.softDisabling, State.overriding)
 ENABLED_STATES = (State.preEnabled, *ACTIVE_STATES)
+
+# OPGM variables
+CC_LONG_HOLD_SPEED = 25 * CV.MPH_TO_MS  # m/s
+CC_LONG_HOLD_TIME = 2.3                 # s, the hold's acceleration floor closes the gap to CC_LONG_HOLD_SPEED over this time
 
 
 class Controls:
@@ -181,6 +186,12 @@ class Controls:
     # controlsd is driven by carState, expected at 100Hz
     self.rk = Ratekeeper(100, print_delay_threshold=None)
 
+    # OPGM variables
+    self.cc_long_fcw = False
+
+    pedal_long = self.CP.carFingerprint in CC_ONLY_CAR and self.CP.flags & GMFlags.PEDAL_LONG
+    set_offroad_alert("Offroad_PedalLong", pedal_long and not self.CP.passive and not self.params.get_bool("PedalLongNoticeDismissed"))
+
   def set_initial_state(self):
     if REPLAY:
       controls_state = self.params.get("ReplayControlsState")
@@ -236,7 +247,7 @@ class Controls:
       # Audible alert when stock cruise was already on at startup, since openpilot will cancel it
       if not self.startup_cruise_checked:
         self.startup_cruise_checked = True
-        if CS.cruiseState.enabled and not self.events.contains(ET.ENABLE) and not REPLAY:
+        if CS.cruiseState.enabled and not self.events.contains(ET.ENABLE) and not REPLAY and self.CP.carFingerprint not in CC_ONLY_CAR:
           self.events.add(EventName.startupCruiseCanceled)
 
     # Create events for temperature, disk space, and memory
@@ -386,10 +397,20 @@ class Controls:
       if self.cruise_mismatch_counter > int(6. / DT_CTRL):
         self.events.add(EventName.cruiseMismatch)
 
+    # OPGM variables
+    if self.v_cruise_helper.cc_long:
+      # openpilot no longer slows for the car ahead after it hands back, so the FCW stays until the driver takes over
+      cancel_pressed = any(be.type == ButtonType.cancel for be in CS.buttonEvents)
+
+      if cancel_pressed or CS.brakePressed or not CS.cruiseState.available or CS.gasPressed or CS.regenBraking:
+        self.cc_long_fcw = False
+      elif self.enabled:
+        self.cc_long_fcw = True
+
     # Check for FCW
     stock_long_is_braking = self.enabled and not self.CP.openpilotLongitudinalControl and CS.aEgo < -1.25
     model_fcw = self.sm['modelV2'].meta.hardBrakePredicted and not CS.brakePressed and not stock_long_is_braking
-    planner_fcw = self.sm['longitudinalPlan'].fcw and self.enabled
+    planner_fcw = self.sm['longitudinalPlan'].fcw and (self.enabled or self.cc_long_fcw)
     if (planner_fcw or model_fcw) and not (self.CP.notCar and self.joystick_mode):
       self.events.add(EventName.fcw)
 
@@ -600,6 +621,12 @@ class Controls:
     if not self.joystick_mode:
       # accel PID loop
       pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, self.v_cruise_helper.v_cruise_kph * CV.KPH_TO_MS)
+
+      # OPGM variables
+      # The car's own cruise can't stop the car, so a forced slow-down or a soft disable holds 25 mph and openpilot keeps steering
+      if self.v_cruise_helper.cc_long and (self.sm['driverMonitoringState'].awarenessStatus < 0. or self.state == State.softDisabling):
+        pid_accel_limits = (max(pid_accel_limits[0], (CC_LONG_HOLD_SPEED - CS.vEgo) / CC_LONG_HOLD_TIME), pid_accel_limits[1])
+
       actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
 
       # Steering PID loop and lateral MPC

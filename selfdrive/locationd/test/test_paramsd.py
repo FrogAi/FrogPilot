@@ -133,3 +133,13 @@ class TestParamsdVin:
 
   def test_unrecognized_last_drive_restores(self):
     assert self.start(make_car_params(VIN_UNKNOWN, fingerprint="MOCK", name="mock"), make_car_params(VIN_A)) == (16., 2.)
+
+  # OPGM variables
+  def test_pedal_name_restores(self):
+    # card.py has given the last drive's car this start's name
+    pedal_car = make_car_params(VIN_A, fingerprint="HONDA_CIVIC_MODIFIED")
+
+    assert self.start(pedal_car, pedal_car) == (16., 2.)
+
+    self.save(carFingerprint="HONDA_CIVIC_MODIFIED")
+    assert self.start(make_car_params(VIN_A), make_car_params(VIN_A)) == (16., 2.)

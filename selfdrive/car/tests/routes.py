@@ -2,7 +2,7 @@
 from typing import NamedTuple
 
 from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER
-from openpilot.selfdrive.car.gm.values import CAR as GM
+from openpilot.selfdrive.car.gm.values import CAR as GM, CC_ONLY_CAR, MODIFIED_CARS
 from openpilot.selfdrive.car.ford.values import CAR as FORD
 from openpilot.selfdrive.car.honda.values import CAR as HONDA
 from openpilot.selfdrive.car.hyundai.values import CAR as HYUNDAI
@@ -400,3 +400,7 @@ routes = [
   # Controls mismatch due to standstill threshold
   CarTestRoute("bec2dcfde6a64235|2022-04-08--14-21-32", HONDA.HONDA_CRV_HYBRID, segment=22),
 ]
+
+# OPGM variables
+non_tested_cars.extend(CC_ONLY_CAR)
+non_tested_cars.extend(MODIFIED_CARS.values())

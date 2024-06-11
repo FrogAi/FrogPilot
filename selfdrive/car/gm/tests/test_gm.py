@@ -14,7 +14,7 @@ from openpilot.selfdrive.car.gm.carstate import CarState
 from openpilot.selfdrive.car.gm.fingerprints import FINGERPRINTS, FW_VERSIONS
 from openpilot.selfdrive.car.gm.interface import CarInterface
 from openpilot.selfdrive.car.gm.radar_interface import CAMERA_DATA_HEADER_MSG, RADAR_HEADER_MSG
-from openpilot.selfdrive.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OFFSET, GM_SOFTWARE_MODULE_1_REQUEST, CanBus, GMSafetyFlags
+from openpilot.selfdrive.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OFFSET, GM_SOFTWARE_MODULE_1_REQUEST, SDGM_CAR, CanBus, GMSafetyFlags
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 CAMERA_DIAGNOSTIC_ADDRESS = 0x24b
@@ -29,11 +29,15 @@ VOLT_ASCM_MESSAGES = {
 ASCM_MESSAGES = {0x180: 4, 0x2CB: 8, 0x370: 6}
 
 
-def gm_params(candidate, obstacle_message=None):
+def gm_params(candidate, obstacle_message=None, pedal=False):
   fingerprint = gen_empty_fingerprint()
 
   if obstacle_message is not None:
     fingerprint[CanBus.OBSTACLE][obstacle_message] = 8
+
+  if pedal:
+    fingerprint[CanBus.CAMERA][0x180] = 4
+    fingerprint[CanBus.POWERTRAIN][0x201] = 6
 
   return CarInterface.get_params(candidate, fingerprint, [], experimental_long=False, docs=False)
 
@@ -147,9 +151,15 @@ class TestGMRadarStartup:
   def test_gateway_car(self):
     assert not gm_params(CAR.CHEVROLET_VOLT, CAMERA_DATA_HEADER_MSG).dashcamOnly
 
-  def test_other_cars(self):
-    for candidate in CAMERA_ACC_CAR:
-      assert gm_params(candidate, CAMERA_DATA_HEADER_MSG).to_dict() == gm_params(candidate).to_dict(), candidate
+  def test_other_cars(self, mocker):
+    mocker.patch("openpilot.selfdrive.car.gm.interface.PEDAL_CAR", set(CAR))
+
+    cases = [(CAR.CHEVROLET_VOLT, True)]
+    for candidate in sorted(CAMERA_ACC_CAR | SDGM_CAR):
+      cases += [(candidate, False), (candidate, True)]
+
+    for candidate, pedal in cases:
+      assert gm_params(candidate, CAMERA_DATA_HEADER_MSG, pedal).to_dict() == gm_params(candidate, None, pedal).to_dict(), (candidate, pedal)
 
 
 class TestGMRollingBack:

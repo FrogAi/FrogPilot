@@ -7,6 +7,7 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.modeld.constants import ModelConstants
+from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR, CRUISE_ACCEL_MIN, EV_CAR, GAS_CRUISE_ACCEL_MIN
 from openpilot.selfdrive.car.interfaces import ACCEL_MIN, ACCEL_MAX
 from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
 from openpilot.selfdrive.controls.lib.curve_speed import CurveSpeed
@@ -68,6 +69,18 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
 
+    # OPGM variables
+    self.plain_cruise = CP.carFingerprint in CC_ONLY_CAR and CP.pcmCruise
+
+    # Stock treats a close lead as farther away, which hides a crash that openpilot can't brake hard enough to avoid on these cars
+    self.mpc.clip_lead_distance = CP.carFingerprint not in CC_ONLY_CAR
+
+    if CP.openpilotLongitudinalControl and self.plain_cruise:
+      if CP.carFingerprint in EV_CAR:
+        self.mpc.accel_min = CRUISE_ACCEL_MIN
+      else:
+        self.mpc.accel_min = GAS_CRUISE_ACCEL_MIN
+
   def update(self, sm):
     v_ego = max(sm['carState'].vEgo, 0.)
     v_cruise_kph = min(sm['controlsState'].vCruise, V_CRUISE_MAX)
@@ -91,6 +104,12 @@ class LongitudinalPlanner:
       self.a_cruise = self.output_a_target
       self.accel_boost.reset()
       self.curve_speed.reset()
+
+      # OPGM variables
+      if self.plain_cruise:
+        # Cruise holds the car's speed once it's on. Asking a slowing car to keep slowing would turn cruise off again near its lowest set speed
+        self.a_cruise = max(self.a_cruise, 0.)
+        self.output_a_target = self.a_cruise
 
     # Chill Mode takes over from the driving model's acceleration
     if self.mpc.source == 'e2e' and not sm['controlsState'].experimentalMode:
@@ -155,7 +174,7 @@ class LongitudinalPlanner:
 
     output_a_target, self.mpc.source, _ = min(candidates, key=lambda c: c[0])
     self.output_should_stop = any(should_stop for _, _, should_stop in candidates)
-    self.output_a_target = np.clip(output_a_target, ACCEL_MIN, ACCEL_MAX)
+    self.output_a_target = np.clip(output_a_target, self.mpc.accel_min, ACCEL_MAX)
 
     # Experimental Mode takes over from Chill Mode's acceleration
     if not sm['controlsState'].experimentalMode:

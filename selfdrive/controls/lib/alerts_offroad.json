@@ -52,5 +52,9 @@
   "Offroad_Recalibration": {
     "text": "openpilot detected a change in the device's mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield.",
     "severity": 0
+  },
+  "Offroad_PedalLong": {
+    "text": "openpilot slows this car without using the brakes. This is normal for this car. openpilot lets off the accelerator instead, which slows this car less than hard braking. It may slow less when the battery is nearly full or cold. It can fail to see the car ahead, and it often slows too late when that car brakes firmly to a stop. You must brake for curves, red lights, and stop signs. openpilot only slows for them when \"Experimental Mode\" is on, and it can miss them or be late. Brake early, and do not wait for a warning. Pressing the brake pedal or using the regen paddle turns openpilot off, steering included.",
+    "severity": 0
   }
 }

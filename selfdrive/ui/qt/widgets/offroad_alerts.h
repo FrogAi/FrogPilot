@@ -19,6 +19,9 @@ protected:
   QVBoxLayout *scrollable_layout;
   Params params;
 
+  // OPGM variables
+  QPushButton *pedal_long_btn;
+
 signals:
   void dismiss();
 };
