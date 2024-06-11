@@ -5,7 +5,7 @@ from openpilot.common.realtime import DT_CTRL
 from opendbc.can.packer import CANPacker
 from openpilot.selfdrive.car import apply_driver_steer_torque_limits, create_gas_interceptor_command
 from openpilot.selfdrive.car.gm import gmcan
-from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR, DBC, EV_CAR, PEDAL_MAX, CanBus, CarControllerParams, CruiseButtons, GMFlags
+from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR, DBC, GENTLE_CRUISE_CAR, PEDAL_MAX, CanBus, CarControllerParams, CruiseButtons, GMFlags
 from openpilot.selfdrive.car.interfaces import CarControllerBase
 
 VisualAlert = car.CarControl.HUDControl.VisualAlert
@@ -277,10 +277,10 @@ class CarController(CarControllerBase):
 
 # OPGM variables
 def hands_back_to_slow(CP, CC):
-  if CP.carFingerprint in EV_CAR:
-    cancel_accel = CANCEL_ACCEL
-  else:
+  if CP.carFingerprint in GENTLE_CRUISE_CAR:
     cancel_accel = GAS_CANCEL_ACCEL
+  else:
+    cancel_accel = CANCEL_ACCEL
 
   return CC.actuators.accel < cancel_accel
 

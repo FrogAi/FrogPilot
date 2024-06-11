@@ -56,7 +56,7 @@ class CarInterface(CarInterfaceBase):
     return 0.10006696 * sigmoid * (v_ego + 3.12485927)
 
   def get_steer_feedforward_function(self):
-    if self.CP.carFingerprint in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT_MODIFIED):
+    if self.CP.carFingerprint in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT_CC, CAR.CHEVROLET_VOLT_MODIFIED):
       return self.get_steer_feedforward_volt
     else:
       return CarInterfaceBase.get_steer_feedforward_default
@@ -180,7 +180,7 @@ class CarInterface(CarInterfaceBase):
     ret.radarTimeStep = 0.0667  # GM radar runs at 15Hz instead of standard 20Hz
     ret.longitudinalActuatorDelay = 0.5  # large delay to initially start braking
 
-    if candidate in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM):
+    if candidate in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT_CC):
       ret.lateralTuning.pid.kpBP = [0., 40.]
       ret.lateralTuning.pid.kpV = [0., 0.17]
       ret.lateralTuning.pid.kiBP = [0.]
@@ -326,7 +326,10 @@ class CarInterface(CarInterfaceBase):
       ret.steerActuatorDelay = 0.2
 
       # FrogPilot variables
-      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+      if candidate == CAR.CHEVROLET_VOLT_CC:
+        ret.minSteerSpeed = 7 * CV.MPH_TO_MS  # comma's for the Volt, whose steering faulted just above 10 km/h
+      else:
+        CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
     # OPGM variables
     # An empty fingerprint is a placeholder for docs and tests, not a car without a camera
@@ -350,7 +353,7 @@ class CarInterface(CarInterfaceBase):
 
     # FrogPilot variables
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.BUICK_BABYENCLAVE, CAR.CHEVROLET_TRAX):
+    if candidate in (CAR.BUICK_BABYENCLAVE, CAR.CHEVROLET_TRAX, CAR.CHEVROLET_VOLT_CC):
       ret.dashcamOnly = is_release
 
     return ret

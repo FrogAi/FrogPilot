@@ -7,7 +7,7 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.modeld.constants import ModelConstants
-from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR, CRUISE_ACCEL_MIN, EV_CAR, GAS_CRUISE_ACCEL_MIN
+from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR, CRUISE_ACCEL_MIN, GAS_CRUISE_ACCEL_MIN, GENTLE_CRUISE_CAR
 from openpilot.selfdrive.car.interfaces import ACCEL_MIN, ACCEL_MAX
 from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
 from openpilot.selfdrive.controls.lib.curve_speed import CurveSpeed
@@ -76,10 +76,10 @@ class LongitudinalPlanner:
     self.mpc.clip_lead_distance = CP.carFingerprint not in CC_ONLY_CAR
 
     if CP.openpilotLongitudinalControl and self.plain_cruise:
-      if CP.carFingerprint in EV_CAR:
-        self.mpc.accel_min = CRUISE_ACCEL_MIN
-      else:
+      if CP.carFingerprint in GENTLE_CRUISE_CAR:
         self.mpc.accel_min = GAS_CRUISE_ACCEL_MIN
+      else:
+        self.mpc.accel_min = CRUISE_ACCEL_MIN
 
     # FrogPilot variables
     self.frogpilot_longitudinal_planner = FrogPilotLongitudinalPlanner()

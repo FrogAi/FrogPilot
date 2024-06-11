@@ -306,7 +306,7 @@ void TogglesPanel::updateToggles() {
 
     // OPGM variables
     const QStringList cc_long_cars = {"CADILLAC_CT6_CC", "CADILLAC_XT5_CC", "CHEVROLET_BOLT_2017", "CHEVROLET_BOLT_2018", "CHEVROLET_BOLT_CC",
-                                      "CHEVROLET_EQUINOX_CC", "CHEVROLET_MALIBU_CC", "CHEVROLET_SUBURBAN_CC", "CHEVROLET_TRAILBLAZER_CC"};
+                                      "CHEVROLET_EQUINOX_CC", "CHEVROLET_MALIBU_CC", "CHEVROLET_SUBURBAN_CC", "CHEVROLET_TRAILBLAZER_CC", "CHEVROLET_VOLT_CC"};
     if (cc_long_cars.contains(CP.getCarFingerprint().cStr())) {
       initial_cruise_speed->setVisible(hasLongitudinalControl(CP));
       op_long_toggle->setDescription(tr("<b>WARNING: openpilot cannot stop this car or slow it quickly, so you must brake for sharp curves, red lights, stop "
