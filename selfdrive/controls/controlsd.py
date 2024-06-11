@@ -33,6 +33,9 @@ from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
 
 from openpilot.system.hardware import HARDWARE
 
+from openpilot.frogpilot.selfdrive.car.frogpilot_car_events import FrogPilotCarEvents
+from openpilot.frogpilot.selfdrive.controls.lib.frogpilot_events import EventName as FrogPilotEventName, FrogPilotEvents
+
 SOFT_DISABLE_TIME = 3  # seconds
 LDW_MIN_SPEED = 31 * CV.MPH_TO_MS
 LANE_DEPARTURE_THRESHOLD = 0.1
@@ -94,7 +97,7 @@ class Controls:
     # TODO: de-couple controlsd with card/conflate on carState without introducing controls mismatches
     self.car_state_sock = messaging.sub_sock('carState', timeout=20)
 
-    ignore = self.sensor_packets + ['testJoystick', 'userFlag', 'realfastCarState']
+    ignore = self.sensor_packets + ['testJoystick', 'userFlag', 'frogpilotCarState', 'realfastCarState']
     if SIMULATION:
       ignore += ['driverCameraState', 'managerState']
     if REPLAY:
@@ -103,8 +106,9 @@ class Controls:
     self.sm = messaging.SubMaster(['deviceState', 'pandaStates', 'peripheralState', 'modelV2', 'liveCalibration',
                                    'carOutput', 'driverMonitoringState', 'longitudinalPlan', 'liveLocationKalman', 'liveDelay',
                                    'managerState', 'liveParameters', 'radarState', 'liveTorqueParameters',
-                                   'testJoystick', 'userFlag', 'realfastCarState'] + self.camera_packets + self.sensor_packets,
-                                  ignore_alive=ignore, ignore_avg_freq=ignore+['radarState', 'testJoystick'], ignore_valid=['testJoystick', 'realfastCarState'],
+                                   'testJoystick', 'userFlag', 'frogpilotCarState', 'realfastCarState'] + self.camera_packets + self.sensor_packets,
+                                  ignore_alive=ignore, ignore_avg_freq=ignore+['radarState', 'testJoystick'],
+                                  ignore_valid=['testJoystick', 'frogpilotCarState', 'realfastCarState'],
                                   frequency=int(1/DT_CTRL))
 
     self.joystick_mode = self.params.get_bool("JoystickDebugMode")
@@ -193,6 +197,12 @@ class Controls:
     set_offroad_alert("Offroad_PedalLong", pedal_long and not self.CP.passive and not self.params.get_bool("PedalLongNoticeDismissed"))
 
     # FrogPilot variables
+    self.frogpilot_events_prev = []
+
+    self.frogpilot_car_events = FrogPilotCarEvents(self.CP)
+    self.frogpilot_events = FrogPilotEvents()
+
+    self.fppm = messaging.PubMaster(["frogpilotOnroadEvents"])
 
   def set_initial_state(self):
     if REPLAY:
@@ -210,6 +220,7 @@ class Controls:
     self.events.clear()
 
     # FrogPilot variables
+    self.frogpilot_events.clear()
 
     # Add joystick event, static on cars, dynamic on nonCars
     if self.joystick_mode:
@@ -256,6 +267,8 @@ class Controls:
           self.events.add(EventName.startupCruiseCanceled)
 
       # FrogPilot variables
+      frogpilot_car_events = self.frogpilot_car_events.update(self.sm["frogpilotCarState"]).to_msg()
+      self.frogpilot_events.add_from_msg(frogpilot_car_events)
 
     # Create events for temperature, disk space, and memory
     if self.sm['deviceState'].thermalStatus >= ThermalStatus.red:
@@ -514,14 +527,14 @@ class Controls:
         self.state = State.disabled
         self.current_alert_types.append(ET.IMMEDIATE_DISABLE)
 
-      elif self.events.contains(ET.USER_DISABLE):
+      elif self.events.contains(ET.USER_DISABLE) or self.frogpilot_events.contains(ET.USER_DISABLE):
         self.state = State.disabled
         self.current_alert_types.append(ET.USER_DISABLE)
 
       else:
         # ENABLED
         if self.state == State.enabled:
-          if self.events.contains(ET.SOFT_DISABLE):
+          if self.events.contains(ET.SOFT_DISABLE) or self.frogpilot_events.contains(ET.SOFT_DISABLE):
             self.state = State.softDisabling
             self.soft_disable_timer = int(SOFT_DISABLE_TIME / DT_CTRL)
             self.current_alert_types.append(ET.SOFT_DISABLE)
@@ -532,7 +545,7 @@ class Controls:
 
         # SOFT DISABLING
         elif self.state == State.softDisabling:
-          if not self.events.contains(ET.SOFT_DISABLE):
+          if not self.events.contains(ET.SOFT_DISABLE) and not self.frogpilot_events.contains(ET.SOFT_DISABLE):
             # no more soft disabling condition, so go back to ENABLED
             self.state = State.enabled
 
@@ -551,7 +564,7 @@ class Controls:
 
         # OVERRIDING
         elif self.state == State.overriding:
-          if self.events.contains(ET.SOFT_DISABLE):
+          if self.events.contains(ET.SOFT_DISABLE) or self.frogpilot_events.contains(ET.SOFT_DISABLE):
             self.state = State.softDisabling
             self.soft_disable_timer = int(SOFT_DISABLE_TIME / DT_CTRL)
             self.current_alert_types.append(ET.SOFT_DISABLE)
@@ -563,7 +576,7 @@ class Controls:
     # DISABLED
     elif self.state == State.disabled:
       if self.events.contains(ET.ENABLE):
-        if self.events.contains(ET.NO_ENTRY):
+        if self.events.contains(ET.NO_ENTRY) or self.frogpilot_events.contains(ET.NO_ENTRY):
           self.current_alert_types.append(ET.NO_ENTRY)
 
         else:
@@ -778,6 +791,7 @@ class Controls:
     alerts = self.events.create_alerts(self.current_alert_types, [self.CP, CS, self.sm, self.is_metric, self.soft_disable_timer, pers])
 
     # FrogPilot variables
+    alerts += self.frogpilot_events.create_alerts(self.current_alert_types, [self.CP, CS, self.sm, self.is_metric, self.soft_disable_timer, pers])
 
     self.AM.add_many(self.sm.frame, alerts)
     current_alert = self.AM.process_alerts(self.sm.frame, clear_event_types)
@@ -815,7 +829,7 @@ class Controls:
     controlsState.curvature = self.curvature
     controlsState.desiredCurvature = self.desired_curvature
     controlsState.state = self.state
-    controlsState.engageable = not self.events.contains(ET.NO_ENTRY)
+    controlsState.engageable = not self.events.contains(ET.NO_ENTRY) and not self.frogpilot_events.contains(ET.NO_ENTRY)
     controlsState.longControlState = self.LoC.long_control_state
     controlsState.vCruise = float(self.v_cruise_helper.v_cruise_kph)
     controlsState.vCruiseCluster = float(self.v_cruise_helper.v_cruise_cluster_kph)
@@ -860,6 +874,13 @@ class Controls:
     self.pm.send('carControl', cc_send)
 
     # FrogPilot variables
+    # frogpilotOnroadEvents - logged every second or on change
+    if (self.sm.frame % int(1. / DT_CTRL) == 0) or (self.frogpilot_events.names != self.frogpilot_events_prev):
+      fpce_send = messaging.new_message("frogpilotOnroadEvents")
+      fpce_send.valid = True
+      fpce_send.frogpilotOnroadEvents.events = self.frogpilot_events.to_msg()
+      self.fppm.send("frogpilotOnroadEvents", fpce_send)
+    self.frogpilot_events_prev = self.frogpilot_events.names.copy()
 
   def step(self):
     start_time = time.monotonic()

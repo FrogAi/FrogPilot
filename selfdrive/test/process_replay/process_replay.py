@@ -491,7 +491,8 @@ CONFIGS = [
       "carState", "deviceState", "pandaStates", "peripheralState", "liveCalibration", "driverMonitoringState",
       "longitudinalPlan", "liveLocationKalman", "liveDelay", "liveParameters", "radarState",
       "modelV2", "driverCameraState", "roadCameraState", "wideRoadCameraState", "managerState",
-      "testJoystick", "liveTorqueParameters", "accelerometer", "gyroscope", "carOutput", "realfastCarState"
+      "testJoystick", "liveTorqueParameters", "accelerometer", "gyroscope", "carOutput", "frogpilotCarState",
+      "realfastCarState"
     ],
     subs=["controlsState", "carControl", "onroadEvents"],
     ignore=["logMonoTime", "controlsState.startMonoTime", "controlsState.cumLagMs"],
@@ -503,7 +504,7 @@ CONFIGS = [
   ),
   ProcessConfig(
     proc_name="card",
-    pubs=["pandaStates", "carControl", "onroadEvents", "can"],
+    pubs=["pandaStates", "carControl", "onroadEvents", "can", "frogpilotToggles"],
     subs=["sendcan", "carState", "carParams", "carOutput"],
     ignore=["logMonoTime", "carState.cumLagMs"],
     init_callback=card_fingerprint_callback,
@@ -523,7 +524,7 @@ CONFIGS = [
   ),
   ProcessConfig(
     proc_name="plannerd",
-    pubs=["modelV2", "carControl", "carState", "controlsState", "liveParameters", "radarState"],
+    pubs=["modelV2", "carControl", "carState", "controlsState", "frogpilotToggles", "liveParameters", "radarState"],
     subs=["longitudinalPlan", "uiPlan"],
     ignore=["logMonoTime", "longitudinalPlan.processingDelay", "longitudinalPlan.solverExecutionTime"],
     init_callback=get_car_params_callback,

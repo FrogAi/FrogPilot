@@ -16,7 +16,12 @@ struct CustomReserved0 @0x81c2f05a394cf4af {
 struct CustomReserved1 @0xaedffd8f31e7b55d {
 }
 
-struct CustomReserved2 @0xf35cc4560bbf6ec2 {
+struct FrogPilotCarState @0xf35cc4560bbf6ec2 {
+  leadDistanceBars @0 :UInt8;
+  pedalFaulted @1 :Bool;
+  pedalLost @2 :Bool;
+  singlePedalMode @3 :Bool;
+  smartDSUOutdated @4 :Bool;
 }
 
 struct CustomReserved3 @0xda96579883444c35 {
@@ -25,16 +30,54 @@ struct CustomReserved3 @0xda96579883444c35 {
 struct CustomReserved4 @0x80ae746ee2596b11 {
 }
 
-struct CustomReserved5 @0xa5cd762cd951a455 {
+struct FrogPilotOnroadEvent @0xa5cd762cd951a455 {
+  events @0 :List(OnroadEvent);
+
+  struct OnroadEvent {
+    name @0 :EventName;
+
+    # event types
+    enable @1 :Bool;
+    noEntry @2 :Bool;
+    warning @3 :Bool;   # alerts presented only when  enabled or soft disabling
+    userDisable @4 :Bool;
+    softDisable @5 :Bool;
+    immediateDisable @6 :Bool;
+    preEnable @7 :Bool;
+    permanent @8 :Bool; # alerts presented regardless of openpilot state
+    overrideLateral @10 :Bool;
+    overrideLongitudinal @9 :Bool;
+
+    enum EventName {
+      bookmarkNotSaved @0;
+      brakingUnavailable @1;
+      cruiseStillOn @2;
+      dashcamCruiseOn @3;
+      openpilotCrashed @4;
+      pedalBrakeHold @5;
+      pedalFault @6;
+      pedalLost @7;
+      pedalMissing @8;
+      regenLimited @9;
+      steeringOnly @10;
+    }
+  }
 }
 
-struct CustomReserved6 @0xf98d843bfd7004a3 {
+struct FrogPilotToggles @0xf98d843bfd7004a3 {
+  toggles @0 :Text;
 }
 
-struct CustomReserved7 @0xb86e6369214c01c8 {
+struct FrogPilotUIRequest @0xb86e6369214c01c8 {
+  updateToggles @0 :Void;
 }
 
-struct CustomReserved8 @0xf416ec09499d9d19 {
+struct FrogPilotLongitudinalPlan @0xf416ec09499d9d19 {
+  jerkFactor @0 :Float32;
+  maxAcceleration @1 :Float32;
+  minAcceleration @2 :Float32;
+  tFollow @3 :Float32;
+  vCruise @4 :Float32;
 }
 
 struct CustomReserved9 @0xa1680744031fdb2d {

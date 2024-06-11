@@ -279,6 +279,7 @@ UIState::UIState(QObject *parent) : QObject(parent) {
     "wideRoadCameraState", "managerState", "navInstruction", "navRoute", "uiPlan", "clocks", "carControl", "realfastCarState",
 
     // FrogPilot variables
+    "frogpilotToggles",
   });
 
   Params params;
@@ -294,6 +295,7 @@ UIState::UIState(QObject *parent) : QObject(parent) {
   timer->start(1000 / UI_FREQ);
 
   // FrogPilot variables
+  fppm = std::make_unique<PubMaster, const std::initializer_list<const char *>>({"frogpilotUIRequest"});
 }
 
 void UIState::update() {

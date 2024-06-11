@@ -24,9 +24,10 @@ class FrogPilotD:
 
     self.check_in = FrogPilotCheckIn(self.frogpilot_api, self.params)
 
-    self.rk = Ratekeeper(10)
+    self.pm = messaging.PubMaster(["frogpilotToggles"])
+    self.sm = messaging.SubMaster(["carParams", "deviceState", "frogpilotUIRequest"])
 
-    self.sm = messaging.SubMaster(["deviceState"])
+    self.rk = Ratekeeper(10)
 
   def register(self):
     retry_delay = frogpilot_api.RETRY_DELAY

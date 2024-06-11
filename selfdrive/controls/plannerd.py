@@ -27,8 +27,8 @@ def plannerd_thread():
   cloudlog.info("plannerd got CarParams: %s", CP.carName)
 
   longitudinal_planner = LongitudinalPlanner(CP)
-  pm = messaging.PubMaster(['longitudinalPlan', 'uiPlan'])
-  sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'liveParameters', 'radarState', 'modelV2'],
+  pm = messaging.PubMaster(['frogpilotLongitudinalPlan', 'longitudinalPlan', 'uiPlan'])
+  sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'frogpilotToggles', 'liveParameters', 'radarState', 'modelV2'],
                            poll='modelV2', ignore_avg_freq=['radarState'])
 
   # FrogPilot variables
@@ -44,6 +44,7 @@ def plannerd_thread():
       publish_ui_plan(sm, pm)
 
       # FrogPilot variables
+      longitudinal_planner.frogpilot_longitudinal_planner.publish(sm, pm)
 
 def main():
   plannerd_thread()

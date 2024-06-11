@@ -106,6 +106,13 @@ _services.update({
 })
 
 # FrogPilot variables
+_services.update({
+  "frogpilotCarState": (True, 100., 10),
+  "frogpilotLongitudinalPlan": (True, 20., 5),
+  "frogpilotOnroadEvents": (True, 1., 1),
+  "frogpilotToggles": (True, 1., 1),
+  "frogpilotUIRequest": (False, 0.),
+})
 
 SERVICE_LIST = {name: Service(*vals) for
                 idx, (name, vals) in enumerate(_services.items())}

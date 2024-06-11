@@ -131,6 +131,8 @@ public:
 
   // FrogPilot variables
 
+  std::unique_ptr<PubMaster> fppm;
+
 signals:
   void uiUpdate(const UIState &s);
   void offroadTransition(bool offroad);

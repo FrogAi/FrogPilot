@@ -7,7 +7,7 @@ from typing import Any
 from collections.abc import Callable
 from functools import cache
 
-from cereal import car
+from cereal import car, custom
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.simple_kalman import KF1D, get_kalman_gain
@@ -231,6 +231,7 @@ class CarInterfaceBase(ABC):
         cp.update_strings(can_strings)
 
     # FrogPilot variables
+    self.CS.fp_ret = custom.FrogPilotCarState.new_message()
 
     # get CarState
     ret = self._update(c)
@@ -391,6 +392,7 @@ class CarStateBase(ABC):
     self.min_steer_speed = 0.0
 
     # FrogPilot variables
+    self.fp_ret = custom.FrogPilotCarState.new_message()
 
   def update_speed_kf(self, v_ego_raw):
     if abs(v_ego_raw - self.v_ego_kf.x[0][0]) > 2.0:  # Prevent large accelerations when car starts at non zero speed
