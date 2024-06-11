@@ -361,6 +361,10 @@ class CarInterface(CarInterfaceBase):
     if candidate in (CAR.BUICK_BABYENCLAVE, CAR.CHEVROLET_TRAX, CAR.CHEVROLET_VOLT_CC):
       ret.dashcamOnly = is_release
 
+    # Releases leave it off, since no drive on a hilly road shows one doing what openpilot asks
+    if candidate not in CC_ONLY_CAR and not is_release:
+      ret.flags |= GMFlags.USE_PITCH.value
+
     return ret
 
   # returns a car.CarState
