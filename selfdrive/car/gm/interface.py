@@ -8,7 +8,7 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car import create_button_events, get_safety_config
-from openpilot.selfdrive.car.gm.carcontroller import hands_back_to_slow, taps_pedal_at_stop
+from openpilot.selfdrive.car.gm.carcontroller import hands_back_to_slow, ignores_gas, taps_pedal_at_stop
 from openpilot.selfdrive.car.gm.radar_interface import RADAR_HEADER_MSG, CAMERA_DATA_HEADER_MSG
 from openpilot.selfdrive.car.gm.values import CAR, CC_LONG_CAR, CC_ONLY_CAR, MODIFIED_CARS, NO_CAMERA_CAR, PEDAL_CAR, PEDAL_HELD_CAR, SDGM_CAR, STOCK_CARS, \
                                               CruiseButtons, CarControllerParams, GMFlags, GMSafetyFlags, EV_CAR, CAMERA_ACC_CAR, ALT_ACCS, ASCM_INT, CanBus
@@ -45,6 +45,7 @@ class CarInterface(CarInterfaceBase):
     self.resume_frames = 0
 
     # FrogPilot variables
+    self.stuck_frames = 0
 
   @staticmethod
   def get_pid_accel_limits(CP, current_speed, cruise_speed):
@@ -361,6 +362,11 @@ class CarInterface(CarInterfaceBase):
     if candidate in (CAR.BUICK_BABYENCLAVE, CAR.CHEVROLET_TRAX, CAR.CHEVROLET_VOLT_CC):
       ret.dashcamOnly = is_release
 
+    # All 23 logged 2017 Volts send 8 bytes on 0x121 and none of the 7 from 2018 send it. A 2018 given this couldn't leave a stop with its resume button
+    # Releases leave it off, since no drive shows a 2017 pulling away by itself
+    if fingerprint[CanBus.POWERTRAIN].get(0x121) == 8 and not is_release and ret.carFingerprint == CAR.CHEVROLET_VOLT:
+      ret.flags |= GMFlags.SNG.value
+
     # Releases leave it off, since no drive on a hilly road shows one doing what openpilot asks
     if candidate not in CC_ONLY_CAR and not is_release:
       ret.flags |= GMFlags.USE_PITCH.value
@@ -394,7 +400,7 @@ class CarInterface(CarInterfaceBase):
     if below_min_enable_speed and not (ret.standstill and (ret.brake >= 20 or (ret.brakePressed and self.CP.carFingerprint in ASCM_INT)) and
                                        self.CP.networkLocation == NetworkLocation.fwdCamera):
       events.add(EventName.belowEngageSpeed)
-    if ret.cruiseState.standstill and not self.CP.flags & GMFlags.HAS_PEDAL:
+    if ret.cruiseState.standstill and not self.CP.flags & (GMFlags.HAS_PEDAL | GMFlags.SNG):
       events.add(EventName.resumeRequired)
     if ret.vEgo < self.CP.minSteerSpeed:
       events.add(EventName.belowSteerSpeed)
@@ -423,6 +429,17 @@ class CarInterface(CarInterfaceBase):
       events.add(EventName.resumeRequired)
 
     # FrogPilot variables
+    if self.CP.flags & GMFlags.SNG:
+      # The car leaves a stop by itself, so only ask the driver when it didn't work. resume is only on while the car is in its hold
+      wants_to_go = c.actuators.longControlState == car.CarControl.Actuators.LongControlState.pid or c.cruiseControl.resume
+
+      if ret.standstill and ignores_gas(ret) and wants_to_go:
+        self.stuck_frames += 1
+      else:
+        self.stuck_frames = 0
+
+      if self.stuck_frames * DT_CTRL > RESUME_ALERT_DELAY:
+        events.add(EventName.resumeRequired)
 
     ret.events = events.to_msg()
 
