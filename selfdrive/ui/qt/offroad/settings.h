@@ -72,8 +72,8 @@ public:
 
   void refresh();
 
-private:
-  void adjustSpeed(int delta);
+protected:
+  virtual void adjustSpeed(int delta);
 
   int speed = 0;
 

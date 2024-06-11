@@ -10,6 +10,7 @@ BOOT_LOGO_PATH = "/usr/comma/bg.png"
 BORDERS_PATH = os.path.join(BASEDIR, "frogpilot/system/assets/borders.json")
 CITIES_PATH = os.path.join(BASEDIR, "frogpilot/system/assets/cities.json")  # changed from GeoNames (https://www.geonames.org), CC BY 4.0
 FROGPILOT_BOOT_LOGO_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/assets/images/bg.png")
+FROGPILOT_MENU_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/ui/qt/offroad/frogpilot_menu.json")
 FROGPILOT_UI_DIR = os.path.join(BASEDIR, "frogpilot/selfdrive/ui")
 SSL_CERTS_DIR = "/etc/ssl/certs"
 STOCK_BOOT_LOGO_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/assets/images/stock_bg.png")

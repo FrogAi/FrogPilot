@@ -57,6 +57,7 @@ public:
   }
 
   // FrogPilot variables
+  void showDescriptionStart();
 
   QLabel *icon_label;
   QPixmap icon_pixmap;
@@ -81,6 +82,7 @@ private:
   QLabel *description = nullptr;
 
   // FrogPilot variables
+  QString whole_description;
 };
 
 // widget to display a value

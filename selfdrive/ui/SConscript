@@ -45,7 +45,8 @@ qt_src = ["main.cc", "qt/sidebar.cc", "qt/body.cc",
           "qt/onroad/buttons.cc", "qt/onroad/alerts.cc"]
 
 # FrogPilot variables
-qt_src += ["#frogpilot/selfdrive/ui/qt/onroad/frogpilot_annotated_camera.cc"]
+qt_src += ["#frogpilot/selfdrive/ui/qt/offroad/frogpilot_settings.cc", "#frogpilot/selfdrive/ui/qt/onroad/frogpilot_annotated_camera.cc",
+           "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_controls.cc"]
 
 # build translation files
 with open(File("translations/languages.json").abspath) as f:

@@ -15,6 +15,8 @@
 #include "selfdrive/ui/qt/widgets/scrollview.h"
 #include "selfdrive/ui/qt/widgets/ssh_keys.h"
 
+#include "frogpilot/selfdrive/ui/qt/offroad/frogpilot_settings.h"
+
 // kph, the same as in drive_helpers.py
 const int V_CRUISE_INITIAL = 40;
 const int V_CRUISE_MAX = 145;
@@ -584,7 +586,6 @@ SettingsWindow::SettingsWindow(QWidget *parent) : QFrame(parent) {
   close_btn->setFixedSize(200, 200);
   sidebar_layout->addSpacing(45);
   sidebar_layout->addWidget(close_btn, 0, Qt::AlignCenter);
-  QObject::connect(close_btn, &QPushButton::clicked, this, &SettingsWindow::closeSettings);
 
   // setup panels
   DevicePanel *device = new DevicePanel(this);
@@ -602,6 +603,14 @@ SettingsWindow::SettingsWindow(QWidget *parent) : QFrame(parent) {
   };
 
   // FrogPilot variables
+  FrogPilotPanel *frogpilot_panel = new FrogPilotPanel(this);
+  panels.append({tr("FrogPilot"), frogpilot_panel});
+
+  QObject::connect(close_btn, &QPushButton::clicked, [=]() {
+    if (!frogpilot_panel->goBack()) {
+      emit closeSettings();
+    }
+  });
 
   nav_btns = new QButtonGroup(this);
   for (auto &[name, panel] : panels) {
@@ -637,6 +646,11 @@ SettingsWindow::SettingsWindow(QWidget *parent) : QFrame(parent) {
       btn->setChecked(true);
 
       // FrogPilot variables
+      // Tapping the open panel's name goes back to its top
+      if (w->isVisible()) {
+        w->hide();
+        w->show();
+      }
 
       panel_widget->setCurrentWidget(w);
     });

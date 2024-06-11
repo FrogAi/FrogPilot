@@ -50,8 +50,15 @@ AbstractControl::AbstractControl(const QString &title, const QString &desc, cons
 
     if (!description->text().isEmpty()) {
       description->setVisible(!description->isVisible());
+    }
 
     // FrogPilot variables
+    // The first tap on a row that only shows the start opens the rest
+    if (!whole_description.isEmpty()) {
+      setDescription(whole_description);
+      showDescription();
+
+      whole_description.clear();
     }
   });
 
@@ -143,3 +150,15 @@ void ParamControl::toggleClicked(bool state) {
 }
 
 // FrogPilot variables
+void AbstractControl::showDescriptionStart() {
+  const QString text = getDescription();
+  const QString start = text.section("</b>", 0, 0, QString::SectionIncludeTrailingSep);
+
+  if (start != text) {
+    setDescription(start);
+
+    whole_description = text;
+  }
+
+  showDescription();
+}

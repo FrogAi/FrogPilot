@@ -15,6 +15,8 @@
 #include "selfdrive/ui/qt/widgets/input.h"
 #include "system/hardware/hw.h"
 
+#include "frogpilot/selfdrive/ui/qt/offroad/frogpilot_settings.h"
+
 
 void SoftwarePanel::checkForUpdates() {
   std::system("pkill -SIGUSR1 -f system.updated.updated");
@@ -30,6 +32,7 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   addItem(versionLbl);
 
   // FrogPilot variables
+  addItem(new ParamControl("ShareFrogPilotData", FrogPilotPanel::tr(SHARE_DATA_TITLE), FrogPilotPanel::tr(SHARE_DATA_DESCRIPTION), ""));
 
   // download update btn
   downloadBtn = new ButtonControl(tr("Download"), tr("CHECK"));

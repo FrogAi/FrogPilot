@@ -23,6 +23,9 @@ def generate_translations_include():
       content += f'QT_TRANSLATE_NOOP("OffroadAlert", R"({alert["text"]})");\n'
 
   # FrogPilot variables
+  with open(frogpilot_paths.FROGPILOT_MENU_PATH) as f:
+    for text in get_menu_texts(json.load(f)):
+      content += f'QT_TRANSLATE_NOOP("FrogPilotPanel", {json.dumps(text, ensure_ascii=False)});\n'
 
   with open(TRANSLATIONS_INCLUDE_FILE, "w") as f:
     f.write(content)
@@ -47,6 +50,17 @@ def update_translations(vanish: bool = False, translation_files: None | list[str
 
 
 # FrogPilot variables
+def get_menu_texts(entries):
+  texts = []
+  for entry in entries:
+    for field in ("button", "confirm_text", "description", "group_title", "heading", "no_pick", "options_title", "question", "title", "unit", "warning",
+                  "zero_text"):
+      if field in entry:
+        texts.append(entry[field])
+
+    texts += get_menu_texts(entry.get("buttons", []) + entry.get("pages", []) + entry.get("rows", []) + entry.get("toggles", []))
+
+  return texts
 
 
 if __name__ == "__main__":
