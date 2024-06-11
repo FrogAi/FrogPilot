@@ -314,8 +314,8 @@ class CarInterface(CarInterfaceBase):
     ret.steerLimitTimer = 0.8
 
     # FrogPilot variables
-    if 0x201 in fingerprint[CAN.pt] and candidate in MODIFIED_CARS and candidate not in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN) and \
-       ret.flags & HondaFlags.NIDEC:
+    if 0x201 in fingerprint[CAN.pt] and candidate in MODIFIED_CARS and \
+       candidate not in (CAR.ACURA_RLX, CAR.HONDA_CLARITY, CAR.HONDA_ODYSSEY_TWN) and ret.flags & HondaFlags.NIDEC:
       ret.autoResumeSng = True
       ret.pcmCruise = False
 
