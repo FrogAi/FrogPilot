@@ -18,6 +18,8 @@ from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.system.hardware import AGNOS
 
+from openpilot.frogpilot.common import frogpilot_crash_reports
+
 WATCHDOG_FN = "/dev/shm/wd_"
 ENABLE_WATCHDOG = os.getenv("NO_WATCHDOG") is None
 
@@ -58,6 +60,7 @@ def launcher(proc: str, name: str) -> None:
     sentry.capture_exception()
 
     # FrogPilot variables
+    frogpilot_crash_reports.save_exception(name)
 
     raise
 
@@ -96,6 +99,9 @@ class ManagerProcess(ABC):
   start_time = 0.0
 
   # FrogPilot variables
+  frozen_since = 0
+
+  freeze_saver: Process
 
   @abstractmethod
   def prepare(self) -> None:
@@ -126,6 +132,15 @@ class ManagerProcess(ABC):
     if dt > self.watchdog_max_dt:
       if self.watchdog_seen and ENABLE_WATCHDOG:
         # FrogPilot variables
+        if frogpilot_crash_reports.should_report() and self.last_watchdog_time > 0 and self.name == "ui" and self.proc.is_alive():
+          if self.last_watchdog_time != self.frozen_since:
+            self.frozen_since = self.last_watchdog_time
+
+            self.freeze_saver = Process(args=(self.proc.pid,), target=save_freeze)
+            self.freeze_saver.start()
+
+          if self.freeze_saver.is_alive():
+            return
 
         cloudlog.error(f"Watchdog timeout for {self.name} (exitcode {self.proc.exitcode}) restarting ({started=})")
         self.restart()
@@ -323,3 +338,7 @@ def ensure_running(procs: ValuesView[ManagerProcess], started: bool, params=None
 
 
 # FrogPilot variables
+def save_freeze(pid: int) -> None:
+  allow_oom_kill()
+
+  frogpilot_crash_reports.save_freeze(pid)

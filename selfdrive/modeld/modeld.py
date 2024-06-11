@@ -35,6 +35,8 @@ from openpilot.selfdrive.modeld.fill_model_msg import fill_model_msg, fill_pose_
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.selfdrive.modeld.helpers import MODELS_DIR, load_oob
 
+from openpilot.frogpilot.common import frogpilot_crash_reports
+
 PROCESS_NAME = "selfdrive.modeld.modeld"
 SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
 
@@ -353,5 +355,6 @@ if __name__ == "__main__":
     sentry.capture_exception()
 
     # FrogPilot variables
+    frogpilot_crash_reports.save_exception("modeld")
 
     raise

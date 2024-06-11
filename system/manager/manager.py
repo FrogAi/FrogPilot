@@ -20,7 +20,7 @@ from openpilot.system.athena.registration import register, UNREGISTERED_DONGLE_I
 from openpilot.common.swaglog import cloudlog, add_file_handler
 from openpilot.system.version import get_build_metadata, terms_version, training_version
 
-from openpilot.frogpilot.common import frogpilot_paths
+from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths
 from openpilot.frogpilot.system.manager import frogpilot_helpers
 
 
@@ -230,6 +230,7 @@ def main() -> None:
     sentry.capture_exception()
 
     # FrogPilot variables
+    frogpilot_crash_reports.save_exception("manager")
   finally:
     manager_cleanup()
 
@@ -261,6 +262,8 @@ if __name__ == "__main__":
     cloudlog.exception("Manager failed to start")
 
     # FrogPilot variables
+    frogpilot_crash_reports.save_exception("manager")
+    frogpilot_crash_reports.start_sending()
 
     try:
       managed_processes['ui'].stop()

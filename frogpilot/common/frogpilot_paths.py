@@ -23,5 +23,12 @@ def api_lock_path():
     return "/tmp/frogpilot_api.lock"
 
 
+def crash_reports_dir():
+  if PC:
+    return os.path.join(Paths.comma_home(), "crash_reports")
+  else:
+    return "/data/frogpilot/crash_reports"
+
+
 def private_key_path():
   return Path(Paths.persist_root(), "comma/id_rsa")
