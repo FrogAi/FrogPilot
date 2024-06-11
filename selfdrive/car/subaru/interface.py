@@ -107,6 +107,15 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[0].safetyParam |= Panda.FLAG_SUBARU_LONG
 
     # FrogPilot variables
+    # openpilot's own gas and brake already drives off by itself after a stop
+    if not ret.openpilotLongitudinalControl:
+      is_release = Params().get_bool("IsReleaseBranch")
+
+      # No drive shows an Ascent or a 2017-19 Impreza, Crosstrek, or XV pulling away yet, so not on release builds
+      if candidate in (CAR.SUBARU_FORESTER, CAR.SUBARU_IMPREZA_2020) or (candidate in (CAR.SUBARU_ASCENT, CAR.SUBARU_IMPREZA) and not is_release):
+        ret.flags |= SubaruFlags.SNG.value
+        ret.safetyConfigs[0].safetyParam |= Panda.FLAG_SUBARU_SNG
+
     if ret.carFingerprint in MODIFIED_CARS.values():
       ret.safetyConfigs[0].safetyParam |= Panda.FLAG_SUBARU_RAISED_TORQUE
 

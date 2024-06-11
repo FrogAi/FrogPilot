@@ -84,6 +84,7 @@ class SubaruFlags(IntFlag):
   LKAS_ANGLE = 64
 
   # FrogPilot variables
+  SNG = 256
 
 
 GLOBAL_ES_ADDR = 0x787

@@ -3,6 +3,7 @@ import json
 from cereal import car
 from openpilot.selfdrive.car.gm.values import GMFlags
 from openpilot.selfdrive.car.honda.values import HondaFlags
+from openpilot.selfdrive.car.subaru.values import SubaruFlags
 from openpilot.selfdrive.car.toyota.values import ToyotaFlags
 
 from openpilot.frogpilot.common import frogpilot_stats, frogpilot_utilities
@@ -125,6 +126,12 @@ SETTINGS: dict[str, dict] = {
     "stock_value": False,
     "tuning_level": TUNING_LEVELS["MINIMAL"],
   },
+  "SubaruSNG": {
+    "cars": lambda CP: CP.carName == "subaru" and bool(CP.flags & SubaruFlags.SNG),
+    "parent": None,
+    "stock_value": False,
+    "tuning_level": TUNING_LEVELS["ADVANCED"],
+  },
   "ToyotaDoors": {
     "cars": lambda CP: CP.carName == "toyota" and not CP.dashcamOnly and CP.transmissionType != TransmissionType.manual,
     "parent": None,
@@ -194,6 +201,7 @@ def compute_toggles(params):
   toggles["lock_doors"] = settings.get_value("LockDoors")
   toggles["reverse_cruise_increase"] = settings.get_value("ReverseCruise")
   toggles["share_frogpilot_data"] = settings.get_value("ShareFrogPilotData")
+  toggles["subaru_sng"] = settings.get_value("SubaruSNG")
   toggles["unlock_doors"] = settings.get_value("UnlockDoors")
 
   toggles["tuning_level"] = settings.tuning_level

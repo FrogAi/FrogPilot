@@ -58,6 +58,7 @@ const LongitudinalLimits SUBARU_LONG_LIMITS = {
 #define SUBARU_CAM_BUS  2
 
 // FrogPilot variables
+#define MSG_SUBARU_Brake_Pedal           0x139
 
 #define SUBARU_COMMON_TX_MSGS(alt_bus, lkas_msg)      \
   {lkas_msg,                     SUBARU_MAIN_BUS, 8}, \
@@ -107,6 +108,10 @@ const CanMsg SUBARU_LKAS_ANGLE_GEN2_TX_MSGS[] = {
 };
 
 // FrogPilot variables
+const CanMsg SUBARU_SNG_TX_MSGS[] = {
+  SUBARU_COMMON_TX_MSGS(SUBARU_MAIN_BUS, MSG_SUBARU_ES_LKAS)
+  {MSG_SUBARU_Brake_Pedal, SUBARU_CAM_BUS, 8},
+};
 
 RxCheck subaru_rx_checks[] = {
   SUBARU_COMMON_RX_CHECKS(SUBARU_MAIN_BUS, MSG_SUBARU_CruiseControl)
@@ -122,6 +127,10 @@ RxCheck subaru_lkas_angle_gen2_rx_checks[] = {
 };
 
 // FrogPilot variables
+RxCheck subaru_sng_rx_checks[] = {
+  SUBARU_COMMON_RX_CHECKS(SUBARU_MAIN_BUS, MSG_SUBARU_CruiseControl)
+  {.msg = {{MSG_SUBARU_Brake_Pedal, SUBARU_MAIN_BUS, 8, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
+};
 
 
 const uint16_t SUBARU_PARAM_GEN2 = 1;
@@ -130,13 +139,20 @@ const uint16_t SUBARU_PARAM_LKAS_ANGLE = 4;
 
 // FrogPilot variables
 const uint16_t SUBARU_PARAM_RAISED_TORQUE = 8;
+const uint16_t SUBARU_PARAM_SNG = 16;
 
 bool subaru_gen2 = false;
 bool subaru_longitudinal = false;
 bool subaru_lkas_angle = false;
 
 // FrogPilot variables
+bool subaru_block_brake_pedal = false;
 bool subaru_raised_torque = false;
+bool subaru_sng = false;
+
+uint8_t subaru_next_counter = 0U;
+
+uint32_t subaru_brakes = 0U;
 
 
 static uint32_t subaru_get_checksum(const CANPacket_t *to_push) {
@@ -158,6 +174,10 @@ static uint32_t subaru_compute_checksum(const CANPacket_t *to_push) {
 }
 
 // FrogPilot variables
+static uint32_t subaru_get_brakes(const CANPacket_t *msg) {
+  // Signals: Brake_Pedal.Brake_Lights, Brake_Pedal.Brake_Pedal
+  return GET_BYTES(msg, 4, 2) & 0xFFF4U;
+}
 
 static void subaru_rx_hook(const CANPacket_t *to_push) {
   const int bus = GET_BUS(to_push);
@@ -216,8 +236,14 @@ static void subaru_rx_hook(const CANPacket_t *to_push) {
   }
 
   // FrogPilot variables
+  if ((addr == MSG_SUBARU_Brake_Pedal) && (bus == SUBARU_MAIN_BUS)) {
+    subaru_brakes = subaru_get_brakes(to_push);
+    subaru_next_counter = (subaru_get_counter(to_push) + 1U) % 16U;
+  }
 
-  generic_rx_checks(stock_ecu_detected && (bus == SUBARU_MAIN_BUS));
+  const bool car_msg_on_cam_bus = (addr == MSG_SUBARU_Brake_Pedal) && (bus == SUBARU_CAM_BUS) && subaru_sng;
+
+  generic_rx_checks((stock_ecu_detected && (bus == SUBARU_MAIN_BUS)) || car_msg_on_cam_bus);
 }
 
 static bool subaru_tx_hook(const CANPacket_t *to_send) {
@@ -312,6 +338,23 @@ static bool subaru_tx_hook(const CANPacket_t *to_send) {
   }
 
   // FrogPilot variables
+  const int bus = GET_BUS(to_send);
+
+  // this hook also runs for messages the TX list refuses, and those can't take the place of the car's
+  if ((addr == MSG_SUBARU_Brake_Pedal) && (bus == SUBARU_CAM_BUS) && (GET_LEN(to_send) == 8U) && subaru_sng) {
+    // a late copy is refused, since the camera already has the car's own message
+    const bool in_time = subaru_get_counter(to_send) == subaru_next_counter;
+    const bool same_brakes = subaru_get_brakes(to_send) == subaru_brakes;
+
+    const uint32_t speed = GET_BYTES(to_send, 2, 2) & 0xFFFU;
+
+    tx = in_time && controls_allowed && !vehicle_moving && same_brakes && (speed == 53U);  // 53 is 3 km/h
+
+    // the copy takes the place of the car's next message
+    if (tx) {
+      subaru_block_brake_pedal = true;
+    }
+  }
 
   return tx;
 }
@@ -342,6 +385,10 @@ static int subaru_fwd_hook(int bus_num, int addr) {
   }
 
   // FrogPilot variables
+  if ((addr == MSG_SUBARU_Brake_Pedal) && (bus_num == SUBARU_MAIN_BUS) && subaru_block_brake_pedal) {
+    bus_fwd = -1;
+    subaru_block_brake_pedal = false;
+  }
 
   return bus_fwd;
 }
@@ -367,7 +414,18 @@ static safety_config subaru_init(uint16_t param) {
   }
 
   // FrogPilot variables
+  subaru_block_brake_pedal = false;
+
   subaru_raised_torque = GET_FLAG(param, SUBARU_PARAM_RAISED_TORQUE);
+  subaru_sng = GET_FLAG(param, SUBARU_PARAM_SNG) && !GET_FLAG(param, SUBARU_PARAM_LONGITUDINAL) && !subaru_gen2;
+
+  subaru_next_counter = 0U;
+
+  subaru_brakes = 0U;
+
+  if (subaru_sng) {
+    ret = BUILD_SAFETY_CFG(subaru_sng_rx_checks, SUBARU_SNG_TX_MSGS);
+  }
 
   return ret;
 }
