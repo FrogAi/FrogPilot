@@ -6,7 +6,8 @@ from openpilot.common.numpy_fast import mean
 from opendbc.can.can_define import CANDefine
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car.interfaces import CarStateBase
-from openpilot.selfdrive.car.gm.values import ALT_ACCS, ASCM_INT, CAR, CC_ONLY_CAR, DBC, SDGM_CAR, AccState, CanBus, GMFlags, STEER_THRESHOLD
+from openpilot.selfdrive.car.gm.values import ALT_ACCS, ASCM_INT, CAR, CC_ONLY_CAR, DBC, DISTANCE_MENU_CAR, SDGM_CAR, AccState, CanBus, GMFlags, \
+                                              STEER_THRESHOLD
 
 TransmissionType = car.CarParams.TransmissionType
 NetworkLocation = car.CarParams.NetworkLocation
@@ -137,6 +138,8 @@ class CarState(CarStateBase):
         ret.cruiseState.nonAdaptive = cam_cp.vl["ASCMActiveCruiseControlStatus"]["ACCCruiseState"] not in (2, 3)
 
       # FrogPilot variables
+      if self.CP.carFingerprint in DISTANCE_MENU_CAR:
+        self.fp_ret.leadDistanceBars = cam_cp.vl["ASCMActiveCruiseControlStatus"]["ACCGapLevel"]
 
     if self.CP.enableBsm:
       ret.leftBlindspot = pt_cp.vl["BCMBlindSpotMonitor"]["LeftBSM"] == 1
