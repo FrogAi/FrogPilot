@@ -41,6 +41,8 @@ class Car:
 
     self.params = Params()
 
+    # FrogPilot variables
+
     if CI is None:
       # wait for one pandaState and one CAN packet
       print("Waiting for CAN messages...")
@@ -89,6 +91,8 @@ class Car:
     # without its key the car rejects our messages and faults
     controller_available = controller_available and (self.CP.secOcKeyAvailable or not self.CP.secOcRequired)
 
+    # FrogPilot variables
+
     self.CP.passive = not controller_available or self.CP.dashcamOnly
     if self.CP.passive:
       safety_config = car.CarParams.SafetyConfig.new_message()
@@ -123,6 +127,8 @@ class Car:
     # RealFast variables
     self.newer_eps = self.CP.carName == "chrysler" and self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS
 
+    # FrogPilot variables
+
   def state_update(self) -> car.CarState:
     """carState update loop, driven by can"""
 
@@ -140,6 +146,8 @@ class Car:
 
     if can_rcv_valid and REPLAY:
       self.can_log_mono_time = messaging.log_from_bytes(can_strs[0]).logMonoTime
+
+    # FrogPilot variables
 
     return CS
 
@@ -180,6 +188,8 @@ class Car:
       realfast_send.realfastCarState.steeringAvailable = self.CI.CS.steering_available
       self.pm.send("realfastCarState", realfast_send)
 
+    # FrogPilot variables
+
     # kick off controlsd step while we actuate the latest carControl packet
     cs_send = messaging.new_message('carState')
     cs_send.valid = CS.canValid
@@ -215,6 +225,9 @@ class Car:
 
     initialized = (not any(e.name == EventName.controlsInitializing for e in self.sm['onroadEvents']) and
                    self.sm.seen['onroadEvents'])
+
+    # FrogPilot variables
+
     if not self.CP.passive and initialized:
       self.controls_update(CS, self.sm['carControl'])
 

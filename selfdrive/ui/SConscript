@@ -31,6 +31,8 @@ if maps:
                   "qt/maps/map_eta.cc", "qt/maps/map_instructions.cc"]
   qt_env['CPPDEFINES'] += ["ENABLE_MAPS"]
 
+# FrogPilot variables
+
 widgets = qt_env.Library("qt_widgets", widgets_src, LIBS=base_libs)
 Export('widgets')
 qt_libs = [widgets, qt_util] + base_libs
@@ -41,6 +43,9 @@ qt_src = ["main.cc", "qt/sidebar.cc", "qt/body.cc",
           "qt/offroad/driverview.cc", "qt/offroad/experimental_mode.cc",
           "qt/onroad/onroad_home.cc", "qt/onroad/annotated_camera.cc",
           "qt/onroad/buttons.cc", "qt/onroad/alerts.cc"]
+
+# FrogPilot variables
+qt_src += ["#frogpilot/selfdrive/ui/qt/onroad/frogpilot_annotated_camera.cc"]
 
 # build translation files
 with open(File("translations/languages.json").abspath) as f:
@@ -130,3 +135,5 @@ if GetOption('extras') and arch != "Darwin":
 # build watch3
 if arch in ['x86_64', 'aarch64', 'Darwin'] or GetOption('extras'):
   qt_env.Program("watch3", ["watch3.cc"], LIBS=qt_libs + ['common', 'json11', 'msgq', 'visionipc'])
+
+# FrogPilot variables

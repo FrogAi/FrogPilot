@@ -129,6 +129,8 @@ public:
 
   QTransform car_space_transform;
 
+  // FrogPilot variables
+
 signals:
   void uiUpdate(const UIState &s);
   void offroadTransition(bool offroad);
@@ -136,6 +138,8 @@ signals:
   void primeChanged(bool prime);
   void primeTypeChanged(PrimeType prime_type);
   void devicePanelShown();
+
+  // FrogPilot variables
 
 private slots:
   void update();

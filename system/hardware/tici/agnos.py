@@ -17,6 +17,8 @@ CAIBX_URL = "https://commadist.azureedge.net/agnosupdate/"
 
 AGNOS_MANIFEST_FILE = "system/hardware/tici/agnos.json"
 
+# FrogPilot variables
+
 
 class StreamingDecompressor:
   # give up after this long without receiving any data
@@ -327,6 +329,8 @@ def verify_agnos_update(manifest_path: str, target_slot_number: int) -> bool:
   update = json.load(open(manifest_path))
   return all(verify_partition(target_slot_number, partition) for partition in update)
 
+
+# FrogPilot variables
 
 if __name__ == "__main__":
   import argparse

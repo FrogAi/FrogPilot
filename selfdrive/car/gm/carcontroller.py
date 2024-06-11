@@ -33,6 +33,8 @@ PEDAL_HOLD_BP = [0., 3., 6., 30.]  # m/s
 PEDAL_HOLD_V = [0.1, 0.175, 0.24, 0.24]
 PEDAL_PER_ACCEL = 0.6
 
+# FrogPilot variables
+
 
 class CarController(CarControllerBase):
   def __init__(self, dbc_name, CP, VM):
@@ -57,6 +59,8 @@ class CarController(CarControllerBase):
 
     # OPGM variables
     self.was_engaged = False
+
+    # FrogPilot variables
 
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
@@ -110,8 +114,14 @@ class CarController(CarControllerBase):
           # ASCM sends max regen when not enabled
           self.apply_gas = self.params.INACTIVE_REGEN
           self.apply_brake = 0
+        # FrogPilot variables
         else:
+          # FrogPilot variables
+
           self.apply_gas = int(round(interp(actuators.accel, self.params.GAS_LOOKUP_BP, self.params.GAS_LOOKUP_V)))
+
+          # FrogPilot variables
+
           self.apply_brake = int(round(interp(actuators.accel, self.params.BRAKE_LOOKUP_BP, self.params.BRAKE_LOOKUP_V)))
           # Don't allow any gas above inactive regen while stopping
           # FIXME: brakes aren't applied immediately when enabling at a stop
@@ -129,6 +139,8 @@ class CarController(CarControllerBase):
           at_full_stop = at_full_stop and stopping
           friction_brake_bus = CanBus.POWERTRAIN
 
+        # FrogPilot variables
+
         # GasRegenCmdActive needs to be 1 to avoid cruise faults. It describes the ACC state, not actuation
         can_sends.append(gmcan.create_gas_regen_command(self.packer_pt, CanBus.POWERTRAIN, self.apply_gas, idx, CC.enabled, at_full_stop))
         can_sends.append(gmcan.create_friction_brake_command(self.packer_ch, friction_brake_bus, self.apply_brake,
@@ -139,18 +151,23 @@ class CarController(CarControllerBase):
         can_sends.append(gmcan.create_acc_dashboard_command(self.packer_pt, CanBus.POWERTRAIN, CC.enabled,
                                                             hud_v_cruise * CV.MS_TO_KPH, hud_control, send_fcw))
 
+      # FrogPilot variables
+
       # OPGM variables
       if self.frame % 4 == 0:
         if self.CP.flags & GMFlags.HAS_PEDAL:
           pedal_gas = 0.
 
           if CC.longActive and not CS.out.brakePressed and not CS.out.regenBraking and self.CP.flags & GMFlags.PEDAL_LONG:
+            # FrogPilot variables
             pedal_hold = interp(CS.out.vEgo, PEDAL_HOLD_BP, PEDAL_HOLD_V)
             pedal_gas = clip(pedal_hold + actuators.accel * PEDAL_PER_ACCEL, 0., PEDAL_MAX)
           elif taps_pedal_at_stop(self.CP, CC, CS.out):
             pedal_gas = self.params.SNG_INTERCEPTOR_GAS
 
           can_sends.append(create_gas_interceptor_command(self.packer_pt, pedal_gas, self.frame // 4))
+
+          # FrogPilot variables
 
         # The car's set speed moves with the driver's press before openpilot's does, so wait rather than press it back. The press that turns
         # openpilot on counts too, since cruise turns on before its new set speed arrives. One held after openpilot turns off can't delay CANCEL
@@ -181,6 +198,7 @@ class CarController(CarControllerBase):
           if at_floor and hands_back_to_slow(self.CP, CC) and time_since_press > CANCEL_INTERVAL:
             button = CruiseButtons.CANCEL
           elif time_since_press > SET_SPEED_INTERVAL:
+            # FrogPilot variables
             if accel > 0 and (set_speed < speed - SET_SPEED_CATCH_UP or time_since_press > 1 / accel):
               button = CruiseButtons.RES_ACCEL
             elif accel < 0 and set_speed > floor and (set_speed > speed + SET_SPEED_CATCH_UP or time_since_press > -1 / accel):
@@ -270,3 +288,6 @@ def hands_back_to_slow(CP, CC):
 def taps_pedal_at_stop(CP, CC, CS):
   return (CC.cruiseControl.resume and CC.longActive and CP.flags & GMFlags.HAS_PEDAL and not CP.flags & GMFlags.PEDAL_LONG and not CS.brakePressed and
           CS.cruiseState.standstill and not CS.regenBraking)
+
+
+# FrogPilot variables

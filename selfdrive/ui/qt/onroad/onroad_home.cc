@@ -88,6 +88,8 @@ void OnroadWindow::updateState(const UIState &s) {
     bg = bgColor;
     update();
   }
+
+  // FrogPilot variables
 }
 
 void OnroadWindow::mousePressEvent(QMouseEvent* e) {

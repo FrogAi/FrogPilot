@@ -40,6 +40,7 @@ const LongitudinalLimits TOYOTA_LONG_LIMITS = {
 // Stock longitudinal
 #define TOYOTA_BASE_TX_MSGS \
   {0x191, 0, 8}, {0x412, 0, 8}, {0x343, 0, 8}, {0x1D2, 0, 8},  /* LKAS + LTA + ACC & PCM cancel cmds */  \
+  /* FrogPilot variables */ \
 
 #define TOYOTA_COMMON_TX_MSGS \
   TOYOTA_BASE_TX_MSGS \
@@ -75,6 +76,8 @@ const CanMsg TOYOTA_LONG_TX_MSGS[] = {
 const CanMsg TOYOTA_SECOC_LONG_TX_MSGS[] = {
   TOYOTA_COMMON_SECOC_LONG_TX_MSGS
 };
+
+// FrogPilot variables
 
 #define TOYOTA_COMMON_RX_CHECKS(lta)                                                                        \
   {.msg = {{ 0xaa, 0, 8, .check_checksum = false, .quality_flag = true, .frequency = 83U}, { 0 }, { 0 }}},  \
@@ -113,6 +116,8 @@ RxCheck toyota_secoc_rx_checks[] = {
   TOYOTA_SECOC_RX_CHECKS
 };
 
+// FrogPilot variables
+
 // safety param flags
 // first byte is for EPS factor, second is for flags
 const uint32_t TOYOTA_PARAM_OFFSET = 8U;
@@ -121,6 +126,8 @@ const uint32_t TOYOTA_PARAM_ALT_BRAKE = 1UL << TOYOTA_PARAM_OFFSET;
 const uint32_t TOYOTA_PARAM_STOCK_LONGITUDINAL = 2UL << TOYOTA_PARAM_OFFSET;
 const uint32_t TOYOTA_PARAM_LTA = 4UL << TOYOTA_PARAM_OFFSET;
 const uint32_t TOYOTA_PARAM_SECOC = 16UL << TOYOTA_PARAM_OFFSET;
+
+// FrogPilot variables
 
 bool toyota_secoc = false;
 bool toyota_alt_brake = false;
@@ -135,6 +142,9 @@ static uint32_t toyota_compute_checksum(const CANPacket_t *to_push) {
   for (int i = 0; i < (len - 1); i++) {
     checksum += (uint8_t)GET_BYTE(to_push, i);
   }
+
+  // FrogPilot variables
+
   return checksum;
 }
 
@@ -254,6 +264,9 @@ static void toyota_rx_hook(const CANPacket_t *to_push) {
         stock_ecu_detected = true;  // ACC_CONTROL_2
       }
     }
+
+    // FrogPilot variables
+
     generic_rx_checks(stock_ecu_detected);
   }
 }
@@ -389,12 +402,17 @@ static bool toyota_tx_hook(const CANPacket_t *to_send) {
         }
       }
     }
+
+    // FrogPilot variables
   }
 
   // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
   if (addr == 0x750) {
     // this address is sub-addressed. only allow tester present to radar (0xF)
     bool invalid_uds_msg = (GET_BYTES(to_send, 0, 4) != 0x003E020FU) || (GET_BYTES(to_send, 4, 4) != 0x0U);
+
+    // FrogPilot variables
+
     if (invalid_uds_msg) {
       tx = 0;
     }
@@ -439,6 +457,9 @@ static safety_config toyota_init(uint16_t param) {
       SET_RX_CHECKS(toyota_lka_alt_brake_rx_checks, ret);
     }
   }
+
+  // FrogPilot variables
+
   return ret;
 }
 
@@ -477,4 +498,6 @@ const safety_hooks toyota_hooks = {
   .get_checksum = toyota_get_checksum,
   .compute_checksum = toyota_compute_checksum,
   .get_quality_flag_valid = toyota_get_quality_flag_valid,
+
+  // FrogPilot variables
 };

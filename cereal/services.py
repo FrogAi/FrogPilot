@@ -104,6 +104,9 @@ _services: dict[str, tuple] = {
 _services.update({
   "realfastCarState": (True, 100., 10),
 })
+
+# FrogPilot variables
+
 SERVICE_LIST = {name: Service(*vals) for
                 idx, (name, vals) in enumerate(_services.items())}
 

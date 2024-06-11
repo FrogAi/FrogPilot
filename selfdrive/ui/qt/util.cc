@@ -138,6 +138,9 @@ void swagLogMessageHandler(QtMsgType type, const QMessageLogContext &context, co
   if (context.file != nullptr) file = context.file;
   if (context.function != nullptr) function = context.function;
 
+  // FrogPilot variables
+  static Params params;
+
   auto bts = msg.toUtf8();
   cloudlog_e(levels[type], file.c_str(), context.line, function.c_str(), "%s", bts.constData());
 }

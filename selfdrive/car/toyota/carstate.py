@@ -25,6 +25,8 @@ TEMP_STEER_FAULTS = (0, 9, 11, 21, 25)
 # - prolonged high driver torque: 17 (permanent)
 PERM_STEER_FAULTS = (3, 17)
 
+# FrogPilot variables
+
 
 class CarState(CarStateBase):
   def __init__(self, CP):
@@ -55,6 +57,8 @@ class CarState(CarStateBase):
     self.lkas_hud = {}
     self.gvc = 0.0
     self.secoc_synchronization = None
+
+    # FrogPilot variables
 
   def update(self, cp, cp_cam):
     ret = car.CarState.new_message()
@@ -197,6 +201,10 @@ class CarState(CarStateBase):
       else:
         self.distance_button = cp.vl["SDSU"]["FD_BUTTON"]
 
+        # FrogPilot variables
+
+    # FrogPilot variables
+
     return ret
 
   @staticmethod
@@ -262,6 +270,8 @@ class CarState(CarStateBase):
         ("SDSU", 100),
       ]
 
+    # FrogPilot variables
+
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, 0)
 
   @staticmethod
@@ -284,5 +294,7 @@ class CarState(CarStateBase):
         messages += [
           ("PRE_COLLISION", 33),
         ]
+
+    # FrogPilot variables
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, 2)

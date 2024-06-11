@@ -155,6 +155,8 @@ class CarController(CarControllerBase):
 
     # steering torque
     else:
+      # FrogPilot variables
+
       new_steer = int(round(actuators.steer * self.params.STEER_MAX))
       apply_steer = apply_driver_steer_torque_limits(new_steer, self.apply_steer_last, CS.out.steeringTorque, self.params)
 

@@ -46,6 +46,8 @@ class FordFlags(IntFlag):
   CANFD = 1
   TRON = 8  # SecOC, messages grow to 16 bytes to fit a signature
 
+  # FrogPilot variables
+
 
 class RADAR:
   DELPHI_ESR = 'ford_fusion_2018_adas'
@@ -178,6 +180,8 @@ class CAR(Platforms):
     [FordCarDocs("Lincoln Navigator 2023", "Lincoln Co-Pilot360 2.0")],
     CarSpecs(mass=2617, wheelbase=3.1115, steerRatio=19.6),
   )
+
+  # FrogPilot variables
 
 
 # FW response contains a combined software and part number

@@ -90,6 +90,8 @@ class CarController(CarControllerBase):
     self.secoc_acc_message_counter = 0
     self.secoc_prev_reset_counter = 0
 
+    # FrogPilot variables
+
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
     stopping = actuators.longControlState == LongCtrlState.stopping
@@ -218,6 +220,8 @@ class CarController(CarControllerBase):
       if pcm_cancel_cmd and self.CP.carFingerprint in UNSUPPORTED_DSU_CAR:
         can_sends.append(toyotacan.create_acc_cancel_command(self.packer))
 
+      # FrogPilot variables
+
       if self.frame % 3 == 0:
         # Press distance button until we are at the correct bar length. Only change while enabled to avoid skipping startup popup
         if self.frame % 6 == 0 and self.CP.openpilotLongitudinalControl:
@@ -302,6 +306,8 @@ class CarController(CarControllerBase):
 
           self.accel = pcm_accel_cmd
 
+      # FrogPilot variables
+
     else:
       # we can spam can to cancel the system even if we are using lat only control
       if pcm_cancel_cmd:
@@ -359,5 +365,10 @@ class CarController(CarControllerBase):
     new_actuators.accel = self.accel
     new_actuators.gas = self.gas
 
+    # FrogPilot variables
+
     self.frame += 1
     return new_actuators, can_sends
+
+
+# FrogPilot variables

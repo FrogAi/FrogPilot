@@ -35,6 +35,8 @@ class TestHondaFingerprint:
         for fw in fws:
           assert re.match(HONDA_FW_VERSION_RE, fw) is not None, fw
 
+  # FrogPilot variables
+
 
 class TestHondaAltRadar:
   @parameterized.expand([(CAR.ACURA_RDX_3G, CV.KPH_TO_MS), (CAR.HONDA_CRV_6G, CV.MPH_TO_MS), (CAR.HONDA_ODYSSEY_5G_MMR, CV.MPH_TO_MS)])
@@ -510,6 +512,8 @@ class TestHondaNidecHybrid:
     (CAR.HONDA_ODYSSEY_TWN, (0x223,), False, False),
     (CAR.HONDA_ODYSSEY_TWN, (0x184,), True, False),
     (CAR.HONDA_ODYSSEY_TWN, (0x184, 0x223), True, True),
+
+    # FrogPilot variables
   ])
   def test_nidec_hybrid(self, candidate, messages, hybrid_brake, alt_brakehold):
     fingerprint = gen_empty_fingerprint()

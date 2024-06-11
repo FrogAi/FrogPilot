@@ -105,10 +105,15 @@ class TestTranslations:
   def test_bad_language(self):
     IGNORED_WORDS = {'pédale'}
 
+    # FrogPilot variables
+
     match = re.search(r'_([a-zA-Z]{2,3})', self.file)
     assert match, f"{self.name} - could not parse language"
 
     response = requests.get(f"https://raw.githubusercontent.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/master/{match.group(1)}")
+
+    # FrogPilot variables
+
     response.raise_for_status()
 
     banned_words = {line.strip() for line in response.text.splitlines()}
@@ -127,3 +132,6 @@ class TestTranslations:
         words = set(translation_text.translate(str.maketrans('', '', string.punctuation + '%n')).lower().split())
         bad_words_found = words & (banned_words - IGNORED_WORDS)
         assert not bad_words_found, f"Bad language found in {self.name}: '{translation_text}'. Bad word(s): {', '.join(bad_words_found)}"
+
+
+# FrogPilot variables

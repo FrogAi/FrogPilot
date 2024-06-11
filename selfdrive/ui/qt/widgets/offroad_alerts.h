@@ -22,6 +22,8 @@ protected:
   // OPGM variables
   QPushButton *pedal_long_btn;
 
+  // FrogPilot variables
+
 signals:
   void dismiss();
 };

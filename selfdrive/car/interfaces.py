@@ -230,6 +230,8 @@ class CarInterfaceBase(ABC):
       if cp is not None:
         cp.update_strings(can_strings)
 
+    # FrogPilot variables
+
     # get CarState
     ret = self._update(c)
 
@@ -253,6 +255,8 @@ class CarInterfaceBase(ABC):
     # copy back for next iteration
     if self.CS is not None:
       self.CS.out = ret.as_reader()
+
+    # FrogPilot variables
 
     return ret
 
@@ -385,6 +389,8 @@ class CarStateBase(ABC):
     self.steering_available = True
 
     self.min_steer_speed = 0.0
+
+    # FrogPilot variables
 
   def update_speed_kf(self, v_ego_raw):
     if abs(v_ego_raw - self.v_ego_kf.x[0][0]) > 2.0:  # Prevent large accelerations when car starts at non zero speed

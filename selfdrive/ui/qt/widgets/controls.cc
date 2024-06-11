@@ -50,6 +50,8 @@ AbstractControl::AbstractControl(const QString &title, const QString &desc, cons
 
     if (!description->text().isEmpty()) {
       description->setVisible(!description->isVisible());
+
+    // FrogPilot variables
     }
   });
 
@@ -139,3 +141,5 @@ void ParamControl::toggleClicked(bool state) {
     toggle.togglePosition();
   }
 }
+
+// FrogPilot variables

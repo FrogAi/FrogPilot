@@ -22,6 +22,8 @@ class CarControllerParams:
     MAX_ANGLE_RATE=1,  # deg/frame, comfort rate limit
   )
 
+  # FrogPilot variables
+
   def __init__(self, CP):
     self.STEER_DELTA_UP = 3
     self.STEER_DELTA_DOWN = 7
@@ -65,6 +67,10 @@ class CarControllerParams:
     # Default for most HKG
     else:
       self.STEER_MAX = 384
+
+    # FrogPilot variables
+
+  # FrogPilot variables
 
 
 class HyundaiFlags(IntFlag):
@@ -817,6 +823,8 @@ class CAR(Platforms):
     flags=HyundaiFlags.CANFD_ANGLE_STEERING,
   )
 
+  # FrogPilot variables
+
 
 class Buttons:
   NONE = 0
@@ -1041,3 +1049,5 @@ LEGACY_SAFETY_MODE_CAR = CAR.with_flags(HyundaiFlags.LEGACY)
 UNSUPPORTED_LONGITUDINAL_CAR = CAR.with_flags(HyundaiFlags.LEGACY) | CAR.with_flags(HyundaiFlags.UNSUPPORTED_LONGITUDINAL)
 
 DBC = CAR.create_dbc_map()
+
+# FrogPilot variables

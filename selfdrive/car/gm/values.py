@@ -267,6 +267,8 @@ class CAR(Platforms):
     specs=GMCarSpecs(mass=1607, wheelbase=2.694, steerRatio=17.7, centerToFrontRatio=0.4, tireStiffnessFactor=0.75),
   )
 
+  # FrogPilot variables
+
 
 class CruiseButtons:
   INIT = 0
@@ -375,6 +377,8 @@ MODIFIED_CARS = {
 }
 STOCK_CARS = {modified: stock for stock, modified in MODIFIED_CARS.items()}
 
+# FrogPilot variables
+
 STEER_THRESHOLD = 1.0
 
 # OPGM variables
@@ -409,3 +413,8 @@ class GMFlags(IntFlag):
   HAS_PEDAL = 4
   NO_CAMERA = 8
   PEDAL_LONG = 16
+
+  # FrogPilot variables
+
+
+# FrogPilot variables

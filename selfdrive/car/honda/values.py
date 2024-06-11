@@ -47,6 +47,8 @@ class CarControllerParams:
   STEER_DELTA_DOWN = 3
   STEER_GLOBAL_MIN_SPEED = 3 * CV.MPH_TO_MS
 
+  # FrogPilot variables
+
   def __init__(self, CP):
     self.STEER_MAX = CP.lateralParams.torqueBP[-1]
     # mirror of list (assuming first item is zero) for interp of signed request values
@@ -73,6 +75,8 @@ class CarControllerParams:
       # At walking pace this car ignores requests weaker than about -0.75, so it would creep and never stop
       self.BOSCH_STOP_ACCEL = -1.0
 
+    # FrogPilot variables
+
 
 class HondaFlags(IntFlag):
   # Detected flags
@@ -97,6 +101,8 @@ class HondaFlags(IntFlag):
   ALLOW_MANUAL_TRANS = 1024
   HYBRID = 2048
   SCM_CAR_STATE = 4096  # Parking brake in the SCM messages, gear in GEARBOX_AUTO or GEARBOX_CVT
+
+  # FrogPilot variables
 
 
 # Car button codes
@@ -485,6 +491,8 @@ class CAR(Platforms):
     flags=HondaFlags.HYBRID | HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.SCM_CAR_STATE,
   )
 
+  # FrogPilot variables
+
 
 HONDA_NIDEC_ALT_PCM_ACCEL = CAR.with_flags(HondaFlags.NIDEC_ALT_PCM_ACCEL)
 HONDA_NIDEC_ALT_SCM_MESSAGES = CAR.with_flags(HondaFlags.NIDEC_ALT_SCM_MESSAGES)
@@ -493,6 +501,8 @@ HONDA_BOSCH_RADARLESS = CAR.with_flags(HondaFlags.BOSCH_RADARLESS)
 HONDA_BOSCH_CANFD = CAR.with_flags(HondaFlags.BOSCH_CANFD)
 HONDA_BOSCH_ALT_RADAR = CAR.with_flags(HondaFlags.BOSCH_ALT_RADAR)
 HONDA_SCM_CAR_STATE = CAR.with_flags(HondaFlags.SCM_CAR_STATE)
+
+# FrogPilot variables
 
 
 DBC = CAR.create_dbc_map()
@@ -576,3 +586,5 @@ FW_QUERY_CONFIG = FwQueryConfig(
     # (Ecu.unknown, 0x18DAB3F1, None),
   ],
 )
+
+# FrogPilot variables

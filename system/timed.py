@@ -89,6 +89,8 @@ def main() -> NoReturn:
     if len(pos) == 3:
       gps_timezone = tf.timezone_at(lat=pos[0], lng=pos[1])
       if gps_timezone is None:
+        # FrogPilot variables
+
         cloudlog.critical(f"No timezone found based on {pos=}")
       else:
         set_timezone(gps_timezone)

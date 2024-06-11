@@ -15,6 +15,8 @@ public:
 
   MapSettingsButton *map_settings_btn;
 
+  // FrogPilot variables
+
 private:
   void drawText(QPainter &p, int x, int y, const QString &text, int alpha = 255);
 

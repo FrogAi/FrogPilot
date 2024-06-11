@@ -31,12 +31,19 @@ def plannerd_thread():
   sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'liveParameters', 'radarState', 'modelV2'],
                            poll='modelV2', ignore_avg_freq=['radarState'])
 
+  # FrogPilot variables
+
   while True:
     sm.update()
+
+    # FrogPilot variables
+
     if sm.updated['modelV2']:
       longitudinal_planner.update(sm)
       longitudinal_planner.publish(sm, pm)
       publish_ui_plan(sm, pm)
+
+      # FrogPilot variables
 
 def main():
   plannerd_thread()

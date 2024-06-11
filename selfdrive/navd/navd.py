@@ -98,6 +98,8 @@ class RouteEngine:
 
     should_recompute = self.should_recompute()
     if new_destination != self.nav_destination:
+      # FrogPilot variables
+
       cloudlog.warning(f"Got new destination from NavDestination param {new_destination}")
       should_recompute = True
 
@@ -114,6 +116,8 @@ class RouteEngine:
       self.recompute_countdown = max(0, self.recompute_countdown - 1)
 
   def calculate_route(self, destination):
+    # FrogPilot variables
+
     cloudlog.warning(f"Calculating route {self.last_position} -> {destination}")
     self.nav_destination = destination
 

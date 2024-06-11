@@ -20,6 +20,8 @@ def generate_translations_include():
     for alert in json.load(f).values():
       content += f'QT_TRANSLATE_NOOP("OffroadAlert", R"({alert["text"]})");\n'
 
+  # FrogPilot variables
+
   with open(TRANSLATIONS_INCLUDE_FILE, "w") as f:
     f.write(content)
 
@@ -40,6 +42,9 @@ def update_translations(vanish: bool = False, translation_files: None | list[str
       args += " -pluralonly"
     ret = os.system(args)
     assert ret == 0
+
+
+# FrogPilot variables
 
 
 if __name__ == "__main__":

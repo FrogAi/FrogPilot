@@ -107,6 +107,8 @@ cdef class CANParser:
   def bus_timeout(self):
     return self.can.bus_timeout
 
+  # FrogPilot variables
+
 
 cdef class CANDefine():
   cdef:

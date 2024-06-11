@@ -219,6 +219,8 @@ std::unordered_map<std::string, uint32_t> keys = {
     // OPGM variables
     {"Offroad_PedalLong", PERSISTENT},
     {"PedalLongNoticeDismissed", PERSISTENT},
+
+    // FrogPilot variables
 };
 
 } // namespace

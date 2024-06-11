@@ -56,6 +56,8 @@ public:
     return description->text();
   }
 
+  // FrogPilot variables
+
   QLabel *icon_label;
   QPixmap icon_pixmap;
 
@@ -77,6 +79,8 @@ protected:
 private:
   ElidedLabel *value;
   QLabel *description = nullptr;
+
+  // FrogPilot variables
 };
 
 // widget to display a value

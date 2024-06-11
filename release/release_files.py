@@ -131,6 +131,8 @@ whitelist = [
 # OPGM variables
 whitelist.append("opendbc/gm_global_a_powertrain_volt_generated.dbc")
 
+# FrogPilot variables
+
 
 if __name__ == "__main__":
   for f in Path(ROOT).rglob("**/*"):

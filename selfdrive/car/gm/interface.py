@@ -42,6 +42,8 @@ class CarInterface(CarInterfaceBase):
 
     self.resume_frames = 0
 
+    # FrogPilot variables
+
   @staticmethod
   def get_pid_accel_limits(CP, current_speed, cruise_speed):
     return CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX
@@ -160,6 +162,8 @@ class CarInterface(CarInterfaceBase):
     # added to selfdrive/car/tests/routes.py, we can remove it from this list.
     ret.dashcamOnly = candidate in {CAR.CADILLAC_ATS, CAR.HOLDEN_ASTRA, CAR.CHEVROLET_MALIBU, CAR.BUICK_REGAL} or \
                       (ret.networkLocation == NetworkLocation.gateway and ret.radarUnavailable)
+
+    # FrogPilot variables
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
     if candidate in (CAR.CADILLAC_CT6_CC, CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CADILLAC_XT5_CC, CAR.CHEVROLET_MALIBU_CC, CAR.CHEVROLET_TRAILBLAZER_CC,
@@ -321,8 +325,10 @@ class CarInterface(CarInterfaceBase):
     if candidate in CC_ONLY_CAR:
       ret.steerActuatorDelay = 0.2
 
+      # FrogPilot variables
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
+    # OPGM variables
     # An empty fingerprint is a placeholder for docs and tests, not a car without a camera
     no_camera = (0x320 not in fingerprint[CanBus.CAMERA] and candidate in NO_CAMERA_CAR and candidate not in (ASCM_INT | SDGM_CAR) and
                  len(fingerprint[CanBus.POWERTRAIN]) > 0 and ret.networkLocation == NetworkLocation.fwdCamera)
@@ -340,6 +346,8 @@ class CarInterface(CarInterfaceBase):
       ret.wheelbase = specs.wheelbase
 
       ret.carFingerprint = MODIFIED_CARS[candidate]
+
+    # FrogPilot variables
 
     return ret
 
@@ -397,6 +405,8 @@ class CarInterface(CarInterfaceBase):
 
     if self.resume_frames * DT_CTRL > RESUME_ALERT_DELAY:
       events.add(EventName.resumeRequired)
+
+    # FrogPilot variables
 
     ret.events = events.to_msg()
 

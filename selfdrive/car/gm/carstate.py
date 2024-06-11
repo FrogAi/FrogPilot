@@ -136,6 +136,8 @@ class CarState(CarStateBase):
       if self.CP.pcmCruise and self.CP.carFingerprint not in (ALT_ACCS | ASCM_INT | CC_ONLY_CAR):
         ret.cruiseState.nonAdaptive = cam_cp.vl["ASCMActiveCruiseControlStatus"]["ACCCruiseState"] not in (2, 3)
 
+      # FrogPilot variables
+
     if self.CP.enableBsm:
       ret.leftBlindspot = pt_cp.vl["BCMBlindSpotMonitor"]["LeftBSM"] == 1
       ret.rightBlindspot = pt_cp.vl["BCMBlindSpotMonitor"]["RightBSM"] == 1
@@ -161,6 +163,10 @@ class CarState(CarStateBase):
     if self.CP.flags & GMFlags.HAS_PEDAL:
       ret.gas = (pt_cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS"] + pt_cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS2"]) // 2
       ret.gasPressed = ret.gas > 550
+
+      # FrogPilot variables
+
+    # FrogPilot variables
 
     return ret
 
@@ -246,6 +252,8 @@ class CarState(CarStateBase):
         ("ECMEngineStatus", 80),
         ("ECMPRDNL2", 40),
       ]
+
+    # FrogPilot variables
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus.POWERTRAIN)
 

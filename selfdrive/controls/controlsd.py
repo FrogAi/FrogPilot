@@ -192,6 +192,8 @@ class Controls:
     pedal_long = self.CP.carFingerprint in CC_ONLY_CAR and self.CP.flags & GMFlags.PEDAL_LONG
     set_offroad_alert("Offroad_PedalLong", pedal_long and not self.CP.passive and not self.params.get_bool("PedalLongNoticeDismissed"))
 
+    # FrogPilot variables
+
   def set_initial_state(self):
     if REPLAY:
       controls_state = self.params.get("ReplayControlsState")
@@ -206,6 +208,8 @@ class Controls:
     """Compute onroadEvents from carState"""
 
     self.events.clear()
+
+    # FrogPilot variables
 
     # Add joystick event, static on cars, dynamic on nonCars
     if self.joystick_mode:
@@ -223,6 +227,7 @@ class Controls:
       return
 
     # Check for user flag (bookmark) press
+    # FrogPilot variables
     if self.sm.updated['userFlag']:
       prime_type = self.params.get("PrimeType")
       paired = prime_type is not None and int(prime_type) >= 0
@@ -249,6 +254,8 @@ class Controls:
         self.startup_cruise_checked = True
         if CS.cruiseState.enabled and not self.events.contains(ET.ENABLE) and not REPLAY and self.CP.carFingerprint not in CC_ONLY_CAR:
           self.events.add(EventName.startupCruiseCanceled)
+
+      # FrogPilot variables
 
     # Create events for temperature, disk space, and memory
     if self.sm['deviceState'].thermalStatus >= ThermalStatus.red:
@@ -328,6 +335,8 @@ class Controls:
       if not_running != self.not_running_prev:
         cloudlog.event("process_not_running", not_running=not_running, error=True)
       self.not_running_prev = not_running
+
+      # FrogPilot variables
     else:
       if not SIMULATION and not self.rk.lagging:
         if not self.sm.all_alive(self.camera_packets):
@@ -351,6 +360,8 @@ class Controls:
       self.events.add(EventName.canBusMissing)
     elif not CS.canValid:
       self.events.add(EventName.canError)
+
+      # FrogPilot variables
 
     # generic catch-all. ideally, a more specific event should be added above instead
     has_disable_events = self.events.contains(ET.NO_ENTRY) and (self.events.contains(ET.SOFT_DISABLE) or self.events.contains(ET.IMMEDIATE_DISABLE))
@@ -442,6 +453,8 @@ class Controls:
 
     car_state = messaging.recv_one(self.car_state_sock)
     CS = car_state.carState if car_state else self.CS_prev
+
+    # FrogPilot variables
 
     self.sm.update(0)
 
@@ -627,6 +640,8 @@ class Controls:
       if self.v_cruise_helper.cc_long and (self.sm['driverMonitoringState'].awarenessStatus < 0. or self.state == State.softDisabling):
         pid_accel_limits = (max(pid_accel_limits[0], (CC_LONG_HOLD_SPEED - CS.vEgo) / CC_LONG_HOLD_TIME), pid_accel_limits[1])
 
+      # FrogPilot variables
+
       actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
 
       # Steering PID loop and lateral MPC
@@ -694,6 +709,7 @@ class Controls:
 
     # Decrement personality on distance button press
     if self.CP.openpilotLongitudinalControl:
+      # FrogPilot variables
       if any(not be.pressed and be.type == ButtonType.gapAdjustCruise for be in CS.buttonEvents):
         self.personality = (self.personality - 1) % 3
         self.params.put_nonblocking('LongitudinalPersonality', str(self.personality))
@@ -760,6 +776,9 @@ class Controls:
 
     pers = {v: k for k, v in log.LongitudinalPersonality.schema.enumerants.items()}[self.personality]
     alerts = self.events.create_alerts(self.current_alert_types, [self.CP, CS, self.sm, self.is_metric, self.soft_disable_timer, pers])
+
+    # FrogPilot variables
+
     self.AM.add_many(self.sm.frame, alerts)
     current_alert = self.AM.process_alerts(self.sm.frame, clear_event_types)
     if current_alert:
@@ -839,6 +858,8 @@ class Controls:
     cc_send.valid = CS.canValid
     cc_send.carControl = CC
     self.pm.send('carControl', cc_send)
+
+    # FrogPilot variables
 
   def step(self):
     start_time = time.monotonic()

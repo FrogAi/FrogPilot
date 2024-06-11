@@ -77,6 +77,8 @@ AbstractAlert::AbstractAlert(bool hasRebootBtn, QWidget *parent) : QFrame(parent
   });
   QObject::connect(pedal_long_btn, &QPushButton::clicked, this, &AbstractAlert::dismiss);
   pedal_long_btn->setStyleSheet(R"(color: white; background-color: #4F4F4F;)");
+
+  // FrogPilot variables
 }
 
 int OffroadAlert::refresh() {
@@ -125,6 +127,8 @@ int OffroadAlert::refresh() {
 
   // OPGM variables
   pedal_long_btn->setVisible(!alerts["Offroad_PedalLong"]->text().isEmpty() && snooze_btn->isHidden());
+
+  // FrogPilot variables
 
   return alertCount;
 }

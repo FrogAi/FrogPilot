@@ -41,8 +41,12 @@ def only_onroad(started: bool, params, CP: car.CarParams) -> bool:
 def only_offroad(started, params, CP: car.CarParams) -> bool:
   return not started
 
+# FrogPilot variables
+
 procs = [
   DaemonProcess("manage_athenad", "system.athena.manage_athenad", "AthenadPid"),
+
+  # FrogPilot variables
 
   NativeProcess("camerad", "system/camerad", ["./camerad"], driverview),
   NativeProcess("logcatd", "system/logcatd", ["./logcatd"], only_onroad),
@@ -87,6 +91,11 @@ procs = [
   NativeProcess("bridge", "cereal/messaging", ["./bridge"], notcar),
   PythonProcess("webrtcd", "system.webrtc.webrtcd", notcar),
   PythonProcess("webjoystick", "tools.bodyteleop.web", notcar),
+]
+
+# FrogPilot variables
+procs += [
+  PythonProcess("frogpilotd", "frogpilot.system.frogpilotd", always_run, restart_if_crash=True),
 ]
 
 managed_processes = {p.name: p for p in procs}

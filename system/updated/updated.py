@@ -224,6 +224,7 @@ def handle_agnos_update() -> None:
   set_offroad_alert("Offroad_NeosUpdate", True)
 
   manifest_path = os.path.join(OVERLAY_MERGED, "system/hardware/tici/agnos.json")
+
   target_slot_number = get_target_slot_number()
   flash_agnos_update(manifest_path, target_slot_number, cloudlog)
   set_offroad_alert("Offroad_NeosUpdate", False)
@@ -406,6 +407,7 @@ class Updater:
 
     # TODO: show agnos download progress
     if AGNOS:
+      # FrogPilot variables
       handle_agnos_update()
 
     # Create the finalized, ready-to-swap update
@@ -483,6 +485,7 @@ def main() -> None:
           cloudlog.info("skipping fetch, connection metered")
         elif wait_helper.user_request == UserRequest.CHECK:
           cloudlog.info("skipping fetch, only checking")
+        # FrogPilot variables
         else:
           updater.fetch_update()
           write_time_to_param(params, "UpdaterLastFetchTime")
@@ -509,6 +512,9 @@ def main() -> None:
         cloudlog.exception("uncaught updated exception while setting params, shouldn't happen")
 
       # infrequent attempts if we successfully updated recently
+
+      # FrogPilot variables
+
       wait_helper.user_request = UserRequest.NONE
       wait_helper.sleep(5*60 if update_failed_count > 0 else 1.5*60*60)
 

@@ -456,6 +456,9 @@ def hardware_thread(end_event, hw_queue) -> None:
         'location': (strip_deprecated_keys(sm["gpsLocationExternal"].to_dict()) if sm.alive["gpsLocationExternal"] else None),
         'deviceState': strip_deprecated_keys(msg.to_dict())
       }
+
+      # FrogPilot variables
+
       cloudlog.event("STATUS_PACKET", **dat)
 
       # save last one before going onroad

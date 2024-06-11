@@ -153,6 +153,8 @@ class GMCar:
 
     self.CI = CarInterface(self.CP, CarController, CarState)
 
+    # FrogPilot variables
+
     self.read()
 
   def bus_frames(self):
@@ -182,6 +184,8 @@ class GMCar:
     CC.longActive = long_active
 
     CC.actuators.accel = accel
+
+    # FrogPilot variables
 
     frame = self.CI.CC.frame
     self.actuators, sends = self.CI.apply(CC.as_reader(), 0)
@@ -238,6 +242,8 @@ class TestGMCarSetup:
     (CAR.CHEVROLET_BOLT_CC, True, False, GMSafetyFlags.EV.value | Panda.FLAG_GM_HW_CAM | Panda.FLAG_GM_HW_CAM_LONG | Panda.FLAG_GM_NO_ACC),
     (CAR.CHEVROLET_EQUINOX_CC, False, False, Panda.FLAG_GM_HW_CAM | Panda.FLAG_GM_NO_ACC),
     (CAR.CHEVROLET_SUBURBAN_CC, False, False, Panda.FLAG_GM_HW_CAM | Panda.FLAG_GM_NO_ACC | Panda.FLAG_GM_NO_ACC_PCM_CRUISE),
+
+    # FrogPilot variables
   ])
   def test_no_acc_release(self, candidate, cc_long, dashcam_only, safety_param):
     Params().put_bool("IsReleaseBranch", True)
@@ -709,6 +715,8 @@ class TestGMPedalStandstill:
     ({}, {"AcceleratorPedal2": {"CruiseState": AccState.ACTIVE}}),
     ({}, {"EBCMRegenPaddle": {"RegenPaddle": 1}}),
     ({}, {"ECMEngineStatus": {"BrakePressed": 1}}),
+
+    # FrogPilot variables
   ])
   def test_no_tap(self, controls, signals):
     gm_car = held_car(CAR.CHEVROLET_BOLT_EUV)
@@ -848,3 +856,6 @@ class TestGMVoltPedal:
 
   def test_steer_feedforward(self):
     assert GMCar(CAR.CHEVROLET_VOLT, pedal=True).CI.get_steer_feedforward_function() == CarInterface.get_steer_feedforward_volt
+
+
+# FrogPilot variables

@@ -60,5 +60,7 @@ int main(int argc, char *argv[]) {
     }
   )");
 
+  // FrogPilot variables
+
   return a.exec();
 }

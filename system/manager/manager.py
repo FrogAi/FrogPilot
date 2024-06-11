@@ -23,6 +23,8 @@ from openpilot.system.version import get_build_metadata, terms_version, training
 
 
 def manager_init() -> None:
+  # FrogPilot variables
+
   save_bootlog()
 
   build_metadata = get_build_metadata()
@@ -47,6 +49,8 @@ def manager_init() -> None:
   ]
   if not PC:
     default_params.append(("LastUpdateTime", datetime.datetime.utcnow().isoformat().encode('utf8')))
+
+  # FrogPilot variables
 
   if params.get_bool("RecordFrontLock"):
     params.put_bool("RecordFront", True)
@@ -108,6 +112,8 @@ def manager_init() -> None:
   for p in managed_processes.values():
     p.prepare()
 
+  # FrogPilot variables
+
 
 def manager_cleanup() -> None:
   # send signals to kill all procs
@@ -130,6 +136,9 @@ def manager_thread() -> None:
 
   ignore: list[str] = []
   if params.get("DongleId", encoding='utf8') in (None, UNREGISTERED_DONGLE_ID):
+
+    # FrogPilot variables
+
     ignore += ["manage_athenad", "uploader"]
   if os.getenv("NOBOARD") is not None:
     ignore.append("pandad")
@@ -164,6 +173,8 @@ def manager_thread() -> None:
     # update onroad params, which drives pandad's safety setter thread
     if started != started_prev:
       write_onroad_params(started, params)
+
+    # FrogPilot variables
 
     started_prev = started
     ignition_prev = ignition
@@ -213,12 +224,17 @@ def main() -> None:
   except Exception:
     traceback.print_exc()
     sentry.capture_exception()
+
+    # FrogPilot variables
   finally:
     manager_cleanup()
 
   params = Params()
   if params.get_bool("DoUninstall"):
     cloudlog.warning("uninstalling")
+
+    # FrogPilot variables
+
     HARDWARE.uninstall()
   elif params.get_bool("DoReboot"):
     cloudlog.warning("reboot")
@@ -238,6 +254,8 @@ if __name__ == "__main__":
   except Exception:
     add_file_handler(cloudlog)
     cloudlog.exception("Manager failed to start")
+
+    # FrogPilot variables
 
     try:
       managed_processes['ui'].stop()

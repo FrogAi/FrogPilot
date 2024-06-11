@@ -23,6 +23,8 @@ CAR_MODELS.extend(MODIFIED_CARS.values())
 # RealFast variables
 CAR_MODELS.append(CHRYSLER.RAM_1500_5TH_GEN_MODIFIED)
 
+# FrogPilot variables
+
 # ISO 11270 - allowed up jerk is strictly lower than recommended limits
 MAX_LAT_ACCEL = 3.0              # m/s^2
 MAX_LAT_JERK_UP = 2.5            # m/s^3

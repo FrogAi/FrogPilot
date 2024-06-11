@@ -25,6 +25,8 @@ public:
 protected:
   void showEvent(QShowEvent *event) override;
 
+  // FrogPilot variables
+
 signals:
   void closeSettings();
   void reviewTrainingGuide();
@@ -125,4 +127,6 @@ private:
 
   Params params;
   ParamWatcher *fs_watch;
+
+  // FrogPilot variables
 };

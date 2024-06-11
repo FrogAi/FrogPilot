@@ -169,11 +169,16 @@ const int HYUNDAI_PARAM_CANFD_ALT_BUTTONS = 32;
 const int HYUNDAI_PARAM_CANFD_HDA2_ALT_STEERING = 128;
 const int HYUNDAI_PARAM_CANFD_CCNC = 2048;
 const int HYUNDAI_PARAM_CANFD_ANGLE_STEERING = 8192;
+
+// FrogPilot variables
+
 bool hyundai_canfd_alt_buttons = false;
 bool hyundai_canfd_hda2_alt_steering = false;
 bool hyundai_canfd_ccnc = false;
 bool hyundai_canfd_angle_steering = false;
 bool hyundai_canfd_lfa_alt_steering = false;
+
+// FrogPilot variables
 
 
 int hyundai_canfd_hda2_get_lkas_addr(void) {
@@ -388,6 +393,7 @@ static bool hyundai_canfd_tx_hook(const CANPacket_t *to_send) {
       const bool torque_violation = steer_req || (desired_torque != 0);
 
       violation = hyundai_canfd_angle_cmd_checks(desired_angle, angle_active, torque_reduction_gain, torque_violation, HYUNDAI_CANFD_ANGLE_STEERING_LIMITS);
+    // FrogPilot variables
     } else {
       violation = steer_torque_cmd_checks(desired_torque, steer_req, HYUNDAI_CANFD_STEERING_LIMITS);
     }
@@ -555,6 +561,8 @@ static safety_config hyundai_canfd_init(uint16_t param) {
       }
     }
   }
+
+  // FrogPilot variables
 
   return ret;
 }

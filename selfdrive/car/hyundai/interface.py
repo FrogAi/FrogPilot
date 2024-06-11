@@ -22,6 +22,8 @@ BUTTONS_DICT = {Buttons.RES_ACCEL: ButtonType.accelCruise, Buttons.SET_DECEL: Bu
 class CarInterface(CarInterfaceBase):
   @staticmethod
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
+    # FrogPilot variables
+
     ret.carName = "hyundai"
     ret.radarUnavailable = RADAR_START_ADDR not in fingerprint[1] or DBC[ret.carFingerprint]["radar"] is None
 
@@ -200,6 +202,8 @@ class CarInterface(CarInterfaceBase):
     # Without HDA II, the other cars have the same firmware but take their steering angle in LFA_ALT, which openpilot only sends to the Santa Fe
     if ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING and not (ret.flags & (HyundaiFlags.CANFD_HDA2_ALT_STEERING | HyundaiFlags.CCNC)) and not docs:
       ret.dashcamOnly = True
+
+    # FrogPilot variables
 
     return ret
 

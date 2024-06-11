@@ -14,6 +14,8 @@ from openpilot.selfdrive.car.interfaces import CarStateBase
 GearShifter = car.CarState.GearShifter
 TransmissionType = car.CarParams.TransmissionType
 
+# FrogPilot variables
+
 
 def get_can_messages(CP, gearbox_msg):
   messages = [
@@ -91,6 +93,8 @@ def get_can_messages(CP, gearbox_msg):
       messages.append(("HYBRID_BRAKE_ERROR", 50))
     else:
       messages.append(("STANDSTILL", 50))
+
+  # FrogPilot variables
 
   return messages
 
@@ -321,6 +325,8 @@ class CarState(CarStateBase):
       # more info here: https://github.com/commaai/openpilot/pull/1867
       ret.leftBlindspot = cp_body.vl["BSM_STATUS_LEFT"]["BSM_ALERT"] == 1
       ret.rightBlindspot = cp_body.vl["BSM_STATUS_RIGHT"]["BSM_ALERT"] == 1
+
+    # FrogPilot variables
 
     return ret
 

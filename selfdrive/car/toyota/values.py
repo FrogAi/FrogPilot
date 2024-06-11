@@ -29,6 +29,8 @@ class CarControllerParams:
   ANGLE_RATE_LIMIT_UP = AngleRateLimit(speed_bp=[5, 25], angle_v=[0.3, 0.15])
   ANGLE_RATE_LIMIT_DOWN = AngleRateLimit(speed_bp=[5, 25], angle_v=[0.36, 0.26])
 
+  # FrogPilot variables
+
   def __init__(self, CP):
     if CP.flags & ToyotaFlags.RAISED_ACCEL_LIMIT:
       self.ACCEL_MAX = 2.0
@@ -42,6 +44,8 @@ class CarControllerParams:
     else:
       self.STEER_DELTA_UP = 10       # 1.5s time to peak torque
       self.STEER_DELTA_DOWN = 25     # always lower than 45 otherwise the Rav4 faults (Prius seems ok with 50)
+
+    # FrogPilot variables
 
 
 class ToyotaFlags(IntFlag):
@@ -64,6 +68,8 @@ class ToyotaFlags(IntFlag):
   # these cars can utilize 2.0 m/s^2
   RAISED_ACCEL_LIMIT = 8192
   SECOC = 2048
+
+  # FrogPilot variables
 
 
 class Footnote(Enum):
@@ -380,6 +386,8 @@ class CAR(Platforms):
     dbc_dict('toyota_nodsu_pt_generated', 'toyota_adas'),
   )
 
+  # FrogPilot variables
+
 
 # (addr, cars, bus, 1/freq*100, vl)
 STATIC_DSU_MSGS = [
@@ -617,4 +625,10 @@ SECOC_CAR = CAR.with_flags(ToyotaFlags.SECOC)
 # no resume button press required
 NO_STOP_TIMER_CAR = CAR.with_flags(ToyotaFlags.NO_STOP_TIMER)
 
+# FrogPilot variables
+
 DBC = CAR.create_dbc_map()
+
+# FrogPilot variables
+
+# FrogPilot variables

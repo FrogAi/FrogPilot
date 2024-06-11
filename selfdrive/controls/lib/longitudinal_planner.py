@@ -81,6 +81,8 @@ class LongitudinalPlanner:
       else:
         self.mpc.accel_min = GAS_CRUISE_ACCEL_MIN
 
+    # FrogPilot variables
+
   def update(self, sm):
     v_ego = max(sm['carState'].vEgo, 0.)
     v_cruise_kph = min(sm['controlsState'].vCruise, V_CRUISE_MAX)
@@ -117,6 +119,8 @@ class LongitudinalPlanner:
 
     # Prevent divergence, smooth in current v_ego
     self.v_desired_filter.x = max(0.0, self.v_desired_filter.update(v_ego))
+
+    # FrogPilot variables
 
     # No change cost when user is controlling the speed, or when standstill
     prev_accel_constraint = not (reset_state or sm['carState'].standstill)

@@ -4,6 +4,8 @@
 
 #include "system/hardware/hw.h"
 
+// FrogPilot variables
+
 MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
   main_layout = new QStackedLayout(this);
   main_layout->setMargin(0);
@@ -63,6 +65,8 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
     }
   )");
   setAttribute(Qt::WA_NoSystemBackground);
+
+  // FrogPilot variables
 }
 
 void MainWindow::openSettings(int index, const QString &param) {
@@ -89,6 +93,9 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
       // ignore events when device is awakened by resetInteractiveTimeout
       ignore = !device()->isAwake();
       device()->resetInteractiveTimeout();
+
+      // FrogPilot variables
+
       break;
     }
     default:
@@ -96,3 +103,5 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
   }
   return ignore;
 }
+
+// FrogPilot variables

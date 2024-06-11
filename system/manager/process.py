@@ -56,6 +56,9 @@ def launcher(proc: str, name: str) -> None:
     # can't install the crash handler because sys.excepthook doesn't play nice
     # with threads, so catch it here.
     sentry.capture_exception()
+
+    # FrogPilot variables
+
     raise
 
 
@@ -92,6 +95,8 @@ class ManagerProcess(ABC):
   restart_if_crash = False
   start_time = 0.0
 
+  # FrogPilot variables
+
   @abstractmethod
   def prepare(self) -> None:
     pass
@@ -120,6 +125,8 @@ class ManagerProcess(ABC):
 
     if dt > self.watchdog_max_dt:
       if self.watchdog_seen and ENABLE_WATCHDOG:
+        # FrogPilot variables
+
         cloudlog.error(f"Watchdog timeout for {self.name} (exitcode {self.proc.exitcode}) restarting ({started=})")
         self.restart()
     else:
@@ -313,3 +320,6 @@ def ensure_running(procs: ValuesView[ManagerProcess], started: bool, params=None
     p.start()
 
   return running
+
+
+# FrogPilot variables

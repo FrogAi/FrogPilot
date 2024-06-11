@@ -83,5 +83,8 @@ class TestPubSubSockets(unittest.TestCase):
       assert recvd is None
 
 
+# FrogPilot variables
+
+
 if __name__ == "__main__":
   unittest.main()

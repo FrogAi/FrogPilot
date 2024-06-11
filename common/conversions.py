@@ -17,3 +17,5 @@ class Conversions:
 
   # Mass
   LB_TO_KG = 0.453592
+
+  # FrogPilot variables

@@ -43,6 +43,8 @@ CAR_MODELS = [*all_known_cars(), *FALLBACK_FINGERPRINTS, *MODIFIED_CARS.values()
 # RealFast variables
 CAR_MODELS.append(CHRYSLER.RAM_1500_5TH_GEN_MODIFIED)
 
+# FrogPilot variables
+
 
 def get_fuzzy_car_interface_args(draw: DrawType) -> dict:
   # Fuzzy CAN fingerprints and FW versions to test more states of the CarInterface

@@ -12,6 +12,8 @@ public:
   void updateState(const UIState &s);
   void clear();
 
+  // FrogPilot variables
+
 protected:
   struct Alert {
     QString text1;

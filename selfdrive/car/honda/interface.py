@@ -25,6 +25,7 @@ class CarInterface(CarInterfaceBase):
   def get_pid_accel_limits(CP, current_speed, cruise_speed):
     if CP.carFingerprint in HONDA_BOSCH:
       return CarControllerParams.BOSCH_ACCEL_MIN, CarControllerParams.BOSCH_ACCEL_MAX
+    # FrogPilot variables
     else:
       # NIDECs don't allow acceleration near cruise_speed,
       # so limit limits of pid to prevent windup
@@ -35,6 +36,8 @@ class CarInterface(CarInterfaceBase):
   @staticmethod
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
     ret.carName = "honda"
+
+    # FrogPilot variables
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
     if candidate in (CAR.ACURA_INTEGRA, CAR.ACURA_RLX, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5):
@@ -306,6 +309,8 @@ class CarInterface(CarInterfaceBase):
       ret.minEnableSpeed = 25.51 * CV.MPH_TO_MS
 
     ret.steerLimitTimer = 0.8
+
+    # FrogPilot variables
 
     return ret
 

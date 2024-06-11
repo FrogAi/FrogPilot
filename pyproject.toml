@@ -47,6 +47,8 @@ testpaths = [
 
   # RealFast variables
   "realfast",
+
+  # FrogPilot variables
 ]
 
 [tool.mypy]
@@ -145,6 +147,8 @@ psutil = "*"
 timezonefinder = "*"  # just used for nav ETA
 setproctitle = "*"
 pycryptodome = "*"  # used in updated/casync, panda, body, and a test
+
+# FrogPilot variables
 
 [tool.poetry.group.dev.dependencies]
 av = "*"

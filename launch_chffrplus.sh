@@ -29,13 +29,31 @@ function agnos_init {
   sudo chgrp gpu /dev/adsprpc-smd /dev/ion /dev/kgsl-3d0
   sudo chmod 660 /dev/adsprpc-smd /dev/ion /dev/kgsl-3d0
 
+  # FrogPilot variables
+  # The comma four and the comma 3X with the SDM850 (soc_id 348) can't start this version's AGNOS
+  MODEL="$(tr -d '\0' < /sys/firmware/devicetree/base/model)"
+
+  if [[ "$MODEL" == "comma mici" || ("$MODEL" == "comma tizi" && "$(< /sys/devices/soc0/soc_id)" == "348") ]]; then
+    keep_open python3 $DIR/frogpilot/selfdrive/ui/frogpilot_text.py "$MODEL"
+  fi
+
   # Check if AGNOS update is required
   if [ $(< /VERSION) != "$AGNOS_VERSION" ]; then
     AGNOS_PY="$DIR/system/hardware/tici/agnos.py"
     MANIFEST="$DIR/system/hardware/tici/agnos.json"
     if $AGNOS_PY --verify $MANIFEST; then
       sudo reboot
+
+      # FrogPilot variables
+      exec sleep infinity
     fi
+
+    # FrogPilot variables
+    # AGNOS dropped Weston together with Qt, so neither the updater below nor openpilot's UI can open
+    if [ ! -f /usr/bin/weston ]; then
+      keep_open /usr/comma/updater $AGNOS_PY $MANIFEST
+    fi
+
     $DIR/system/hardware/tici/updater $AGNOS_PY $MANIFEST
   fi
 }
@@ -65,6 +83,8 @@ function launch {
         if [ ! -d /data/safe_staging/old_openpilot ]; then
           echo "Valid overlay update found, installing"
           LAUNCHER_LOCATION="${BASH_SOURCE[0]}"
+
+          # FrogPilot variables
 
           mv $BASEDIR /data/safe_staging/old_openpilot
           mv "${STAGING_ROOT}/finalized" $BASEDIR
@@ -102,6 +122,15 @@ function launch {
 
   # if broken, keep on screen error
   while true; do sleep 1; done
+}
+
+# FrogPilot variables
+function keep_open {
+  while true; do
+    "$@"
+
+    sleep 1
+  done
 }
 
 launch

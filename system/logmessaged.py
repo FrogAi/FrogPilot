@@ -4,6 +4,7 @@ from typing import NoReturn
 
 import cereal.messaging as messaging
 from openpilot.common.logging_extra import SwagLogFileFormatter
+from openpilot.common.params import Params
 from openpilot.system.hardware.hw import Paths
 from openpilot.common.swaglog import get_file_handler
 
@@ -21,9 +22,15 @@ def main() -> NoReturn:
   log_message_sock = messaging.pub_sock('logMessage')
   error_log_message_sock = messaging.pub_sock('errorLogMessage')
 
+  # FrogPilot variables
+  params = Params()
+
   try:
     while True:
       dat = b''.join(sock.recv_multipart())
+
+      # FrogPilot variables
+
       level = dat[0]
       record = dat[1:].decode("utf-8")
       if level >= log_level:

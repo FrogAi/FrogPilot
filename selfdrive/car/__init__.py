@@ -252,6 +252,8 @@ class PlatformConfig(Freezable):
     pass
 
   def __post_init__(self):
+    # FrogPilot variables
+
     self.init()
 
 

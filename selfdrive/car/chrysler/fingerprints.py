@@ -915,3 +915,5 @@ FW_VERSIONS[CAR.RAM_HD_5TH_GEN][(Ecu.engine, 0x7e0, None)] += [
 FW_VERSIONS[CAR.RAM_HD_5TH_GEN][(Ecu.srs, 0x744, None)] += [
   b"68346749AB",
 ]
+
+# FrogPilot variables

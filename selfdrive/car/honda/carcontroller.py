@@ -166,6 +166,8 @@ class CarController(CarControllerBase):
                                self.params.STEER_DELTA_UP * DT_CTRL)
     self.last_steer = limited_steer
 
+    # FrogPilot variables
+
     # *** apply brake hysteresis ***
     pre_limit_brake, self.braking, self.brake_steady = actuator_hysteresis(brake, self.braking, self.brake_steady,
                                                                            CS.out.vEgo, self.CP.carFingerprint)
@@ -249,6 +251,9 @@ class CarController(CarControllerBase):
                                                         self.stopping_counter, self.CP, min_gas_accel))
         else:
           apply_brake = clip(self.brake_last - wind_brake, 0.0, 1.0)
+
+          # FrogPilot variables
+
           apply_brake = int(clip(apply_brake * self.params.NIDEC_BRAKE_MAX, 0, self.params.NIDEC_BRAKE_MAX - 1))
           pump_on, self.last_pump_ts = brake_pump_hysteresis(apply_brake, self.apply_brake_last, self.last_pump_ts, ts)
 
@@ -258,6 +263,8 @@ class CarController(CarControllerBase):
                                                          self.CP, CS.stock_brake))
           self.apply_brake_last = apply_brake
           self.brake = apply_brake / self.params.NIDEC_BRAKE_MAX
+
+          # FrogPilot variables
 
     # Send dashboard UI commands.
     if self.frame % 10 == 0:

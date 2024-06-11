@@ -6,6 +6,8 @@ const CanMsg HONDA_RADARLESS_ALT_SCM_TX_MSGS[] = {{0xE4, 0, 5}, {0x1A6, 2, 8}, {
 const CanMsg HONDA_RADARLESS_LONG_TX_MSGS[] = {{0xE4, 0, 5}, {0x33D, 0, 8}, {0x1C8, 0, 8}, {0x30C, 0, 8}};  // Bosch radarless w/ gas and brakes
 const CanMsg HONDA_CANFD_TX_MSGS[] = {{0xE4, 0, 5}, {0x296, 0, 4}, {0x33D, 0, 8}};  // Bosch CAN FD
 
+// FrogPilot variables
+
 const LongitudinalLimits HONDA_BOSCH_LONG_LIMITS = {
   .max_accel = 200,   // accel is used for brakes
   .min_accel = -350,
@@ -83,6 +85,8 @@ RxCheck honda_bosch_alt_brake_rx_checks[] = {
   HONDA_ALT_BRAKE_ADDR_CHECK(1)
 };
 
+// FrogPilot variables
+
 const uint16_t HONDA_PARAM_ALT_BRAKE = 1;
 const uint16_t HONDA_PARAM_BOSCH_LONG = 2;
 const uint16_t HONDA_PARAM_NIDEC_ALT = 4;
@@ -90,6 +94,8 @@ const uint16_t HONDA_PARAM_RADARLESS = 8;
 const uint16_t HONDA_PARAM_NIDEC_HYBRID = 16;
 const uint16_t HONDA_PARAM_BOSCH_CANFD = 64;
 const uint16_t HONDA_PARAM_NO_ENGINE_DATA = 128;
+
+// FrogPilot variables
 
 enum {
   HONDA_BTN_NONE = 0,
@@ -271,6 +277,8 @@ static void honda_rx_hook(const CANPacket_t *to_push) {
     stock_ecu_detected = true;
   }
 
+  // FrogPilot variables
+
   generic_rx_checks(stock_ecu_detected);
 
 }
@@ -390,6 +398,8 @@ static bool honda_tx_hook(const CANPacket_t *to_send) {
     }
   }
 
+  // FrogPilot variables
+
   return tx;
 }
 
@@ -416,6 +426,8 @@ static safety_config honda_nidec_init(uint16_t param) {
     SET_RX_CHECKS(honda_nidec_common_rx_checks, ret);
   }
   SET_TX_MSGS(HONDA_N_TX_MSGS, ret);
+
+  // FrogPilot variables
 
   return ret;
 }
@@ -510,6 +522,8 @@ static int honda_bosch_fwd_hook(int bus_num, int addr) {
 
   return bus_fwd;
 }
+
+// FrogPilot variables
 
 const safety_hooks honda_nidec_hooks = {
   .init = honda_nidec_init,

@@ -1415,3 +1415,5 @@ FW_VERSIONS = {
     ],
   },
 }
+
+# FrogPilot variables
