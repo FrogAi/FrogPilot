@@ -200,6 +200,8 @@ class Controls:
     # FrogPilot variables
     self.frogpilot_events_prev = []
 
+    self.holds_one_speed = frogpilot_utilities.holds_one_speed(self.CP)
+
     self.CC_prev = car.CarControl.new_message()
 
     self.frogpilot_car_events = FrogPilotCarEvents(self.CP)
@@ -230,6 +232,13 @@ class Controls:
 
     # FrogPilot variables
     self.frogpilot_events.clear()
+
+    if self.holds_one_speed:
+      if CS.cruiseState.enabled and self.CP.dashcamOnly and not self.CS_prev.cruiseState.enabled:
+        self.frogpilot_events.add(FrogPilotEventName.dashcamCruiseOn)
+
+      if not self.CP.passive and self.sm.frame == int(frogpilot_variables.STEERING_ONLY_NOTE_DELAY / DT_CTRL):
+        self.frogpilot_events.add(FrogPilotEventName.steeringOnly)
 
     # Add joystick event, static on cars, dynamic on nonCars
     if self.joystick_mode:

@@ -43,6 +43,7 @@ void ExperimentalButton::updateState(const UIState &s) {
   bool eng = cs.getEngageable() || cs.getEnabled();
 
   // FrogPilot variables
+  eng &= !((*s.sm)["carParams"].getCarParams().getDashcamOnly() && s.frogpilot_toggles["holds_one_speed"].toBool());
 
   if ((cs.getExperimentalMode() != experimental_mode) || (eng != engageable)) {
     engageable = eng;

@@ -286,9 +286,13 @@ void TogglesPanel::updateToggles() {
       long_personality_setting->setEnabled(false);
       params.remove("ExperimentalMode");
 
-      const QString unavailable = tr("Experimental mode is currently unavailable on this car since the car's stock ACC is used for longitudinal control.");
+      QString unavailable = tr("Experimental mode is currently unavailable on this car since the car's stock ACC is used for longitudinal control.");
 
       // FrogPilot variables
+      if (uiState()->frogpilot_toggles["holds_one_speed"].toBool()) {
+        unavailable = tr("Experimental Mode is not available because openpilot cannot control this car's speed. The car's own cruise control holds the speed "
+                         "you set, and it does not slow for traffic.");
+      }
 
       QString long_desc = unavailable + " " + \
                           tr("openpilot longitudinal control may come in a future update.");
