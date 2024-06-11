@@ -10,6 +10,8 @@
 #include "selfdrive/ui/qt/qt_window.h"
 #include "selfdrive/ui/qt/widgets/scrollview.h"
 
+#include "frogpilot/selfdrive/ui/qt/widgets/frogpilot_restore_button.h"
+
 int main(int argc, char *argv[]) {
   initApp(argc, argv);
   QApplication a(argc, argv);
@@ -61,6 +63,11 @@ int main(int argc, char *argv[]) {
   )");
 
   // FrogPilot variables
+  // Over the text, the buttons would cover the last line, which says what went wrong
+  QHBoxLayout *button_layout = new QHBoxLayout();
+  button_layout->addWidget(new FrogPilotRestoreButton(btn));
+  button_layout->addWidget(btn);
+  main_layout->addLayout(button_layout, 1, 0, Qt::AlignRight);
 
   return a.exec();
 }

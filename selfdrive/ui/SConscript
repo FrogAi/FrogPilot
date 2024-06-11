@@ -33,7 +33,7 @@ if maps:
 
 # FrogPilot variables
 widgets_src += ["#frogpilot/selfdrive/ui/frogpilot_ui.cc", "#frogpilot/selfdrive/ui/qt/frogpilot_animation.cc",
-                "#frogpilot/selfdrive/ui/qt/frogpilot_theme.cc"]
+                "#frogpilot/selfdrive/ui/qt/frogpilot_theme.cc", "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_restore_button.cc"]
 
 widgets = qt_env.Library("qt_widgets", widgets_src, LIBS=base_libs)
 Export('widgets')

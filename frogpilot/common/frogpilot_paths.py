@@ -12,9 +12,12 @@ CITIES_PATH = os.path.join(BASEDIR, "frogpilot/system/assets/cities.json")  # ch
 FROGPILOT_BOOT_LOGO_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/assets/images/bg.png")
 FROGPILOT_MENU_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/ui/qt/offroad/frogpilot_menu.json")
 FROGPILOT_UI_DIR = os.path.join(BASEDIR, "frogpilot/selfdrive/ui")
+OLD_OPENPILOT_DIR = "/data/safe_staging/old_openpilot"
+OLD_SETTINGS_DIR = "/data/safe_staging/old_settings"
 SSL_CERTS_DIR = "/etc/ssl/certs"
 STOCK_BOOT_LOGO_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/assets/images/stock_bg.png")
 THEME_DIR = os.path.join(BASEDIR, "frogpilot/selfdrive/assets/themes/frog")
+UPDATES_PAUSED_PATH = "/cache/on_backup"
 
 
 def api_lock_path():
