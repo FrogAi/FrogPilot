@@ -20,6 +20,9 @@ from openpilot.system.athena.registration import register, UNREGISTERED_DONGLE_I
 from openpilot.common.swaglog import cloudlog, add_file_handler
 from openpilot.system.version import get_build_metadata, terms_version, training_version
 
+from openpilot.frogpilot.common import frogpilot_paths
+from openpilot.frogpilot.system.manager import frogpilot_helpers
+
 
 
 def manager_init() -> None:
@@ -113,6 +116,7 @@ def manager_init() -> None:
     p.prepare()
 
   # FrogPilot variables
+  frogpilot_helpers.set_boot_logo(frogpilot_paths.FROGPILOT_BOOT_LOGO_PATH)
 
 
 def manager_cleanup() -> None:
@@ -234,6 +238,7 @@ def main() -> None:
     cloudlog.warning("uninstalling")
 
     # FrogPilot variables
+    frogpilot_helpers.set_boot_logo(frogpilot_paths.STOCK_BOOT_LOGO_PATH)
 
     HARDWARE.uninstall()
   elif params.get_bool("DoReboot"):

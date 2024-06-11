@@ -2,10 +2,14 @@ import os
 
 from pathlib import Path
 
+from openpilot.common.basedir import BASEDIR
 from openpilot.system.hardware import PC
 from openpilot.system.hardware.hw import Paths
 
+BOOT_LOGO_PATH = "/usr/comma/bg.png"
+FROGPILOT_BOOT_LOGO_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/assets/images/bg.png")
 SSL_CERTS_DIR = "/etc/ssl/certs"
+STOCK_BOOT_LOGO_PATH = os.path.join(BASEDIR, "frogpilot/selfdrive/assets/images/stock_bg.png")
 
 
 def api_lock_path():
