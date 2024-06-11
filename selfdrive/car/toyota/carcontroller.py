@@ -16,6 +16,7 @@ from openpilot.selfdrive.car.toyota.values import CAR, STATIC_DSU_MSGS, STOP_AND
 from openpilot.selfdrive.controls.lib.drive_helpers import rate_limit
 from opendbc.can.packer import CANPacker
 
+from openpilot.frogpilot.selfdrive.car.frogpilot_toyota_door_locks import FrogPilotDoorLocks
 from openpilot.frogpilot.selfdrive.car.frogpilot_toyota_reverse_cruise import FrogPilotReverseCruise
 
 Ecu = car.CarParams.Ecu
@@ -93,6 +94,7 @@ class CarController(CarControllerBase):
     self.secoc_prev_reset_counter = 0
 
     # FrogPilot variables
+    self.door_locks = FrogPilotDoorLocks()
     self.reverse_cruise = FrogPilotReverseCruise()
 
   def update(self, CC, CS, now_nanos, frogpilot_toggles):
@@ -377,6 +379,7 @@ class CarController(CarControllerBase):
     new_actuators.gas = self.gas
 
     # FrogPilot variables
+    can_sends.extend(self.door_locks.update(CS, self.frame, frogpilot_toggles))
 
     self.frame += 1
     return new_actuators, can_sends

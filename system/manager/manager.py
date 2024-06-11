@@ -207,6 +207,11 @@ def manager_thread() -> None:
       write_onroad_params(started, params)
 
     # FrogPilot variables
+    # camerad can't get its own core while parked, and dmonitoringmodeld never connects to a second camerad
+    if started and not started_prev:
+      for p in managed_processes.values():
+        if p.name in ("camerad", "dmonitoringmodeld"):
+          p.stop()
 
     started_prev = started
     ignition_prev = ignition

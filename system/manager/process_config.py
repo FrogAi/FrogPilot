@@ -44,6 +44,8 @@ def only_offroad(started, params, CP: car.CarParams) -> bool:
   return not started
 
 # FrogPilot variables
+def driver_camera(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return driverview(started, params, CP) or params.get_bool("LockDoorsPending")
 
 def recording_onroad(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and not params.get_bool("NoLogging")
@@ -52,15 +54,16 @@ procs = [
   DaemonProcess("manage_athenad", "system.athena.manage_athenad", "AthenadPid"),
 
   # FrogPilot variables
+  # before camerad, since LockDoorsPending can be set between their checks, and dmonitoringmodeld never connects to a restarted camerad
+  PythonProcess("dmonitoringmodeld", "selfdrive.modeld.dmonitoringmodeld", driver_camera, enabled=(not PC or WEBCAM)),
 
-  NativeProcess("camerad", "system/camerad", ["./camerad"], driverview),
+  NativeProcess("camerad", "system/camerad", ["./camerad"], driver_camera),
   NativeProcess("logcatd", "system/logcatd", ["./logcatd"], recording_onroad),
   NativeProcess("proclogd", "system/proclogd", ["./proclogd"], recording_onroad),
   PythonProcess("logmessaged", "system.logmessaged", always_run),
   PythonProcess("micd", "system.micd", iscar),
   PythonProcess("timed", "system.timed", always_run, enabled=not PC),
 
-  PythonProcess("dmonitoringmodeld", "selfdrive.modeld.dmonitoringmodeld", driverview, enabled=(not PC or WEBCAM)),
   NativeProcess("encoderd", "system/loggerd", ["./encoderd"], recording_onroad),
   NativeProcess("stream_encoderd", "system/loggerd", ["./encoderd", "--stream"], notcar),
   NativeProcess("loggerd", "system/loggerd", ["./loggerd"], logging),
