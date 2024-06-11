@@ -132,6 +132,7 @@ whitelist = [
 whitelist.append("opendbc/gm_global_a_powertrain_volt_generated.dbc")
 
 # FrogPilot variables
+whitelist.append("opendbc/honda_clarity_hybrid_2018_can_generated.dbc")
 
 
 if __name__ == "__main__":

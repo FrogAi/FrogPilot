@@ -45,7 +45,7 @@ def get_lkas_cmd_bus(CAN, car_fingerprint, radar_disabled=False):
 
 def get_cruise_speed_conversion(car_fingerprint: str, is_metric: bool) -> float:
   # these count a mile as 1.6 km
-  if car_fingerprint in (CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_MODIFIED, CAR.HONDA_CRV, CAR.HONDA_CRV_MODIFIED) and not is_metric:
+  if car_fingerprint in (CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_MODIFIED, CAR.HONDA_CLARITY, CAR.HONDA_CRV, CAR.HONDA_CRV_MODIFIED) and not is_metric:
     return CV.MPH_TO_MS / 1.6
 
   # on certain cars, CRUISE_SPEED changes to imperial with car's unit setting

@@ -502,6 +502,13 @@ class CAR(Platforms):
   ACURA_RDX_MODIFIED = ACURA_RDX.override(car_docs=[])
   HONDA_CITY_7G_MMR = HONDA_CITY_7G.override(car_docs=[HondaCarDocs("Honda City (Brazil only) 2025")])
   HONDA_CIVIC_MODIFIED = HONDA_CIVIC.override(car_docs=[])
+  HONDA_CLARITY = HondaNidecPlatformConfig(
+    [HondaCarDocs("Honda Clarity Plug-in Hybrid 2018-21", "All", min_steer_speed=3. * CV.MPH_TO_MS)],
+    CarSpecs(mass=4055.5 * CV.LB_TO_KG, wheelbase=2.75, steerRatio=16.5, centerToFrontRatio=0.43,  # measured on real cars, spec is 12.72
+             tireStiffnessFactor=0.6),
+    dbc_dict("honda_clarity_hybrid_2018_can_generated", "acura_ilx_2016_nidec"),
+    flags=HondaFlags.HAS_ALL_DOOR_STATES | HondaFlags.HYBRID | HondaFlags.SCM_CAR_STATE,
+  )
   HONDA_CRV_EU_MODIFIED = HONDA_CRV_EU.override(car_docs=[])
   HONDA_CRV_MODIFIED = HONDA_CRV.override(car_docs=[])
   HONDA_CRV_SA_MODIFIED = HONDA_CRV_SA.override(car_docs=[])

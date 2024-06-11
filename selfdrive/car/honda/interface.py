@@ -79,7 +79,7 @@ class CarInterface(CarInterfaceBase):
       ret.flags |= HondaFlags.HYBRID.value
 
     # The other Nidec DBCs don't have the hybrid brake request
-    if candidate in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN) and ret.flags & HondaFlags.HYBRID:
+    if candidate in (CAR.ACURA_RLX, CAR.HONDA_CLARITY, CAR.HONDA_ODYSSEY_TWN) and ret.flags & HondaFlags.HYBRID:
       ret.flags |= HondaFlags.NIDEC_HYBRID.value
 
     if ret.flags & HondaFlags.NIDEC_HYBRID and 0x223 in fingerprint[CAN.pt]:
@@ -301,7 +301,7 @@ class CarInterface(CarInterfaceBase):
     if (candidate == CAR.HONDA_FIT_4G or ret.transmissionType == TransmissionType.manual) and not ret.openpilotLongitudinalControl:
       ret.autoResumeSng = False
     else:
-      ret.autoResumeSng = candidate in (HONDA_BOSCH | {CAR.ACURA_RLX, CAR.HONDA_CIVIC})
+      ret.autoResumeSng = candidate in (HONDA_BOSCH | {CAR.ACURA_RLX, CAR.HONDA_CIVIC, CAR.HONDA_CLARITY})
     if ret.autoResumeSng:
       ret.minEnableSpeed = -1.
     elif candidate == CAR.HONDA_ODYSSEY_TWN:
