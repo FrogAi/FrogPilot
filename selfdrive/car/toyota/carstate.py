@@ -69,6 +69,7 @@ class CarState(CarStateBase):
 
     self.dsu_harness = bool(CP.flags & ToyotaFlags.DSU_HARNESS)
     self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
+    self.needs_full_range = bool(CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl)
 
   def update(self, cp, cp_cam):
     ret = car.CarState.new_message()
@@ -232,6 +233,10 @@ class CarState(CarStateBase):
 
       self.fp_ret.pedalFaulted = cp.vl["GAS_SENSOR"]["STATE"] != 0
 
+    if self.needs_full_range:
+      # Where the radar sends 2, the brakes may not answer at low speeds
+      ret.accFaulted |= cp.vl["ACC_CONTROL_COPY"]["ACC_TYPE"] != 1
+
     return ret
 
   @staticmethod
@@ -303,6 +308,9 @@ class CarState(CarStateBase):
 
     if CP.flags & ToyotaFlags.HAS_PEDAL:
       messages.append(("GAS_SENSOR", 50))
+
+    if CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl:
+      messages.append(("ACC_CONTROL_COPY", 0))
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, 0)
 

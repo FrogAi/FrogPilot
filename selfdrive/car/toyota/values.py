@@ -88,6 +88,7 @@ class ToyotaFlags(IntFlag):
   # FrogPilot variables
   DSU_HARNESS = 4096
   HAS_PEDAL = 16384
+  NEEDS_FULL_RANGE = 32768
 
 
 class Footnote(Enum):
@@ -416,11 +417,14 @@ class CAR(Platforms):
   TOYOTA_AVALON_MODIFIED = TOYOTA_AVALON.override(car_docs=[])
   TOYOTA_CAMRY_MODIFIED = TOYOTA_CAMRY.override(car_docs=[])
   TOYOTA_CHR_MODIFIED = TOYOTA_CHR.override(car_docs=[])
+  TOYOTA_CHR_TSS2_MODIFIED = TOYOTA_CHR_TSS2.override(car_docs=[])
   TOYOTA_COROLLA_MODIFIED = TOYOTA_COROLLA.override(car_docs=[])
   TOYOTA_HIGHLANDER_MODIFIED = TOYOTA_HIGHLANDER.override(car_docs=[])
   TOYOTA_PRIUS_MODIFIED = TOYOTA_PRIUS.override(car_docs=[])
   TOYOTA_PRIUS_V_MODIFIED = TOYOTA_PRIUS_V.override(car_docs=[])
   TOYOTA_RAV4_MODIFIED = TOYOTA_RAV4.override(car_docs=[])
+  TOYOTA_RAV4_TSS2_2022_MODIFIED = TOYOTA_RAV4_TSS2_2022.override(car_docs=[])
+  TOYOTA_RAV4_TSS2_2023_MODIFIED = TOYOTA_RAV4_TSS2_2023.override(car_docs=[])
   TOYOTA_RAV4H_MODIFIED = TOYOTA_RAV4H.override(car_docs=[])
   TOYOTA_SIENNA_MODIFIED = TOYOTA_SIENNA.override(car_docs=[])
 

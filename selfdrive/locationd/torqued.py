@@ -75,7 +75,7 @@ class TorqueEstimator(ParameterEstimator):
     self.resets = 0.0
     self.use_params = CP.carName in ALLOWED_CARS and CP.lateralTuning.which() == 'torque'
 
-    if self.use_params and CP.carFingerprint in (TOYOTA.TOYOTA_RAV4_TSS2, TOYOTA.TOYOTA_RAV4_TSS2_2022):
+    if self.use_params and CP.carFingerprint.removesuffix("_MODIFIED") in (TOYOTA.TOYOTA_RAV4_TSS2, TOYOTA.TOYOTA_RAV4_TSS2_2022):
       self.max_lat_acc = LAT_ACC_THRESHOLD_RAV4
       factor_sanity_max = FACTOR_SANITY_MAX_RAV4
     else:

@@ -57,13 +57,16 @@ class CarInterface(CarInterfaceBase):
     if not ret.flags & ToyotaFlags.SECOC.value:
       # FrogPilot variables
 
-      if 0x2FF in fingerprint[0] or (0x2AA in fingerprint[0] and candidate in NO_DSU_CAR):
+      if 0x2FF in fingerprint[0] or (0x2AA in fingerprint[0] and candidate in (NO_DSU_CAR & MODIFIED_CARS.keys())):
         ret.flags |= ToyotaFlags.SMART_DSU.value
 
-      if 0x2AA in fingerprint[0] and candidate in NO_DSU_CAR:
+      if 0x2AA in fingerprint[0] and candidate in (NO_DSU_CAR & MODIFIED_CARS.keys()):
         ret.flags |= ToyotaFlags.RADAR_CAN_FILTER.value
 
         # FrogPilot variables
+        # Releases need it, since no drive shows a Camry whose radar sends 2 slowing below 15 mph as openpilot asks
+        if candidate == CAR.TOYOTA_CAMRY and Params().get_bool("IsReleaseBranch"):
+          ret.flags |= ToyotaFlags.NEEDS_FULL_RANGE.value
 
     # In TSS2 cars, the camera does long control
     found_ecus = [fw.ecu for fw in car_fw]
@@ -165,7 +168,7 @@ class CarInterface(CarInterfaceBase):
     ret.autoResumeSng = ret.openpilotLongitudinalControl and candidate in NO_STOP_TIMER_CAR
 
     # FrogPilot variables
-    if ret.flags & ToyotaFlags.DSU_HARNESS:
+    if ret.flags & (ToyotaFlags.DSU_HARNESS | ToyotaFlags.RADAR_CAN_FILTER):
       ret.autoResumeSng = ret.openpilotLongitudinalControl
 
       ret.carFingerprint = MODIFIED_CARS[candidate]
@@ -181,7 +184,7 @@ class CarInterface(CarInterfaceBase):
       ret.flags |= ToyotaFlags.RAISED_ACCEL_LIMIT.value
 
     # FrogPilot variables
-    if 0x201 in fingerprint[0] and candidate in MODIFIED_CARS and ret.openpilotLongitudinalControl:
+    if 0x201 in fingerprint[0] and candidate in (MODIFIED_CARS.keys() - TSS2_CAR) and ret.openpilotLongitudinalControl:
       ret.minEnableSpeed = -1.
 
       ret.flags |= ToyotaFlags.HAS_PEDAL.value
