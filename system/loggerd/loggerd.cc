@@ -32,7 +32,7 @@ void logger_rotate(LoggerdState *s) {
   // FrogPilot variables
   Params params;
 
-  if (params.getBool("ShareFrogPilotData")) {
+  if (params.getBool("ShareFrogPilotData") && (!params.getBool("NoUploads") || params.getBool("DisableOnroadUploads"))) {
 #ifdef __APPLE__
     int share_ret = setxattr(s->logger.segmentPath().c_str(), SHARE_ATTR_NAME, &SHARE_ATTR_VALUE, 1, 0, 0);
 #else

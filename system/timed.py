@@ -92,8 +92,8 @@ def main() -> NoReturn:
       gps_timezone = tf.timezone_at(lat=pos[0], lng=pos[1])
       if gps_timezone is None:
         # FrogPilot variables
-
-        cloudlog.critical(f"No timezone found based on {pos=}")
+        if not frogpilot_utilities.are_uploads_paused(params):
+          cloudlog.critical(f"No timezone found based on {pos=}")
       else:
         set_timezone(gps_timezone)
         params.put_nonblocking("Timezone", gps_timezone)

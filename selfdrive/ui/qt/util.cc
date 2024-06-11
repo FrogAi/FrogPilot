@@ -141,6 +141,11 @@ void swagLogMessageHandler(QtMsgType type, const QMessageLogContext &context, co
   // FrogPilot variables
   static Params params;
 
+  // The map names each tile it can't load, which says where the car is
+  if (msg.contains("Failed to load tile") && params.getBool("NoUploads") && !params.getBool("DisableOnroadUploads")) {
+    return;
+  }
+
   auto bts = msg.toUtf8();
   cloudlog_e(levels[type], file.c_str(), context.line, function.c_str(), "%s", bts.constData());
 }
