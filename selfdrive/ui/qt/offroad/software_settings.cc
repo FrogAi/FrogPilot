@@ -70,6 +70,9 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
     QStringList branches = QString::fromStdString(params.get("UpdaterAvailableBranches")).split(",");
 
     // FrogPilot variables
+    if (params.getBool("IsTestedBranch")) {
+      branches = branches.filter(QRegularExpression("^FrogPilot(?!-Development|-Vetting)"));
+    }
 
     for (QString b : {current.c_str(), "devel-staging", "devel", "nightly", "master-ci", "master"}) {
       auto i = branches.indexOf(b);
@@ -87,9 +90,7 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
       checkForUpdates();
     }
   });
-  if (!params.getBool("IsTestedBranch")) {
-    addItem(targetBranchBtn);
-  }
+  addItem(targetBranchBtn);
 
   // uninstall button
   auto uninstallBtn = new ButtonControl(tr("Uninstall %1").arg(getBrand()), tr("UNINSTALL"));
