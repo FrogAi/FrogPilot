@@ -14,6 +14,8 @@ from openpilot.selfdrive.car.gm.values import CAR, CC_LONG_CAR, CC_ONLY_CAR, MOD
                                               CruiseButtons, CarControllerParams, GMFlags, GMSafetyFlags, EV_CAR, CAMERA_ACC_CAR, ALT_ACCS, ASCM_INT, CanBus
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase, TorqueFromLateralAccelCallbackType, LateralAccelFromTorqueCallbackType
 
+from openpilot.frogpilot.selfdrive.car.tunes import frogpilot_gm_tune
+
 ButtonType = car.CarState.ButtonEvent.Type
 EventName = car.CarEvent.EventName
 GearShifter = car.CarState.GearShifter
@@ -281,8 +283,8 @@ class CarInterface(CarInterfaceBase):
         ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_NO_ACC
         ret.safetyConfigs[0].safetyParam &= ~Panda.FLAG_GM_HW_CAM_LONG
 
-        ret.longitudinalTuning.kiBP = [0., 3., 6., 35.]
-        ret.longitudinalTuning.kiV = [0.125, 0.175, 0.225, 0.33]
+        ret.longitudinalTuning.kiBP = [0.]
+        ret.longitudinalTuning.kiV = [0.]
       else:
         ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_HW_CAM_LONG
 
@@ -310,7 +312,7 @@ class CarInterface(CarInterfaceBase):
         ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_NO_ACC_PCM_CRUISE
 
       ret.longitudinalTuning.kiBP = [0.]
-      ret.longitudinalTuning.kiV = [0.1]
+      ret.longitudinalTuning.kiV = frogpilot_gm_tune.CRUISE_KI_V
 
       # Releases only offer it on CC_LONG_CAR, since no drive shows the others' cruise taking openpilot's presses
       if candidate not in CC_LONG_CAR and is_release:

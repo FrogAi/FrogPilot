@@ -9,6 +9,8 @@ from openpilot.selfdrive.car.interfaces import CarStateBase
 from openpilot.selfdrive.car.gm.values import ALT_ACCS, ASCM_INT, CAR, CC_ONLY_CAR, DBC, DISTANCE_MENU_CAR, SDGM_CAR, AccState, CanBus, GMFlags, \
                                               STEER_THRESHOLD
 
+from openpilot.frogpilot.selfdrive.car.tunes import frogpilot_gm_tune
+
 TransmissionType = car.CarParams.TransmissionType
 NetworkLocation = car.CarParams.NetworkLocation
 STANDSTILL_THRESHOLD = 10 * 0.0311 * CV.KPH_TO_MS
@@ -174,6 +176,11 @@ class CarState(CarStateBase):
     if self.CP.flags & GMFlags.PEDAL_LONG:
       self.fp_ret.singlePedalMode = pt_cp.vl["EVDriveMode"]["SinglePedalModeActive"] == 1
 
+      self.motor_accel = pt_cp.vl["MotorTorque"]["MotorTorque"] * frogpilot_gm_tune.MOTOR_ACCEL_PER_COUNT
+      self.motor_accel_floor = pt_cp.vl["DriverTorqueRequest"]["DriverTorqueFloor"] * frogpilot_gm_tune.MOTOR_ACCEL_PER_COUNT
+      self.motor_accel_request = pt_cp.vl["DriverTorqueRequest"]["DriverTorqueRequest"] * frogpilot_gm_tune.MOTOR_ACCEL_PER_COUNT
+      self.pedal_position = pt_cp.vl["AcceleratorPedal2"]["AcceleratorPedal2"] / 254
+
     return ret
 
   @staticmethod
@@ -262,7 +269,9 @@ class CarState(CarStateBase):
     # FrogPilot variables
     if CP.flags & GMFlags.PEDAL_LONG:
       messages += [
+        ("DriverTorqueRequest", 33),
         ("EVDriveMode", 0),
+        ("MotorTorque", 80),
       ]
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus.POWERTRAIN)

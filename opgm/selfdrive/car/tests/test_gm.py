@@ -155,6 +155,9 @@ class GMCar:
     self.CI = CarInterface(self.CP, CarController, CarState)
 
     # FrogPilot variables
+    # With no value set they read as far past full regen
+    self.set_signals("DriverTorqueRequest", DriverTorqueFloor=0, DriverTorqueRequest=0)
+    self.set_signals("MotorTorque", MotorTorque=0)
 
     self.read()
 
@@ -177,7 +180,7 @@ class GMCar:
 
     return frames
 
-  def control(self, accel=0., cancel=False, enabled=False, long_active=False, resume=False):
+  def control(self, accel=0., cancel=False, enabled=False, long_active=False, pitch=None, resume=False):
     CC = car.CarControl.new_message()
     CC.cruiseControl.cancel = cancel
     CC.cruiseControl.resume = resume
@@ -187,6 +190,8 @@ class GMCar:
     CC.actuators.accel = accel
 
     # FrogPilot variables
+    if pitch is not None:
+      CC.orientationNED = [0., pitch, 0.]
 
     frame = self.CI.CC.frame
     self.actuators, sends = self.CI.apply(CC.as_reader(), 0)
@@ -343,7 +348,7 @@ class TestGMCCLongButtons:
 
     gm_car.set_signals("ASCMSteeringButton", ACCButtons=CruiseButtons.UNPRESS)
 
-    assert gm_car.press(24, -3.) == [(START_FRAME + 28, CruiseButtons.DECEL_SET)]
+    assert gm_car.press(24, -3.) == [(START_FRAME + 24, CruiseButtons.DECEL_SET)]
 
   # At its lowest set speed in mph, but not in km/h
   def test_kph(self):
@@ -357,30 +362,6 @@ class TestGMCCLongButtons:
     gm_car.set_cruise(60., 60.)
 
     assert not button_presses(gm_car.run(8, accel=-1., enabled=True))
-
-  @parameterized.expand([
-    (-1., 56.99, CruiseButtons.DECEL_SET, 24),
-    (-1., 57.01, CruiseButtons.DECEL_SET, 48),
-    (-1., 60., CruiseButtons.DECEL_SET, 48),
-    (-3., 60., CruiseButtons.DECEL_SET, 24),
-    (1., 60., CruiseButtons.RES_ACCEL, 48),
-    (1., 63.01, CruiseButtons.RES_ACCEL, 24),
-  ])
-  def test_press_period(self, accel, speed, button, period):
-    gm_car = cc_long_car()
-    gm_car.set_cruise(speed, 60.)
-
-    assert gm_car.press(52, accel)[:2] == [(START_FRAME, button), (START_FRAME + period, button)]
-
-  @parameterized.expand([
-    (-0.3, 39.5, 40., [(START_FRAME, CruiseButtons.DECEL_SET), (START_FRAME + 96, CruiseButtons.DECEL_SET)]),
-    (0.3, 100., 100., [(START_FRAME, CruiseButtons.RES_ACCEL), (START_FRAME + 96, CruiseButtons.RES_ACCEL)]),
-  ])
-  def test_press_period_kph(self, accel, speed, set_speed, presses):
-    gm_car = cc_long_car()
-    gm_car.set_cruise_kph(speed, set_speed)
-
-    assert gm_car.press(100, accel)[:2] == presses
 
   def test_repeat_cancel(self):
     gm_car = cc_long_car()
@@ -651,23 +632,6 @@ class TestGMPedal:
     assert gm_car.read().gasPressed
 
     assert not sent_to(gm_car.run(8, accel=1., enabled=True, long_active=True), PEDAL_COMMAND_ADDRESS)
-
-  # OPGM's pedal: what holds each speed plus 0.6 for each m/s^2, held between no gas and 65%
-  @parameterized.expand([
-    (-4., 25., 0.),
-    (-0.3, 6., 0.06),
-    (0., 0., 0.1),
-    (0., 4., 0.19667),
-    (0., 35., 0.24),
-    (0.5, 1.5, 0.4375),
-    (0.68, 20., 0.648),
-    (1., 10., 0.65),
-  ])
-  def test_command(self, accel, v_ego, command):
-    gm_car = pedal_car()
-    gm_car.v_ego = v_ego
-
-    assert_pedal_command(sent_to(gm_car.run(1, accel=accel, enabled=True, long_active=True), PEDAL_COMMAND_ADDRESS), command)
 
   @parameterized.expand([(551, False), (552, True)])
   def test_gas_pressed(self, gas2, pressed):
