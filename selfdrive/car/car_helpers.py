@@ -16,6 +16,7 @@ from openpilot.selfdrive.car.honda.values import CAR as HONDA_CAR, UNTESTED_PART
 from openpilot.selfdrive.car.hyundai.values import UNTESTED_CAMERAS_AFTER as HYUNDAI_UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, \
                                                    get_platform_codes
 from openpilot.selfdrive.car.mock.values import CAR as MOCK
+from openpilot.selfdrive.car.toyota.values import DSU_HARNESS_CAR, ToyotaFlags
 from openpilot.common.swaglog import cloudlog
 import cereal.messaging as messaging
 from openpilot.selfdrive.car import gen_empty_fingerprint
@@ -203,7 +204,7 @@ def get_car_interface(CP):
   return CarInterface(CP, CarController, CarState)
 
 
-def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
+def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1, dsu_harness=False):
   candidate, fingerprints, vin, car_fw, source, exact_match = fingerprint(logcan, sendcan, num_pandas)
 
   # FrogPilot variables
@@ -215,8 +216,12 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
   CarInterface, _, _ = interfaces[candidate]
 
   # FrogPilot variables
+  if candidate in DSU_HARNESS_CAR and dsu_harness:
+    flags = ToyotaFlags.DSU_HARNESS.value
+  else:
+    flags = 0
 
-  CP = CarInterface.get_params(candidate, fingerprints, car_fw, experimental_long_allowed, docs=False)
+  CP = CarInterface.get_params(candidate, fingerprints, car_fw, experimental_long_allowed, docs=False, flags=flags)
   CP.carVin = vin
   CP.carFw = car_fw
   CP.fingerprintSource = source

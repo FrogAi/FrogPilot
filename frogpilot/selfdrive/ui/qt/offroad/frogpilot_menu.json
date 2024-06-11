@@ -156,6 +156,13 @@
                 ]
               },
               {
+                "description": "<b>WARNING: Without a DSU re-route harness in your car, turning this on stops openpilot from working and can disable your car's Automatic Emergency Braking (AEB).</b><br><br>The DSU is the computer that runs your car's own cruise control and AEB. The harness is a wiring adapter that you build and install yourself. It sends the DSU's messages through your openpilot device.<br><br>After you install the harness, turn this on. openpilot then controls your car's gas and brakes at any speed, in place of the DSU. The DSU's other messages, AEB included, still reach your car. This has not been tested on a real drive yet.<br><br>If you take the harness out, turn this off. With the harness out and this on, you cannot engage openpilot and your screen shows \"CAN Error: Check Connections\". With the harness in and this off, you cannot engage it either, and your screen shows \"CAN Error: Check Connections\".",
+                "key": "ToyotaDSUBypass",
+                "kind": "toggle",
+                "needs_restart": true,
+                "title": "DSU Re-Route Harness"
+              },
+              {
                 "description": "<b>WARNING: This can lock your keys, a child, or a pet in the car, so take them with you, even for a quick stop.</b> openpilot only notices a driver whose face the cabin camera can see, and nobody else.<br><br>When you turn the car off, the device's screen goes dark after about 30 seconds. openpilot then waits for the time you choose here and locks all the doors, once for each time you turn the car off. The wait only runs while the side doors are closed and the camera sees nobody in the driver's seat. If that changes, it starts over. openpilot does not notice an open trunk or hatch.<br><br>The device's cameras stay on until the doors are locked or 15 minutes have passed, and then openpilot stops trying. It does not save or send what they see for this. Keeping them on uses a little of your car's battery.<br><br>Still lock the car yourself when you leave it. This may not work on your car, and the device can shut down before the time is up.<br><br>This works even when \"Enable openpilot\" is off.<br><br>Default: Never.",
                 "key": "LockDoorsTimer",
                 "kind": "number",

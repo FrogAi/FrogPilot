@@ -7,11 +7,13 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_CTRL
 from opendbc.can.can_define import CANDefine
 from opendbc.can.parser import CANParser
+from openpilot.selfdrive.car import create_button_events
 from openpilot.selfdrive.car.interfaces import CarStateBase
 from openpilot.selfdrive.car.toyota.values import ToyotaFlags, CAR, DBC, STEER_THRESHOLD, NO_STOP_TIMER_CAR, \
                                                   TSS2_CAR, RADAR_ACC_CAR, EPS_SCALE, UNSUPPORTED_DSU_CAR, \
                                                   SECOC_CAR
 
+ButtonType = car.CarState.ButtonEvent.Type
 SteerControlType = car.CarParams.SteerControlType
 
 # These steering fault definitions seem to be common across LKA (torque) and LTA (angle):
@@ -65,11 +67,12 @@ class CarState(CarStateBase):
 
     self.cluster_set_speed = 0.0
 
+    self.dsu_harness = bool(CP.flags & ToyotaFlags.DSU_HARNESS)
     self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
 
   def update(self, cp, cp_cam):
     ret = car.CarState.new_message()
-    cp_acc = cp_cam if self.CP.carFingerprint in (TSS2_CAR - RADAR_ACC_CAR) else cp
+    cp_acc = cp_cam if self.CP.carFingerprint in (TSS2_CAR - RADAR_ACC_CAR) or self.dsu_harness else cp
 
     if not self.CP.flags & ToyotaFlags.SECOC.value:
       self.gvc = cp.vl["VSC1S07"]["GVC"]
@@ -215,6 +218,12 @@ class CarState(CarStateBase):
     self.cluster_set_speed = cluster_set_speed
     self.decel_button = cp.vl["CLUTCH"]["SET_BTN"]
 
+    if self.dsu_harness:
+      prev_distance_button = self.distance_button
+      self.distance_button = cp_acc.vl["ACC_CONTROL"]["DISTANCE"]
+
+      ret.buttonEvents = create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
+
     if self.has_pedal:
       ret.cruiseState.standstill = False
 
@@ -278,7 +287,8 @@ class CarState(CarStateBase):
       ]
 
     # TODO: Figure out new layout of the PRE_COLLISION message
-    if CP.carFingerprint not in (TSS2_CAR - RADAR_ACC_CAR) and not CP.enableDsu and not CP.flags & (ToyotaFlags.DISABLE_RADAR | ToyotaFlags.SECOC):
+    if CP.carFingerprint not in (TSS2_CAR - RADAR_ACC_CAR) and not CP.enableDsu and \
+       not CP.flags & (ToyotaFlags.DISABLE_RADAR | ToyotaFlags.DSU_HARNESS | ToyotaFlags.SECOC):
       messages += [
         ("PRE_COLLISION", 33),
       ]
@@ -318,5 +328,8 @@ class CarState(CarStateBase):
         ]
 
     # FrogPilot variables
+    if CP.flags & ToyotaFlags.DSU_HARNESS:
+      messages.append(("ACC_CONTROL", 33))
+      messages.append(("PRE_COLLISION", 33))
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, 2)

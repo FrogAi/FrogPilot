@@ -5,7 +5,7 @@ from openpilot.selfdrive.car.gm.values import GMFlags
 from openpilot.selfdrive.car.honda.values import HondaFlags
 from openpilot.selfdrive.car.hyundai.values import TACO_TORQUE_HACK_CARS
 from openpilot.selfdrive.car.subaru.values import SubaruFlags
-from openpilot.selfdrive.car.toyota.values import ToyotaFlags
+from openpilot.selfdrive.car.toyota.values import DSU_HARNESS_CAR, ToyotaFlags
 
 from openpilot.frogpilot.common import frogpilot_stats, frogpilot_utilities
 
@@ -144,6 +144,12 @@ SETTINGS: dict[str, dict] = {
     "parent": None,
     "stock_value": False,
     "tuning_level": TUNING_LEVELS["MINIMAL"],
+  },
+  "ToyotaDSUBypass": {
+    "cars": lambda CP: CP.carFingerprint in DSU_HARNESS_CAR and not CP.flags & ToyotaFlags.SMART_DSU,
+    "parent": None,
+    "stock_value": False,
+    "tuning_level": TUNING_LEVELS["ADVANCED"],
   },
   "UnlockDoors": {
     "cars": None,

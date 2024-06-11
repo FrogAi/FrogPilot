@@ -71,6 +71,8 @@ class CarInterface(CarInterfaceBase):
                                         and not (ret.flags & ToyotaFlags.SMART_DSU)
 
     # FrogPilot variables
+    if ret.enableDsu or ret.flags & ToyotaFlags.SMART_DSU:
+      ret.flags &= ~ToyotaFlags.DSU_HARNESS.value
 
     if Ecu.hybrid in found_ecus:
       ret.flags |= ToyotaFlags.HYBRID.value
@@ -158,11 +160,15 @@ class CarInterface(CarInterfaceBase):
 
     ret.openpilotLongitudinalControl = use_sdsu or ret.enableDsu or \
       candidate in (TSS2_CAR - RADAR_ACC_CAR) or \
-      bool(ret.flags & ToyotaFlags.DISABLE_RADAR.value)
+      bool(ret.flags & (ToyotaFlags.DISABLE_RADAR | ToyotaFlags.DSU_HARNESS))
 
     ret.autoResumeSng = ret.openpilotLongitudinalControl and candidate in NO_STOP_TIMER_CAR
 
     # FrogPilot variables
+    if ret.flags & ToyotaFlags.DSU_HARNESS:
+      ret.autoResumeSng = ret.openpilotLongitudinalControl
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
 
     if not ret.openpilotLongitudinalControl:
       ret.safetyConfigs[0].safetyParam |= Panda.FLAG_TOYOTA_STOCK_LONGITUDINAL
