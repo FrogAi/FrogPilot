@@ -3,7 +3,8 @@ from openpilot.common.conversions import Conversions as CV
 from opendbc.can.parser import CANParser
 from opendbc.can.can_define import CANDefine
 from openpilot.selfdrive.car.interfaces import CarStateBase
-from openpilot.selfdrive.car.chrysler.values import DBC, STEER_THRESHOLD, RAM_CARS
+from openpilot.selfdrive.car.chrysler.values import DBC, NEWER_EPS_ALERT_SPEED, NEWER_EPS_ARMING_SPEED, NEWER_EPS_MAX_ANGLE, STEER_THRESHOLD, \
+                                                    RAM_CARS, ChryslerFlags
 
 
 class CarState(CarStateBase):
@@ -24,12 +25,23 @@ class CarState(CarStateBase):
     self.prev_distance_button = 0
     self.distance_button = 0
 
+    # RealFast variables
+    self.low_speed_alert = False
+    self.steering_armed = False
+
+    self.min_steer_speed = NEWER_EPS_ARMING_SPEED
+
+    if CP.flags & ChryslerFlags.RAM_HD_ALT_BUTTONS:
+      self.button_message = "CRUISE_BUTTONS_ALT"
+    else:
+      self.button_message = "CRUISE_BUTTONS"
+
   def update(self, cp, cp_cam):
 
     ret = car.CarState.new_message()
 
     self.prev_distance_button = self.distance_button
-    self.distance_button = cp.vl["CRUISE_BUTTONS"]["ACC_Distance_Dec"]
+    self.distance_button = cp.vl[self.button_message]["ACC_Distance_Dec"]
 
     # lock info
     ret.doorOpen = any([cp.vl["BCM_1"]["DOOR_OPEN_FL"],
@@ -97,7 +109,27 @@ class CarState(CarStateBase):
       ret.rightBlindspot = cp.vl["BSM_1"]["RIGHT_STATUS"] == 1
 
     self.lkas_car_model = cp_cam.vl["DAS_6"]["CAR_MODEL"]
-    self.button_counter = cp.vl["CRUISE_BUTTONS"]["COUNTER"]
+    self.button_counter = cp.vl[self.button_message]["COUNTER"]
+
+    # RealFast variables
+    if self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS:
+      self.steering_available = cp.vl["EPS_3"]["Activation_Status"] == 2
+
+      if not ret.steerFaultTemporary and not self.steering_available:
+        self.low_speed_alert = True
+      elif ret.vEgo > NEWER_EPS_ALERT_SPEED:
+        self.low_speed_alert = False
+
+      if ret.vEgo >= NEWER_EPS_ARMING_SPEED:
+        self.steering_armed = True
+      elif abs(ret.steeringAngleDeg) > NEWER_EPS_MAX_ANGLE or ret.gearShifter != car.CarState.GearShifter.drive:
+        self.steering_armed = False
+
+      # The slowest the truck has steered since it was last armed
+      if not self.steering_armed:
+        self.min_steer_speed = NEWER_EPS_ARMING_SPEED
+      elif self.steering_available:
+        self.min_steer_speed = min(self.min_steer_speed, ret.vEgoRaw)
 
     return ret
 
@@ -139,6 +171,11 @@ class CarState(CarStateBase):
         ("SPEED_1", 100),
       ]
       messages += CarState.get_cruise_messages()
+
+    # RealFast variables
+    if CP.flags & ChryslerFlags.RAM_HD_ALT_BUTTONS:
+      messages.remove(("CRUISE_BUTTONS", 50))
+      messages.append(("CRUISE_BUTTONS_ALT", 50))
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, 0)
 

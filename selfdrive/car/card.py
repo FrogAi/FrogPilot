@@ -14,6 +14,7 @@ from openpilot.common.swaglog import cloudlog
 
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from openpilot.selfdrive.car.car_helpers import get_car, get_one_can
+from openpilot.selfdrive.car.chrysler.values import ChryslerFlags
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 from openpilot.selfdrive.controls.lib.events import Events
 
@@ -28,7 +29,7 @@ class Car:
   def __init__(self, CI=None):
     self.can_sock = messaging.sub_sock('can', timeout=20)
     self.sm = messaging.SubMaster(['pandaStates', 'carControl', 'onroadEvents'])
-    self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput'])
+    self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput', 'realfastCarState'])
 
     self.can_rcv_cum_timeout_counter = 0
 
@@ -119,6 +120,9 @@ class Car:
     # card is driven by can recv, expected at 100Hz
     self.rk = Ratekeeper(100, print_delay_threshold=None)
 
+    # RealFast variables
+    self.newer_eps = self.CP.carName == "chrysler" and self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS
+
   def state_update(self) -> car.CarState:
     """carState update loop, driven by can"""
 
@@ -167,6 +171,14 @@ class Car:
     co_send.valid = self.sm.all_checks(['carControl'])
     co_send.carOutput.actuatorsOutput = self.last_actuators_output
     self.pm.send('carOutput', co_send)
+
+    # RealFast variables
+    if self.newer_eps:
+      realfast_send = messaging.new_message("realfastCarState")
+      realfast_send.valid = CS.canValid
+      realfast_send.realfastCarState.minSteerSpeed = self.CI.CS.min_steer_speed
+      realfast_send.realfastCarState.steeringAvailable = self.CI.CS.steering_available
+      self.pm.send("realfastCarState", realfast_send)
 
     # kick off controlsd step while we actuate the latest carControl packet
     cs_send = messaging.new_message('carState')

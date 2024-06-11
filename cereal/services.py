@@ -99,6 +99,11 @@ _services: dict[str, tuple] = {
   "customReservedRawData1": (True, 0.),
   "customReservedRawData2": (True, 0.),
 }
+
+# RealFast variables
+_services.update({
+  "realfastCarState": (True, 100., 10),
+})
 SERVICE_LIST = {name: Service(*vals) for
                 idx, (name, vals) in enumerate(_services.items())}
 

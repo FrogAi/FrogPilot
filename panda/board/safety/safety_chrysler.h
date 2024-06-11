@@ -75,6 +75,9 @@ const ChryslerAddrs CHRYSLER_RAM_HD_ADDRS = {
   .CRUISE_BUTTONS   = 0x23A,  // Cruise control buttons
 };
 
+// RealFast variables
+#define CHRYSLER_RAM_HD_CRUISE_BUTTONS_ALT 0x23B
+
 const CanMsg CHRYSLER_TX_MSGS[] = {
   {CHRYSLER_ADDRS.CRUISE_BUTTONS, 0, 3},
   {CHRYSLER_ADDRS.LKAS_COMMAND, 0, 6},
@@ -91,6 +94,9 @@ const CanMsg CHRYSLER_RAM_HD_TX_MSGS[] = {
   {CHRYSLER_RAM_HD_ADDRS.CRUISE_BUTTONS, 2, 3},
   {CHRYSLER_RAM_HD_ADDRS.LKAS_COMMAND, 0, 8},
   {CHRYSLER_RAM_HD_ADDRS.DAS_6, 0, 8},
+
+  // RealFast variables
+  {CHRYSLER_RAM_HD_CRUISE_BUTTONS_ALT, 2, 3},
 };
 
 RxCheck chrysler_rx_checks[] = {
@@ -234,7 +240,7 @@ static bool chrysler_tx_hook(const CANPacket_t *to_send) {
   }
 
   // FORCE CANCEL: only the cancel button press is allowed
-  if (addr == chrysler_addrs->CRUISE_BUTTONS) {
+  if ((addr == chrysler_addrs->CRUISE_BUTTONS) || ((chrysler_platform == CHRYSLER_RAM_HD) && (addr == CHRYSLER_RAM_HD_CRUISE_BUTTONS_ALT))) {
     const bool is_cancel = GET_BYTE(to_send, 0) == 1U;
     const bool is_resume = GET_BYTE(to_send, 0) == 0x10U;
     const bool allowed = is_cancel || (is_resume && controls_allowed);

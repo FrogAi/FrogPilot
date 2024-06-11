@@ -10,6 +10,7 @@ from opendbc.can.packer import CANPacker
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.car_helpers import interfaces
+from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER
 from openpilot.selfdrive.car.fingerprints import all_known_cars
 from openpilot.selfdrive.car.ford.values import CAR as FORD
 from openpilot.selfdrive.car.fw_versions import FW_VERSIONS, FW_QUERY_CONFIGS
@@ -38,6 +39,9 @@ MAX_EXAMPLES = int(os.environ.get('MAX_EXAMPLES', '40'))
 
 # OPGM variables
 CAR_MODELS = [*all_known_cars(), *FALLBACK_FINGERPRINTS, *MODIFIED_CARS.values()]
+
+# RealFast variables
+CAR_MODELS.append(CHRYSLER.RAM_1500_5TH_GEN_MODIFIED)
 
 
 def get_fuzzy_car_interface_args(draw: DrawType) -> dict:

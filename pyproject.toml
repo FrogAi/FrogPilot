@@ -44,6 +44,9 @@ testpaths = [
 
   # OPGM variables
   "opgm",
+
+  # RealFast variables
+  "realfast",
 ]
 
 [tool.mypy]

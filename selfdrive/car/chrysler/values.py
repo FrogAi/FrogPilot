@@ -1,10 +1,10 @@
-from enum import IntFlag
+from enum import Enum, IntFlag
 from dataclasses import dataclass, field
 
 from cereal import car
 from panda.python import uds
 from openpilot.selfdrive.car import CarSpecs, DbcDict, PlatformConfig, Platforms, dbc_dict
-from openpilot.selfdrive.car.docs_definitions import CarHarness, CarDocs, CarParts
+from openpilot.selfdrive.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig, Request, p16
 
 Ecu = car.CarParams.Ecu
@@ -13,6 +13,19 @@ Ecu = car.CarParams.Ecu
 class ChryslerFlags(IntFlag):
   # Detected flags
   HIGHER_MIN_STEERING_SPEED = 1
+
+  # RealFast variables
+  RAM_1500_NEWER_EPS = 2  # arms at 14.5 m/s, then steers until the EPS itself lets go
+  RAM_HD_ALT_BUTTONS = 4
+
+
+# RealFast variables
+class Footnote(Enum):
+  NEWER_EPS = CarFootnote(
+    "Ram 1500s with newer steering firmware start steering above 32 mph after each shift into Drive or turn at full lock, then keep steering down to about " +
+    "6 mph, or 9 mph on some trucks.",
+    Column.FSR_STEERING)
+
 
 @dataclass
 class ChryslerCarDocs(CarDocs):
@@ -80,7 +93,7 @@ class CAR(Platforms):
 
   # Ram
   RAM_1500_5TH_GEN = ChryslerPlatformConfig(
-    [ChryslerCarDocs("Ram 1500 2019-24", car_parts=CarParts.common([CarHarness.ram]))],
+    [ChryslerCarDocs("Ram 1500 2019-24", car_parts=CarParts.common([CarHarness.ram]), footnotes=[Footnote.NEWER_EPS], min_steer_speed=2.7)],
     ChryslerCarSpecs(mass=2493., wheelbase=3.88, steerRatio=16.3, minSteerSpeed=14.5),
     dbc_dict('chrysler_ram_dt_generated', None),
   )
@@ -92,6 +105,9 @@ class CAR(Platforms):
     ChryslerCarSpecs(mass=3405., wheelbase=3.785, steerRatio=15.61, minSteerSpeed=16.),
     dbc_dict('chrysler_ram_hd_generated', None),
   )
+
+  # RealFast variables
+  RAM_1500_5TH_GEN_MODIFIED = RAM_1500_5TH_GEN.override(car_docs=[])
 
 
 class CarControllerParams:
@@ -105,7 +121,7 @@ class CarControllerParams:
     elif CP.carFingerprint in RAM_DT:
       self.STEER_DELTA_UP = 6
       self.STEER_DELTA_DOWN = 6
-      self.STEER_MAX = 261  # EPS allows more, up to 350?
+      self.STEER_MAX = 350  # panda's limit
     else:
       self.STEER_DELTA_UP = 3
       self.STEER_DELTA_DOWN = 3
@@ -114,9 +130,15 @@ class CarControllerParams:
 
 STEER_THRESHOLD = 120
 
-RAM_DT = {CAR.RAM_1500_5TH_GEN, }
+RAM_DT = {CAR.RAM_1500_5TH_GEN, CAR.RAM_1500_5TH_GEN_MODIFIED, }
 RAM_HD = {CAR.RAM_HD_5TH_GEN, }
 RAM_CARS = RAM_DT | RAM_HD
+
+# RealFast variables
+NEWER_EPS_ALERT_SPEED = 4.9  # m/s, stock's 1 m/s of hysteresis over the fastest a logged truck's EPS lets go, 3.9
+NEWER_EPS_ARMING_SPEED = CAR.RAM_1500_5TH_GEN.config.specs.minSteerSpeed  # m/s
+
+NEWER_EPS_MAX_ANGLE = 500  # degrees, an armed EPS held at the wheel's stop, about 570, can fault until the truck restarts (sunnypilot forum, topic 7744)
 
 
 # A version is a part number of 8 characters and a revision of 2, such as 68227902 and AF. Software updates change the revision.

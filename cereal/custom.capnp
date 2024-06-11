@@ -58,7 +58,9 @@ struct CustomReserved14 @0xb057204d7deadf3f {
 struct CustomReserved15 @0xbd443b539493bc68 {
 }
 
-struct CustomReserved16 @0xfc6241ed8877b611 {
+struct RealFastCarState @0xfc6241ed8877b611 {
+  minSteerSpeed @0 :Float32;
+  steeringAvailable @1 :Bool = true;
 }
 
 struct CustomReserved17 @0xa30662f84033036c {

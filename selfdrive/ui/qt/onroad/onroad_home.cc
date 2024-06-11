@@ -73,6 +73,9 @@ void OnroadWindow::updateState(const UIState &s) {
   float min_steer_speed = sm["carParams"].getCarParams().getMinSteerSpeed();
   bool too_slow = min_steer_speed > STEER_FROM_STOP_MAX_SPEED && std::abs(sm["carState"].getCarState().getVEgo()) <= min_steer_speed;
 
+  // RealFast variables
+  too_slow |= !sm["realfastCarState"].getRealfastCarState().getSteeringAvailable();
+
   QColor bgColor;
   if (s.status == STATUS_ENGAGED && too_slow && !sm["carControl"].getCarControl().getLatActive()) {
     bgColor = bg_colors[STATUS_OVERRIDE];

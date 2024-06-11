@@ -177,19 +177,21 @@ TEST_CASE("OnroadWindow: too slow to steer") {
   OnroadWindow window;
   window.findChild<CameraWidget *>()->hide();
 
-  for (const auto &[min_steer_speed, v_ego, status] : std::vector<std::tuple<float, float, UIStatus>>{
-         {3.0, 3.0, STATUS_OVERRIDE}, {3.0, 3.1, STATUS_ENGAGED}, {0.4, 0.0, STATUS_ENGAGED}}) {
-    MessageBuilder car_params_msg, car_state_msg;
+  for (const auto &[min_steer_speed, steering_available, v_ego, status] : std::vector<std::tuple<float, bool, float, UIStatus>>{
+         {3.0, true, 3.0, STATUS_OVERRIDE}, {3.0, true, 3.1, STATUS_ENGAGED}, {0.4, true, 0.0, STATUS_ENGAGED}, {0.0, false, 3.9, STATUS_OVERRIDE}}) {
+    MessageBuilder car_params_msg, car_state_msg, realfast_car_state_msg;
     car_params_msg.initEvent().initCarParams().setMinSteerSpeed(min_steer_speed);
     car_state_msg.initEvent().initCarState().setVEgo(v_ego);
-    s.sm->update_msgs(0, {{"carParams", car_params_msg.getRoot<cereal::Event>().asReader()}, {"carState", car_state_msg.getRoot<cereal::Event>().asReader()}});
+    realfast_car_state_msg.initEvent().initRealfastCarState().setSteeringAvailable(steering_available);
+    s.sm->update_msgs(0, {{"carParams", car_params_msg.getRoot<cereal::Event>().asReader()}, {"carState", car_state_msg.getRoot<cereal::Event>().asReader()},
+                          {"realfastCarState", realfast_car_state_msg.getRoot<cereal::Event>().asReader()}});
 
     QMetaObject::invokeMethod(&window, "updateState", Q_ARG(UIState, s));
 
     QImage corner(1, 1, QImage::Format_RGB32);
     window.render(&corner, QPoint(), QRegion(), QWidget::RenderFlags());
 
-    CAPTURE(min_steer_speed, v_ego);
+    CAPTURE(min_steer_speed, steering_available, v_ego);
     REQUIRE(corner.pixel(0, 0) == bg_colors[status].rgb());
   }
 }
