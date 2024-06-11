@@ -122,7 +122,7 @@ std::unordered_map<std::string, uint32_t> keys = {
     {"DriverTerminalAlerts", CLEAR_ON_MANAGER_START | CLEAR_ON_IGNITION_ON},
     {"DriverTerminalTime", CLEAR_ON_MANAGER_START | CLEAR_ON_IGNITION_ON},
     {"DriverTooDistracted", CLEAR_ON_MANAGER_START | CLEAR_ON_IGNITION_ON},
-    {"ExperimentalLongitudinalEnabled", PERSISTENT | DEVELOPMENT_ONLY},
+    {"ExperimentalLongitudinalEnabled", PERSISTENT},
     {"ExperimentalMode", PERSISTENT},
     {"ExperimentalModeConfirmed", PERSISTENT},
     {"FirmwareQueryDone", CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION},

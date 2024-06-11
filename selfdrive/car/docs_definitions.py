@@ -189,8 +189,7 @@ class CommonFootnote(Enum):
     "comma 3X for this <a href=\"https://en.wikipedia.org/wiki/CAN_FD\" target=\"_blank\">CAN FD car</a>.",
     Column.MODEL, shop_footnote=False)
   EXP_LONG_AVAIL = CarFootnote(
-    "openpilot Longitudinal Control (Alpha) is available behind a toggle; " +
-    "the toggle is only available in non-release branches such as `devel` or `master-ci`.",
+    "openpilot Longitudinal Control (Alpha) is available behind a toggle.",
     Column.LONGITUDINAL, docs_only=True)
   EXP_LONG_DSU = CarFootnote(
     "By default, this car will use the stock Adaptive Cruise Control (ACC) for longitudinal control. " +

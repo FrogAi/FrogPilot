@@ -361,7 +361,7 @@ A supported vehicle is one that just works when you install a comma device. All 
 
 ### Footnotes
 <sup>1</sup>Requires a <a href="https://comma.ai/shop/can-fd-panda-kit" target="_blank">CAN FD panda kit</a> if not using comma 3X for this <a href="https://en.wikipedia.org/wiki/CAN_FD" target="_blank">CAN FD car</a>. <br />
-<sup>2</sup>openpilot Longitudinal Control (Alpha) is available behind a toggle; the toggle is only available in non-release branches such as `devel` or `master-ci`. <br />
+<sup>2</sup>openpilot Longitudinal Control (Alpha) is available behind a toggle. <br />
 <sup>3</sup>By default, this car will use the stock Adaptive Cruise Control (ACC) for longitudinal control. If the Driver Support Unit (DSU) is disconnected, openpilot ACC will replace stock ACC. <b><i>NOTE: disconnecting the DSU disables Automatic Emergency Braking (AEB).</i></b> <br />
 <sup>4</sup>Ram 1500s with newer steering firmware start steering above 32 mph after each shift into Drive or turn at full lock, then keep steering down to about 6 mph, or 9 mph on some trucks. <br />
 <sup>5</sup>Refers only to the Focus Mk4 (C519) available in Europe/China/Taiwan/Australasia, not the Focus Mk3 (C346) in North and South America/Southeast Asia. <br />
