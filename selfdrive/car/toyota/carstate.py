@@ -9,7 +9,7 @@ from opendbc.can.can_define import CANDefine
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car import create_button_events
 from openpilot.selfdrive.car.interfaces import CarStateBase
-from openpilot.selfdrive.car.toyota.values import ToyotaFlags, CAR, DBC, STEER_THRESHOLD, NO_STOP_TIMER_CAR, \
+from openpilot.selfdrive.car.toyota.values import ToyotaFlags, CAR, DBC, SECOC_DISTANCE_BUTTON_CAR, STEER_THRESHOLD, NO_STOP_TIMER_CAR, \
                                                   TSS2_CAR, RADAR_ACC_CAR, EPS_SCALE, UNSUPPORTED_DSU_CAR, \
                                                   SECOC_CAR
 
@@ -70,6 +70,8 @@ class CarState(CarStateBase):
     self.dsu_harness = bool(CP.flags & ToyotaFlags.DSU_HARNESS)
     self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
     self.needs_full_range = bool(CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl)
+
+    self.secoc_distance_button = CP.carFingerprint in SECOC_DISTANCE_BUTTON_CAR
 
   def update(self, cp, cp_cam):
     ret = car.CarState.new_message()
@@ -237,6 +239,10 @@ class CarState(CarStateBase):
       # Where the radar sends 2, the brakes may not answer at low speeds
       ret.accFaulted |= cp.vl["ACC_CONTROL_COPY"]["ACC_TYPE"] != 1
 
+    if self.secoc_distance_button:
+      self.prev_distance_button = self.distance_button
+      self.distance_button = cp.vl["PCM_CRUISE_4"]["DISTANCE"]
+
     return ret
 
   @staticmethod
@@ -311,6 +317,9 @@ class CarState(CarStateBase):
 
     if CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl:
       messages.append(("ACC_CONTROL_COPY", 0))
+
+    if CP.carFingerprint in SECOC_DISTANCE_BUTTON_CAR:
+      messages.append(("PCM_CRUISE_4", 0))
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, 0)
 
