@@ -8,13 +8,13 @@ from itertools import pairwise
 from cereal import log
 from openpilot.common.swaglog import cloudlog
 
-from openpilot.frogpilot.common import frogpilot_paths, frogpilot_stats, frogpilot_variables
+from openpilot.frogpilot.common import frogpilot_paths, frogpilot_settings_copy, frogpilot_stats, frogpilot_variables
 
 MAX_CALLS = 3
 
 
 class FrogPilotCheckIn:
-  def __init__(self, api, params):
+  def __init__(self, api, params, params_copy):
     self.due = False
 
     self.sent_stats = None
@@ -28,6 +28,7 @@ class FrogPilotCheckIn:
     self.thread = threading.Thread()
 
     self.params = params
+    self.params_copy = params_copy
 
   def check_in(self):
     if self.position is not None and self.params.get_bool("ShareFrogPilotData"):
@@ -101,6 +102,7 @@ class FrogPilotCheckIn:
 
       if unchanged:
         self.params.put("FrogPilotStats", json.dumps(move["stats"] | {"StatsMoveId": move["id"]}))
+        frogpilot_settings_copy.copy_key("FrogPilotStats", self.params, self.params_copy)
 
     return unchanged
 

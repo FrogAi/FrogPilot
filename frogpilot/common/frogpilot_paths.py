@@ -50,3 +50,10 @@ def old_log_roots():
 
 def private_key_path():
   return Path(Paths.persist_root(), "comma/id_rsa")
+
+
+def settings_copy_dir():
+  if PC:
+    return os.path.join(Paths.comma_home(), "cache/params")
+  else:
+    return "/cache/params" + os.environ.get("OPENPILOT_PREFIX", "")

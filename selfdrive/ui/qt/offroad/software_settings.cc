@@ -105,6 +105,16 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
         // Check engaged again in case it changed while the dialog was open
         if (!uiState()->engaged()) {
           // FrogPilot variables
+          const bool keep_settings = ConfirmationDialog(FrogPilotPanel::tr("Keep your FrogPilot settings and stats for the next time you install FrogPilot? "
+                                                                           "Choose \"Erase\" if someone else will use this device."),
+                                                        FrogPilotPanel::tr("Keep"), FrogPilotPanel::tr("Erase"), true, this).exec();
+
+          // The question also closes when the settings do, which isn't an answer
+          if (!isVisible() || uiState()->engaged()) {
+            return;
+          }
+
+          params.putBool("EraseSettingsCopy", !keep_settings);
 
           params.putBool("DoUninstall", true);
         }
