@@ -15,6 +15,7 @@ RELEASE_BRANCHES = ['FrogPilot', 'FrogPilot-GM-CSLC', 'FrogPilot-Old', 'FrogPilo
 TESTED_BRANCHES = RELEASE_BRANCHES + ['FrogPilot-Staging', 'FrogPilot-Testing']
 
 # FrogPilot variables
+AUTOMATIC_UPDATE_BRANCHES = ["FrogPilot-Staging", "FrogPilot-Testing"]
 
 BUILD_METADATA_FILENAME = "build.json"
 

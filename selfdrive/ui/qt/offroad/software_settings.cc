@@ -33,6 +33,11 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   addItem(versionLbl);
 
   // FrogPilot variables
+  const std::string branch = params.get("GitBranch");
+  if (branch != "FrogPilot-Staging" && branch != "FrogPilot-Testing") {
+    addItem(new ParamControl("AutomaticUpdates", FrogPilotPanel::tr(AUTOMATIC_UPDATES_TITLE), FrogPilotPanel::tr(AUTOMATIC_UPDATES_DESCRIPTION), ""));
+  }
+
   addItem(new ParamControl("ShareFrogPilotData", FrogPilotPanel::tr(SHARE_DATA_TITLE), FrogPilotPanel::tr(SHARE_DATA_DESCRIPTION), ""));
 
   device_id_label = new LabelControl(FrogPilotPanel::tr(DEVICE_ID_TITLE), "", FrogPilotPanel::tr(DEVICE_ID_DESCRIPTION));
