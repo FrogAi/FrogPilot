@@ -47,8 +47,9 @@ qt_src = ["main.cc", "qt/sidebar.cc", "qt/body.cc",
           "qt/onroad/buttons.cc", "qt/onroad/alerts.cc"]
 
 # FrogPilot variables
-qt_src += ["#frogpilot/selfdrive/ui/frogpilot_stats.cc", "#frogpilot/selfdrive/ui/qt/offroad/frogpilot_onboarding.cc",
-           "#frogpilot/selfdrive/ui/qt/offroad/frogpilot_settings.cc", "#frogpilot/selfdrive/ui/qt/onroad/frogpilot_annotated_camera.cc",
+qt_src += ["#frogpilot/selfdrive/ui/frogpilot_stats.cc", "#frogpilot/selfdrive/ui/qt/offroad/frogpilot_error_log.cc",
+           "#frogpilot/selfdrive/ui/qt/offroad/frogpilot_onboarding.cc", "#frogpilot/selfdrive/ui/qt/offroad/frogpilot_settings.cc",
+           "#frogpilot/selfdrive/ui/qt/onroad/frogpilot_annotated_camera.cc",
            "#frogpilot/selfdrive/ui/qt/onroad/frogpilot_turn_signal_renderer.cc", "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_controls.cc",
            "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_home_button.cc", "#frogpilot/selfdrive/ui/qt/widgets/frogpilot_stats_widget.cc"]
 

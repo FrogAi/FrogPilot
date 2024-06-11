@@ -16,7 +16,7 @@ import openpilot.system.sentry as sentry
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
-from openpilot.system.hardware import AGNOS
+from openpilot.system.hardware import AGNOS, PC
 
 from openpilot.frogpilot.common import frogpilot_crash_reports
 
@@ -132,7 +132,7 @@ class ManagerProcess(ABC):
     if dt > self.watchdog_max_dt:
       if self.watchdog_seen and ENABLE_WATCHDOG:
         # FrogPilot variables
-        if frogpilot_crash_reports.should_report() and self.last_watchdog_time > 0 and self.name == "ui" and self.proc.is_alive():
+        if not PC and self.last_watchdog_time > 0 and self.name == "ui" and self.proc.is_alive():
           if self.last_watchdog_time != self.frozen_since:
             self.frozen_since = self.last_watchdog_time
 

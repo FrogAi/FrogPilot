@@ -359,6 +359,8 @@ class Controls:
       self.not_running_prev = not_running
 
       # FrogPilot variables
+      if any(p.exitCode and p.name in not_running for p in self.sm["managerState"].processes):
+        self.frogpilot_events.add(FrogPilotEventName.openpilotCrashed)
     else:
       if not SIMULATION and not self.rk.lagging:
         if not self.sm.all_alive(self.camera_packets):
@@ -815,6 +817,9 @@ class Controls:
 
     # A lost pedal's alerts take the place of comma's for the same CAN error
     replacements = {f"canError/{alert.event_type}": alert for alert in alerts if alert.alert_type.startswith("pedalLost/")}
+
+    # A crash's alerts take the place of comma's for the same process
+    replacements |= {f"processNotRunning/{alert.event_type}": alert for alert in alerts if alert.alert_type.startswith("openpilotCrashed/")}
 
     # Each goes in the spot of the one it replaces, since the first of two equal alerts shows
     alerts = [replacements.get(alert.alert_type, alert) for alert in alerts if alert not in replacements.values()]

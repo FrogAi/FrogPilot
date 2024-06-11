@@ -16,7 +16,7 @@
 #include "selfdrive/ui/qt/widgets/input.h"
 #include "system/hardware/hw.h"
 
-#include "frogpilot/selfdrive/ui/qt/offroad/frogpilot_settings.h"
+#include "frogpilot/selfdrive/ui/qt/offroad/frogpilot_error_log.h"
 
 
 void SoftwarePanel::checkForUpdates() {
@@ -116,6 +116,12 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   addItem(uninstallBtn);
 
   // FrogPilot variables
+  ButtonControl *error_log_button = new ButtonControl(FrogPilotPanel::tr(ERROR_LOG_TITLE), FrogPilotPanel::tr(ERROR_LOG_BUTTON),
+                                                      FrogPilotPanel::tr(ERROR_LOG_DESCRIPTION));
+  QObject::connect(error_log_button, &ButtonControl::clicked, this, [this]() {
+    show_error_log(this);
+  });
+  addItem(error_log_button);
 
   fs_watch = new ParamWatcher(this);
   QObject::connect(fs_watch, &ParamWatcher::paramChanged, [=](const QString &param_name, const QString &param_value) {

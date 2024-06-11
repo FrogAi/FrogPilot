@@ -1,8 +1,10 @@
-from cereal import custom
+import cereal.messaging as messaging
+
+from cereal import car, custom
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.controls.lib.events import ET, Alert, AlertCallbackType, AlertSize, AlertStatus, AudibleAlert, EngagementAlert, Events, \
-                                                    ImmediateDisableAlert, NoEntryAlert, NormalPermanentAlert, Priority, VisualAlert, soft_disable_alert, \
-                                                    user_soft_disable_alert
+                                                    ImmediateDisableAlert, NoEntryAlert, NormalPermanentAlert, Priority, VisualAlert, \
+                                                    process_not_running_alert, soft_disable_alert, user_soft_disable_alert
 
 from openpilot.frogpilot.common import frogpilot_variables
 
@@ -52,10 +54,26 @@ class FrogPilotEvents(Events):
     return ret
 
 
+def openpilot_crashed_alert(permanent: bool = False) -> AlertCallbackType:
+  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+    alert: Alert = process_not_running_alert(permanent)(CP, CS, sm, metric, soft_disable_time, personality)
+    alert.alert_text_1 = "openpilot crashed"
+    alert.alert_text_2 = 'When parked, post the "Error Log" in the FrogPilot Discord!'
+
+    return alert
+  return func
+
+
 FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   EventName.brakingUnavailable: {
     ET.NO_ENTRY: NoEntryAlert("Needs L or One-Pedal Driving"),
     ET.SOFT_DISABLE: user_soft_disable_alert("Go Back to L or One-Pedal Driving"),
+  },
+
+  EventName.openpilotCrashed: {
+    ET.NO_ENTRY: openpilot_crashed_alert(),
+    ET.PERMANENT: openpilot_crashed_alert(permanent=True),
+    ET.SOFT_DISABLE: soft_disable_alert("openpilot crashed"),
   },
 
   EventName.pedalBrakeHold: {
