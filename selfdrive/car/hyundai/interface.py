@@ -204,6 +204,9 @@ class CarInterface(CarInterfaceBase):
       ret.dashcamOnly = True
 
     # FrogPilot variables
+    # Releases only record on it, since no drive shows FrogPilot steering one at freeway speed and controlling its gas and brakes to a stop
+    if candidate == CAR.HYUNDAI_AZERA_DIESEL_6TH_GEN:
+      ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     return ret
 
