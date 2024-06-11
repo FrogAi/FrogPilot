@@ -43,7 +43,7 @@ class CarInterface(CarInterfaceBase):
     candidate = candidate.removesuffix("_MODIFIED")
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.ACURA_INTEGRA, CAR.ACURA_RLX, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5):
+    if candidate in (CAR.ACURA_INTEGRA, CAR.ACURA_RLX, CAR.HONDA_CITY_7G_MMR, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     CAN = CanBus(ret, fingerprint)
