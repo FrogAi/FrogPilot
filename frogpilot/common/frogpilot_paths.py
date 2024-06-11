@@ -42,5 +42,11 @@ def error_log_path():
     return "/data/frogpilot/error_log.json"
 
 
+def old_log_roots():
+  log_root = Paths.log_root().rstrip("/")
+
+  return [f"{log_root}_HD", f"{log_root}_konik"]
+
+
 def private_key_path():
   return Path(Paths.persist_root(), "comma/id_rsa")
