@@ -1,6 +1,9 @@
 import json
 
 from cereal import car
+from openpilot.selfdrive.car.gm.values import GMFlags
+from openpilot.selfdrive.car.honda.values import HondaFlags
+from openpilot.selfdrive.car.toyota.values import ToyotaFlags
 
 from openpilot.frogpilot.common import frogpilot_stats, frogpilot_utilities
 
@@ -18,6 +21,12 @@ REGEN_LIMITED_MARGIN = 0.3           # m/s^2, the car slows too little once it s
 REGEN_LIMITED_MIN_SPEED = 1.         # m/s, slowing too little only counts above this speed
 STEERING_ONLY_NOTE_DELAY = 5.        # s, the note that openpilot only steers waits this long, until comma's start message is over
 SUBARU_SNG_DELAY = 0.5               # s, a Subaru's camera is told that the car still rolls once it has stood still this long, since hold starts after 1 to 4 s
+
+PEDAL_FLAGS = {
+  "gm": GMFlags.HAS_PEDAL,
+  "honda": HondaFlags.HAS_PEDAL,
+  "toyota": ToyotaFlags.HAS_PEDAL,
+}
 
 TUNING_LEVELS = {
   "MINIMAL": 0,

@@ -4,6 +4,7 @@
 from libc.stdint cimport uint8_t, uint16_t, uint32_t, uint64_t
 from libcpp cimport bool
 from libcpp.pair cimport pair
+from libcpp.set cimport set
 from libcpp.string cimport string
 from libcpp.vector cimport vector
 from libcpp.unordered_map cimport unordered_map
@@ -79,6 +80,7 @@ cdef extern from "common.h":
     void update_strings(vector[string]&, vector[SignalValue]&, bool) except +
 
     # FrogPilot variables
+    set[string] invalid_messages
 
   cdef cppclass CANPacker:
    CANPacker(string)

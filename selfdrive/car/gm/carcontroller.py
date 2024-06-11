@@ -158,16 +158,18 @@ class CarController(CarControllerBase):
         if self.CP.flags & GMFlags.HAS_PEDAL:
           pedal_gas = 0.
 
-          if CC.longActive and not CS.out.brakePressed and not CS.out.regenBraking and self.CP.flags & GMFlags.PEDAL_LONG:
+          if CC.longActive and not CS.fp_ret.pedalFaulted and not CS.out.brakePressed and not CS.out.regenBraking and self.CP.flags & GMFlags.PEDAL_LONG:
             # FrogPilot variables
             pedal_hold = interp(CS.out.vEgo, PEDAL_HOLD_BP, PEDAL_HOLD_V)
             pedal_gas = clip(pedal_hold + actuators.accel * PEDAL_PER_ACCEL, 0., PEDAL_MAX)
-          elif taps_pedal_at_stop(self.CP, CC, CS.out):
+          elif not CS.fp_ret.pedalFaulted and taps_pedal_at_stop(self.CP, CC, CS.out):
             pedal_gas = self.params.SNG_INTERCEPTOR_GAS
 
           can_sends.append(create_gas_interceptor_command(self.packer_pt, pedal_gas, self.frame // 4))
 
           # FrogPilot variables
+          if self.CP.flags & GMFlags.PEDAL_LONG:
+            self.apply_gas = pedal_gas
 
         # The car's set speed moves with the driver's press before openpilot's does, so wait rather than press it back. The press that turns
         # openpilot on counts too, since cruise turns on before its new set speed arrives. One held after openpilot turns off can't delay CANCEL

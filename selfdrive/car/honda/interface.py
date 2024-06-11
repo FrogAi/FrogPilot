@@ -6,7 +6,7 @@ from openpilot.common.numpy_fast import interp
 from openpilot.common.params import Params
 from openpilot.selfdrive.car.honda.hondacan import CanBus
 from openpilot.selfdrive.car.honda.values import CarControllerParams, CruiseButtons, CruiseSettings, HondaFlags, CAR, HONDA_BOSCH, HONDA_BOSCH_CANFD, \
-                                                 HONDA_NIDEC_ALT_SCM_MESSAGES, HONDA_BOSCH_RADARLESS, HONDA_SCM_CAR_STATE
+                                                 HONDA_NIDEC_ALT_SCM_MESSAGES, HONDA_BOSCH_RADARLESS, HONDA_SCM_CAR_STATE, MODIFIED_CARS
 from openpilot.selfdrive.car import create_button_events, get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 from openpilot.selfdrive.car.disable_ecu import disable_ecu
@@ -26,6 +26,8 @@ class CarInterface(CarInterfaceBase):
     if CP.carFingerprint in HONDA_BOSCH:
       return CarControllerParams.BOSCH_ACCEL_MIN, CarControllerParams.BOSCH_ACCEL_MAX
     # FrogPilot variables
+    elif CP.flags & HondaFlags.HAS_PEDAL:
+      return CarControllerParams.NIDEC_ACCEL_MIN, CarControllerParams.NIDEC_ACCEL_MAX
     else:
       # NIDECs don't allow acceleration near cruise_speed,
       # so limit limits of pid to prevent windup
@@ -38,6 +40,7 @@ class CarInterface(CarInterfaceBase):
     ret.carName = "honda"
 
     # FrogPilot variables
+    candidate = candidate.removesuffix("_MODIFIED")
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
     if candidate in (CAR.ACURA_INTEGRA, CAR.ACURA_RLX, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5):
@@ -311,6 +314,23 @@ class CarInterface(CarInterfaceBase):
     ret.steerLimitTimer = 0.8
 
     # FrogPilot variables
+    if 0x201 in fingerprint[CAN.pt] and candidate in MODIFIED_CARS and ret.flags & HondaFlags.NIDEC:
+      ret.autoResumeSng = True
+      ret.pcmCruise = False
+
+      ret.minEnableSpeed = -1.
+
+      if candidate == CAR.ACURA_ILX:
+        ret.minSteerSpeed = 22. * CV.MPH_TO_MS
+      elif candidate in (CAR.ACURA_RDX, CAR.HONDA_CRV, CAR.HONDA_CRV_EU, CAR.HONDA_CRV_SA):
+        ret.minSteerSpeed = 23. * CV.MPH_TO_MS
+      elif candidate in (CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE):
+        ret.minSteerSpeed = 12. * CV.MPH_TO_MS
+
+      ret.flags |= HondaFlags.HAS_PEDAL.value
+      ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_GAS_INTERCEPTOR
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
 
     return ret
 

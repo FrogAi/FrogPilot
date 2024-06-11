@@ -1,6 +1,8 @@
 from cereal import custom
 from openpilot.common.realtime import DT_CTRL
-from openpilot.selfdrive.controls.lib.events import Alert, AlertCallbackType, Events
+from openpilot.selfdrive.controls.lib.events import ET, Alert, AlertCallbackType, AlertSize, AlertStatus, AudibleAlert, EngagementAlert, Events, \
+                                                    ImmediateDisableAlert, NoEntryAlert, NormalPermanentAlert, Priority, VisualAlert, soft_disable_alert, \
+                                                    user_soft_disable_alert
 
 from openpilot.frogpilot.common import frogpilot_variables
 
@@ -50,4 +52,40 @@ class FrogPilotEvents(Events):
     return ret
 
 
-FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {}
+FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
+  EventName.brakingUnavailable: {
+    ET.NO_ENTRY: NoEntryAlert("Needs L or One-Pedal Driving"),
+    ET.SOFT_DISABLE: user_soft_disable_alert("Go Back to L or One-Pedal Driving"),
+  },
+
+  EventName.pedalBrakeHold: {
+    ET.NO_ENTRY: NoEntryAlert("Brake Hold Active"),
+    ET.USER_DISABLE: EngagementAlert(AudibleAlert.disengage),
+  },
+
+  EventName.pedalFault: {
+    ET.NO_ENTRY: NoEntryAlert("comma Pedal Fault: Check Connections"),
+    ET.SOFT_DISABLE: soft_disable_alert("comma Pedal Fault: Check Connections"),
+  },
+
+  EventName.pedalLost: {
+    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("No Signal From comma Pedal"),
+    ET.PERMANENT: Alert(
+      "No Signal From comma Pedal: Check Plugs",
+      "",
+      AlertStatus.normal, AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.none, 1., creation_delay=1.),
+  },
+
+  EventName.pedalMissing: {
+    ET.PERMANENT: NormalPermanentAlert("No Signal From comma Pedal", "openpilot Unavailable This Drive"),
+  },
+
+  EventName.regenLimited: {
+    ET.WARNING: Alert(
+      "BRAKE!",
+      "Not Enough Regen",
+      AlertStatus.critical, AlertSize.full,
+      Priority.HIGH, VisualAlert.fcw, AudibleAlert.warningSoft, 1., creation_delay=frogpilot_variables.REGEN_LIMITED_DELAY),
+  },
+}

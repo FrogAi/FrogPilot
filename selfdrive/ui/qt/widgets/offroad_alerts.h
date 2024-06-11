@@ -23,6 +23,7 @@ protected:
   QPushButton *pedal_long_btn;
 
   // FrogPilot variables
+  QPushButton *pedal_missing_btn;
 
 signals:
   void dismiss();

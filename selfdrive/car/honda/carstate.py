@@ -15,6 +15,7 @@ GearShifter = car.CarState.GearShifter
 TransmissionType = car.CarParams.TransmissionType
 
 # FrogPilot variables
+PEDAL_PRESSED_THRESHOLD = 492
 
 
 def get_can_messages(CP, gearbox_msg):
@@ -42,7 +43,7 @@ def get_can_messages(CP, gearbox_msg):
       ("STEER_MOTOR_TORQUE", 0),  # TODO: not on every car
     ]
 
-  if CP.carFingerprint == CAR.HONDA_ODYSSEY_CHN:
+  if CP.carFingerprint in (CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_ODYSSEY_CHN_MODIFIED):
     messages += [
       ("SCM_FEEDBACK", 25),
       ("SCM_BUTTONS", 50),
@@ -68,7 +69,8 @@ def get_can_messages(CP, gearbox_msg):
   if CP.flags & HondaFlags.HAS_ALL_DOOR_STATES:
     messages.append(("DOORS_STATUS", 3))
 
-  if CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_ODYSSEY_RC5}):
+  if CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_CIVIC_MODIFIED,
+                                                                CAR.HONDA_ODYSSEY_CHN_MODIFIED, CAR.HONDA_ODYSSEY_MODIFIED, CAR.HONDA_ODYSSEY_RC5}):
     messages.append(("EPB_STATUS", 50))
 
   if CP.carFingerprint in HONDA_BOSCH:
@@ -79,7 +81,7 @@ def get_can_messages(CP, gearbox_msg):
         ("ACC_CONTROL", 50),
       ]
   else:  # Nidec signals
-    if CP.carFingerprint == CAR.HONDA_ODYSSEY_CHN:
+    if CP.carFingerprint in (CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_ODYSSEY_CHN_MODIFIED):
       messages.append(("CRUISE_PARAMS", 10))
     elif CP.carFingerprint in HONDA_SCM_CAR_STATE:
       messages.append(("CRUISE", 10))
@@ -95,6 +97,8 @@ def get_can_messages(CP, gearbox_msg):
       messages.append(("STANDSTILL", 50))
 
   # FrogPilot variables
+  if CP.flags & HondaFlags.HAS_PEDAL:
+    messages.append(("GAS_SENSOR", 50))
 
   return messages
 
@@ -238,7 +242,8 @@ class CarState(CarStateBase):
       250, cp.vl["SCM_FEEDBACK"]["LEFT_BLINKER"], cp.vl["SCM_FEEDBACK"]["RIGHT_BLINKER"])
     ret.brakeHoldActive = cp.vl[self.brakehold_msg]["BRAKE_HOLD_ACTIVE"] == 1
 
-    if self.CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_ODYSSEY_RC5}):
+    if self.CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_CIVIC_MODIFIED,
+                                                                       CAR.HONDA_ODYSSEY_CHN_MODIFIED, CAR.HONDA_ODYSSEY_MODIFIED, CAR.HONDA_ODYSSEY_RC5}):
       ret.parkingBrake = cp.vl["EPB_STATUS"]["EPB_STATE"] != 0
     else:
       ret.parkingBrake = bool(cp.vl[self.car_state_scm_msg]["PARKING_BRAKE_ON"])
@@ -296,7 +301,7 @@ class CarState(CarStateBase):
     ret.cruiseState.available = bool(cp.vl[self.car_state_scm_msg]["MAIN_ON"])
 
     # Gets rid of Pedal Grinding noise when brake is pressed at slow speeds for some models
-    if self.CP.carFingerprint in (CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE):
+    if self.CP.carFingerprint in (CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE, CAR.HONDA_PILOT_MODIFIED, CAR.HONDA_RIDGELINE_MODIFIED):
       if ret.brake > 0.1:
         ret.brakePressed = True
 
@@ -327,6 +332,17 @@ class CarState(CarStateBase):
       ret.rightBlindspot = cp_body.vl["BSM_STATUS_RIGHT"]["BSM_ALERT"] == 1
 
     # FrogPilot variables
+    if self.CP.flags & HondaFlags.HAS_PEDAL:
+      ret.gas = (cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS"] + cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS2"]) // 2
+      ret.gasPressed = ret.gas > PEDAL_PRESSED_THRESHOLD
+
+      self.fp_ret.pedalFaulted = cp.vl["GAS_SENSOR"]["STATE"] != 0
+
+      # Their steering reports TMP_FAULT below its lowest speed
+      if self.CP.carFingerprint in (CAR.ACURA_RDX_MODIFIED, CAR.HONDA_CRV_EU_MODIFIED, CAR.HONDA_CRV_MODIFIED, CAR.HONDA_CRV_SA_MODIFIED):
+        if ret.vEgo < self.CP.minSteerSpeed + 0.5 and steer_status == "TMP_FAULT":
+          self.low_speed_lockout = True
+          ret.steerFaultTemporary = False
 
     return ret
 

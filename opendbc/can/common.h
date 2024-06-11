@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <map>
+#include <set>
 #include <string>
 #include <sstream>
 #include <utility>
@@ -103,6 +104,7 @@ public:
   uint64_t can_invalid_cnt = CAN_INVALID_CNT;
 
   // FrogPilot variables
+  std::set<std::string> invalid_messages;
 
   CANParser(int abus, const std::string& dbc_name,
             const std::vector<std::pair<uint32_t, int>> &messages);

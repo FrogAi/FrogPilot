@@ -271,6 +271,7 @@ void CANParser::UpdateValid(uint64_t nanos) {
   bool _counters_valid = true;
 
   // FrogPilot variables
+  invalid_messages.clear();
 
   for (const auto& kv : message_states) {
     const auto& state = kv.second;
@@ -279,6 +280,7 @@ void CANParser::UpdateValid(uint64_t nanos) {
       _counters_valid = false;
 
       // FrogPilot variables
+      invalid_messages.insert(state.name);
     }
 
     const bool missing = state.last_seen_nanos == 0;
@@ -294,6 +296,7 @@ void CANParser::UpdateValid(uint64_t nanos) {
       _valid = false;
 
       // FrogPilot variables
+      invalid_messages.insert(state.name);
     }
   }
   can_invalid_cnt = _valid ? 0 : (can_invalid_cnt + 1);

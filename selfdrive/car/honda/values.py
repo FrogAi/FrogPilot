@@ -48,6 +48,7 @@ class CarControllerParams:
   STEER_GLOBAL_MIN_SPEED = 3 * CV.MPH_TO_MS
 
   # FrogPilot variables
+  PEDAL_FACTOR_BP = [0., 5., 10.]  # m/s
 
   def __init__(self, CP):
     self.STEER_MAX = CP.lateralParams.torqueBP[-1]
@@ -76,6 +77,10 @@ class CarControllerParams:
       self.BOSCH_STOP_ACCEL = -1.0
 
     # FrogPilot variables
+    if CP.carFingerprint in (CAR.HONDA_CIVIC_MODIFIED, CAR.HONDA_PILOT_MODIFIED, CAR.HONDA_RIDGELINE_MODIFIED):
+      self.PEDAL_FACTOR_V = [0.4, 0.6, 1.0]  # these cars' drives showed comma's line to be too strong
+    else:
+      self.PEDAL_FACTOR_V = [0.4, 0.7, 1.0]
 
 
 class HondaFlags(IntFlag):
@@ -103,6 +108,7 @@ class HondaFlags(IntFlag):
   SCM_CAR_STATE = 4096  # Parking brake in the SCM messages, gear in GEARBOX_AUTO or GEARBOX_CVT
 
   # FrogPilot variables
+  HAS_PEDAL = 16384
 
 
 # Car button codes
@@ -492,6 +498,19 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  ACURA_ILX_MODIFIED = ACURA_ILX.override(car_docs=[])
+  ACURA_RDX_MODIFIED = ACURA_RDX.override(car_docs=[])
+  HONDA_CIVIC_MODIFIED = HONDA_CIVIC.override(car_docs=[])
+  HONDA_CRV_EU_MODIFIED = HONDA_CRV_EU.override(car_docs=[])
+  HONDA_CRV_MODIFIED = HONDA_CRV.override(car_docs=[])
+  HONDA_CRV_SA_MODIFIED = HONDA_CRV_SA.override(car_docs=[])
+  HONDA_FIT_MODIFIED = HONDA_FIT.override(car_docs=[])
+  HONDA_FREED_MODIFIED = HONDA_FREED.override(car_docs=[])
+  HONDA_HRV_MODIFIED = HONDA_HRV.override(car_docs=[])
+  HONDA_ODYSSEY_CHN_MODIFIED = HONDA_ODYSSEY_CHN.override(car_docs=[])
+  HONDA_ODYSSEY_MODIFIED = HONDA_ODYSSEY.override(car_docs=[])
+  HONDA_PILOT_MODIFIED = HONDA_PILOT.override(car_docs=[])
+  HONDA_RIDGELINE_MODIFIED = HONDA_RIDGELINE.override(car_docs=[])
 
 
 HONDA_NIDEC_ALT_PCM_ACCEL = CAR.with_flags(HondaFlags.NIDEC_ALT_PCM_ACCEL)
@@ -503,6 +522,8 @@ HONDA_BOSCH_ALT_RADAR = CAR.with_flags(HondaFlags.BOSCH_ALT_RADAR)
 HONDA_SCM_CAR_STATE = CAR.with_flags(HondaFlags.SCM_CAR_STATE)
 
 # FrogPilot variables
+# comma's names mean stock hardware, so a modified car, such as one with a comma pedal, goes by another name
+MODIFIED_CARS = {CAR[modified.removesuffix("_MODIFIED")]: modified for modified in CAR if modified.endswith("_MODIFIED")}
 
 
 DBC = CAR.create_dbc_map()
@@ -588,3 +609,4 @@ FW_QUERY_CONFIG = FwQueryConfig(
 )
 
 # FrogPilot variables
+STEER_THRESHOLD.update({modified: STEER_THRESHOLD[stock] for stock, modified in MODIFIED_CARS.items() if stock in STEER_THRESHOLD})

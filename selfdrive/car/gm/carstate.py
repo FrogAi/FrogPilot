@@ -168,8 +168,11 @@ class CarState(CarStateBase):
       ret.gasPressed = ret.gas > 550
 
       # FrogPilot variables
+      self.fp_ret.pedalFaulted = pt_cp.vl["GAS_SENSOR"]["STATE"] != 0
 
     # FrogPilot variables
+    if self.CP.flags & GMFlags.PEDAL_LONG:
+      self.fp_ret.singlePedalMode = pt_cp.vl["EVDriveMode"]["SinglePedalModeActive"] == 1
 
     return ret
 
@@ -257,6 +260,10 @@ class CarState(CarStateBase):
       ]
 
     # FrogPilot variables
+    if CP.flags & GMFlags.PEDAL_LONG:
+      messages += [
+        ("EVDriveMode", 0),
+      ]
 
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus.POWERTRAIN)
 

@@ -200,10 +200,18 @@ class Controls:
     # FrogPilot variables
     self.frogpilot_events_prev = []
 
+    self.CC_prev = car.CarControl.new_message()
+
     self.frogpilot_car_events = FrogPilotCarEvents(self.CP)
     self.frogpilot_events = FrogPilotEvents()
 
     self.fppm = messaging.PubMaster(["frogpilotOnroadEvents"])
+
+    if not self.CP.dashcamOnly and frogpilot_utilities.is_pedal_missing(self.CP, self.params) and self.params.get_bool("OpenpilotEnabledToggle"):
+      self.startup_event = None
+
+      self.frogpilot_events.add(FrogPilotEventName.pedalMissing, static=True)
+      set_offroad_alert("Offroad_PedalMissing", True)
 
   def set_initial_state(self):
     if REPLAY:
@@ -268,7 +276,7 @@ class Controls:
           self.events.add(EventName.startupCruiseCanceled)
 
       # FrogPilot variables
-      frogpilot_car_events = self.frogpilot_car_events.update(self.sm["frogpilotCarState"]).to_msg()
+      frogpilot_car_events = self.frogpilot_car_events.update(self.sm["frogpilotCarState"], CS, self.CC_prev.longActive, self.sm).to_msg()
       self.frogpilot_events.add_from_msg(frogpilot_car_events)
 
     # Create events for temperature, disk space, and memory
@@ -376,6 +384,8 @@ class Controls:
       self.events.add(EventName.canError)
 
       # FrogPilot variables
+      if self.sm["frogpilotCarState"].pedalLost:
+        self.frogpilot_events.add(FrogPilotEventName.pedalLost)
 
     # generic catch-all. ideally, a more specific event should be added above instead
     has_disable_events = self.events.contains(ET.NO_ENTRY) and (self.events.contains(ET.SOFT_DISABLE) or self.events.contains(ET.IMMEDIATE_DISABLE))
@@ -656,6 +666,8 @@ class Controls:
         pid_accel_limits = (max(pid_accel_limits[0], (CC_LONG_HOLD_SPEED - CS.vEgo) / CC_LONG_HOLD_TIME), pid_accel_limits[1])
 
       # FrogPilot variables
+      if self.sm["frogpilotCarState"].pedalFaulted:
+        pid_accel_limits = (pid_accel_limits[0], 0.0)
 
       actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
 
@@ -801,6 +813,12 @@ class Controls:
     # FrogPilot variables
     alerts += self.frogpilot_events.create_alerts(self.current_alert_types, [self.CP, CS, self.sm, self.is_metric, self.soft_disable_timer, pers])
 
+    # A lost pedal's alerts take the place of comma's for the same CAN error
+    replacements = {f"canError/{alert.event_type}": alert for alert in alerts if alert.alert_type.startswith("pedalLost/")}
+
+    # Each goes in the spot of the one it replaces, since the first of two equal alerts shows
+    alerts = [replacements.get(alert.alert_type, alert) for alert in alerts if alert not in replacements.values()]
+
     self.AM.add_many(self.sm.frame, alerts)
     current_alert = self.AM.process_alerts(self.sm.frame, clear_event_types)
     if current_alert:
@@ -889,6 +907,8 @@ class Controls:
       fpce_send.frogpilotOnroadEvents.events = self.frogpilot_events.to_msg()
       self.fppm.send("frogpilotOnroadEvents", fpce_send)
     self.frogpilot_events_prev = self.frogpilot_events.names.copy()
+
+    self.CC_prev = CC
 
   def step(self):
     start_time = time.monotonic()

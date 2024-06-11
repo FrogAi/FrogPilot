@@ -78,6 +78,10 @@ const CanMsg TOYOTA_SECOC_LONG_TX_MSGS[] = {
 };
 
 // FrogPilot variables
+const CanMsg TOYOTA_INTERCEPTOR_LONG_TX_MSGS[] = {
+  TOYOTA_COMMON_LONG_TX_MSGS
+  {0x200, 0, 6},
+};
 
 #define TOYOTA_COMMON_RX_CHECKS(lta)                                                                        \
   {.msg = {{ 0xaa, 0, 8, .check_checksum = false, .quality_flag = true, .frequency = 83U}, { 0 }, { 0 }}},  \
@@ -117,6 +121,20 @@ RxCheck toyota_secoc_rx_checks[] = {
 };
 
 // FrogPilot variables
+RxCheck toyota_lka_alt_brake_interceptor_rx_checks[] = {
+  TOYOTA_ALT_BRAKE_RX_CHECKS(false)
+  GAS_INTERCEPTOR_RX_CHECK
+};
+
+RxCheck toyota_lka_interceptor_rx_checks[] = {
+  TOYOTA_RX_CHECKS(false)
+  GAS_INTERCEPTOR_RX_CHECK
+};
+
+RxCheck toyota_lta_interceptor_rx_checks[] = {
+  TOYOTA_RX_CHECKS(true)
+  GAS_INTERCEPTOR_RX_CHECK
+};
 
 // safety param flags
 // first byte is for EPS factor, second is for flags
@@ -128,6 +146,7 @@ const uint32_t TOYOTA_PARAM_LTA = 4UL << TOYOTA_PARAM_OFFSET;
 const uint32_t TOYOTA_PARAM_SECOC = 16UL << TOYOTA_PARAM_OFFSET;
 
 // FrogPilot variables
+const uint32_t TOYOTA_PARAM_GAS_INTERCEPTOR = 8UL << TOYOTA_PARAM_OFFSET;
 
 bool toyota_secoc = false;
 bool toyota_alt_brake = false;
@@ -144,6 +163,9 @@ static uint32_t toyota_compute_checksum(const CANPacket_t *to_push) {
   }
 
   // FrogPilot variables
+  if (addr == 0x201) {
+    checksum = (uint8_t)gas_interceptor_compute_checksum(to_push);
+  }
 
   return checksum;
 }
@@ -225,7 +247,9 @@ static void toyota_rx_hook(const CANPacket_t *to_push) {
       if (addr == 0x1D2) {
         bool cruise_engaged = GET_BIT(to_push, 5U);  // PCM_CRUISE.CRUISE_ACTIVE
         pcm_cruise_check(cruise_engaged);
-        gas_pressed = !GET_BIT(to_push, 4U);  // PCM_CRUISE.GAS_RELEASED
+        if (!enable_gas_interceptor) {
+          gas_pressed = !GET_BIT(to_push, 4U);  // PCM_CRUISE.GAS_RELEASED
+        }
       }
       if (!toyota_alt_brake && (addr == 0x226)) {
         brake_pressed = GET_BIT(to_push, 37U);  // BRAKE_MODULE.BRAKE_PRESSED (toyota_nodsu_pt_generated.dbc)
@@ -266,6 +290,11 @@ static void toyota_rx_hook(const CANPacket_t *to_push) {
     }
 
     // FrogPilot variables
+    const int TOYOTA_INTERCEPTOR_THRESHOLD = 805;  // comma's, and a Toyota's pedal reads 723 to 735 with no foot on it
+
+    if ((addr == 0x201) && (GET_LEN(to_push) == 6U) && enable_gas_interceptor) {
+      gas_pressed = gas_interceptor_get_gas(to_push) > TOYOTA_INTERCEPTOR_THRESHOLD;
+    }
 
     generic_rx_checks(stock_ecu_detected);
   }
@@ -404,6 +433,9 @@ static bool toyota_tx_hook(const CANPacket_t *to_send) {
     }
 
     // FrogPilot variables
+    if ((addr == 0x200) && longitudinal_interceptor_checks(to_send)) {
+      tx = false;
+    }
   }
 
   // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
@@ -459,6 +491,19 @@ static safety_config toyota_init(uint16_t param) {
   }
 
   // FrogPilot variables
+  enable_gas_interceptor = GET_FLAG(param, TOYOTA_PARAM_GAS_INTERCEPTOR) && !toyota_secoc && !toyota_stock_longitudinal;
+
+  if (enable_gas_interceptor) {
+    SET_TX_MSGS(TOYOTA_INTERCEPTOR_LONG_TX_MSGS, ret);
+
+    if (toyota_lta) {
+      SET_RX_CHECKS(toyota_lta_interceptor_rx_checks, ret);
+    } else if (toyota_alt_brake) {
+      SET_RX_CHECKS(toyota_lka_alt_brake_interceptor_rx_checks, ret);
+    } else {
+      SET_RX_CHECKS(toyota_lka_interceptor_rx_checks, ret);
+    }
+  }
 
   return ret;
 }
@@ -500,4 +545,5 @@ const safety_hooks toyota_hooks = {
   .get_quality_flag_valid = toyota_get_quality_flag_valid,
 
   // FrogPilot variables
+  .get_counter = gas_interceptor_get_counter,
 };

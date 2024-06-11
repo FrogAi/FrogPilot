@@ -79,6 +79,16 @@ AbstractAlert::AbstractAlert(bool hasRebootBtn, QWidget *parent) : QFrame(parent
   pedal_long_btn->setStyleSheet(R"(color: white; background-color: #4F4F4F;)");
 
   // FrogPilot variables
+  pedal_missing_btn = new QPushButton(tr("Use openpilot Without Pedal"));
+  pedal_missing_btn->setVisible(false);
+  pedal_missing_btn->setFixedHeight(125);
+  footer_layout->addWidget(pedal_missing_btn, 0, Qt::AlignBottom | Qt::AlignRight);
+  QObject::connect(pedal_missing_btn, &QPushButton::clicked, [=]() {
+    params.remove("Offroad_PedalMissing");
+    params.remove("PedalCar");
+  });
+  QObject::connect(pedal_missing_btn, &QPushButton::clicked, this, &AbstractAlert::dismiss);
+  pedal_missing_btn->setStyleSheet(R"(color: white; background-color: #4F4F4F; padding: 0 60px;)");
 }
 
 int OffroadAlert::refresh() {
@@ -129,6 +139,7 @@ int OffroadAlert::refresh() {
   pedal_long_btn->setVisible(!alerts["Offroad_PedalLong"]->text().isEmpty() && snooze_btn->isHidden());
 
   // FrogPilot variables
+  pedal_missing_btn->setVisible(!alerts["Offroad_PedalMissing"]->text().isEmpty());
 
   return alertCount;
 }

@@ -5,9 +5,10 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.common.numpy_fast import clip, interp
 from openpilot.common.realtime import DT_CTRL
 from opendbc.can.packer import CANPacker
+from openpilot.selfdrive.car import create_gas_interceptor_command
 from openpilot.selfdrive.car.honda import hondacan
 from openpilot.selfdrive.car.honda.values import CruiseButtons, VISUAL_HUD, HONDA_BOSCH, HONDA_BOSCH_CANFD, HONDA_BOSCH_RADARLESS, \
-                                                 HONDA_NIDEC_ALT_PCM_ACCEL, CarControllerParams
+                                                 HONDA_NIDEC_ALT_PCM_ACCEL, CarControllerParams, HondaFlags
 from openpilot.selfdrive.car.interfaces import CarControllerBase
 from openpilot.selfdrive.controls.lib.drive_helpers import rate_limit
 
@@ -207,7 +208,7 @@ class CarController(CarControllerBase):
                     0.5]
     # The Honda ODYSSEY seems to have different PCM_ACCEL
     # msgs, is it other cars too?
-    if not CC.longActive:
+    if not CC.longActive or self.CP.flags & HondaFlags.HAS_PEDAL:
       pcm_speed = 0.0
       pcm_accel = int(0.0)
     elif self.CP.carFingerprint in HONDA_NIDEC_ALT_PCM_ACCEL:
@@ -265,6 +266,14 @@ class CarController(CarControllerBase):
           self.brake = apply_brake / self.params.NIDEC_BRAKE_MAX
 
           # FrogPilot variables
+          if self.CP.flags & HondaFlags.HAS_PEDAL:
+            if CC.longActive and not CS.fp_ret.pedalFaulted and not CS.out.stockAeb:
+              pedal_factor = interp(CS.out.vEgo, self.params.PEDAL_FACTOR_BP, self.params.PEDAL_FACTOR_V)
+              self.gas = clip(pedal_factor * (gas - brake + wind_brake * 3 / 4), 0.0, 1.0)
+            else:
+              self.gas = 0.0
+
+            can_sends.append(create_gas_interceptor_command(self.packer, self.gas, self.frame // 2))
 
     # Send dashboard UI commands.
     if self.frame % 10 == 0:
@@ -273,7 +282,7 @@ class CarController(CarControllerBase):
       can_sends.extend(hondacan.create_ui_commands(self.packer, self.CAN, self.CP, CC.enabled, pcm_speed, hud, CS.is_metric, CS.acc_hud, CS.lkas_hud,
                                                    CC.latActive and not CS.low_speed_lockout))
 
-      if self.CP.openpilotLongitudinalControl and self.CP.carFingerprint not in HONDA_BOSCH:
+      if self.CP.openpilotLongitudinalControl and self.CP.carFingerprint not in HONDA_BOSCH and not self.CP.flags & HondaFlags.HAS_PEDAL:
         self.speed = pcm_speed
         self.gas = pcm_accel / self.params.NIDEC_GAS_MAX
 

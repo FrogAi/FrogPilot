@@ -200,6 +200,7 @@ class Panda:
   FLAG_TOYOTA_SECOC = (16 << 8)
 
   # FrogPilot variables
+  FLAG_TOYOTA_GAS_INTERCEPTOR = (8 << 8)
 
   FLAG_HONDA_ALT_BRAKE = 1
   FLAG_HONDA_BOSCH_LONG = 2
@@ -210,6 +211,7 @@ class Panda:
   FLAG_HONDA_NO_ENGINE_DATA = 128
 
   # FrogPilot variables
+  FLAG_HONDA_GAS_INTERCEPTOR = 32
 
   FLAG_HYUNDAI_EV_GAS = 1
   FLAG_HYUNDAI_HYBRID_GAS = 2

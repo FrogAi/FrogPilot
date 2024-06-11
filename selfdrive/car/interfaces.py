@@ -260,6 +260,13 @@ class CarInterfaceBase(ABC):
       self.CS.out = ret.as_reader()
 
     # FrogPilot variables
+    if not ret.canValid:
+      invalid_messages = set()
+      for cp in self.can_parsers:
+        if cp is not None:
+          invalid_messages |= cp.invalid_messages
+
+      self.CS.fp_ret.pedalLost = invalid_messages == {"GAS_SENSOR"}
 
     return ret
 
