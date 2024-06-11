@@ -20,6 +20,7 @@ from openpilot.common.swaglog import cloudlog
 
 from openpilot.selfdrive.car.car_helpers import get_car_interface, get_startup_event
 from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR, GMFlags
+from openpilot.selfdrive.car.toyota.values import ToyotaFlags
 from openpilot.selfdrive.controls.lib.alertmanager import AlertManager, set_offroad_alert
 from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_INITIAL, VCruiseHelper, clip_curvature
 from openpilot.selfdrive.controls.lib.events import Events, ET
@@ -200,6 +201,9 @@ class Controls:
     # FrogPilot variables
     self.frogpilot_events_prev = []
 
+    self.checks_smart_dsu = (self.CP.carName == "toyota" and self.CP.flags & ToyotaFlags.SMART_DSU and self.CP.openpilotLongitudinalControl and
+                             not self.CP.passive)
+
     self.holds_one_speed = frogpilot_utilities.holds_one_speed(self.CP)
 
     self.CC_prev = car.CarControl.new_message()
@@ -232,6 +236,11 @@ class Controls:
 
     # FrogPilot variables
     self.frogpilot_events.clear()
+
+    if self.checks_smart_dsu and self.sm["frogpilotCarState"].smartDSUOutdated:
+      self.checks_smart_dsu = False
+
+      set_offroad_alert("Offroad_SmartDSUOutdated", True)
 
     if self.holds_one_speed:
       if CS.cruiseState.enabled and self.CP.dashcamOnly and not self.CS_prev.cruiseState.enabled:

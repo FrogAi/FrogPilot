@@ -56,8 +56,12 @@ class CarInterface(CarInterfaceBase):
     # 0x2AA is sent by a similar device which intercepts the radar instead of DSU on NO_DSU_CARs
     if not ret.flags & ToyotaFlags.SECOC.value:
       # FrogPilot variables
+      # Some Camrys' brakes may not answer at low speeds, and a SmartDSU hides which ones
+      # On real drives, the cars with UNSUPPORTED_DSU follow 0x283, which a SmartDSU doesn't hold back
+      smart_dsu = 0x2FF in fingerprint[0] and candidate in (MODIFIED_CARS.keys() - UNSUPPORTED_DSU_CAR) and \
+                  not (candidate == CAR.TOYOTA_CAMRY and Params().get_bool("IsReleaseBranch"))
 
-      if 0x2FF in fingerprint[0] or (0x2AA in fingerprint[0] and candidate in (NO_DSU_CAR & MODIFIED_CARS.keys())):
+      if smart_dsu or (0x2AA in fingerprint[0] and candidate in (NO_DSU_CAR & MODIFIED_CARS.keys())):
         ret.flags |= ToyotaFlags.SMART_DSU.value
 
       if 0x2AA in fingerprint[0] and candidate in (NO_DSU_CAR & MODIFIED_CARS.keys()):
@@ -168,7 +172,9 @@ class CarInterface(CarInterfaceBase):
     ret.autoResumeSng = ret.openpilotLongitudinalControl and candidate in NO_STOP_TIMER_CAR
 
     # FrogPilot variables
-    if ret.flags & (ToyotaFlags.DSU_HARNESS | ToyotaFlags.RADAR_CAN_FILTER):
+    if ret.flags & (ToyotaFlags.DSU_HARNESS | ToyotaFlags.SMART_DSU):
+      stop_and_go = True
+
       ret.autoResumeSng = ret.openpilotLongitudinalControl
 
       ret.carFingerprint = MODIFIED_CARS[candidate]

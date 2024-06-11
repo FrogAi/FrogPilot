@@ -215,6 +215,7 @@ class CarState(CarStateBase):
         self.distance_button = cp.vl["SDSU"]["FD_BUTTON"]
 
         # FrogPilot variables
+        self.fp_ret.smartDSUOutdated = cp.ts_nanos["SDSU"]["STATE_COUNTER_CHECKSUM"] != 0 and cp.vl["SDSU"]["STATE_COUNTER_CHECKSUM"] == 0
 
     # FrogPilot variables
     self.accel_button = cp.vl["CLUTCH"]["RES_BTN"]
@@ -306,7 +307,7 @@ class CarState(CarStateBase):
 
     if CP.flags & ToyotaFlags.SMART_DSU and not CP.flags & ToyotaFlags.RADAR_CAN_FILTER:
       messages += [
-        ("SDSU", 100),
+        ("SDSU", 0),
       ]
 
     # FrogPilot variables
