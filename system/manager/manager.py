@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import datetime
 import os
+import re
 import signal
 import sys
 import time
@@ -13,12 +14,14 @@ from openpilot.common.file_helpers import atomic_write_in_dir
 from openpilot.common.params import Params, ParamKeyType
 from openpilot.common.text_window import TextWindow
 from openpilot.system.hardware import HARDWARE, PC
+from openpilot.system.hardware.hw import Paths
 from openpilot.system.manager.helpers import unblock_stdout, write_onroad_params, save_bootlog
 from openpilot.system.manager.process import ensure_running
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.system.athena.registration import register, UNREGISTERED_DONGLE_ID
 from openpilot.common.swaglog import cloudlog, add_file_handler
 from openpilot.system.version import get_build_metadata, terms_version, training_version
+from openpilot.system.loggerd.uploader import clear_locks
 
 from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths, frogpilot_settings_copy, frogpilot_variables
 from openpilot.frogpilot.system.manager import frogpilot_helpers
@@ -29,6 +32,9 @@ def manager_init() -> None:
   # FrogPilot variables
   frogpilot_settings_copy.sync(Params())
 
+  # comma's IDs are hexadecimal, and any other one was made up by an older version for a device comma refused
+  if re.search("[^0-9a-f]", Params().get("DongleId", encoding="utf8") or ""):
+    Params().put("DongleId", UNREGISTERED_DONGLE_ID)
 
   save_bootlog()
 
@@ -143,10 +149,12 @@ def manager_thread() -> None:
 
   ignore: list[str] = []
   if params.get("DongleId", encoding='utf8') in (None, UNREGISTERED_DONGLE_ID):
+    ignore += ["manage_athenad", "navd", "uploader"]
 
     # FrogPilot variables
+    # the uploader does this on other devices
+    clear_locks(Paths.log_root())
 
-    ignore += ["manage_athenad", "uploader"]
   if os.getenv("NOBOARD") is not None:
     ignore.append("pandad")
   ignore += [x for x in os.getenv("BLOCK", "").split(",") if len(x) > 0]
