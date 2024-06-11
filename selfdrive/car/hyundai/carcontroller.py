@@ -156,6 +156,9 @@ class CarController(CarControllerBase):
     # steering torque
     else:
       # FrogPilot variables
+      if self.params.TACO_TORQUE_HACK:
+        self.params.update_taco_torque_hack(CS.out.vEgoRaw)
+        self.apply_steer_last = clip(self.apply_steer_last, -self.params.STEER_MAX, self.params.STEER_MAX)
 
       new_steer = int(round(actuators.steer * self.params.STEER_MAX))
       apply_steer = apply_driver_steer_torque_limits(new_steer, self.apply_steer_last, CS.out.steeringTorque, self.params)

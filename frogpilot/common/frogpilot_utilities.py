@@ -1,6 +1,21 @@
 from openpilot.selfdrive.car.gm.values import CC_ONLY_CAR
+from openpilot.selfdrive.car.hyundai.values import TACO_TORQUE_HACK_CARS
+from panda import Panda
 
 from openpilot.frogpilot.common import frogpilot_variables
+
+
+def apply_taco_torque_hack(CI, params):
+  settings = frogpilot_variables.FrogPilotSettings(params)
+  settings.CP = CI.CP
+
+  if not settings.get_value("TacoTorqueHack"):
+    return CI
+
+  CI.CP.carFingerprint = TACO_TORQUE_HACK_CARS[CI.CP.carFingerprint.removesuffix("_MODIFIED")]
+  CI.CP.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CANFD_TACO_TORQUE_HACK
+
+  return type(CI)(CI.CP, type(CI.CC), type(CI.CS))
 
 
 def are_uploads_paused(params):

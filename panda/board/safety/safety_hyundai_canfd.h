@@ -171,6 +171,7 @@ const int HYUNDAI_PARAM_CANFD_CCNC = 2048;
 const int HYUNDAI_PARAM_CANFD_ANGLE_STEERING = 8192;
 
 // FrogPilot variables
+const int HYUNDAI_PARAM_CANFD_TACO_TORQUE_HACK = 16384;
 
 bool hyundai_canfd_alt_buttons = false;
 bool hyundai_canfd_hda2_alt_steering = false;
@@ -179,6 +180,7 @@ bool hyundai_canfd_angle_steering = false;
 bool hyundai_canfd_lfa_alt_steering = false;
 
 // FrogPilot variables
+bool hyundai_canfd_taco_torque_hack = false;
 
 
 int hyundai_canfd_hda2_get_lkas_addr(void) {
@@ -394,6 +396,29 @@ static bool hyundai_canfd_tx_hook(const CANPacket_t *to_send) {
 
       violation = hyundai_canfd_angle_cmd_checks(desired_angle, angle_active, torque_reduction_gain, torque_violation, HYUNDAI_CANFD_ANGLE_STEERING_LIMITS);
     // FrogPilot variables
+    } else if (hyundai_canfd_taco_torque_hack) {
+      const float HYUNDAI_CANFD_TACO_TORQUE_HACK_LOW_SPEED = 13.0;  // m/s, 2 above where openpilot lowers its own limits
+
+      // the average of all four wheels, like openpilot, so the two agree on the speed when one wheel spins
+      const bool low_speed = (vehicle_speed.values[0] / VEHICLE_SPEED_FACTOR) < HYUNDAI_CANFD_TACO_TORQUE_HACK_LOW_SPEED;
+
+      const SteeringLimits HYUNDAI_CANFD_TACO_TORQUE_HACK_STEERING_LIMITS = {
+        .max_steer = low_speed ? 384 : 330,
+        .max_rt_delta = low_speed ? 375 : 112,
+        .max_rt_interval = HYUNDAI_CANFD_STEERING_LIMITS.max_rt_interval,
+        .max_rate_up = low_speed ? 10 : 2,
+        .max_rate_down = 3,
+        .driver_torque_allowance = 350,
+        .driver_torque_factor = HYUNDAI_CANFD_STEERING_LIMITS.driver_torque_factor,
+        .type = HYUNDAI_CANFD_STEERING_LIMITS.type,
+
+        .min_valid_request_frames = HYUNDAI_CANFD_STEERING_LIMITS.min_valid_request_frames,
+        .max_invalid_request_frames = HYUNDAI_CANFD_STEERING_LIMITS.max_invalid_request_frames,
+        .min_valid_request_rt_interval = HYUNDAI_CANFD_STEERING_LIMITS.min_valid_request_rt_interval,
+        .has_steer_req_tolerance = HYUNDAI_CANFD_STEERING_LIMITS.has_steer_req_tolerance,
+      };
+
+      violation = steer_torque_cmd_checks(desired_torque, steer_req, HYUNDAI_CANFD_TACO_TORQUE_HACK_STEERING_LIMITS);
     } else {
       violation = steer_torque_cmd_checks(desired_torque, steer_req, HYUNDAI_CANFD_STEERING_LIMITS);
     }
@@ -563,6 +588,7 @@ static safety_config hyundai_canfd_init(uint16_t param) {
   }
 
   // FrogPilot variables
+  hyundai_canfd_taco_torque_hack = GET_FLAG(param, HYUNDAI_PARAM_CANFD_TACO_TORQUE_HACK);
 
   return ret;
 }

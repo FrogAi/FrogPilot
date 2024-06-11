@@ -3,6 +3,7 @@ import json
 from cereal import car
 from openpilot.selfdrive.car.gm.values import GMFlags
 from openpilot.selfdrive.car.honda.values import HondaFlags
+from openpilot.selfdrive.car.hyundai.values import TACO_TORQUE_HACK_CARS
 from openpilot.selfdrive.car.subaru.values import SubaruFlags
 from openpilot.selfdrive.car.toyota.values import ToyotaFlags
 
@@ -128,6 +129,12 @@ SETTINGS: dict[str, dict] = {
   },
   "SubaruSNG": {
     "cars": lambda CP: CP.carName == "subaru" and bool(CP.flags & SubaruFlags.SNG),
+    "parent": None,
+    "stock_value": False,
+    "tuning_level": TUNING_LEVELS["ADVANCED"],
+  },
+  "TacoTorqueHack": {
+    "cars": lambda CP: CP.carFingerprint.removesuffix("_MODIFIED") in TACO_TORQUE_HACK_CARS,
     "parent": None,
     "stock_value": False,
     "tuning_level": TUNING_LEVELS["ADVANCED"],
