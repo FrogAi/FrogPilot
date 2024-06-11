@@ -359,12 +359,12 @@ class CarController(CarControllerBase):
                                                      hud_control.rightLaneVisible, hud_control.leftLaneDepart,
                                                      hud_control.rightLaneDepart, CC.enabled, lkas_status, CS.lkas_hud))
 
-      if (self.frame % 100 == 0 or send_ui) and (self.CP.enableDsu or self.CP.flags & ToyotaFlags.DISABLE_RADAR.value):
+      if (self.frame % 100 == 0 or send_ui) and (CS.dsu_silent or self.CP.flags & ToyotaFlags.DISABLE_RADAR.value):
         can_sends.append(toyotacan.create_fcw_command(self.packer, fcw_alert))
 
     # *** static msgs ***
     for addr, cars, bus, fr_step, vl in STATIC_DSU_MSGS:
-      if self.frame % fr_step == 0 and self.CP.enableDsu and self.CP.carFingerprint in cars:
+      if self.frame % fr_step == 0 and CS.dsu_silent and self.CP.carFingerprint in cars:
         can_sends.append(make_can_msg(addr, vl, bus))
 
     # keep radar disabled

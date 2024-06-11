@@ -242,6 +242,9 @@ class Car:
                    self.sm.seen['onroadEvents'])
 
     # FrogPilot variables
+    # Without openpilot's messages in its first few seconds, this car's cruise control locks itself for the whole drive
+    if not initialized and self.CP.enableDsu:
+      initialized = self.frogpilot_toggles is not None and self.sm.seen["carControl"]
 
     if not self.CP.passive and initialized:
       self.controls_update(CS, self.sm['carControl'])

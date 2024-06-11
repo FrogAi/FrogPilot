@@ -62,6 +62,8 @@ class CarState(CarStateBase):
     self.secoc_synchronization = None
 
     # FrogPilot variables
+    self.dsu_silent = False
+
     self.accel_button = 0
     self.decel_button = 0
 
@@ -228,6 +230,12 @@ class CarState(CarStateBase):
 
       ret.buttonEvents = create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
 
+    if self.CP.enableDsu:
+      # One message from the car's own DSU shows that it's there after all
+      self.dsu_silent = cp.ts_nanos["PRE_COLLISION"]["FORCE"] == 0
+
+      ret.accFaulted |= not self.dsu_silent
+
     if self.has_pedal:
       ret.cruiseState.standstill = False
 
@@ -312,6 +320,9 @@ class CarState(CarStateBase):
 
     # FrogPilot variables
     messages.append(("CLUTCH", 0))
+
+    if CP.enableDsu:
+      messages.append(("PRE_COLLISION", 0))
 
     if CP.flags & ToyotaFlags.HAS_PEDAL:
       messages.append(("GAS_SENSOR", 50))

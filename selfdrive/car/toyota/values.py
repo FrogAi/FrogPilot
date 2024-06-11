@@ -685,5 +685,19 @@ SECOC_DISTANCE_BUTTON_CAR = {CAR.TOYOTA_RAV4_PRIME, CAR.TOYOTA_SIENNA_4TH_GEN}
 # FrogPilot variables
 EPS_SCALE.update({modified: EPS_SCALE[stock] for stock, modified in MODIFIED_CARS.items()})
 
+# On real drives, the Avalon 2019's own DSU sends each of these
+STATIC_DSU_MSGS += [
+  (0x128, (CAR.TOYOTA_AVALON_2019,), 1,   3, b"\xf9\x40\xc0\x00\x00\x28"),
+  (0x141, (CAR.TOYOTA_AVALON_2019,), 1,   2, b"\x00\x00\x00\x46"),
+  (0x160, (CAR.TOYOTA_AVALON_2019,), 1,   7, b"\x00\x00\x08\x12\x01\x31\x9c\x51"),
+  (0x161, (CAR.TOYOTA_AVALON_2019,), 1,   7, b"\x00\x1e\x00\x00\x00\x80\x07"),
+  (0x283, (CAR.TOYOTA_AVALON_2019,), 0,   3, b"\x00\x00\x00\x00\x00\x00\x8c"),
+  (0x344, (CAR.TOYOTA_AVALON_2019,), 0,   5, b"\x00\x00\x01\x00\x00\x00\x00\x50"),
+  (0x365, (CAR.TOYOTA_AVALON_2019,), 0,  20, b"\x00\x00\x00\x80\xfc\x00\x08"),
+  (0x366, (CAR.TOYOTA_AVALON_2019,), 0,  20, b"\x00\x00\x4d\x83\x00\x02\x00"),
+  (0x470, (CAR.TOYOTA_AVALON_2019,), 1, 100, b"\x00\x00\x02\x7a"),
+  (0x4CB, (CAR.TOYOTA_AVALON_2019,), 0, 100, b"\x0c\x00\x00\x00\x00\x00\x00\x00"),
+]
+
 for index, (addr, cars, bus, fr_step, vl) in enumerate(STATIC_DSU_MSGS):
   STATIC_DSU_MSGS[index] = (addr, (*cars, *(MODIFIED_CARS[platform] for platform in cars)), bus, fr_step, vl)

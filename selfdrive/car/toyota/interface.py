@@ -78,6 +78,9 @@ class CarInterface(CarInterfaceBase):
                                         and not (ret.flags & ToyotaFlags.SMART_DSU)
 
     # FrogPilot variables
+    # Only the DSU sends 0x283, through a harness too, and it does so even when it misses the firmware query
+    ret.enableDsu &= 0x283 not in fingerprint[0]
+
     if ret.enableDsu or ret.flags & ToyotaFlags.SMART_DSU:
       ret.flags &= ~ToyotaFlags.DSU_HARNESS.value
 
@@ -172,7 +175,7 @@ class CarInterface(CarInterfaceBase):
     ret.autoResumeSng = ret.openpilotLongitudinalControl and candidate in NO_STOP_TIMER_CAR
 
     # FrogPilot variables
-    if ret.flags & (ToyotaFlags.DSU_HARNESS | ToyotaFlags.SMART_DSU):
+    if (ret.enableDsu and not docs) or ret.flags & (ToyotaFlags.DSU_HARNESS | ToyotaFlags.SMART_DSU):
       stop_and_go = True
 
       ret.autoResumeSng = ret.openpilotLongitudinalControl
@@ -191,12 +194,8 @@ class CarInterface(CarInterfaceBase):
 
     # FrogPilot variables
     if 0x201 in fingerprint[0] and candidate in (MODIFIED_CARS.keys() - TSS2_CAR) and ret.openpilotLongitudinalControl:
-      ret.minEnableSpeed = -1.
-
       ret.flags |= ToyotaFlags.HAS_PEDAL.value
       ret.safetyConfigs[0].safetyParam |= Panda.FLAG_TOYOTA_GAS_INTERCEPTOR
-
-      ret.carFingerprint = MODIFIED_CARS[candidate]
 
     return ret
 
