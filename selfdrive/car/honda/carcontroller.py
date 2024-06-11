@@ -12,6 +12,8 @@ from openpilot.selfdrive.car.honda.values import CruiseButtons, VISUAL_HUD, HOND
 from openpilot.selfdrive.car.interfaces import CarControllerBase
 from openpilot.selfdrive.controls.lib.drive_helpers import rate_limit
 
+from openpilot.frogpilot.selfdrive.car.tunes import frogpilot_honda_tune
+
 VisualAlert = car.CarControl.HUDControl.VisualAlert
 LongCtrlState = car.CarControl.Actuators.LongControlState
 
@@ -168,9 +170,13 @@ class CarController(CarControllerBase):
     self.last_steer = limited_steer
 
     # FrogPilot variables
+    if brake > 0. and self.CP.flags & HondaFlags.NIDEC_BRAKE_TUNE:
+      requested_brake = frogpilot_honda_tune.get_requested_brake(accel, brake)
+    else:
+      requested_brake = brake
 
     # *** apply brake hysteresis ***
-    pre_limit_brake, self.braking, self.brake_steady = actuator_hysteresis(brake, self.braking, self.brake_steady,
+    pre_limit_brake, self.braking, self.brake_steady = actuator_hysteresis(requested_brake, self.braking, self.brake_steady,
                                                                            CS.out.vEgo, self.CP.carFingerprint)
 
     # *** rate limit after the enable check ***
@@ -213,7 +219,7 @@ class CarController(CarControllerBase):
       pcm_accel = int(0.0)
     elif self.CP.carFingerprint in HONDA_NIDEC_ALT_PCM_ACCEL:
       pcm_speed_V = [0.0,
-                     clip(CS.out.vEgo - 3.0, 0.0, 100.0),
+                     clip(CS.out.vEgo - frogpilot_honda_tune.ODYSSEY_SPEED_DROP, 0.0, 100.0),
                      clip(CS.out.vEgo + 0.0, 0.0, 100.0),
                      clip(CS.out.vEgo + 5.0, 0.0, 100.0)]
       pcm_speed = interp(gas - brake, pcm_speed_BP, pcm_speed_V)
@@ -254,6 +260,8 @@ class CarController(CarControllerBase):
           apply_brake = clip(self.brake_last - wind_brake, 0.0, 1.0)
 
           # FrogPilot variables
+          if self.CP.flags & HondaFlags.NIDEC_BRAKE_TUNE:
+            apply_brake = frogpilot_honda_tune.get_apply_brake(self.brake_last, wind_brake)
 
           apply_brake = int(clip(apply_brake * self.params.NIDEC_BRAKE_MAX, 0, self.params.NIDEC_BRAKE_MAX - 1))
           pump_on, self.last_pump_ts = brake_pump_hysteresis(apply_brake, self.apply_brake_last, self.last_pump_ts, ts)
