@@ -12,11 +12,13 @@ from openpilot.selfdrive.car.interfaces import ACCEL_MIN, ACCEL_MAX
 from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
 from openpilot.selfdrive.controls.lib.curve_speed import CurveSpeed
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
-from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc
+from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc, get_jerk_factor, get_T_FOLLOW
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
 from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_MAX, V_CRUISE_UNSET, CONTROL_N, MIN_STABLE_DELAY, \
                                                            get_accel_from_plan, should_stop, smooth_value
 from openpilot.common.swaglog import cloudlog
+
+from openpilot.frogpilot.selfdrive.controls.lib.frogpilot_longitudinal_planner import FrogPilotLongitudinalPlanner
 
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
 A_CRUISE_MAX_BP = [0., 10.0, 25., 40.]
@@ -33,9 +35,7 @@ _A_TOTAL_MAX_BP = [20., 40.]
 def get_max_accel(v_ego):
   return np.interp(v_ego, A_CRUISE_MAX_BP, A_CRUISE_MAX_VALS)
 
-def get_cruise_accel(e2e, v_cruise, v_ego, a_cruise_prev, a_target_prev, angle_steers, CP, dt, a_min=A_CRUISE_MIN):
-  max_accel = ACCEL_MAX if e2e else get_max_accel(v_ego)
-
+def get_cruise_accel(e2e, v_cruise, v_ego, a_cruise_prev, a_target_prev, angle_steers, CP, dt, a_min=A_CRUISE_MIN, max_accel=ACCEL_MAX):
   if not e2e:
     a_total_max = np.interp(v_ego, _A_TOTAL_MAX_BP, _A_TOTAL_MAX_V)
     a_y = v_ego ** 2 * angle_steers * CV.DEG_TO_RAD / (CP.steerRatio * CP.wheelbase)
@@ -82,15 +82,13 @@ class LongitudinalPlanner:
         self.mpc.accel_min = GAS_CRUISE_ACCEL_MIN
 
     # FrogPilot variables
+    self.frogpilot_longitudinal_planner = FrogPilotLongitudinalPlanner()
 
-  def update(self, sm):
+  def update(self, sm, frogpilot_toggles=None):
     v_ego = max(sm['carState'].vEgo, 0.)
     v_cruise_kph = min(sm['controlsState'].vCruise, V_CRUISE_MAX)
     v_cruise = v_cruise_kph * CV.KPH_TO_MS
     a_cruise_min = A_CRUISE_MIN
-    if sm['controlsState'].forceDecel:
-      v_cruise = 0.0
-      a_cruise_min = A_FORCE_DECEL_MIN
 
     long_control_off = sm['controlsState'].longControlState == LongCtrlState.off
 
@@ -120,7 +118,18 @@ class LongitudinalPlanner:
     # Prevent divergence, smooth in current v_ego
     self.v_desired_filter.x = max(0.0, self.v_desired_filter.update(v_ego))
 
+    max_accel = ACCEL_MAX if sm['controlsState'].experimentalMode else get_max_accel(self.v_desired_filter.x)
+
     # FrogPilot variables
+    self.frogpilot_longitudinal_planner.update(get_jerk_factor(sm["controlsState"].personality), max_accel, a_cruise_min, sm,
+                                               get_T_FOLLOW(sm["controlsState"].personality), v_cruise, frogpilot_toggles)
+
+    a_cruise_min = self.frogpilot_longitudinal_planner.min_acceleration
+    v_cruise = self.frogpilot_longitudinal_planner.v_cruise
+
+    if sm['controlsState'].forceDecel:
+      v_cruise = 0.0
+      a_cruise_min = A_FORCE_DECEL_MIN
 
     # No change cost when user is controlling the speed, or when standstill
     prev_accel_constraint = not (reset_state or sm['carState'].standstill)
@@ -139,10 +148,10 @@ class LongitudinalPlanner:
     else:
       modelV2 = None
 
-    self.mpc.set_weights(prev_accel_constraint, personality=sm['controlsState'].personality)
+    self.mpc.set_weights(prev_accel_constraint, self.frogpilot_longitudinal_planner.jerk_factor)
     self.mpc.set_cur_state(v_ego, a_start)
     x, v, a, j = np.zeros((4, len(T_IDXS_MPC)))  # not used in ACC mode
-    self.mpc.update(modelV2, sm['radarState'], v_cruise, x, v, a, j, personality=sm['controlsState'].personality)
+    self.mpc.update(modelV2, sm['radarState'], v_cruise, x, v, a, j, self.frogpilot_longitudinal_planner.t_follow)
 
     self.v_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.v_solution)
     self.a_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.a_solution)
@@ -164,7 +173,7 @@ class LongitudinalPlanner:
     steer_angle_without_offset = sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg
     self.a_cruise = get_cruise_accel(sm['controlsState'].experimentalMode, v_cruise, self.v_desired_filter.x,
                                      self.a_cruise, self.output_a_target, steer_angle_without_offset, self.CP, self.dt,
-                                     a_cruise_min)
+                                     a_cruise_min, self.frogpilot_longitudinal_planner.max_acceleration)
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
