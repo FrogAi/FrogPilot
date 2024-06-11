@@ -917,3 +917,4 @@ FW_VERSIONS[CAR.RAM_HD_5TH_GEN][(Ecu.srs, 0x744, None)] += [
 ]
 
 # FrogPilot variables
+FW_VERSIONS[CAR.CHRYSLER_PACIFICA_2019_HYBRID][(Ecu.combinationMeter, 0x742, None)] += [b"68358439AE"]
