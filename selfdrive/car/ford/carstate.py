@@ -17,6 +17,10 @@ class CarState(CarStateBase):
     if CP.transmissionType == TransmissionType.automatic:
       self.shifter_values = can_define.dv["PowertrainData_10"]["TrnRng_D_Rq"]
 
+    if CP.flags & FordFlags.CANFD:
+      self.cluster_min_speed = CV.KPH_TO_MS * 1.5
+      self.cluster_speed_hyst_gap = CV.KPH_TO_MS / 2.
+
     self.vehicle_sensors_valid = False
 
     self.prev_distance_button = 0
@@ -34,6 +38,10 @@ class CarState(CarStateBase):
     ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
     ret.yawRate = cp.vl["Yaw_Data_FD1"]["VehYaw_W_Actl"]
     ret.standstill = cp.vl["DesiredTorqBrk"]["VehStop_D_Stat"] == 1
+    if self.CP.flags & FordFlags.CANFD:
+      # both are 0 on a car that doesn't send them, which leaves the dash speed at vEgo
+      ret.vEgoCluster = (ret.vEgoRaw * cp.vl["Cluster_Info_3_FD1"]["DISPLAY_SPEED_SCALING"] / 100. +
+                         cp.vl["Cluster_Info_3_FD1"]["DISPLAY_SPEED_OFFSET"] * CV.KPH_TO_MS)
 
     # gas pedal
     ret.gasPressed = cp.vl["EngVehicleSpThrottle"]["ApedPos_Pc_ActlArb"] / 100. > 1e-6
@@ -130,6 +138,7 @@ class CarState(CarStateBase):
     if CP.flags & FordFlags.CANFD:
       messages += [
         ("Lane_Assist_Data3_FD1", 33),
+        ("Cluster_Info_3_FD1", 0),
       ]
     else:
       messages += [

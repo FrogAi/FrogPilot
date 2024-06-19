@@ -169,6 +169,49 @@ class TestFordCANFD:
     assert CP.dashcamOnly == dashcam_only
 
 
+class TestFordDashSpeed:
+  def shown(self, platform, kph, dash=None):
+    """The dash speed in km/h after two seconds at one speed. Without a dash the car never sends its scale and offset"""
+    CP = CarInterface.get_params(platform, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+
+    for frame in range(200):
+      can = [packer.make_can_msg("BrakeSysFeatures", 0, {"Veh_V_ActlBrk": kph, "VehVActlBrk_D_Qf": 3})]
+      if dash is not None and frame % 10 == 0:
+        can.append(packer.make_can_msg("Cluster_Info_3_FD1", 0, {"DISPLAY_SPEED_SCALING": dash[0], "DISPLAY_SPEED_OFFSET": dash[1]}))
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    return CS.vEgoCluster * CV.MS_TO_KPH, CS.vEgo * CV.MS_TO_KPH
+
+  def test_can_valid_without_the_message(self):
+    CP = CarInterface.get_params(CAR.FORD_F_150_MK14, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+
+    can = [packer.make_can_msg(name, 0, {}) for name in CI.cp.vl if isinstance(name, str) and name != "Cluster_Info_3_FD1"]
+    for _ in range(10):
+      CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CI.cp.can_valid
+
+  def test_matches_the_dash(self):
+    # an F-150 whose own cruise held 55 mph. The shown speed is held steady within half a km/h
+    cluster, speed = self.shown(CAR.FORD_F_150_MK14, 87.13, (100.5, 1.0))
+
+    assert cluster == pytest.approx(88.57, abs=0.51)
+    assert (round(cluster * CV.KPH_TO_MPH), round(speed * CV.KPH_TO_MPH)) == (55, 54)
+
+  def test_stopped(self):
+    assert self.shown(CAR.FORD_F_150_MK14, 0.0, (100.5, 1.0))[0] == 0.0
+
+  @parameterized.expand([CAR.FORD_F_150_MK14, CAR.FORD_ESCAPE_MK4])
+  def test_without_the_message(self, platform):
+    cluster, speed = self.shown(platform, 87.13)
+
+    assert cluster == pytest.approx(speed, abs=0.51)
+
+
 class TestFordDistanceBars:
   def test_shown_after_change(self):
     CP = CarInterface.get_params(CAR.FORD_BRONCO_SPORT_MK1, gen_empty_fingerprint(), [], experimental_long=True, docs=False)
