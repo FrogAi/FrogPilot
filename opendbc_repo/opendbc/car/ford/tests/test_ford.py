@@ -1,9 +1,12 @@
 import random
 import unittest
 
+from opendbc.can import CANPacker
+from opendbc.car import Bus, gen_empty_fingerprint
 from opendbc.car.structs import CarParams
 from opendbc.car.fw_versions import build_fw_dict
-from opendbc.car.ford.values import CAR, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes, match_fw_to_car_fuzzy
+from opendbc.car.ford.interface import CarInterface
+from opendbc.car.ford.values import CAR, DBC, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes, match_fw_to_car_fuzzy
 from opendbc.car.ford.fingerprints import FW_VERSIONS
 from opendbc.testing import fuzzy_test, parameterized
 
@@ -135,3 +138,30 @@ class TestFordFW(unittest.TestCase):
     live_fw[(0x760, None)] = {b"M1MC-2D053-XX\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"}
     candidates = match_fw_to_car_fuzzy(live_fw, '', {expected_fingerprint: offline_fw})
     assert len(candidates) == 0, "Should not match new model year hint"
+
+
+class TestFordDashSpeed(unittest.TestCase):
+  def shown(self, platform, kph, dash=None):
+    """The dash speed in km/h after two seconds at one speed. Without a dash the car never sends its scale and offset"""
+    CP = CarInterface.get_params(platform, gen_empty_fingerprint(), [], False, False, docs=False)
+    CI, packer = CarInterface(CP), CANPacker(DBC[platform][Bus.pt])
+    for frame in range(200):
+      messages = [packer.make_can_msg("BrakeSysFeatures", 0, {"Veh_V_ActlBrk": kph, "VehVActlBrk_D_Qf": 3})]
+      if dash is not None and frame % 10 == 0:
+        messages.append(packer.make_can_msg("Cluster_Info_3_FD1", 0, {"DISPLAY_SPEED_SCALING": dash[0], "DISPLAY_SPEED_OFFSET": dash[1]}))
+      ret = CI.update([(frame * 10_000_000, messages)])
+    return ret.vEgoCluster * 3.6, ret.vEgo * 3.6
+
+  def test_matches_the_dash(self):
+    # an F-150 whose own cruise held 55 mph. The shown speed is held steady within half a km/h
+    cluster, speed = self.shown(CAR.FORD_F_150_MK14, 87.13, (100.5, 1.0))
+    self.assertAlmostEqual(cluster, 88.57, delta=0.51)
+    self.assertEqual((round(cluster / 1.609344), round(speed / 1.609344)), (55, 54))
+
+  def test_stopped(self):
+    self.assertEqual(self.shown(CAR.FORD_F_150_MK14, 0.0, (100.5, 1.0))[0], 0.0)
+
+  def test_without_the_message(self):
+    for platform in (CAR.FORD_F_150_MK14, CAR.FORD_ESCAPE_MK4):
+      cluster, speed = self.shown(platform, 87.13)
+      self.assertAlmostEqual(cluster, speed, delta=0.51)
