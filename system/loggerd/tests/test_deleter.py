@@ -81,6 +81,14 @@ class TestDeleter(UploaderTestCase):
       for i in range(5)
     ])
 
+  def test_delete_before_preserved(self):
+    self.assertDeleteOrder([
+      self.make_file_with_data(self.seg_format.format(i), self.f_type)
+      for i in (0, 4, 1, 2)
+    ] + [
+      self.make_file_with_data(self.seg_format.format(3), self.f_type, preserve_xattr=deleter.PRESERVE_ATTR_VALUE),
+    ])
+
   def test_delete_last(self):
     self.assertDeleteOrder([
       self.make_file_with_data(self.seg_format.format(1), self.f_type),
