@@ -6,16 +6,19 @@ import importlib
 from parameterized import parameterized
 
 from cereal import car, messaging
+from opendbc.can.packer import CANPacker
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.car_helpers import interfaces
 from openpilot.selfdrive.car.fingerprints import all_known_cars
 from openpilot.selfdrive.car.fw_versions import FW_VERSIONS, FW_QUERY_CONFIGS
+from openpilot.selfdrive.car.hyundai.values import CAR as HYUNDAI
 from openpilot.selfdrive.car.interfaces import get_interface_attr
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
+from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from openpilot.selfdrive.test.fuzzy_generation import DrawType, FuzzyGenerator
 
 ALL_ECUS = {ecu for ecus in FW_VERSIONS.values() for ecu in ecus.keys()}
@@ -156,3 +159,16 @@ class TestCarInterfaces:
     ret = get_interface_attr('FINGERPRINTS', ignore_none=True)
     none_brands_in_ret = none_brands.intersection(ret)
     assert len(none_brands_in_ret) == 0, f'Brands with None values in ignore_none=True result: {none_brands_in_ret}'
+
+  @parameterized.expand([
+    (HYUNDAI.HYUNDAI_SONATA, "TCS11", "ABS_ACT"),
+  ])
+  def test_esp_active(self, car_name, message, signal):
+    CarInterface, CarController, CarState = interfaces[car_name]
+    car_interface = CarInterface(CarInterface.get_non_essential_params(car_name), CarController, CarState)
+    packer = CANPacker(car_interface.cp.dbc_name.decode())
+
+    for active in (False, True):
+      CS = car_interface.update(car.CarControl.new_message(), [can_list_to_can_capnp([packer.make_can_msg(message, 0, {signal: active})])])
+
+      assert ("espActive" in [str(event.name) for event in CS.events]) == active
