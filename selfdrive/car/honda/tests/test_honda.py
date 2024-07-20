@@ -273,6 +273,29 @@ class TestHondaMinSteerSpeed:
       assert ("belowSteerSpeed" in [event.name for event in CS.events]) == alert, speed
 
 
+class TestHondaMph:
+  # The number each car sends for the speed it shows
+  @parameterized.expand([(CAR.HONDA_CIVIC, 90, 144), (CAR.HONDA_PILOT, 90, 145)])
+  def test_set_speed(self, candidate, mph, sent):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+    parser = CANParser(DBC[candidate]["pt"], [("ACC_HUD", 0)], CanBus(CP).pt)
+
+    can = [packer.make_can_msg("CAR_SPEED", CanBus(CP).pt, {"IMPERIAL_UNIT": 1}),
+           packer.make_can_msg("CRUISE", CanBus(CP).pt, {"CRUISE_SPEED_PCM": sent})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    CC = car.CarControl.new_message()
+    CC.hudControl.setSpeed = CS.cruiseState.speedCluster
+    CC.hudControl.speedVisible = True
+    _, sends = CI.apply(CC.as_reader(), 0)
+    parser.update_strings([can_list_to_can_capnp(sends)])
+
+    assert round(CS.cruiseState.speedCluster * CV.MS_TO_MPH) == mph
+    assert parser.vl["ACC_HUD"]["CRUISE_SPEED"] == sent
+
+
 class TestHondaScmCarState:
   # The camera and powertrain messages newer openpilot reads on these cars. Waiting for any other could keep openpilot from turning on
   @parameterized.expand([

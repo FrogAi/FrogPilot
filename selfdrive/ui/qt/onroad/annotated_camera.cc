@@ -39,7 +39,7 @@ void AnnotatedCameraWidget::updateState(const UIState &s) {
   // Handle older routes where vCruiseCluster is not set
   float v_cruise = cs.getVCruiseCluster() == 0.0 ? cs.getVCruise() : cs.getVCruiseCluster();
   setSpeed = cs_alive ? v_cruise : SET_SPEED_NA;
-  is_cruise_set = setSpeed > 0 && (int)setSpeed != SET_SPEED_NA;
+  is_cruise_set = setSpeed > 0 && setSpeed < SET_SPEED_NA;
   is_cruise_available = setSpeed != -1;
   if (is_cruise_set && !s.scene.is_metric) {
     setSpeed *= KM_TO_MILE;

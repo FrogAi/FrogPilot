@@ -243,6 +243,7 @@ class CarState(CarStateBase):
         self.v_cruise_pcm_prev = ret.cruiseState.speed
     else:
       ret.cruiseState.speed = cp.vl["CRUISE"]["CRUISE_SPEED_PCM"] * CV.KPH_TO_MS
+      ret.cruiseState.speedCluster = cp.vl["CRUISE"]["CRUISE_SPEED_PCM"] * get_cruise_speed_conversion(self.CP.carFingerprint, self.is_metric)
 
     if self.CP.flags & HondaFlags.BOSCH_ALT_BRAKE:
       ret.brakePressed = cp.vl["BRAKE_MODULE"]["BRAKE_PRESSED"] != 0
