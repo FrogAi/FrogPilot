@@ -4,6 +4,7 @@ import time
 from opendbc.car import gen_empty_fingerprint
 from opendbc.car.can_definitions import CanRecvCallable, CanSendCallable
 from opendbc.car.carlog import carlog
+from opendbc.car.chrysler.values import UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
 from opendbc.car.structs import CarParams, CarParamsT
 from opendbc.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
 from opendbc.car.fw_versions import ObdCallback, get_fw_versions_ordered, get_present_ecus, match_fw_to_car
@@ -168,6 +169,12 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
   # an unlisted Hyundai that matches by its camera's three character code can be a model year that isn't listed
   if CP.brand == "hyundai" and not exact_match and source == CarParams.FingerprintSource.fw and is_release:
     if any(date is not None and len(date) == 3 for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == CarParams.Ecu.fwdCamera])):
+      CP.dashcamOnly = True
+
+  if CP.brand == "chrysler" and source == CarParams.FingerprintSource.fw and is_release:
+    # a Chrysler with untested parts, unless it's recognized without them
+    known_fw = [fw for fw in car_fw if fw.fwVersion[:8] not in CHRYSLER_UNTESTED_PARTS.get(candidate, ())]
+    if len(known_fw) < len(car_fw) and match_fw_to_car(known_fw, "", allow_exact=False, log=False)[1] != {candidate}:
       CP.dashcamOnly = True
 
   return interfaces[CP.carFingerprint](CP)
