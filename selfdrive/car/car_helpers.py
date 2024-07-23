@@ -8,6 +8,7 @@ from openpilot.selfdrive.car.interfaces import get_interface_attr
 from openpilot.selfdrive.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
 from openpilot.selfdrive.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
 from openpilot.selfdrive.car.fw_versions import get_fw_versions_ordered, get_present_ecus, match_fw_to_car, set_obd_multiplexing
+from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER_CAR, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
 from openpilot.selfdrive.car.hyundai.values import get_platform_codes
 from openpilot.selfdrive.car.mock.values import CAR as MOCK
 from openpilot.common.swaglog import cloudlog
@@ -209,6 +210,16 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
   # An unlisted Hyundai that matches by its camera's three character code can be a model year that isn't listed, so a release only records on it
   if CP.carName == "hyundai" and not exact_match and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
     if any(date is not None and len(date) == 3 for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == car.CarParams.Ecu.fwdCamera])):
+      CP.dashcamOnly = True
+
+  # The untested parts don't count toward knowing a Grand Cherokee
+  known_fw = car_fw
+  if candidate == CHRYSLER_CAR.JEEP_GRAND_CHEROKEE:
+    known_fw = [fw for fw in car_fw if fw.fwVersion[:8] not in CHRYSLER_UNTESTED_PARTS]
+
+  # Releases only record on a Grand Cherokee that's only recognized with its untested parts, since no drive shows FrogPilot steering one at freeway speed
+  if len(known_fw) < len(car_fw) and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
+    if match_fw_to_car(known_fw, vin, allow_exact=False, log=False)[1] != {candidate}:
       CP.dashcamOnly = True
 
   return get_car_interface(CP), CP
