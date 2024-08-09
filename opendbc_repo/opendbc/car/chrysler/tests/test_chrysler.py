@@ -24,6 +24,7 @@ class TestGrandCherokee(unittest.TestCase):
   ADDRESSES = (0x742, 0x744, 0x747, 0x753, 0x75a, 0x7e0, 0x7e1)
   UNTESTED_CARS = (
     (b"68302217AC", b"68316743AB", b"68306178AD", b"68332015AB", b"68321646AB", b"68315560AC ", b"68314703AI"),
+    (b"68331578AC", b"68355364AB", b"68336276AB", b"04672627AB", b"68321646AC", b"68373992AB ", b"68364220AD"),
   )
 
   def _check_hold(self, versions, held):
