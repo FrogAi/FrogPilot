@@ -304,6 +304,7 @@ FW_VERSIONS = {
       b'68302246AC',
       b'68331511AC',
       b'68331574AC',
+      b'68331578AC',
       b'68331687AC',
       b'68331690AC',
       b'68340272AD',
@@ -352,6 +353,7 @@ FW_VERSIONS = {
       b'68325565AI ',
       b'68325565AJ ',
       b'68325618AD ',
+      b'68373992AB ',
     ],
     (Ecu.transmission, 0x7e1, None): [
       b'05035517AH',
@@ -367,6 +369,7 @@ FW_VERSIONS = {
       b'68361911AH',
       b'68361914AE',
       b'68361916AD',
+      b'68364220AD',
     ],
   },
   CAR.JEEP_GRAND_CHEROKEE_2019: {
