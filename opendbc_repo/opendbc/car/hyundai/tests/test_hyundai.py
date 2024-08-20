@@ -51,6 +51,21 @@ class TestHyundaiFingerprint(unittest.TestCase):
       CP = CarInterface.get_params(CAR.HYUNDAI_SONATA, fingerprint, [], False, False, False)
       assert CP.radarUnavailable != radar
 
+  def test_untested_parts(self):
+    # only cars recognized by a new version are held back, and only on release branches
+    for car_model, ecu, tested, untested in (
+      (CAR.HYUNDAI_STARIA_4TH_GEN, (Ecu.fwdCamera, 0x7c4, None),
+       b'\xf1\x00US4 MFC  AT KOR LHD 1.00 1.06 99211-CG000 230524', b'\xf1\x00US4 MFC  AT EUR LHD 1.00 1.04 99211-CG000 210819'),
+    ):
+      for fw in (tested, untested):
+        assert fw in FW_VERSIONS[car_model][ecu]
+        car_fw = [CarParams.CarFw(ecu=ecu[0], fwVersion=fw)]
+        for is_release in (True, False):
+          assert self._dashcam_only(car_model, car_fw, is_release) == (is_release and fw == untested)
+
+        # picked by hand
+        assert not self._dashcam_only(car_model, car_fw, is_release=True, source=CarParams.FingerprintSource.fixed)
+
   def test_alternate_limits(self):
     # Alternate lateral control limits, for high torque cars, verify Panda safety mode flag is set
     fingerprint = gen_empty_fingerprint()
