@@ -593,7 +593,6 @@ class CAR(Platforms):
   )
   GENESIS_GV70_1ST_GEN = HyundaiCanFDPlatformConfig(
     [
-      # TODO: Hyundai P is likely the correct harness for HDA II for 2.5T (unsupported due to missing ADAS ECU, is that the radar?)
       HyundaiCarDocs("Genesis GV70 (2.5T Trim, without HDA II) 2022-24", "All", car_parts=CarParts.common([CarHarness.hyundai_l])),
       HyundaiCarDocs("Genesis GV70 (3.5T Trim, without HDA II) 2022-23", "All", car_parts=CarParts.common([CarHarness.hyundai_m])),
     ],
@@ -742,7 +741,7 @@ PLATFORM_CODE_ECUS = [Ecu.fwdRadar, Ecu.fwdCamera, Ecu.eps]
 DATE_FW_ECUS = [Ecu.fwdCamera]
 
 # Versions of models and model years that are dashcam only on release branches, see car_helpers.py
-UNTESTED_PARTS = (b"99211-CG000 210819",)
+UNTESTED_PARTS = (b"99211-CG000 210819", b"USA LHD 1.00 1.04 99211-AR100")
 
 # Note: an ECU on CAN FD cars may sometimes send 0x30080aaaaaaaaaaa (flow control continue) while we
 # are attempting to query ECUs. This currently does not seem to affect fingerprinting from the camera
