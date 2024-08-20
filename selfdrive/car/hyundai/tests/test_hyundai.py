@@ -448,6 +448,8 @@ class TestHyundaiRelease:
       assert CarInterface.get_params(candidate, gen_empty_fingerprint(), [], False, False).dashcamOnly == release
 
   @pytest.mark.parametrize("candidate, ecu, tested, untested", [
+    (CAR.GENESIS_GV70_1ST_GEN, (Ecu.fwdCamera, 0x7c4, None),
+     b"\xf1\x00JK1 MFC  AT CAN LHD 1.00 1.04 99211-AR100 210204", b"\xf1\x00JK1 MFC  AT USA LHD 1.00 1.04 99211-AR100 210204"),
     (CAR.HYUNDAI_STARIA_4TH_GEN, (Ecu.fwdCamera, 0x7c4, None),
      b"\xf1\x00US4 MFC  AT KOR LHD 1.00 1.06 99211-CG000 230524", b"\xf1\x00US4 MFC  AT EUR LHD 1.00 1.04 99211-CG000 210819"),
   ])
