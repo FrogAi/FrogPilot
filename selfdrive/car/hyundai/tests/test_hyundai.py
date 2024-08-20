@@ -21,6 +21,7 @@ from parameterized import parameterized
 
 Ecu = car.CarParams.Ecu
 ECU_NAME = {v: k for k, v in Ecu.schema.enumerants.items()}
+FingerprintSource = car.CarParams.FingerprintSource
 GearShifter = car.CarState.GearShifter
 
 CANFD_EXPECTED_ECUS = {Ecu.fwdCamera, Ecu.fwdRadar}
@@ -399,6 +400,13 @@ class TestHyundaiLongitudinal:
 
 
 class TestHyundaiRelease:
+  def records(self, mocker, candidate, ecu, version, release, source=FingerprintSource.fw):
+    car_fw = [car.CarParams.CarFw(ecu=ecu, fwVersion=version)]
+    mocker.patch.object(car_helpers, "fingerprint", return_value=(candidate, gen_empty_fingerprint(), "", car_fw, source, True))
+    Params().put_bool("IsReleaseBranch", release)
+
+    return car_helpers.get_car(None, None, False)[1].dashcamOnly
+
   @pytest.mark.parametrize("camera, by_messages, held", [
     (b"\xf1\x00OSE LKAS AT EUR LHD 1.00 1.09 95740-K4300 W50", None, True),
     (b"\xf1\x00OSE LKAS AT EUR LHD 1.00 1.09 95740-K4300 W50", CAR.HYUNDAI_KONA_EV, False),
@@ -438,6 +446,20 @@ class TestHyundaiRelease:
       Params().put_bool("IsReleaseBranch", release)
 
       assert CarInterface.get_params(candidate, gen_empty_fingerprint(), [], False, False).dashcamOnly == release
+
+  @pytest.mark.parametrize("candidate, ecu, tested, untested", [
+    (CAR.HYUNDAI_STARIA_4TH_GEN, (Ecu.fwdCamera, 0x7c4, None),
+     b"\xf1\x00US4 MFC  AT KOR LHD 1.00 1.06 99211-CG000 230524", b"\xf1\x00US4 MFC  AT EUR LHD 1.00 1.04 99211-CG000 210819"),
+  ])
+  def test_untested_parts(self, mocker, candidate, ecu, tested, untested):
+    for version in (tested, untested):
+      assert version in FW_VERSIONS[candidate][ecu]
+
+      for release in (False, True):
+        assert self.records(mocker, candidate, ecu[0], version, release) == (release and version == untested)
+
+    # picked by hand
+    assert not self.records(mocker, candidate, ecu[0], untested, True, FingerprintSource.fixed)
 
 
 class TestHyundaiCanfdBlindspots:
