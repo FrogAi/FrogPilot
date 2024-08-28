@@ -214,6 +214,32 @@ class CAR(Platforms):
   )
 
 
+def match_fw_to_car_fuzzy(live_fw_versions, vin, offline_fw_versions) -> set[str]:
+  """Matches on the brakes, steering, and camera, which tell the platforms apart without the engine and transmission"""
+  candidates: set[str] = set()
+
+  for candidate, fws in offline_fw_versions.items():
+    for ecu, versions in fws.items():
+      if ecu[0] in (Ecu.engine, Ecu.transmission):
+        continue
+
+      found_versions = live_fw_versions.get(ecu[1:], set())
+      if not found_versions and candidate in FW_QUERY_CONFIG.non_essential_ecus.get(ecu[0], []):
+        continue
+
+      expected_versions = set(versions)
+      if ecu[0] == Ecu.fwdCamera:
+        # the second half is zeros for about 10s after the EyeSight ECU starts
+        expected_versions |= {fw[:len(fw) // 2] + bytes(len(fw) // 2) for fw in versions}
+
+      if found_versions.isdisjoint(expected_versions):
+        break
+    else:
+      candidates.add(candidate)
+
+  return candidates
+
+
 SUBARU_VERSION_REQUEST = bytes([uds.SERVICE_TYPE.READ_DATA_BY_IDENTIFIER]) + \
   p16(uds.DATA_IDENTIFIER_TYPE.APPLICATION_DATA_IDENTIFICATION)
 SUBARU_VERSION_RESPONSE = bytes([uds.SERVICE_TYPE.READ_DATA_BY_IDENTIFIER + 0x40]) + \
@@ -276,7 +302,8 @@ FW_QUERY_CONFIG = FwQueryConfig(
   # We don't get the EPS from non-OBD queries on GEN2 cars. Note that we still attempt to match when it exists
   non_essential_ecus={
     Ecu.eps: [c for c in CAR if c.config.flags & SubaruFlags.GLOBAL_GEN2],
-  }
+  },
+  match_fw_to_car_fuzzy=match_fw_to_car_fuzzy,
 )
 
 DBC = CAR.create_dbc_map()
