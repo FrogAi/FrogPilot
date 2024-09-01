@@ -94,7 +94,7 @@ def cycle_alerts(duration=200, is_metric=False):
         sm.valid[s] = random.random() > prob
         sm.freq_ok[s] = random.random() > prob
 
-      a = events.create_alerts([et, ], [CP, CS, sm, is_metric, 0])
+      a = events.create_alerts([et, ], [CP, CS, sm, is_metric, 0, log.LongitudinalPersonality.standard])
       AM.add_many(frame, a)
       alert = AM.process_alerts(frame, [])
       print(alert)
