@@ -11,6 +11,7 @@ TEST_ROUTE = "ff2bd20623fcaeaa|2023-09-05--10-14-54/4"
 GPS_MESSAGES = ['gpsLocationExternal', 'gpsLocation']
 SELECT_COMPARE_FIELDS = {
   'yaw_rate': ['angularVelocityCalibrated', 'value', 2],
+  'yaw_rate_std': ['angularVelocityCalibrated', 'std', 2],
   'roll': ['orientationNED', 'value', 0],
   'gps_flag': ['gpsOK'],
   'inputs_flag': ['inputsOK'],
@@ -29,6 +30,7 @@ class Scenario(Enum):
   GYRO_SPIKE_MIDWAY = 'gyro_spike_midway'
   ACCEL_OFF = 'accel_off'
   ACCEL_SPIKE_MIDWAY = 'accel_spike_midway'
+  CAMERA_NAN_MIDWAY = 'camera_nan_midway'
 
 
 def get_select_fields_data(logs):
@@ -90,6 +92,14 @@ def run_scenarios(scenario, logs):
     temp.accelerometer.acceleration.v[0] += 10.0
     accel[len(accel) // 2] = temp.as_reader()
     logs = sorted(non_accel + accel, key=lambda x: x.logMonoTime)
+
+  elif scenario == Scenario.CAMERA_NAN_MIDWAY:
+    non_camera = [x for x in logs if x.which() not in 'cameraOdometry']
+    camera = [x for x in logs if x.which() in 'cameraOdometry']
+    temp = camera[len(camera) // 2].as_builder()
+    temp.cameraOdometry.rotStd[0] = float('nan')
+    camera[len(camera) // 2] = temp.as_reader()
+    logs = sorted(non_camera + camera, key=lambda x: x.logMonoTime)
 
   replayed_logs = replay_process_with_name(name='locationd', lr=logs)
   return get_select_fields_data(logs), get_select_fields_data(replayed_logs)
@@ -221,3 +231,11 @@ class TestLocationdScenarios:
     orig_data, replayed_data = run_scenarios(Scenario.ACCEL_SPIKE_MIDWAY, self.logs)
     assert np.allclose(orig_data['yaw_rate'], replayed_data['yaw_rate'], atol=np.radians(0.2))
     assert np.allclose(orig_data['roll'], replayed_data['roll'], atol=np.radians(0.5))
+
+  def test_camera_nan(self):
+    """
+    Test: a camera reading whose spread isn't a number in the middle of the segment
+    Expected Result: the filter resets before anything reads it
+    """
+    _, replayed_data = run_scenarios(Scenario.CAMERA_NAN_MIDWAY, self.logs)
+    assert np.all(np.isfinite(replayed_data['yaw_rate_std']))
