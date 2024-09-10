@@ -556,7 +556,7 @@
     </message>
     <message>
         <source>24/7 LTE connectivity</source>
-        <translation>全天候 LTE 連線</translation>
+        <translation>全天候 LTE 连接</translation>
     </message>
     <message>
         <source>Turn-by-turn navigation</source>
