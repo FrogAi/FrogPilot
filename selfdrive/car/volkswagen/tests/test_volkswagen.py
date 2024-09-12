@@ -2,14 +2,35 @@ import random
 import re
 
 from cereal import car
-from openpilot.selfdrive.car.volkswagen.values import CAR, FW_QUERY_CONFIG, WMI
+from opendbc.can.packer import CANPacker
+from openpilot.selfdrive.car import gen_empty_fingerprint
+from openpilot.selfdrive.car.volkswagen.carcontroller import CarController
+from openpilot.selfdrive.car.volkswagen.carstate import CarState
+from openpilot.selfdrive.car.volkswagen.interface import CarInterface
+from openpilot.selfdrive.car.volkswagen.values import CAR, DBC, FW_QUERY_CONFIG, WMI
 from openpilot.selfdrive.car.volkswagen.fingerprints import FW_VERSIONS
+from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
 
 CHASSIS_CODE_PATTERN = re.compile('[A-Z0-9]{2}')
 # TODO: determine the unknown groups
 SPARE_PART_FW_PATTERN = re.compile(b'\xf1\x87(?P<gateway>[0-9][0-9A-Z]{2})(?P<unknown>[0-9][0-9A-Z][0-9])(?P<unknown2>[0-9A-Z]{2}[0-9])([A-Z0-9]| )')
+
+
+class TestVolkswagenCarState:
+  def test_ev_gear(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0][0x187] = 8
+
+    CP = CarInterface.get_params(CAR.VOLKSWAGEN_GOLF_MK7, fingerprint, [], experimental_long=False, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+
+    # The bit next to the gear is a fault, and not part of it
+    can = [CANPacker(DBC[CP.carFingerprint]["pt"]).make_can_msg("Motor_EV_01", 0, {"MO_Waehlpos": 5, "MO_Fehler_NTKreis": 1})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.gearShifter == "drive"
 
 
 class TestVolkswagenPlatformConfigs:
