@@ -1,0 +1,59 @@
+import math
+
+import cereal.messaging as messaging
+
+from parameterized import parameterized
+
+from cereal import car
+from openpilot.common.realtime import DT_CTRL
+from openpilot.selfdrive.car.car_helpers import interfaces
+from openpilot.selfdrive.car.honda.values import CAR as HONDA
+from openpilot.selfdrive.car.nissan.values import CAR as NISSAN
+from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
+from openpilot.selfdrive.controls.controlsd import Controls
+
+EventName = car.CarEvent.EventName
+
+
+class SteeringDriver:
+  def __init__(self, candidate):
+    CarInterface, CarController, CarState = interfaces[candidate]
+    CP = CarInterface.get_non_essential_params(candidate)
+
+    self.controls = Controls(CI=CarInterface(CP, CarController, CarState))
+
+    # controlsd steers by the learned values, which start at the car's own
+    self.live_parameters = messaging.new_message("liveParameters")
+    self.live_parameters.liveParameters.steerRatio = CP.steerRatio
+    self.live_parameters.liveParameters.stiffnessFactor = 1.
+
+  def get_angle(self, lateral_accel, v_ego):
+    return math.degrees(self.controls.VM.get_steer_from_curvature(-lateral_accel / v_ego**2, v_ego, 0.))
+
+  def step(self, active, lateral_accel, v_ego, angle=0.):
+    model = messaging.new_message("modelV2")
+    model.modelV2.action.desiredCurvature = lateral_accel / v_ego**2
+
+    self.controls.active = active
+    self.controls.events.clear()
+    self.controls.sm.update_msgs(0., [self.live_parameters.as_reader(), model.as_reader()])
+
+    CC, _ = self.controls.state_control(car.CarState(steeringAngleDeg=angle, vEgo=v_ego).as_reader())
+
+    return CC.actuators.curvature * v_ego**2, EventName.steerSaturated in self.controls.events.names
+
+  # The warning waits until the wheel hasn't been touched for 2 seconds
+  def warns(self, *args, **kwargs):
+    warnings = [self.step(True, *args, **kwargs)[1] for _ in range(int(4 / DT_CTRL))]
+
+    return any(warnings)
+
+
+class TestSteering:
+  @parameterized.expand([(HONDA.HONDA_CIVIC,), (NISSAN.NISSAN_LEAF,), (TOYOTA.TOYOTA_RAV4,)])
+  def test_limit_warning(self, candidate):
+    # The driving model asks for each of these, and the car turns at no more than the limit
+    for requested, actual, warning in ((2., 2., False), (4., 3., True)):
+      steering = SteeringDriver(candidate)
+
+      assert steering.warns(requested, 20., angle=steering.get_angle(actual, 20.)) == warning, (requested, actual)
