@@ -98,6 +98,7 @@ whitelist = [
   "opendbc/hyundai_canfd.dbc",
   "opendbc/hyundai_kia_generic.dbc",
   "opendbc/hyundai_kia_mando_front_radar_generated.dbc",
+  "opendbc/hyundai_palisade_2023_generated.dbc",
   "opendbc/mazda_2017.dbc",
   "opendbc/nissan_x_trail_2017_generated.dbc",
   "opendbc/nissan_leaf_2018_generated.dbc",

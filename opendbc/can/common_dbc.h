@@ -32,6 +32,7 @@ enum SignalType {
   RIVIAN_CHECKSUM,
   TESLA_CHECKSUM,
   BYD_CHECKSUM,
+  HYUNDAI_CHECKSUM,
 };
 
 struct Signal {
@@ -60,6 +61,8 @@ struct Val {
 
 struct DBC {
   std::string name;
+  bool ignore_checksum = false;
+  bool ignore_counter = false;
   std::vector<Msg> msgs;
   std::vector<Val> vals;
   std::unordered_map<uint32_t, const Msg*> addr_to_msg;
@@ -75,6 +78,8 @@ typedef struct ChecksumState {
   SignalType checksum_type;
   unsigned int (*calc_checksum)(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
   void (*setup_signal)(Signal &sig, const std::string& dbc_name, int line_num);
+  bool ignore_checksum;
+  bool ignore_counter;
 } ChecksumState;
 
 DBC* dbc_parse(const std::string& dbc_path);

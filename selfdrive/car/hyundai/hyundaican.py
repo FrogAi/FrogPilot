@@ -3,10 +3,24 @@ from openpilot.selfdrive.car.hyundai.values import CAR, HyundaiFlags
 
 hyundai_checksum = crcmod.mkCrcFun(0x11D, initCrc=0xFD, rev=False, xorOut=0xdf)
 
-def create_lkas11(packer, frame, CP, apply_steer, steer_req,
+def create_lkas11(packer, frame, CP, CAN, apply_steer, steer_req,
                   torque_fault, lkas11, sys_warning, sys_state, enabled,
                   left_lane, right_lane,
                   left_lane_depart, right_lane_depart):
+  if CP.flags & HyundaiFlags.CAN_CANFD_BLENDED:
+    # the packer sets the checksum
+    return packer.make_can_msg("LKAS11", CAN.ECAN, {
+      "CF_Lkas_LdwsActivemode": int(left_lane) + (int(right_lane) << 1),
+      "CF_Lkas_LdwsLHWarning": left_lane_depart,
+      "CF_Lkas_LdwsRHWarning": right_lane_depart,
+      "CR_Lkas_StrToqReq": apply_steer,
+      "CF_Lkas_ActToi": steer_req,
+      "CF_Lkas_ToiFlt": torque_fault,  # seems to allow actuation on CR_Lkas_StrToqReq
+      "CF_Lkas_FcwOpt_USM": 2 if enabled else 1,
+      "CF_Lkas_MsgCount": frame % 0xF,
+      "NEW_SIGNAL_5": 100,
+    })
+
   values = {s: lkas11[s] for s in [
     "CF_Lkas_LdwsActivemode",
     "CF_Lkas_LdwsSysState",
@@ -95,7 +109,7 @@ def create_lkas11(packer, frame, CP, apply_steer, steer_req,
   return packer.make_can_msg("LKAS11", 0, values)
 
 
-def create_clu11(packer, frame, clu11, button, CP):
+def create_clu11(packer, frame, clu11, button, CP, CAN):
   values = {s: clu11[s] for s in [
     "CF_Clu_CruiseSwState",
     "CF_Clu_CruiseSwMain",
@@ -113,11 +127,17 @@ def create_clu11(packer, frame, clu11, button, CP):
   values["CF_Clu_CruiseSwState"] = button
   values["CF_Clu_AliveCnt1"] = frame % 0x10
   # send buttons to camera on camera-scc based cars
-  bus = 2 if CP.flags & HyundaiFlags.CAMERA_SCC else 0
+  bus = CAN.CAM if CP.flags & HyundaiFlags.CAMERA_SCC else CAN.ECAN
   return packer.make_can_msg("CLU11", bus, values)
 
 
-def create_lfahda_mfc(packer, enabled, hda_set_speed=0):
+def create_lfahda_mfc(packer, frame, enabled, CP, CAN, hda_set_speed=0):
+  if CP.flags & HyundaiFlags.CAN_CANFD_BLENDED:
+    return packer.make_can_msg("LFAHDA_MFC", CAN.ECAN, {
+      "COUNTER": frame // 5 % 0xF,
+      "LFA_Icon_State": 2 if enabled else 0,
+    })
+
   values = {
     "LFA_Icon_State": 2 if enabled else 0,
     "HDA_Active": 1 if hda_set_speed else 0,
@@ -125,7 +145,6 @@ def create_lfahda_mfc(packer, enabled, hda_set_speed=0):
     "HDA_VSetReq": hda_set_speed,
   }
   return packer.make_can_msg("LFAHDA_MFC", 0, values)
-
 
 def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, set_speed, stopping, long_override, use_fca, CP):
   commands = []

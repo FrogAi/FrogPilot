@@ -32,7 +32,7 @@ class CarInterface(CarInterfaceBase):
     ret.dashcamOnly = candidate in {CAR.KIA_OPTIMA_H, }
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate == CAR.KIA_K5_HEV_2024:
+    if candidate in (CAR.HYUNDAI_PALISADE_2023, CAR.KIA_K5_HEV_2024):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     cam_can = CanBus(None, fingerprint).CAM
@@ -72,8 +72,14 @@ class CarInterface(CarInterfaceBase):
       elif candidate in EV_CAR:
         ret.flags |= HyundaiFlags.EV.value
 
+      # Cars with both CAN and CAN FD messages have the car's messages on bus 1 with HDA2
+      hda2 = bool(ret.flags & HyundaiFlags.CAN_CANFD_BLENDED) and 0x50 in fingerprint[cam_can]
+      if hda2:
+        ret.flags |= HyundaiFlags.CANFD_HDA2.value
+      CAN = CanBus(None, fingerprint, hda2)
+
       # Send LFA message on cars with HDA
-      if 0x485 in fingerprint[2]:
+      if 0x485 in fingerprint[CAN.CAM]:
         ret.flags |= HyundaiFlags.SEND_LFA.value
 
       # These cars use the FCA11 message for the AEB and FCW signals, all others use SCC12
@@ -107,7 +113,7 @@ class CarInterface(CarInterfaceBase):
     if candidate in CANFD_CAR:
       ret.enableBsm = 0x1ba in fingerprint[CAN.ECAN]
     else:
-      ret.enableBsm = 0x58b in fingerprint[0]
+      ret.enableBsm = 0x58b in fingerprint[CAN.ECAN]
 
     # *** panda safety config ***
     if candidate in CANFD_CAR:
@@ -134,6 +140,14 @@ class CarInterface(CarInterfaceBase):
       if candidate in CAMERA_SCC_CAR:
         ret.safetyConfigs[0].safetyParam |= Panda.FLAG_HYUNDAI_CAMERA_SCC
 
+      if ret.flags & HyundaiFlags.CAN_CANFD_BLENDED:
+        if CAN.ECAN >= 4:
+          ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.noOutput), get_safety_config(car.CarParams.SafetyModel.hyundai)]
+
+        ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CAN_CANFD_BLENDED
+        if ret.flags & HyundaiFlags.CANFD_HDA2:
+          ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CANFD_HDA2
+
     if ret.openpilotLongitudinalControl:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_LONG
     if ret.flags & HyundaiFlags.HYBRID:
@@ -143,11 +157,15 @@ class CarInterface(CarInterfaceBase):
     elif ret.flags & HyundaiFlags.FCEV:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_FCEV_GAS
 
-    if candidate in (CAR.HYUNDAI_KONA, CAR.HYUNDAI_KONA_EV, CAR.HYUNDAI_KONA_HEV, CAR.HYUNDAI_KONA_EV_2022):
+    if candidate in (CAR.HYUNDAI_KONA, CAR.HYUNDAI_KONA_EV, CAR.HYUNDAI_KONA_HEV, CAR.HYUNDAI_KONA_EV_2022, CAR.HYUNDAI_PALISADE_2023):
       ret.flags |= HyundaiFlags.ALT_LIMITS.value
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_ALT_LIMITS
 
     ret.centerToFront = ret.wheelbase * 0.4
+
+    # HDA2 with the alt steering message hasn't been seen on these cars
+    if candidate == CAR.HYUNDAI_PALISADE_2023 and 0x110 in fingerprint[cam_can]:
+      ret.dashcamOnly = True
 
     return ret
 

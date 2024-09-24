@@ -97,6 +97,9 @@ class HyundaiFlags(IntFlag):
 
   FCEV = 2 ** 25
 
+  # these cars have both CAN and CAN FD message definitions
+  CAN_CANFD_BLENDED = 2 ** 30
+
 
 class Footnote(Enum):
   CANFD = CarFootnote(
@@ -110,7 +113,7 @@ class HyundaiCarDocs(CarDocs):
   package: str = "Smart Cruise Control (SCC)"
 
   def init_make(self, CP: car.CarParams):
-    if CP.flags & HyundaiFlags.CANFD:
+    if CP.flags & (HyundaiFlags.CANFD | HyundaiFlags.CAN_CANFD_BLENDED):
       self.footnotes.insert(0, Footnote.CANFD)
 
 
@@ -124,6 +127,9 @@ class HyundaiPlatformConfig(PlatformConfig):
 
     if self.flags & HyundaiFlags.MIN_STEER_32_MPH:
       self.specs = self.specs.override(minSteerSpeed=32 * CV.MPH_TO_MS)
+
+    if self.flags & HyundaiFlags.CAN_CANFD_BLENDED:
+      self.dbc_dict = dbc_dict("hyundai_palisade_2023_generated", None)
 
 
 @dataclass
@@ -300,6 +306,15 @@ class CAR(Platforms):
     ],
     CarSpecs(mass=1999, wheelbase=2.9, steerRatio=15.6 * 1.15, tireStiffnessFactor=0.63),
     flags=HyundaiFlags.MANDO_RADAR | HyundaiFlags.CHECKSUM_CRC8,
+  )
+  HYUNDAI_PALISADE_2023 = HyundaiPlatformConfig(
+    [
+      HyundaiCarDocs("Hyundai Palisade (with HDA II) 2023-25", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_r])),
+      HyundaiCarDocs("Kia Telluride (with HDA II) 2023-24", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_p])),
+    ],
+    # mass: average from https://www.kia.ca/en/vehicles/telluride/specs
+    HYUNDAI_PALISADE.specs.override(mass=4412 * CV.LB_TO_KG),
+    flags=HyundaiFlags.CAN_CANFD_BLENDED | HyundaiFlags.UNSUPPORTED_LONGITUDINAL,
   )
   HYUNDAI_VELOSTER = HyundaiPlatformConfig(
     [HyundaiCarDocs("Hyundai Veloster 2019-20", min_enable_speed=5. * CV.MPH_TO_MS, car_parts=CarParts.common([CarHarness.hyundai_e]))],

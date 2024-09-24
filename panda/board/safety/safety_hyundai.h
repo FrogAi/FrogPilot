@@ -57,12 +57,26 @@ const CanMsg HYUNDAI_CAMERA_SCC_LONG_TX_MSGS[] = {
   HYUNDAI_LONG_COMMON_TX_MSGS(2)
 };
 
-#define HYUNDAI_COMMON_RX_CHECKS(legacy)                                                                                              \
-  {.msg = {{0x260, 0, 8, .check_checksum = true, .max_counter = 3U, .frequency = 100U},                                       \
-           {0x371, 0, 8, .frequency = 100U}, { 0 }}},                                                                         \
-  {.msg = {{0x386, 0, 8, .check_checksum = !(legacy), .max_counter = (legacy) ? 0U : 15U, .frequency = 100U}, { 0 }, { 0 }}}, \
-  {.msg = {{0x394, 0, 8, .check_checksum = !(legacy), .max_counter = (legacy) ? 0U : 7U, .frequency = 100U}, { 0 }, { 0 }}},  \
-  {.msg = {{0x251, 0, 8, .check_checksum = false, .frequency = 50U}, { 0 }, { 0 }}},                                          \
+// LFAHDA_MFC is 8 bytes on these too
+const CanMsg HYUNDAI_CAN_CANFD_BLENDED_TX_MSGS[] = {
+  {0x340, 0, 8},  // LKAS11 Bus 0
+  {0x4F1, 0, 4},  // CLU11 Bus 0
+  {0x485, 0, 8},  // LFAHDA_MFC Bus 0
+};
+
+// HDA2 cars steer over CAN FD, and have the car's messages on bus 1
+const CanMsg HYUNDAI_CAN_CANFD_BLENDED_HDA2_TX_MSGS[] = {
+  {0x50, 0, 16},   // LKAS Bus 0
+  {0x2A4, 0, 24},  // CAM_0x2A4 Bus 0
+  {0x4F1, 1, 4},   // CLU11 Bus 1
+};
+
+#define HYUNDAI_COMMON_RX_CHECKS(legacy, pt_bus)                                                                                              \
+  {.msg = {{0x260, (pt_bus), 8, .check_checksum = true, .max_counter = 3U, .frequency = 100U},                                       \
+           {0x371, (pt_bus), 8, .frequency = 100U}, { 0 }}},                                                                         \
+  {.msg = {{0x386, (pt_bus), 8, .check_checksum = !(legacy), .max_counter = (legacy) ? 0U : 15U, .frequency = 100U}, { 0 }, { 0 }}}, \
+  {.msg = {{0x394, (pt_bus), 8, .check_checksum = !(legacy), .max_counter = (legacy) ? 0U : 7U, .frequency = 100U}, { 0 }, { 0 }}},  \
+  {.msg = {{0x251, (pt_bus), 8, .check_checksum = false, .frequency = 50U}, { 0 }, { 0 }}},                                          \
 
 #define HYUNDAI_SCC12_ADDR_CHECK(scc_bus)                                                                                  \
   {.msg = {{0x421, (scc_bus), 8, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}}, \
@@ -70,44 +84,58 @@ const CanMsg HYUNDAI_CAMERA_SCC_LONG_TX_MSGS[] = {
 #define HYUNDAI_CLU11_ADDR_CHECK \
   {.msg = {{0x4F1, 0, 4, .check_checksum = false, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}}, \
 
+// SCC12 has its own layout, checksum, and counter on the cars with both CAN and CAN FD messages
+#define HYUNDAI_CAN_CANFD_BLENDED_RX_CHECKS(pt_bus)                                                             \
+  HYUNDAI_COMMON_RX_CHECKS(false, (pt_bus))                                                                     \
+  {.msg = {{0x421, (pt_bus), 8, .check_checksum = true, .max_counter = 14U, .frequency = 50U}, { 0 }, { 0 }}},  \
+  {.msg = {{0x4F1, (pt_bus), 4, .check_checksum = false, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}}, \
+
 #define HYUNDAI_FCEV_GAS_ADDR_CHECK \
   {.msg = {{0x91, 0, 8, .check_checksum = false, .frequency = 100U}, { 0 }, { 0 }}}, \
 
 RxCheck hyundai_rx_checks[] = {
-   HYUNDAI_COMMON_RX_CHECKS(false)
+   HYUNDAI_COMMON_RX_CHECKS(false, 0)
    HYUNDAI_CLU11_ADDR_CHECK
    HYUNDAI_SCC12_ADDR_CHECK(0)
 };
 
 RxCheck hyundai_fcev_rx_checks[] = {
-  HYUNDAI_COMMON_RX_CHECKS(false)
+  HYUNDAI_COMMON_RX_CHECKS(false, 0)
   HYUNDAI_CLU11_ADDR_CHECK
   HYUNDAI_SCC12_ADDR_CHECK(0)
   HYUNDAI_FCEV_GAS_ADDR_CHECK
 };
 
 RxCheck hyundai_cam_scc_rx_checks[] = {
-  HYUNDAI_COMMON_RX_CHECKS(false)
+  HYUNDAI_COMMON_RX_CHECKS(false, 0)
   HYUNDAI_CLU11_ADDR_CHECK
   HYUNDAI_SCC12_ADDR_CHECK(2)
 };
 
 RxCheck hyundai_long_rx_checks[] = {
-  HYUNDAI_COMMON_RX_CHECKS(false)
+  HYUNDAI_COMMON_RX_CHECKS(false, 0)
   // Use CLU11 (buttons) to manage controls allowed instead of SCC cruise state
   {.msg = {{0x4F1, 0, 4, .check_checksum = false, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
 };
 
 RxCheck hyundai_fcev_long_rx_checks[] = {
-  HYUNDAI_COMMON_RX_CHECKS(false)
+  HYUNDAI_COMMON_RX_CHECKS(false, 0)
   // Use CLU11 (buttons) to manage controls allowed instead of SCC cruise state
   {.msg = {{0x4F1, 0, 4, .check_checksum = false, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
   HYUNDAI_FCEV_GAS_ADDR_CHECK
 };
 
+RxCheck hyundai_can_canfd_blended_rx_checks[] = {
+  HYUNDAI_CAN_CANFD_BLENDED_RX_CHECKS(0)
+};
+
+RxCheck hyundai_can_canfd_blended_hda2_rx_checks[] = {
+  HYUNDAI_CAN_CANFD_BLENDED_RX_CHECKS(1)
+};
+
 // older hyundai models have less checks due to missing counters and checksums
 RxCheck hyundai_legacy_rx_checks[] = {
-  HYUNDAI_COMMON_RX_CHECKS(true)
+  HYUNDAI_COMMON_RX_CHECKS(true, 0)
   HYUNDAI_CLU11_ADDR_CHECK
   HYUNDAI_SCC12_ADDR_CHECK(0)
 };
@@ -126,7 +154,7 @@ static uint8_t hyundai_get_counter(const CANPacket_t *to_push) {
   } else if (addr == 0x394) {
     cnt = (GET_BYTE(to_push, 1) >> 5) & 0x7U;
   } else if (addr == 0x421) {
-    cnt = GET_BYTE(to_push, 7) & 0xFU;
+    cnt = hyundai_can_canfd_blended ? (GET_BYTE(to_push, 1) >> 4) : (GET_BYTE(to_push, 7) & 0xFU);
   } else if (addr == 0x4F1) {
     cnt = (GET_BYTE(to_push, 3) >> 4) & 0xFU;
   } else {
@@ -145,7 +173,7 @@ static uint32_t hyundai_get_checksum(const CANPacket_t *to_push) {
   } else if (addr == 0x394) {
     chksum = GET_BYTE(to_push, 6) & 0xFU;
   } else if (addr == 0x421) {
-    chksum = GET_BYTE(to_push, 7) >> 4;
+    chksum = hyundai_can_canfd_blended ? GET_BYTE(to_push, 0) : (GET_BYTE(to_push, 7) >> 4);
   } else {
   }
   return chksum;
@@ -169,6 +197,20 @@ static uint32_t hyundai_compute_checksum(const CANPacket_t *to_push) {
       }
     }
     chksum = (chksum ^ 9U) & 15U;
+  } else if ((addr == 0x421) && hyundai_can_canfd_blended) {
+    // CRC-8 SAE J1850 of all bytes after the checksum
+    chksum = 0x22U;
+    for (int i = 1; i < 8; i++) {
+      chksum ^= GET_BYTE(to_push, i);
+      for (int j = 0; j < 8; j++) {
+        if ((chksum & 0x80U) != 0U) {
+          chksum = (uint8_t)((chksum << 1) ^ 0x1DU);
+        } else {
+          chksum <<= 1;
+        }
+      }
+    }
+    chksum ^= 0xDFU;
   } else {
     // sum of nibbles
     for (int i = 0; i < 8; i++) {
@@ -191,16 +233,18 @@ static void hyundai_rx_hook(const CANPacket_t *to_push) {
   int bus = GET_BUS(to_push);
   int addr = GET_ADDR(to_push);
 
-  // SCC12 is on bus 2 for camera-based SCC cars, bus 0 on all others
+  const int pt_bus = hyundai_canfd_hda2 ? 1 : 0;
+
+  // SCC12 is on bus 2 for camera-based SCC cars, with the car's other messages on all others
   if (addr == 0x421) {
-    if (((bus == 0) && !hyundai_camera_scc) || ((bus == 2) && hyundai_camera_scc)) {
-      // 2 bits: 13-14
-      int cruise_engaged = (GET_BYTES(to_push, 0, 4) >> 13) & 0x3U;
+    if (((bus == pt_bus) && !hyundai_camera_scc) || ((bus == 2) && hyundai_camera_scc)) {
+      // 2 bits: 28-29 on the cars with both CAN and CAN FD messages, 13-14 on all others
+      int cruise_engaged = (GET_BYTES(to_push, 0, 4) >> (hyundai_can_canfd_blended ? 28U : 13U)) & 0x3U;
       hyundai_common_cruise_state_check(cruise_engaged);
     }
   }
 
-  if (bus == 0) {
+  if (bus == pt_bus) {
     if (addr == 0x251) {
       int torque_driver_new = (GET_BYTES(to_push, 0, 2) & 0x7ffU) - 1024U;
       // update array of samples
@@ -237,7 +281,8 @@ static void hyundai_rx_hook(const CANPacket_t *to_push) {
       brake_pressed = ((GET_BYTE(to_push, 5) >> 5U) & 0x3U) == 0x2U;
     }
 
-    bool stock_ecu_detected = (addr == 0x340);
+    // HDA2 cars have the car's own LKAS11 and LFAHDA_MFC on this bus
+    bool stock_ecu_detected = !hyundai_canfd_hda2 && ((addr == 0x340) || (hyundai_can_canfd_blended && (addr == 0x485)));
 
     // If openpilot is controlling longitudinal we need to ensure the radar is turned off
     // Enforce by checking we don't see SCC12
@@ -245,6 +290,10 @@ static void hyundai_rx_hook(const CANPacket_t *to_push) {
       stock_ecu_detected = true;
     }
     generic_rx_checks(stock_ecu_detected);
+  }
+
+  if (hyundai_canfd_hda2 && (bus == 0)) {
+    generic_rx_checks((addr == 0x50) || (addr == 0x2A4));
   }
 }
 
@@ -286,9 +335,9 @@ static bool hyundai_tx_hook(const CANPacket_t *to_send) {
   }
 
   // LKA STEER: safety check
-  if (addr == 0x340) {
-    int desired_torque = ((GET_BYTES(to_send, 0, 4) >> 16) & 0x7ffU) - 1024U;
-    bool steer_req = GET_BIT(to_send, 27U);
+  if (addr == (hyundai_canfd_hda2 ? 0x50 : 0x340)) {
+    int desired_torque = ((hyundai_canfd_hda2 ? (GET_BYTES(to_send, 5, 2) >> 1) : (GET_BYTES(to_send, 0, 4) >> 16)) & 0x7ffU) - 1024U;
+    bool steer_req = GET_BIT(to_send, hyundai_canfd_hda2 ? 52U : 27U);
 
     const SteeringLimits limits = hyundai_alt_limits ? HYUNDAI_STEERING_LIMITS_ALT : HYUNDAI_STEERING_LIMITS;
     if (steer_torque_cmd_checks(desired_torque, steer_req, limits)) {
@@ -327,10 +376,10 @@ static int hyundai_fwd_hook(int bus_num, int addr) {
   }
 
   if (bus_num == 2) {
-    // Stock LKAS11 messages
-    bool is_lkas_11 = (addr == 0x340);
-    // LFA and HDA cluster icons
-    bool is_lfahda_mfc = (addr == 0x485);
+    // Stock LKAS11 messages, or LKAS on HDA2 cars
+    bool is_lkas_11 = (addr == (hyundai_canfd_hda2 ? 0x50 : 0x340));
+    // LFA and HDA cluster icons, or the lane lines for the ADAS ECU on HDA2 cars
+    bool is_lfahda_mfc = (addr == (hyundai_canfd_hda2 ? 0x2A4 : 0x485));
     // Stock SCC messages, blocking when doing openpilot longitudinal on camera SCC cars
     bool is_scc_msg = (addr == 0x420) || (addr == 0x421) || (addr == 0x50A) || (addr == 0x389);
 
@@ -346,9 +395,18 @@ static int hyundai_fwd_hook(int bus_num, int addr) {
 static safety_config hyundai_init(uint16_t param) {
   hyundai_common_init(param);
   hyundai_legacy = false;
+  hyundai_canfd_hda2 = hyundai_canfd_hda2 && hyundai_can_canfd_blended;
 
   safety_config ret;
-  if (hyundai_longitudinal) {
+  if (hyundai_can_canfd_blended) {
+    // no longitudinal control yet
+    hyundai_longitudinal = false;
+    if (hyundai_canfd_hda2) {
+      ret = BUILD_SAFETY_CFG(hyundai_can_canfd_blended_hda2_rx_checks, HYUNDAI_CAN_CANFD_BLENDED_HDA2_TX_MSGS);
+    } else {
+      ret = BUILD_SAFETY_CFG(hyundai_can_canfd_blended_rx_checks, HYUNDAI_CAN_CANFD_BLENDED_TX_MSGS);
+    }
+  } else if (hyundai_longitudinal) {
     if (hyundai_camera_scc) {
       SET_TX_MSGS(HYUNDAI_CAMERA_SCC_LONG_TX_MSGS, ret);
     } else {
@@ -377,6 +435,8 @@ static safety_config hyundai_legacy_init(uint16_t param) {
   hyundai_legacy = true;
   hyundai_longitudinal = false;
   hyundai_camera_scc = false;
+  hyundai_can_canfd_blended = false;
+  hyundai_canfd_hda2 = false;
   return BUILD_SAFETY_CFG(hyundai_legacy_rx_checks, HYUNDAI_TX_MSGS);
 }
 

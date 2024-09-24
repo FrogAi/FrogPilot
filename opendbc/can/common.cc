@@ -12,6 +12,13 @@ void pedal_setup_signal(Signal &sig, const std::string& dbc_name, int line_num) 
   }
 }
 
+void hyundai_can_canfd_blended_setup_signal(Signal &sig, const std::string& dbc_name, int line_num) {
+  if (sig.name == "_CHECKSUM" || sig.name == "CF_Lkas_Chksum" || sig.name == "CR_FCA_ChkSum" || sig.name == "CR_VSM_ChkSum") {
+    sig.type = HYUNDAI_CHECKSUM;
+    sig.calc_checksum = &hyundai_can_canfd_blended_checksum;
+  }
+}
+
 void rivian_setup_signal(Signal &sig, const std::string& dbc_name, int line_num) {
   // OCS_Checksum is the only one in the other byte order, and nothing reads its message
   if (endswith(sig.name, "_Checksum") && !sig.is_little_endian) {
@@ -134,7 +141,7 @@ void gen_crc_lookup_table_16(uint16_t poly, uint16_t crc_lut[]) {
 // Initializes CRC lookup tables at module initialization
 struct CrcInitializer {
   CrcInitializer() {
-    gen_crc_lookup_table_8(0x1D, crc8_lut_j1850);    // CRC-8 SAE J1850 for Rivian
+    gen_crc_lookup_table_8(0x1D, crc8_lut_j1850);    // CRC-8 SAE J1850 for Hyundai and Rivian
     gen_crc_lookup_table_8(0x2F, crc8_lut_8h2f);    // CRC-8 8H2F/AUTOSAR for Volkswagen
     gen_crc_lookup_table_16(0x1021, crc16_lut_xmodem);    // CRC-16 XMODEM for HKG CAN FD
   }
@@ -349,6 +356,16 @@ unsigned int hkg_can_fd_checksum(uint32_t address, const Signal &sig, const std:
   }
 
   return crc;
+}
+
+unsigned int hyundai_can_canfd_blended_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {
+  uint8_t crc = 0x22;
+
+  for (int i = 1; i < d.size(); i++) {
+    crc = crc8_lut_j1850[crc ^ d[i]];
+  }
+
+  return crc ^ 0xDF;
 }
 
 unsigned int rivian_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {

@@ -109,6 +109,8 @@ CANParser::CANParser(int abus, const std::string& dbc_name, const std::vector<st
 
     MessageState &state = message_states[address];
     state.address = address;
+    state.ignore_checksum = dbc->ignore_checksum;
+    state.ignore_counter = dbc->ignore_counter;
     // state.check_frequency = op.check_frequency,
 
     // msg is not valid if a message isn't received for 10 consecutive steps

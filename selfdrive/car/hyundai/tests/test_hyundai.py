@@ -13,7 +13,7 @@ from openpilot.selfdrive.car.hyundai.carstate import CarState
 from openpilot.selfdrive.car.hyundai.interface import CarInterface
 from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CHECKSUM, DATE_FW_ECUS, DBC, HYBRID_CAR, EV_CAR, \
                                                    FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, UNSUPPORTED_LONGITUDINAL_CAR, \
-                                                   PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, get_platform_codes
+                                                   PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, get_platform_codes, Buttons
 from openpilot.selfdrive.car.hyundai.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
@@ -45,6 +45,38 @@ class TestHyundaiFingerprint:
 
     assert bool(CP.flags & HyundaiFlags.CANFD_HDA2) == hda2
     assert CP.openpilotLongitudinalControl == longitudinal
+
+  @pytest.mark.parametrize("bus", [0, 4])  # a comma 3 with the CAN FD kit has the car's buses 4 higher
+  def test_can_canfd_blended_hda2_messages(self, bus):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[bus + 2][0x50] = 16
+    CP = CarInterface.get_params(CAR.HYUNDAI_PALISADE_2023, fingerprint, [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("LKAS", 0), ("CAM_0x2a4", 0)], bus)
+    parser_pt = CANParser(DBC[CP.carFingerprint]["pt"], [("CLU11", 0)], bus + 1)
+    assert len(CP.safetyConfigs) == 1 + bus // 4
+    assert not CarInterface.get_params(CAR.HYUNDAI_SONATA, fingerprint, [], False, False).flags & HyundaiFlags.CANFD_HDA2
+
+    CC = car.CarControl.new_message(enabled=True, latActive=True)
+    CC.actuators.steer = 1.
+    msgs = [packer.make_can_msg("SCC12", bus + 1, {"ACCMode": 1}),
+            packer.make_can_msg("CAM_0x2a4", bus + 2, {"COUNTER": 100, "LEFT_LANE_LINE": 1, "RIGHT_LANE_LINE": 1, "BYTE20": 7})]
+    assert CI.update(CC, [can_list_to_can_capnp(msgs)]).cruiseState.enabled
+
+    _, sends = CI.apply(CC.as_reader(), 1)
+    assert {(addr, len(dat), send_bus) for addr, _, dat, send_bus in sends} == {(0x50, 16, bus), (0x2A4, 24, bus)}
+    parser.update_strings([can_list_to_can_capnp(sends)])
+    lkas, suppress_lfa = parser.vl["LKAS"], parser.vl["CAM_0x2a4"]
+    assert (lkas["TORQUE_REQUEST"], lkas["STEER_REQ"], lkas["LKA_ICON"]) == (2, 1, 2)
+    # the ADAS ECU gets the camera's message without its lane lines
+    assert (suppress_lfa["COUNTER"], suppress_lfa["LEFT_LANE_LINE"], suppress_lfa["RIGHT_LANE_LINE"], suppress_lfa["BYTE20"]) == (100, 0, 0, 7)
+
+    # buttons are sent on the car's bus
+    CC.cruiseControl.cancel = True
+    sends = [send for _ in range(20) for send in CI.apply(CC.as_reader(), 1)[1]]
+    parser_pt.update_strings([can_list_to_can_capnp(sends)])
+    assert parser_pt.vl["CLU11"]["CF_Clu_CruiseSwState"] == Buttons.CANCEL
 
   def test_canfd_hybrid(self):
     fingerprint = gen_empty_fingerprint()
@@ -120,7 +152,7 @@ class TestHyundaiFingerprint:
 
           # Third and fourth character are usually EV/hybrid identifiers
           codes = {code.split(b"-")[0][:2] for code, _ in get_platform_codes(fws)}
-          if car_model == CAR.HYUNDAI_PALISADE:
+          if car_model in (CAR.HYUNDAI_PALISADE, CAR.HYUNDAI_PALISADE_2023):
             assert codes == {b"LX", b"ON"}, f"Car has unexpected platform codes: {car_model} {codes}"
           elif car_model == CAR.HYUNDAI_KONA_EV and ecu[0] == Ecu.fwdCamera:
             assert codes == {b"OE", b"OS"}, f"Car has unexpected platform codes: {car_model} {codes}"
@@ -440,7 +472,7 @@ class TestHyundaiRelease:
       assert not CP.dashcamOnly
       assert CP.experimentalLongitudinalAvailable == CP.openpilotLongitudinalControl == (not release)
 
-  @parameterized.expand([(CAR.KIA_K5_HEV_2024,)])
+  @parameterized.expand([(CAR.HYUNDAI_PALISADE_2023,), (CAR.KIA_K5_HEV_2024,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)

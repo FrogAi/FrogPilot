@@ -44,6 +44,9 @@ ChecksumState* get_checksum(const std::string& dbc_name) {
     s = new ChecksumState({8, -1, 7, -1, false, TOYOTA_CHECKSUM, &toyota_checksum});
   } else if (startswith(dbc_name, "hyundai_canfd")) {
     s = new ChecksumState({16, -1, 0, -1, true, HKG_CAN_FD_CHECKSUM, &hkg_can_fd_checksum});
+  } else if (startswith(dbc_name, "hyundai_palisade_2023")) {
+    // Checksums and counters aren't checked, since too few cars have shown that they all set them
+    s = new ChecksumState({-1, -1, -1, -1, true, HKG_CAN_FD_CHECKSUM, &hkg_can_fd_checksum, &hyundai_can_canfd_blended_setup_signal, true, true});
   } else if (startswith(dbc_name, "vw_meb_2024")) {
     s = new ChecksumState({8, 4, 0, 0, true, VOLKSWAGEN_MQB_CHECKSUM, &volkswagen_meb_alt_crc_checksum});
   } else if (startswith(dbc_name, {"vw_meb", "vw_mqb_2010", "vw_mqbevo"})) {
@@ -103,6 +106,10 @@ DBC* dbc_parse_from_stream(const std::string &dbc_name, std::istream &stream, Ch
   std::map<uint32_t, std::vector<Signal>> signals;
   DBC* dbc = new DBC;
   dbc->name = dbc_name;
+  if (checksum) {
+    dbc->ignore_checksum = checksum->ignore_checksum;
+    dbc->ignore_counter = checksum->ignore_counter;
+  }
   std::setlocale(LC_NUMERIC, "C");
 
   // used to find big endian LSB from MSB and size

@@ -28,6 +28,7 @@
 
 // Car specific functions
 void pedal_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
+void hyundai_can_canfd_blended_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
 void rivian_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
 void tesla_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
 
@@ -39,6 +40,7 @@ unsigned int volkswagen_mqb_checksum(uint32_t address, const Signal &sig, const 
 unsigned int volkswagen_meb_alt_crc_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 unsigned int xor_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 unsigned int hkg_can_fd_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
+unsigned int hyundai_can_canfd_blended_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 unsigned int pedal_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 unsigned int rivian_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 unsigned int tesla_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
