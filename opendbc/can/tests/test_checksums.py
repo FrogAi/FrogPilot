@@ -37,6 +37,20 @@ class TestCanChecksums(unittest.TestCase):
       self.assertEqual(parser.vl['LKAS_HUD']['CHECKSUM'], std)
       self.assertEqual(parser.vl['LKAS_HUD_A']['CHECKSUM'], ext)
 
+  def test_hyundai_can_canfd_blended_checksum(self):
+    parser = CANParser("hyundai_palisade_2023_generated", [("LFAHDA_MFC", 0), ("LKAS11", 0)], 0)
+    packer = CANPacker("hyundai_palisade_2023_generated")
+
+    # what these cars' cameras send
+    for message, address, checksum, frame in (
+      ("LFAHDA_MFC", 0x485, "_CHECKSUM", "3f10020000000000"),
+      ("LKAS11", 0x340, "CF_Lkas_Chksum", "ec00bccbe2880000"),
+    ):
+      parser.update_strings([can_list_to_can_capnp([[address, 0, bytes.fromhex(frame), 0]])])
+      values = {name: value for name, value in parser.vl[message].items() if name != checksum}
+
+      self.assertEqual(packer.make_can_msg(message, 0, values)[2].hex(), frame)
+
 
 if __name__ == "__main__":
   unittest.main()

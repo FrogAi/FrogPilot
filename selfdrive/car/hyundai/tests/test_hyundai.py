@@ -46,6 +46,33 @@ class TestHyundaiFingerprint:
     assert bool(CP.flags & HyundaiFlags.CANFD_HDA2) == hda2
     assert CP.openpilotLongitudinalControl == longitudinal
 
+  def test_can_canfd_blended(self):
+    # with stock longitudinal only
+    for car_model in CAR:
+      CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], True, False)
+      blended = car_model == CAR.HYUNDAI_PALISADE_2023
+      assert bool(CP.flags & HyundaiFlags.CAN_CANFD_BLENDED) == blended
+      assert bool(CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_CAN_CANFD_BLENDED) == blended
+      assert not (blended and (CP.openpilotLongitudinalControl or CP.dashcamOnly))
+
+    # with HDA II, the car's messages are on bus 1
+    for hda2, pt_bus in ((False, 0), (True, 1)):
+      fingerprint = gen_empty_fingerprint()
+      fingerprint[pt_bus][0x58b] = 8
+      if hda2:
+        fingerprint[2][0x50] = 16
+      CP = CarInterface.get_params(CAR.HYUNDAI_PALISADE_2023, fingerprint, [], True, False)
+      assert bool(CP.flags & HyundaiFlags.CANFD_HDA2) == hda2
+      assert bool(CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_CANFD_HDA2) == hda2
+      assert CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_ALT_LIMITS
+      assert CP.enableBsm
+      assert not (CP.openpilotLongitudinalControl or CP.dashcamOnly)
+
+    # the alternative HDA II steering message is not supported yet
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x110] = 32
+    assert CarInterface.get_params(CAR.HYUNDAI_PALISADE_2023, fingerprint, [], True, False).dashcamOnly
+
   @pytest.mark.parametrize("bus", [0, 4])  # a comma 3 with the CAN FD kit has the car's buses 4 higher
   def test_can_canfd_blended_hda2_messages(self, bus):
     fingerprint = gen_empty_fingerprint()
@@ -77,6 +104,29 @@ class TestHyundaiFingerprint:
     sends = [send for _ in range(20) for send in CI.apply(CC.as_reader(), 1)[1]]
     parser_pt.update_strings([can_list_to_can_capnp(sends)])
     assert parser_pt.vl["CLU11"]["CF_Clu_CruiseSwState"] == Buttons.CANCEL
+
+  def test_can_canfd_blended_messages(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x485] = 8
+    CP = CarInterface.get_params(CAR.HYUNDAI_PALISADE_2023, fingerprint, [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("LFAHDA_MFC", 0), ("LKAS11", 0)], 0)
+
+    CC = car.CarControl.new_message(enabled=True, latActive=True)
+    CC.actuators.steer = 1.
+    for frame in range(20):
+      scc12 = packer.make_can_msg("SCC12", 0, {"MainMode_ACC": 1, "ACCMode": 1, "VSetDis": 36})
+      CS = CI.update(CC, [can_list_to_can_capnp([scc12])])
+      assert CS.cruiseState.available and CS.cruiseState.enabled
+      assert CS.cruiseState.speed == pytest.approx(10.)
+
+      _, sends = CI.apply(CC.as_reader(), 1)
+      assert {(addr, len(dat), bus) for addr, _, dat, bus in sends} == {(0x340, 8, 0)} | ({(0x485, 8, 0)} if frame % 5 == 0 else set())
+      parser.update_strings([can_list_to_can_capnp(sends)])
+      lfahda, lkas11 = parser.vl["LFAHDA_MFC"], parser.vl["LKAS11"]
+      assert (lkas11["CR_Lkas_StrToqReq"], lkas11["CF_Lkas_ActToi"], lkas11["CF_Lkas_MsgCount"]) == (2 * (frame + 1), 1, frame % 15)
+      assert (lfahda["LFA_Icon_State"], lfahda["COUNTER"]) == (2, frame // 5)
 
   def test_canfd_hybrid(self):
     fingerprint = gen_empty_fingerprint()
