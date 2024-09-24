@@ -54,13 +54,6 @@ class CAR(Platforms):
     ],
   )
 
-  EXTRA_HYUNDAI = ExtraPlatformConfig(
-    [
-      CommunityCarDocs("Hyundai Palisade 2023-24", "Highway Driving Assist II"),
-      CommunityCarDocs("Kia Telluride 2023-24", "Highway Driving Assist II"),
-    ],
-  )
-
   EXTRA_TOYOTA = ExtraPlatformConfig(
     [
       ToyotaSecurityCarDocs("Subaru Solterra 2023-25"),

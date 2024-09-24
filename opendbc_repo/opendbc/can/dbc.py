@@ -11,7 +11,7 @@ from opendbc.car.honda.hondacan import honda_checksum
 from opendbc.car.toyota.toyotacan import toyota_checksum
 from opendbc.car.subaru.subarucan import subaru_checksum
 from opendbc.car.chrysler.chryslercan import chrysler_checksum, fca_giorgio_checksum
-from opendbc.car.hyundai.hyundaican import hyundai_can_checksum
+from opendbc.car.hyundai.hyundaican import hyundai_can_canfd_blended_checksum, hyundai_can_checksum
 from opendbc.car.hyundai.hyundaicanfd import hkg_can_fd_checksum
 from opendbc.car.volkswagen.mlbcan import volkswagen_mlb_checksum
 from opendbc.car.volkswagen.mqbcan import volkswagen_meb_alt_crc_checksum, volkswagen_mqb_meb_checksum, xor_checksum
@@ -239,6 +239,17 @@ def hyundai_setup_signal(sig: Signal, dbc_name: str, line_num: int) -> None:
     sig.counter_shift = 2 if sig.name.endswith("_MSB") else 0
 
 
+def hyundai_can_canfd_blended_setup_signal(sig: Signal, dbc_name: str, line_num: int) -> None:
+  if sig.name in ("_CHECKSUM", "CF_Lkas_Chksum", "CR_FCA_ChkSum", "CR_VSM_ChkSum"):
+    sig.type = SignalType.HYUNDAI_CHECKSUM
+    sig.calc_checksum = hyundai_can_canfd_blended_checksum
+  elif sig.name in ("AliveCounterACC", "CF_Lkas_MsgCount", "CR_FCA_Alive", "CR_VSM_Alive") or (sig.name == "COUNTER" and sig.size == 4):
+    sig.type = SignalType.COUNTER
+    sig.max_counter = 14  # 0 to 14, despite the 4-bit field
+  else:
+    hyundai_setup_signal(sig, dbc_name, line_num)
+
+
 @dataclass
 class ChecksumState:
   checksum_type: int
@@ -258,6 +269,10 @@ def get_checksum_state(dbc_name: str) -> ChecksumState | None:
   elif dbc_name == "hyundai_can_generated":
     # TODO: some cars set them and some don't. check them on the ones that do set them
     return ChecksumState(SignalType.HYUNDAI_CHECKSUM, hyundai_can_checksum, hyundai_setup_signal, ignore_checksum=True, ignore_counter=True)
+  elif dbc_name == "hyundai_palisade_2023_generated":
+    # Not checked, since too few cars have shown that they all set them
+    return ChecksumState(SignalType.HKG_CAN_FD_CHECKSUM, hkg_can_fd_checksum, hyundai_can_canfd_blended_setup_signal,
+                         ignore_checksum=True, ignore_counter=True)
   elif dbc_name.startswith("hyundai_canfd_generated"):
     return ChecksumState(SignalType.HKG_CAN_FD_CHECKSUM, hkg_can_fd_checksum)
   elif dbc_name.startswith("vw_meb_2024"):

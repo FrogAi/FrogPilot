@@ -89,7 +89,14 @@ class CarInterface(CarInterfaceBase):
       # TODO: offer openpilot longitudinal on release when a FrogPilot drive shows it slowing for a car ahead, stopping, and pulling away
       if candidate == CAR.GENESIS_G80 and is_release:
         ret.alphaLongitudinalAvailable = False
-      if 0x58b in fingerprint[0]:
+
+      # Cars with both CAN and CAN FD messages have the car's messages on bus 1 with LKA steering
+      pt_bus = 0
+      if ret.flags & HyundaiFlags.CAN_CANFD_BLENDED and 0x50 in fingerprint[2]:
+        ret.flags |= HyundaiFlags.CANFD_LKA_STEER_MSG.value
+        pt_bus = 1
+
+      if 0x58b in fingerprint[pt_bus]:
         ret.flags |= HyundaiFlags.HAS_BSM.value
 
       # Send LFA message on cars with HDA
@@ -110,8 +117,13 @@ class CarInterface(CarInterfaceBase):
         ret.safetyConfigs[0].safetyParam |= HyundaiSafetyFlags.CAMERA_SCC.value
 
       # These cars have the LFA button on the steering wheel
-      if 0x391 in fingerprint[0]:
+      if 0x391 in fingerprint[pt_bus]:
         ret.flags |= HyundaiFlags.HAS_LDA_BUTTON.value
+
+      if ret.flags & HyundaiFlags.CAN_CANFD_BLENDED:
+        ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CAN_CANFD_BLENDED.value
+        if ret.flags & HyundaiFlags.CANFD_LKA_STEER_MSG:
+          ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CANFD_LKA_STEER_MSG.value
 
     # Common lateral control setup
 
@@ -156,7 +168,11 @@ class CarInterface(CarInterfaceBase):
       ret.dashcamOnly = True
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate == CAR.KIA_K5_HEV_2024 and is_release:
+    if candidate in (CAR.HYUNDAI_PALISADE_2023, CAR.KIA_K5_HEV_2024) and is_release:
+      ret.dashcamOnly = True
+
+    # LKA steering with the alt steering message hasn't been seen on these cars
+    if candidate == CAR.HYUNDAI_PALISADE_2023 and 0x110 in fingerprint[2]:
       ret.dashcamOnly = True
 
     return ret

@@ -8,6 +8,19 @@ def create_lkas11(packer, frame, CP, apply_torque, steer_req,
                   torque_fault, lkas11, sys_warning, sys_state, enabled,
                   left_lane, right_lane,
                   left_lane_depart, right_lane_depart):
+  if CP.flags & HyundaiFlags.CAN_CANFD_BLENDED:
+    # the packer sets the counter and checksum
+    return packer.make_can_msg("LKAS11", 0, {
+      "CF_Lkas_LdwsActivemode": int(left_lane) + (int(right_lane) << 1),
+      "CF_Lkas_LdwsLHWarning": left_lane_depart,
+      "CF_Lkas_LdwsRHWarning": right_lane_depart,
+      "CR_Lkas_StrToqReq": apply_torque,
+      "CF_Lkas_ActToi": steer_req,
+      "CF_Lkas_ToiFlt": torque_fault,  # seems to allow actuation on CR_Lkas_StrToqReq
+      "CF_Lkas_FcwOpt_USM": 2 if enabled else 1,
+      "NEW_SIGNAL_5": 100,
+    })
+
   values = {s: lkas11[s] for s in [
     "CF_Lkas_LdwsActivemode",
     "CF_Lkas_LdwsSysState",
@@ -96,7 +109,7 @@ def create_lkas11(packer, frame, CP, apply_torque, steer_req,
   return packer.make_can_msg("LKAS11", 0, values)
 
 
-def create_clu11(packer, frame, clu11, button, CP):
+def create_clu11(packer, frame, clu11, button, CP, CAN):
   values = {s: clu11[s] for s in [
     "CF_Clu_CruiseSwState",
     "CF_Clu_CruiseSwMain",
@@ -114,7 +127,7 @@ def create_clu11(packer, frame, clu11, button, CP):
   values["CF_Clu_CruiseSwState"] = button
   values["CF_Clu_AliveCnt1"] = frame % 0x10
   # send buttons to camera on camera-scc based cars
-  bus = 2 if CP.flags & HyundaiFlags.CAMERA_SCC else 0
+  bus = CAN.CAM if CP.flags & HyundaiFlags.CAMERA_SCC else CAN.ECAN
   return packer.make_can_msg("CLU11", bus, values)
 
 
@@ -213,6 +226,10 @@ def create_frt_radar_opt(packer):
     "CF_FCA_Equip_Front_Radar": 1,
   }
   return packer.make_can_msg("FRT_RADAR11", 0, frt_radar11_values)
+
+
+def hyundai_can_canfd_blended_checksum(address: int, sig, d: bytearray) -> int:
+  return hyundai_checksum(d[1:])
 
 
 def hyundai_can_checksum(address: int, sig, d: bytearray) -> int:

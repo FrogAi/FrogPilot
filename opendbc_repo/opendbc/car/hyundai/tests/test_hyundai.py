@@ -1,14 +1,16 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from opendbc.can import CANParser
+from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, car_helpers, gen_empty_fingerprint
+from opendbc.car.can_definitions import CanData
 from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.fw_versions import build_fw_dict
+from opendbc.car.hyundai.carcontroller import CANCEL_BUTTON_DELAY_FRAMES
 from opendbc.car.hyundai.interface import CarInterface
 from opendbc.car.hyundai.hyundaicanfd import CanBus
 from opendbc.car.hyundai.radar_interface import RADAR_START_ADDR
-from opendbc.car.hyundai.values import CAR, DBC, DATE_FW_ECUS, CANFD_FUZZY_WHITELIST, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, \
+from opendbc.car.hyundai.values import CAR, Buttons, DBC, DATE_FW_ECUS, CANFD_FUZZY_WHITELIST, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, \
                                        get_platform_codes, HyundaiSafetyFlags, match_fw_to_car_fuzzy
 from opendbc.car.hyundai.fingerprints import FW_VERSIONS
 from opendbc.testing import fuzzy_test
@@ -50,6 +52,41 @@ class TestHyundaiFingerprint(unittest.TestCase):
         fingerprint[1][RADAR_START_ADDR] = 8
       CP = CarInterface.get_params(CAR.HYUNDAI_SONATA, fingerprint, [], False, False, False)
       assert CP.radarUnavailable != radar
+
+  def test_can_canfd_blended_lka_steering_messages(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x50] = 16
+    CP = CarInterface.get_params(CAR.HYUNDAI_PALISADE_2023, fingerprint, [], False, False, False)
+    CI = CarInterface(CP)
+    CI.update([])
+    packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+    parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("LKAS", 0), ("CAM_0x2a4", 0)], 0)
+    parser_pt = CANParser(DBC[CP.carFingerprint][Bus.pt], [("CLU11", 0)], 1)
+
+    CC = CarControl(enabled=True, latActive=True)
+    CC.actuators.torque = 1.
+    for frame in range(20):
+      scc12 = packer.make_can_msg("SCC12", 1, {"MainMode_ACC": 1, "ACCMode": 1, "VSetDis": 45})
+      cam = packer.make_can_msg("CAM_0x2a4", 2, {"COUNTER": 100 + frame, "LEFT_LANE_LINE": 1, "RIGHT_LANE_LINE": 1, "BYTE20": 7})
+      CS = CI.update([(1, [CanData(*scc12), CanData(*cam)])])
+      assert CS.cruiseState.available and CS.cruiseState.enabled
+
+      _, sendcan = CI.apply(CC.as_reader(), 1)
+      assert {(addr, len(dat), bus) for addr, dat, bus in sendcan} == ({(0x50, 16, 0), (0x2A4, 24, 0)} if frame % 5 == 0 else {(0x50, 16, 0)})
+      parser.update([(1, sendcan)])
+      lkas, suppress_lfa = parser.vl["LKAS"], parser.vl["CAM_0x2a4"]
+      assert (lkas["StrTqReqVal"], lkas["ActToiSta"], lkas["LKA_SysIndReq"], lkas["COUNTER"]) == (2 * (frame + 1), 1, 2, frame)
+      # the ADAS ECU gets the camera's message without its lane lines
+      if frame % 5 == 0:
+        assert (suppress_lfa["COUNTER"], suppress_lfa["LEFT_LANE_LINE"], suppress_lfa["RIGHT_LANE_LINE"], suppress_lfa["BYTE20"]) == (100 + frame, 0, 0, 7)
+
+    # buttons are sent on the car's bus
+    CC.cruiseControl.cancel = True
+    for _ in range(CANCEL_BUTTON_DELAY_FRAMES + 1):
+      _, sendcan = CI.apply(CC.as_reader(), 1)
+    assert (0x4F1, 4, 1) in {(addr, len(dat), bus) for addr, dat, bus in sendcan}
+    parser_pt.update([(1, sendcan)])
+    assert parser_pt.vl["CLU11"]["CF_Clu_CruiseSwState"] == Buttons.CANCEL
 
   def test_untested_parts(self):
     # only cars recognized by a new version are held back, and only on release branches
@@ -174,7 +211,7 @@ class TestHyundaiFingerprint(unittest.TestCase):
 
           # Third and fourth character are usually EV/hybrid identifiers
           codes = {code.split(b"-")[0][:2] for code, _ in get_platform_codes(fws)}
-          if car_model == CAR.HYUNDAI_PALISADE:
+          if car_model in (CAR.HYUNDAI_PALISADE, CAR.HYUNDAI_PALISADE_2023):
             assert codes == {b"LX", b"ON"}, f"Car has unexpected platform codes: {car_model} {codes}"
           elif car_model == CAR.HYUNDAI_KONA_EV and ecu[0] == Ecu.fwdCamera:
             assert codes == {b"OE", b"OS"}, f"Car has unexpected platform codes: {car_model} {codes}"
