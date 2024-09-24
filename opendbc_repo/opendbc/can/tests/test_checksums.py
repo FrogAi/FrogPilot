@@ -91,6 +91,20 @@ class TestCanChecksums(unittest.TestCase):
       assert parser.vl['LKAS_HUD']['CHECKSUM'] == std
       assert parser.vl['LKAS_HUD_A']['CHECKSUM'] == ext
 
+  def test_hyundai_can_canfd_blended_lkas11(self):
+    self.verify_checksum("hyundai_palisade_2023_generated", "LKAS11", 0x340, [
+      b'\xec\x00\xbc\xcb\xe2\x88\x00\x00',
+      b'\x1c\x00\x00\xcc\x02\x81\x00\x00',
+      b'\x03\x00\x98\xcc\x12\x79\x00\x00',
+    ], "CF_Lkas_Chksum", "CF_Lkas_MsgCount")
+
+  def test_hyundai_can_canfd_blended_lfahda_mfc(self):
+    self.verify_checksum("hyundai_palisade_2023_generated", "LFAHDA_MFC", 0x485, [
+      b'\x3f\x10\x02\x00\x00\x00\x00\x00',
+      b'\x82\x60\x02\x04\x00\x00\x00\x00',
+      b'\xe3\x60\x02\x02\x00\x00\x00\x00',
+    ], "_CHECKSUM")
+
   def verify_volkswagen_mqb_crc(self, msg_name: str, msg_addr: int, test_messages: list[bytes], counter_field: str = 'COUNTER'):
     """Test AUTOSAR E2E Profile 2 CRCs"""
     assert len(test_messages) == 16  # All counter values must be tested

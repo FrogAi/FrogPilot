@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, car_helpers, gen_empty_fingerprint
 from opendbc.car.can_definitions import CanData
+from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.fw_versions import build_fw_dict
 from opendbc.car.hyundai.carcontroller import CANCEL_BUTTON_DELAY_FRAMES
@@ -52,6 +53,56 @@ class TestHyundaiFingerprint(unittest.TestCase):
         fingerprint[1][RADAR_START_ADDR] = 8
       CP = CarInterface.get_params(CAR.HYUNDAI_SONATA, fingerprint, [], False, False, False)
       assert CP.radarUnavailable != radar
+
+  def test_can_canfd_blended(self):
+    # with stock longitudinal only
+    for car_model in CAR:
+      CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], True, False, False)
+      blended = car_model == CAR.HYUNDAI_PALISADE_2023
+      assert bool(CP.flags & HyundaiFlags.CAN_CANFD_BLENDED) == blended
+      assert bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CAN_CANFD_BLENDED) == blended
+      assert not (blended and (CP.openpilotLongitudinalControl or CP.dashcamOnly))
+
+    # with HDA II (LKA steering), the car's messages are on bus 1
+    for lka_steering, pt_bus in ((False, 0), (True, 1)):
+      fingerprint = gen_empty_fingerprint()
+      fingerprint[pt_bus].update({0x391: 8, 0x58b: 8})
+      if lka_steering:
+        fingerprint[2][0x50] = 16
+      CP = CarInterface.get_params(CAR.HYUNDAI_PALISADE_2023, fingerprint, [], True, False, False)
+      assert bool(CP.flags & HyundaiFlags.CANFD_LKA_STEER_MSG) == lka_steering
+      assert bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_LKA_STEER_MSG) == lka_steering
+      assert CP.flags & HyundaiFlags.HAS_BSM and CP.flags & HyundaiFlags.HAS_LDA_BUTTON
+      assert not (CP.openpilotLongitudinalControl or CP.dashcamOnly)
+
+    # the alternative LKA steering message is not supported yet
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x110] = 32
+    assert CarInterface.get_params(CAR.HYUNDAI_PALISADE_2023, fingerprint, [], True, False, False).dashcamOnly
+
+  def test_can_canfd_blended_messages(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x485] = 8
+    CP = CarInterface.get_params(CAR.HYUNDAI_PALISADE_2023, fingerprint, [], False, False, False)
+    CI = CarInterface(CP)
+    CI.update([])
+    packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+    parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("LKAS11", 0), ("LFAHDA_MFC", 0)], 0)
+
+    CC = CarControl(enabled=True, latActive=True)
+    CC.actuators.torque = 1.
+    for frame in range(20):
+      scc12 = packer.make_can_msg("SCC12", 0, {"MainMode_ACC": 1, "ACCMode": 1, "VSetDis": 45})
+      CS = CI.update([(1, [CanData(*scc12)])])
+      assert CS.cruiseState.available and CS.cruiseState.enabled
+      self.assertAlmostEqual(CS.cruiseState.speed * CV.MS_TO_KPH, 45, places=3)
+
+      _, sendcan = CI.apply(CC.as_reader(), 1)
+      assert {(addr, len(dat), bus) for addr, dat, bus in sendcan} == ({(0x340, 8, 0), (0x485, 8, 0)} if frame % 5 == 0 else {(0x340, 8, 0)})
+      parser.update([(1, sendcan)])
+      lkas11, lfahda = parser.vl["LKAS11"], parser.vl["LFAHDA_MFC"]
+      assert (lkas11["CR_Lkas_StrToqReq"], lkas11["CF_Lkas_ActToi"], lkas11["CF_Lkas_MsgCount"]) == (2 * (frame + 1), 1, frame % 15)
+      assert (lfahda["LFA_Icon_State"], lfahda["COUNTER"]) == (2, frame // 5)
 
   def test_can_canfd_blended_lka_steering_messages(self):
     fingerprint = gen_empty_fingerprint()
