@@ -3,15 +3,22 @@ from hypothesis import settings, given, strategies as st
 import pytest
 
 from cereal import car
+from opendbc.can.packer import CANPacker
+from opendbc.can.parser import CANParser
+from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
-from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CHECKSUM, DATE_FW_ECUS, \
-                                         HYBRID_CAR, EV_CAR, FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, \
-                                         UNSUPPORTED_LONGITUDINAL_CAR, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, \
-                                         get_platform_codes
+from openpilot.selfdrive.car.hyundai.carcontroller import CarController
+from openpilot.selfdrive.car.hyundai.carstate import CarState
+from openpilot.selfdrive.car.hyundai.interface import CarInterface
+from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CHECKSUM, DATE_FW_ECUS, DBC, HYBRID_CAR, EV_CAR, \
+                                                   FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, UNSUPPORTED_LONGITUDINAL_CAR, \
+                                                   PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, get_platform_codes
 from openpilot.selfdrive.car.hyundai.fingerprints import FW_VERSIONS
+from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
 ECU_NAME = {v: k for k, v in Ecu.schema.enumerants.items()}
+GearShifter = car.CarState.GearShifter
 
 # Some platforms have date codes in a different format we don't yet parse (or are missing).
 # For now, assert list of expected missing date cars
@@ -216,3 +223,43 @@ class TestHyundaiFingerprint:
         platforms_with_shared_codes.add(platform)
 
     assert platforms_with_shared_codes == excluded_platforms
+
+
+class TestHyundaiCanfdGears:
+  @pytest.mark.parametrize("message, address, gear", [("ACCELERATOR", 0x35, 5)])
+  def test_electric_cars(self, message, address, gear):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0][address] = 32
+
+    CP = CarInterface.get_params(CAR.GENESIS_GV70_ELECTRIFIED_1ST_GEN, fingerprint, [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+    messages = [packer.make_can_msg("ACCELERATOR", 0, {"GEAR": 7}), packer.make_can_msg(message, 0, {"GEAR": gear})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(messages)])
+
+    assert CS.gearShifter == GearShifter.drive
+
+
+class TestHyundaiLongitudinal:
+  # openpilot longitudinal turns off the radar and its emergency braking, so one message has to tell the car that AEB is disabled
+  @pytest.mark.parametrize("candidate, fca11, addresses", [
+    (CAR.GENESIS_G90, False, {0x483}),
+    (CAR.HYUNDAI_SONATA, True, {0x38D, 0x483}),
+  ])
+  def test_aeb_disabled_status(self, candidate, fca11, addresses):
+    fingerprint = gen_empty_fingerprint()
+    if fca11:
+      fingerprint[0][0x38D] = 8
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], True, False)
+    CI = CarInterface(CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    parser = CANParser(DBC[candidate]["pt"], [("FCA11", 0), ("SCC12", 0)], 0)
+
+    _, sends = CI.apply(car.CarControl.new_message().as_reader(), 0)
+    parser.update_strings([can_list_to_can_capnp(sends)])
+
+    assert CP.openpilotLongitudinalControl
+    assert {address for address, *_ in sends} & {0x38D, 0x483} == addresses
+    assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
