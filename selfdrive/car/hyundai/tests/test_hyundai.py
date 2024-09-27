@@ -226,6 +226,16 @@ class TestHyundaiFingerprint:
 
 
 class TestHyundaiCanfdGears:
+  @pytest.mark.parametrize("message, address, gear", [("GEAR_ALT", 0x40, 5), ("GEAR_ALT_2", 0x70, 5), ("GEAR_SHIFTER", 0x130, 4)])
+  def test_combustion_cars(self, message, address, gear):
+    CP = CarInterface.get_params(CAR.KIA_K8_HEV_1ST_GEN, gen_empty_fingerprint() | {1: {address: 32}, 2: {0x50: 16}}, [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+
+    gear_message = CANPacker(DBC[CP.carFingerprint]["pt"]).make_can_msg(message, 1, {"GEAR": gear})
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([gear_message])])
+
+    assert CS.gearShifter == GearShifter.drive
+
   @pytest.mark.parametrize("message, address, gear", [("ACCELERATOR", 0x35, 5)])
   def test_electric_cars(self, message, address, gear):
     fingerprint = gen_empty_fingerprint()
