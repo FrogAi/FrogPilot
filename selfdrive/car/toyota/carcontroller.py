@@ -52,6 +52,8 @@ class CarController(CarControllerBase):
     self.gas = 0
     self.accel = 0
 
+    self.secoc_key: bytes = b"00" * 16
+
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
     hud_control = CC.hudControl
