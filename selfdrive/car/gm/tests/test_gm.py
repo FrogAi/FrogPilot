@@ -54,6 +54,12 @@ class TestGMRollingBack:
     assert not CS.standstill
     assert CS.vEgo == pytest.approx(-5., abs=0.02)
 
+  def test_commands(self):
+    _, forward = drive_volt(direction=1)
+    _, backward = drive_volt(direction=2)
+
+    assert backward == forward
+
 
 class TestGMVolt2019:
   def test_regen_paddle(self):
