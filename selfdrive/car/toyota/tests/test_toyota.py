@@ -1,14 +1,20 @@
 from hypothesis import given, settings, strategies as st
 
 from cereal import car
+from opendbc.can.packer import CANPacker
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
+from openpilot.selfdrive.car.toyota.carcontroller import CarController
+from openpilot.selfdrive.car.toyota.carstate import CarState
 from openpilot.selfdrive.car.toyota.fingerprints import FW_VERSIONS
-from openpilot.selfdrive.car.toyota.values import CAR, DBC, TSS2_CAR, ANGLE_CONTROL_CAR, RADAR_ACC_CAR, \
-                                                  FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, FUZZY_EXCLUDED_PLATFORMS, \
-                                                  get_platform_codes
+from openpilot.selfdrive.car.toyota.interface import CarInterface
+from openpilot.selfdrive.car.toyota.values import CAR, DBC, TSS2_CAR, ANGLE_CONTROL_CAR, RADAR_ACC_CAR, SECOC_CAR, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
+                                                  FUZZY_EXCLUDED_PLATFORMS, get_platform_codes
+from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
 ECU_NAME = {v: k for k, v in Ecu.schema.enumerants.items()}
+
+SECOC_KEY = bytes(range(16))  # made up
 
 
 def check_fw_version(fw_version: bytes) -> bool:
@@ -28,7 +34,7 @@ class TestToyotaInterfaces:
     # We make some assumptions about TSS2 platforms,
     # like looking up certain signals only in this DBC
     for car_model, dbc in DBC.items():
-      if car_model in TSS2_CAR:
+      if car_model in TSS2_CAR and car_model not in SECOC_CAR:
         assert dbc["pt"] == "toyota_nodsu_pt_generated"
 
   def test_essential_ecus(self, subtests):
@@ -164,3 +170,18 @@ class TestToyotaFingerprint:
         platforms_with_shared_codes |= {str(platform), *matches}
 
     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
+
+
+class TestToyotaSecOC:
+  def test_gas_pressed(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_PRIME), CarController, CarState)
+    packer = CANPacker(DBC[CI.CP.carFingerprint]["pt"])
+
+    # ACC's own gas isn't the driver's
+    for gas in (0., 0.005):
+      message = packer.make_can_msg("GAS_PEDAL", 0, {"GAS_PEDAL_ACC": 0.5, "GAS_PEDAL_USER": gas})
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([message])])
+
+      assert CS.gasPressed == (gas > 0.)
+
+

@@ -5,9 +5,11 @@ from cereal import log, car
 import cereal.messaging as messaging
 from openpilot.common.params import Params
 from openpilot.selfdrive.pandad.pandad_api_impl import can_list_to_can_capnp
+from openpilot.selfdrive.car.car_helpers import interfaces
 from openpilot.selfdrive.car.fingerprints import _FINGERPRINTS
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
 from openpilot.selfdrive.car.mazda.values import CAR as MAZDA
+from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.controls.lib.events import EVENT_NAME
 from openpilot.system.manager.process_config import managed_processes
 
@@ -119,3 +121,17 @@ def test_startup_alert(expected_event, car_model, fw_versions, brand):
       break
   else:
     raise Exception(f"failed to fingerprint {car_model}")
+
+
+@parameterized.expand([
+  (EventName.startupMaster, False, True),
+  (EventName.startupNoControl, True, False),
+  (EventName.startupNoSecOcKey, False, False),
+])
+def test_startup_secoc_key(expected_event, passive, key_available):
+  CarInterface, CarController, CarState = interfaces[TOYOTA.TOYOTA_RAV4_PRIME]
+  CP = CarInterface.get_non_essential_params(TOYOTA.TOYOTA_RAV4_PRIME)
+  CP.passive = passive
+  CP.secOcKeyAvailable = key_available
+
+  assert Controls(CI=CarInterface(CP, CarController, CarState)).startup_event == expected_event
