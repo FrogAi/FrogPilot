@@ -6,9 +6,15 @@ from hypothesis import settings, given, strategies as st
 from parameterized import parameterized
 
 from cereal import car
+from opendbc.can.parser import CANParser
+from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
-from openpilot.selfdrive.car.ford.values import CAR, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes
+from openpilot.selfdrive.car.ford.carcontroller import CarController
+from openpilot.selfdrive.car.ford.carstate import CarState
+from openpilot.selfdrive.car.ford.interface import CarInterface
+from openpilot.selfdrive.car.ford.values import CAR, DBC, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes
 from openpilot.selfdrive.car.ford.fingerprints import FW_VERSIONS
+from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
 
@@ -141,3 +147,23 @@ class TestFordFW:
     live_fw[(0x760, None)] = {b"M1MC-2D053-XX\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"}
     candidates = FW_QUERY_CONFIG.match_fw_to_car_fuzzy(live_fw, '', {expected_fingerprint: offline_fw})
     assert len(candidates) == 0, "Should not match new model year hint"
+
+
+class TestFordDistanceBars:
+  def test_shown_after_change(self):
+    CP = CarInterface.get_params(CAR.FORD_BRONCO_SPORT_MK1, gen_empty_fingerprint(), [], experimental_long=True, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("ACCDATA_3", 0)], 0)
+
+    shown = []
+    for distance_bars in (2, 3):
+      CC = car.CarControl.new_message()
+      CC.hudControl.leadDistanceBars = distance_bars
+
+      for _ in range(500):
+        _, sends = CI.apply(CC.as_reader(), 0)
+        parser.update_strings([can_list_to_can_capnp(sends)])
+        shown.append(parser.vl["ACCDATA_3"]["AccTGap_B_Dsply"])
+
+    assert shown == ([1] * 400 + [0] * 100) * 2
