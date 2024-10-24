@@ -2,6 +2,7 @@ import random
 from collections.abc import Iterable
 
 import capnp
+import pytest
 from hypothesis import settings, given, strategies as st
 from parameterized import parameterized
 
@@ -12,7 +13,7 @@ from openpilot.selfdrive.car.fw_versions import build_fw_dict
 from openpilot.selfdrive.car.ford.carcontroller import CarController
 from openpilot.selfdrive.car.ford.carstate import CarState
 from openpilot.selfdrive.car.ford.interface import CarInterface
-from openpilot.selfdrive.car.ford.values import CAR, DBC, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes
+from openpilot.selfdrive.car.ford.values import CAR, CarControllerParams, DBC, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes
 from openpilot.selfdrive.car.ford.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
@@ -167,3 +168,27 @@ class TestFordDistanceBars:
         shown.append(parser.vl["ACCDATA_3"]["AccTGap_B_Dsply"])
 
     assert shown == ([1] * 400 + [0] * 100) * 2
+
+
+class TestFordLongitudinal:
+  def send(self, asked, v_ego, pitch=0., platform=CAR.FORD_BRONCO_SPORT_MK1):
+    """The brake and gas message for each acceleration asked, in m/s^2, 50 times a second. None is openpilot off"""
+    CP = CarInterface.get_params(platform, gen_empty_fingerprint(), [], experimental_long=True, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    CI.CS.out = car.CarState.new_message(vEgo=v_ego).as_reader()
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("ACCDATA", 0)], 0)
+
+    sent = []
+    for accel in asked:
+      CC = car.CarControl.new_message(longActive=accel is not None, actuators={"accel": accel or 0.}, orientationNED=[0., pitch, 0.])
+      for _ in range(CarControllerParams.ACC_CONTROL_STEP):
+        parser.update_strings([can_list_to_can_capnp(CI.apply(CC.as_reader(), 0)[1])])
+      sent.append(dict(parser.vl["ACCDATA"]))
+
+    return sent
+
+  @parameterized.expand([(-1., 2., -1.3), (-3.3, 0., -3.5)])
+  def test_creep(self, asked, v_ego, brakes):
+    # an engine keeps pushing a stopping car
+    assert self.send([asked] * 60, v_ego)[-1]["AccBrkTot_A_Rq"] == pytest.approx(brakes, abs=0.01)
