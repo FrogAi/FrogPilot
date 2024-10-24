@@ -192,3 +192,6 @@ class TestFordLongitudinal:
   def test_creep(self, asked, v_ego, brakes):
     # an engine keeps pushing a stopping car
     assert self.send([asked] * 60, v_ego)[-1]["AccBrkTot_A_Rq"] == pytest.approx(brakes, abs=0.01)
+
+  def test_creep_on_another_car(self):
+    assert self.send([-1.] * 60, 0., platform=CAR.FORD_ESCAPE_MK4)[-1]["AccBrkTot_A_Rq"] == pytest.approx(-1.6, abs=0.01)
