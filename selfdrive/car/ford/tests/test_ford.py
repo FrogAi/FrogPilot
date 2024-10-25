@@ -188,6 +188,15 @@ class TestFordLongitudinal:
 
     return sent
 
+  @parameterized.expand([
+    ([-0.2, 0.2, 0.4, 0.2], 0., [1, 1, 0, 0]),
+    ([-0.2, None], 0., [1, 0]),
+    ([0.5], -0.1, [1]),
+  ])
+  def test_brake_request(self, asked, pitch, requested):
+    for signal in ("AccBrkDecel_B_Rq", "AccBrkPrchg_B_Rq"):
+      assert [sent[signal] for sent in self.send(asked, 20., pitch)] == requested, signal
+
   @parameterized.expand([(-1., 2., -1.3), (-3.3, 0., -3.5)])
   def test_creep(self, asked, v_ego, brakes):
     # an engine keeps pushing a stopping car

@@ -2,7 +2,8 @@ import math
 from cereal import car
 from openpilot.common.numpy_fast import clip
 from openpilot.common.swaglog import cloudlog
-from openpilot.selfdrive.car import apply_meas_steer_torque_limits, apply_std_steer_angle_limits, common_fault_avoidance, make_can_msg
+from openpilot.selfdrive.car import ACCELERATION_DUE_TO_GRAVITY, apply_meas_steer_torque_limits, apply_std_steer_angle_limits, \
+                                    common_fault_avoidance, make_can_msg
 from openpilot.selfdrive.car.secoc import add_mac, build_sync_mac
 from openpilot.selfdrive.car.interfaces import CarControllerBase
 from openpilot.selfdrive.car.toyota import toyotacan
@@ -15,8 +16,6 @@ from opendbc.can.packer import CANPacker
 LongCtrlState = car.CarControl.Actuators.LongControlState
 SteerControlType = car.CarParams.SteerControlType
 VisualAlert = car.CarControl.HUDControl.VisualAlert
-
-ACCELERATION_DUE_TO_GRAVITY = 9.81  # m/s^2
 
 ACCEL_WINDUP_LIMIT = 0.5  # m/s^2 / frame
 
