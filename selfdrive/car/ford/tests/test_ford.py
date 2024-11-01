@@ -197,7 +197,7 @@ class TestFordLongitudinal:
     for signal in ("AccBrkDecel_B_Rq", "AccBrkPrchg_B_Rq"):
       assert [sent[signal] for sent in self.send(asked, 20., pitch)] == requested, signal
 
-  @parameterized.expand([(-1., 2., -1.3), (-3.3, 0., -3.5)])
+  @parameterized.expand([(-1., 2., -1.3), (-3.3, 0., -3.5), (0.1, 0., -0.2)])
   def test_creep(self, asked, v_ego, brakes):
     # an engine keeps pushing a stopping car
     assert self.send([asked] * 60, v_ego)[-1]["AccBrkTot_A_Rq"] == pytest.approx(brakes, abs=0.01)
