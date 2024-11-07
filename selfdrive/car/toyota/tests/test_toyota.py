@@ -1,7 +1,10 @@
 from hypothesis import given, settings, strategies as st
+from parameterized import parameterized
 
 from cereal import car
 from opendbc.can.packer import CANPacker
+from opendbc.can.parser import CANParser
+from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
 from openpilot.selfdrive.car.toyota.carcontroller import CarController
 from openpilot.selfdrive.car.toyota.carstate import CarState
@@ -14,11 +17,63 @@ from openpilot.selfdrive.pandad import can_list_to_can_capnp
 Ecu = car.CarParams.Ecu
 ECU_NAME = {v: k for k, v in Ecu.schema.enumerants.items()}
 
+ACC_CONTROL_ADDRESS = 0x343
+PCM_CRUISE_ADDRESS = 0x1D2
+SMART_DSU_ADDRESS = 0x2FF
+
+LONG_FRAME = {"a_ego": 0., "accel": 0.5, "cancel": False, "cruise_standstill": False, "long_active": True, "pcm_acc_status": 8, "pitch": 0.,
+              "standstill": False, "state": "pid", "v_ego": 10.}
+
 SECOC_KEY = bytes(range(16))  # made up
 
 
 def check_fw_version(fw_version: bytes) -> bool:
   return b'?' not in fw_version
+
+
+def decode_message(candidate, name, message):
+  parser = CANParser(DBC[candidate]["pt"], [(name, 0)], 0)
+  parser.update_strings([can_list_to_can_capnp([message])])
+
+  return parser.vl[name]
+
+
+def run_frames(CP, frames):
+  CI = CarInterface(CP, CarController, CarState)
+  CI.update(car.CarControl.new_message(), [])
+
+  sends = []
+  for index, frame in enumerate(frames):
+    CS = car.CarState.new_message()
+    CS.aEgo = frame["a_ego"]
+    CS.cruiseState.standstill = frame["cruise_standstill"]
+    CS.standstill = frame["standstill"]
+    CS.vEgo = frame["v_ego"]
+
+    CI.CS.out = CS
+    CI.CS.pcm_acc_status = frame["pcm_acc_status"]
+
+    CC = car.CarControl.new_message()
+    CC.actuators.accel = frame["accel"]
+    CC.actuators.longControlState = frame["state"]
+    CC.cruiseControl.cancel = frame["cancel"]
+    CC.enabled = frame["long_active"]
+    CC.longActive = frame["long_active"]
+    CC.orientationNED = [0., frame["pitch"], 0.]
+
+    _, frame_sends = CI.apply(CC.as_reader(), index * 10_000_000)
+    sends.append(frame_sends)
+
+  return sends
+
+
+def toyota_params(candidate, smart_dsu=False):
+  fingerprint = gen_empty_fingerprint()
+
+  if smart_dsu:
+    fingerprint[0][SMART_DSU_ADDRESS] = 8
+
+  return CarInterface.get_params(candidate, fingerprint, [], False, False)
 
 
 class TestToyotaInterfaces:
@@ -172,6 +227,25 @@ class TestToyotaFingerprint:
     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
 
 
+class TestToyotaLongitudinal:
+  @parameterized.expand([
+    (CAR.LEXUS_IS, False, [[], [PCM_CRUISE_ADDRESS], [PCM_CRUISE_ADDRESS], [PCM_CRUISE_ADDRESS]]),
+    (CAR.TOYOTA_RAV4, False, [[], [ACC_CONTROL_ADDRESS], [ACC_CONTROL_ADDRESS], [ACC_CONTROL_ADDRESS]]),
+    (CAR.TOYOTA_RAV4, True, [[ACC_CONTROL_ADDRESS], [], [], [ACC_CONTROL_ADDRESS]]),
+  ])
+  def test_cancel(self, platform, openpilot_long, addresses):
+    CP = toyota_params(platform, smart_dsu=openpilot_long)
+    assert CP.openpilotLongitudinalControl == openpilot_long
+
+    cruise_sends = []
+    for sends in run_frames(CP, [{**LONG_FRAME, "cancel": frame > 0} for frame in range(4)]):
+      cruise_sends.append([message for message in sends if message[0] in (ACC_CONTROL_ADDRESS, PCM_CRUISE_ADDRESS)])
+
+    assert [[message[0] for message in sends] for sends in cruise_sends] == addresses
+    if platform == CAR.TOYOTA_RAV4:
+      assert decode_message(platform, "ACC_CONTROL", cruise_sends[3][0])["CANCEL_REQ"] == 1
+
+
 class TestToyotaSecOC:
   def test_gas_pressed(self):
     CI = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_PRIME), CarController, CarState)
@@ -183,5 +257,3 @@ class TestToyotaSecOC:
       CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([message])])
 
       assert CS.gasPressed == (gas > 0.)
-
-
