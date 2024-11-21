@@ -1,8 +1,20 @@
 #!/usr/bin/env python3
 import random
 import unittest
+from unittest import mock
 
-from panda import pack_can_buffer, unpack_can_buffer, DLC_TO_LEN
+from panda import Panda, PandaDFU, pack_can_buffer, unpack_can_buffer, DLC_TO_LEN
+from panda.python.spi import STBootloaderSPIHandle
+
+class PandaTestDfuList(unittest.TestCase):
+  def test_spi_answers(self):
+    for case, chip_id, uid, expected in (
+      ("good", b"\x01\x04\x83", bytes(range(12)), ["0E0C0A080706"]),
+      ("garbled uid", b"\x01\x04\x83", b"\xff" * 12, []),
+      ("wrong length", b"\x02\x04\x83", bytes(12), []),
+    ):
+      with self.subTest(case), mock.patch("panda.python.spi.SpiDevice"), mock.patch.object(STBootloaderSPIHandle, "_cmd", side_effect=[chip_id, uid, uid]):
+        self.assertEqual(PandaDFU.spi_list(), expected)
 
 class PandaTestPackUnpack(unittest.TestCase):
   def test_panda_lib_pack_unpack(self):
