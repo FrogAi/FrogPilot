@@ -1,10 +1,87 @@
 #define CATCH_CONFIG_MAIN
 #define CATCH_CONFIG_ENABLE_BENCHMARKING
 
+#include <iomanip>
+#include <sstream>
+
 #include "catch2/catch.hpp"
 #include "cereal/messaging/messaging.h"
 #include "common/util.h"
 #include "selfdrive/pandad/panda.h"
+
+// runs the SPI code against FakeSpiPanda instead of the SPI device
+namespace util {
+int fake_spi_ioctl(int fd, unsigned long request, void *argp);
+}
+#define file_exists(path) file_exists("/dev/null")
+#define open(path, flags) open("/dev/null", flags)
+#define safe_ioctl fake_spi_ioctl
+#include "selfdrive/pandad/spi.cc"
+#undef file_exists
+#undef open
+#undef safe_ioctl
+
+const std::string FAKE_SPI_SERIAL(24, '0');
+
+struct FakeSpiPanda {
+  enum Stage {HEADER, HEADER_ACK, DATA, DATA_ACK, RESPONSE};
+
+  bool garble_length = false;
+  health_t health = {};
+
+  int transfer(const spi_ioc_transfer &t);
+
+private:
+  spi_header header;
+  std::string response;
+  Stage stage = HEADER;
+};
+
+int FakeSpiPanda::transfer(const spi_ioc_transfer &t) {
+  const uint8_t *tx = (const uint8_t *)t.tx_buf;
+  uint8_t *rx = (uint8_t *)t.rx_buf;
+
+  if (tx[0] == 0x14 && t.len == SPI_BUF_SIZE / 2) {
+    rx[0] = SPI_NACK;
+    stage = HEADER;
+  } else if (stage == HEADER) {
+    memcpy(&header, tx, sizeof(header));
+    stage = HEADER_ACK;
+  } else if (stage == HEADER_ACK) {
+    rx[0] = SPI_HACK;
+    stage = DATA;
+  } else if (stage == DATA) {
+    response.assign(header.max_rx_len, '\0');
+    if (header.endpoint == 0 && tx[0] == 0xd2) {
+      response.assign((const char *)&health, sizeof(health));
+    }
+    stage = DATA_ACK;
+  } else if (stage == DATA_ACK) {
+    uint16_t length = response.size();
+    if (garble_length) {
+      length = 0xFFFF;
+      garble_length = false;
+    }
+    rx[0] = SPI_DACK;
+    memcpy(&rx[1], &length, sizeof(length));
+    stage = RESPONSE;
+  } else {
+    // the checksum also covers the ACK and the length before it
+    memcpy(rx, response.data(), response.size());
+    add_checksum(rx - 3, response.size() + 3);
+    stage = HEADER;
+  }
+  return t.len;
+}
+
+FakeSpiPanda fake_spi_panda;
+
+int util::fake_spi_ioctl(int fd, unsigned long request, void *argp) {
+  if (request != SPI_IOC_MESSAGE(1)) {
+    return 0;
+  }
+  return fake_spi_panda.transfer(*(spi_ioc_transfer *)argp);
+}
 
 struct PandaTest : public Panda {
   PandaTest(uint32_t bus_offset, int can_list_size, cereal::PandaState::PandaType hw_type);
@@ -100,6 +177,18 @@ void PandaTest::test_can_recv(uint32_t rx_chunk_size) {
     const std::string &dat = test_data[frames[i].dat.size()];
     REQUIRE(memcmp(dat.data(), frames[i].dat.data(), dat.size()) == 0);
   }
+}
+
+TEST_CASE("garbled SPI answer length") {
+  fake_spi_panda = {};
+  fake_spi_panda.health.ignition_line_pkt = 1;
+  Panda panda(FAKE_SPI_SERIAL);
+
+  fake_spi_panda.garble_length = true;
+  std::optional<health_t> health = panda.get_state();
+
+  REQUIRE(health.has_value());
+  REQUIRE(health->ignition_line_pkt == 1);
 }
 
 TEST_CASE("send/recv CAN 2.0 packets") {
