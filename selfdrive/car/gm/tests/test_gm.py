@@ -3,10 +3,10 @@ import pytest
 from panda import Panda
 from parameterized import parameterized
 
-from cereal import car
+from cereal import car, log, messaging
 from opendbc.can.packer import CANPacker
 from openpilot.common.params import Params
-from openpilot.selfdrive.car import gen_empty_fingerprint
+from openpilot.selfdrive.car import car_helpers, gen_empty_fingerprint
 from openpilot.selfdrive.car.gm.carcontroller import CarController
 from openpilot.selfdrive.car.gm.carstate import CarState
 from openpilot.selfdrive.car.gm.fingerprints import FINGERPRINTS
@@ -16,6 +16,15 @@ from openpilot.selfdrive.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OF
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 CAMERA_DIAGNOSTIC_ADDRESS = 0x24b
+
+# A 2017-18 Volt with the harness at its ASCM, and the ASCM's own messages on the camera bus
+VOLT_ASCM_MESSAGES = {
+  189: 7, 193: 8, 197: 8, 201: 8, 209: 7, 211: 2, 241: 6, 288: 5, 298: 8, 304: 1, 308: 4, 309: 8, 311: 8, 313: 8, 320: 3, 328: 1, 352: 5, 381: 6, 384: 4,
+  386: 8, 388: 8, 451: 8, 452: 8, 453: 6, 479: 3, 481: 7, 485: 8, 489: 8, 493: 8, 497: 8, 500: 6, 501: 8, 528: 4, 532: 6, 560: 8, 562: 8, 563: 5, 565: 5,
+  566: 5, 608: 8, 609: 6, 610: 6, 611: 6, 612: 8, 613: 8, 707: 8, 715: 8, 717: 5, 761: 7, 810: 8, 840: 5, 842: 5, 844: 8, 869: 4, 880: 6, 977: 8, 1001: 8,
+  1017: 8, 1020: 8, 1033: 7, 1034: 7, 1217: 8, 1221: 5, 1233: 8, 1249: 8, 1265: 8, 1267: 1, 1280: 4, 1296: 4, 1300: 8, 1922: 7, 1930: 7
+}
+ASCM_MESSAGES = {0x180: 4, 0x2CB: 8, 0x370: 6}
 
 
 def gm_params(candidate, obstacle_message=None):
@@ -88,6 +97,56 @@ class TestGMRollingBack:
     _, backward = drive_volt(direction=2)
 
     assert backward == forward
+
+
+class TestGMVoltASCM:
+  @parameterized.expand([(7, 1, False), (8, 0, True)])
+  def test_car_state(self, position, ecm_brake, pressed):
+    # it sends no ECMAcceleratorPos or AEBCmd, and its ACCCruiseState is always 0
+    CP = CarInterface.get_non_essential_params(CAR.CHEVROLET_VOLT_ASCM)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+
+    can = [(address, 0, bytes(length), CanBus.POWERTRAIN) for address, length in VOLT_ASCM_MESSAGES.items()]
+    can += [(address, 0, bytes(length), CanBus.CAMERA) for address, length in ASCM_MESSAGES.items()]
+    can += [packer.make_can_msg("EBCMBrakePedalPosition", CanBus.POWERTRAIN, {"BrakePedalPosition": position}),
+            packer.make_can_msg("ECMEngineStatus", CanBus.POWERTRAIN, {"BrakePressed": ecm_brake})]
+    for _ in range(5):
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.brakePressed == pressed
+    assert CS.canValid
+    assert not CS.cruiseState.nonAdaptive
+    assert ("belowEngageSpeed" in [event.name for event in CS.events]) != pressed
+
+  @parameterized.expand([
+    (ASCM_MESSAGES, CAR.CHEVROLET_VOLT_ASCM),
+    (ASCM_MESSAGES | {0x180: 8}, CAR.CHEVROLET_VOLT),
+    ({0x180: 8}, CAR.CHEVROLET_VOLT),  # OBD-II harness, chassis bus
+    ({0x180: 4, 0x320: 6}, CAR.CHEVROLET_VOLT),  # camera harness
+    ({}, CAR.CHEVROLET_VOLT),
+  ])
+  def test_harness(self, camera_bus, car_model):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[CanBus.CAMERA] = camera_bus
+
+    assert CarInterface.get_params(CAR.CHEVROLET_VOLT, fingerprint, [], experimental_long=False, docs=False).carFingerprint == car_model
+
+  def test_recognized(self):
+    can = messaging.new_message("can", 0)
+    can.can = [log.CanData.new_message(address=address, dat=bytes(length), src=src) for address, length in VOLT_ASCM_MESSAGES.items()
+               for src in (CanBus.POWERTRAIN, CanBus.CAMERA)]
+    candidate, fingerprint = car_helpers.can_fingerprint(lambda: can)
+    assert candidate == CAR.CHEVROLET_VOLT
+
+    for release in (False, True):
+      Params().put_bool("IsReleaseBranch", release)
+      CP = CarInterface.get_params(candidate, fingerprint, [], experimental_long=True, docs=False)
+
+      assert CP.carFingerprint == CAR.CHEVROLET_VOLT_ASCM
+      assert CP.dashcamOnly == release
+      assert CP.safetyConfigs[0].safetyParam & GMSafetyFlags.NO_ACCELERATOR_POS
+      assert not CP.openpilotLongitudinalControl
 
 
 class TestGMVolt2019:

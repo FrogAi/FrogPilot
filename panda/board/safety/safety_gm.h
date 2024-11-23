@@ -57,9 +57,20 @@ RxCheck gm_ev_rx_checks[] = {
   {.msg = {{0xBD, 0, 7, .frequency = 40U}, { 0 }, { 0 }}},
 };
 
+RxCheck gm_no_accelerator_pos_ev_rx_checks[] = {
+  {.msg = {{0x184, 0, 8, .frequency = 10U}, { 0 }, { 0 }}},
+  {.msg = {{0x34A, 0, 5, .frequency = 10U}, { 0 }, { 0 }}},
+  {.msg = {{0x1E1, 0, 7, .frequency = 10U}, { 0 }, { 0 }}},
+  {.msg = {{0x1C4, 0, 8, .frequency = 10U}, { 0 }, { 0 }}},
+  {.msg = {{0xC9, 0, 8, .frequency = 10U}, { 0 }, { 0 }}},
+  {.msg = {{0xBD, 0, 7, .frequency = 40U}, { 0 }, { 0 }}},
+  {.msg = {{0xF1, 0, 6, .frequency = 10U}, { 0 }, { 0 }}},
+};
+
 const uint16_t GM_PARAM_HW_CAM = 1;
 const uint16_t GM_PARAM_HW_CAM_LONG = 2;
 const uint16_t GM_PARAM_EV = 128;
+const uint16_t GM_PARAM_NO_ACCELERATOR_POS = 256;
 
 enum {
   GM_BTN_UNPRESS = 1,
@@ -74,6 +85,7 @@ typedef enum {
 } GmHardware;
 GmHardware gm_hw = GM_ASCM;
 bool gm_cam_long = false;
+bool gm_ebcm_brake = false;
 bool gm_pcm_cruise = false;
 
 static void gm_rx_hook(const CANPacket_t *to_push) {
@@ -119,8 +131,12 @@ static void gm_rx_hook(const CANPacket_t *to_push) {
       brake_pressed = GET_BYTE(to_push, 1) >= 8U;
     }
 
-    if ((addr == 0xC9) && (gm_hw == GM_CAM)) {
+    if ((addr == 0xC9) && (gm_hw == GM_CAM) && !gm_ebcm_brake) {
       brake_pressed = GET_BIT(to_push, 40U);
+    }
+
+    if ((addr == 0xF1) && gm_ebcm_brake) {
+      brake_pressed = GET_BYTE(to_push, 1) >= 8U;
     }
 
     if (addr == 0x1C4) {
@@ -254,6 +270,12 @@ static safety_config gm_init(uint16_t param) {
   const bool gm_ev = GET_FLAG(param, GM_PARAM_EV);
   if (gm_ev) {
     SET_RX_CHECKS(gm_ev_rx_checks, ret);
+  }
+
+  // Electric cars with ACC that don't send ECMAcceleratorPos (0xBE)
+  gm_ebcm_brake = (gm_hw == GM_CAM) && gm_ev && GET_FLAG(param, GM_PARAM_NO_ACCELERATOR_POS);
+  if (gm_ebcm_brake) {
+    SET_RX_CHECKS(gm_no_accelerator_pos_ev_rx_checks, ret);
   }
 
   return ret;
