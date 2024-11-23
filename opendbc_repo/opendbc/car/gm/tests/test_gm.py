@@ -1,10 +1,32 @@
 import unittest
 
+from opendbc.can import CANPacker
+from opendbc.car import gen_empty_fingerprint
+from opendbc.car.can_definitions import CanData
 from opendbc.car.gm.fingerprints import FINGERPRINTS
-from opendbc.car.gm.values import CAMERA_ACC_CAR, GM_RX_OFFSET
+from opendbc.car.gm.interface import CarInterface
+from opendbc.car.gm.values import CAMERA_ACC_CAR, CAR, GM_RX_OFFSET, CanBus
 from opendbc.testing import parameterized
 
 CAMERA_DIAGNOSTIC_ADDRESS = 0x24b
+
+# A 2017-18 Volt with the harness at its ASCM, and the ASCM's own messages on the camera bus
+VOLT_ASCM_MESSAGES = {
+  189: 7, 193: 8, 197: 8, 201: 8, 209: 7, 211: 2, 241: 6, 288: 5, 298: 8, 304: 1, 308: 4, 309: 8, 311: 8, 313: 8, 320: 3, 328: 1, 352: 5, 381: 6, 384: 4,
+  386: 8, 388: 8, 451: 8, 452: 8, 453: 6, 479: 3, 481: 7, 485: 8, 489: 8, 493: 8, 497: 8, 500: 6, 501: 8, 528: 4, 532: 6, 560: 8, 562: 8, 563: 5, 565: 5,
+  566: 5, 608: 8, 609: 6, 610: 6, 611: 6, 612: 8, 613: 8, 707: 8, 715: 8, 717: 5, 761: 7, 810: 8, 840: 5, 842: 5, 844: 8, 869: 4, 880: 6, 977: 8, 1001: 8,
+  1017: 8, 1020: 8, 1033: 7, 1034: 7, 1217: 8, 1221: 5, 1233: 8, 1249: 8, 1265: 8, 1267: 1, 1280: 4, 1296: 4, 1300: 8, 1922: 7, 1930: 7
+}
+ASCM_MESSAGES = {0x180: 4, 0x2CB: 8, 0x370: 6}
+
+
+def read_car_state(car_model, messages, camera_messages, *sent):
+  CI = CarInterface(CarInterface.get_non_essential_params(car_model))
+  can = [CanData(address, bytes(length), CanBus.POWERTRAIN) for address, length in messages.items()]
+  can += [CanData(address, bytes(length), CanBus.CAMERA) for address, length in camera_messages.items()]
+  for step in range(1, 6):
+    CS = CI.update([(step * 10_000_000, [*can, *sent])])
+  return CS
 
 
 class TestGMFingerprint(unittest.TestCase):
@@ -19,3 +41,38 @@ class TestGMFingerprint(unittest.TestCase):
       for finger in fingerprints:
         for required_addr in (CAMERA_DIAGNOSTIC_ADDRESS, CAMERA_DIAGNOSTIC_ADDRESS + GM_RX_OFFSET):
           assert finger.get(required_addr) == 8, required_addr
+
+
+class TestGMVoltASCM(unittest.TestCase):
+  def test_brake_pressed(self):
+    packer = CANPacker("gm_global_a_powertrain_generated")
+    for position, ecm_brake, pressed in ((7, 1, False), (8, 0, True)):
+      CS = read_car_state(CAR.CHEVROLET_VOLT_ASCM, VOLT_ASCM_MESSAGES, ASCM_MESSAGES,
+                          packer.make_can_msg("EBCMBrakePedalPosition", CanBus.POWERTRAIN, {"BrakePedalPosition": position}),
+                          packer.make_can_msg("ECMEngineStatus", CanBus.POWERTRAIN, {"BrakePressed": ecm_brake}))
+      assert CS.brakePressed == pressed, position
+
+  def test_car_state(self):
+    # it sends no ECMAcceleratorPos or AEBCmd, and its ACCCruiseState is always 0
+    CS = read_car_state(CAR.CHEVROLET_VOLT_ASCM, VOLT_ASCM_MESSAGES, ASCM_MESSAGES)
+    assert CS.canValid
+    assert not CS.cruiseState.nonAdaptive
+
+  def test_harness(self):
+    for camera_bus, car_model in (
+      (ASCM_MESSAGES, CAR.CHEVROLET_VOLT_ASCM),
+      (ASCM_MESSAGES | {0x180: 8}, CAR.CHEVROLET_VOLT),
+      ({0x180: 8}, CAR.CHEVROLET_VOLT),  # OBD-II harness, chassis bus
+      ({0x180: 4, 0x320: 6}, CAR.CHEVROLET_VOLT),  # camera harness
+      ({}, CAR.CHEVROLET_VOLT),
+    ):
+      fingerprint = gen_empty_fingerprint()
+      fingerprint[CanBus.CAMERA] = camera_bus
+      assert CarInterface.get_params(CAR.CHEVROLET_VOLT, fingerprint, [], False, False, False).carFingerprint == car_model, camera_bus
+
+  def test_steers_like_volt(self):
+    ascm, volt = (CarInterface(CarInterface.get_non_essential_params(car_model)) for car_model in (CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT))
+    for name in ("centerToFront", "minSteerSpeed", "steerActuatorDelay", "steerRatio", "tireStiffnessFactor", "wheelbase"):
+      assert getattr(ascm.CP, name) == getattr(volt.CP, name), name
+    assert ascm.CP.lateralTuning.to_dict() == volt.CP.lateralTuning.to_dict()
+    assert ascm.get_steer_feedforward_function() == volt.get_steer_feedforward_function()
