@@ -12,6 +12,7 @@ from openpilot.selfdrive.car.toyota.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.toyota.interface import CarInterface
 from openpilot.selfdrive.car.toyota.values import CAR, DBC, TSS2_CAR, ANGLE_CONTROL_CAR, RADAR_ACC_CAR, SECOC_CAR, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
                                                   FUZZY_EXCLUDED_PLATFORMS, get_platform_codes
+from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
@@ -244,6 +245,12 @@ class TestToyotaLongitudinal:
     assert [[message[0] for message in sends] for sends in cruise_sends] == addresses
     if platform == CAR.TOYOTA_RAV4:
       assert decode_message(platform, "ACC_CONTROL", cruise_sends[3][0])["CANCEL_REQ"] == 1
+
+  @parameterized.expand([(CAR.TOYOTA_RAV4,), (CAR.TOYOTA_RAV4_TSS2,)])
+  def test_long_control(self, platform):
+    long_control = LongControl(toyota_params(platform))
+
+    assert long_control.update(True, car.CarState.new_message(vEgo=10.), 0.5, False, (-3.5, 2.)) == 0.5
 
 
 class TestToyotaSecOC:
