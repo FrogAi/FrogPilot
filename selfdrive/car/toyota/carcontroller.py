@@ -1,7 +1,7 @@
 import math
 from cereal import car
 from openpilot.common.filter_simple import FirstOrderFilter
-from openpilot.common.numpy_fast import clip
+from openpilot.common.numpy_fast import clip, interp
 from openpilot.common.realtime import DT_CTRL
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.car import ACCELERATION_DUE_TO_GRAVITY, apply_meas_steer_torque_limits, apply_std_steer_angle_limits, \
@@ -269,7 +269,13 @@ class CarController(CarControllerBase):
 
         if not (self.CP.flags & ToyotaFlags.RAISED_ACCEL_LIMIT):
           if actuators.longControlState == LongCtrlState.pid:
-            error = pcm_accel_cmd - CS.out.aEgo
+            # GVC does not overshoot ego acceleration when starting from stop, but still has a similar delay
+            if not self.CP.flags & ToyotaFlags.SECOC.value:
+              a_ego_blended = interp(CS.out.vEgo, [1.0, 2.0], [CS.gvc, CS.out.aEgo])
+            else:
+              a_ego_blended = CS.out.aEgo
+
+            error = pcm_accel_cmd - a_ego_blended
             pcm_accel_cmd = self.long_pid.update(error, speed=CS.out.vEgo,
                                                  feedforward=pcm_accel_cmd)
           else:

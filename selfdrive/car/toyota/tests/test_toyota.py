@@ -1,3 +1,5 @@
+import pytest
+
 from hypothesis import given, settings, strategies as st
 from parameterized import parameterized
 
@@ -22,7 +24,7 @@ ACC_CONTROL_ADDRESS = 0x343
 PCM_CRUISE_ADDRESS = 0x1D2
 SMART_DSU_ADDRESS = 0x2FF
 
-LONG_FRAME = {"a_ego": 0., "accel": 0.5, "cancel": False, "cruise_standstill": False, "long_active": True, "pcm_acc_status": 8, "pitch": 0.,
+LONG_FRAME = {"a_ego": 0., "accel": 0.5, "cancel": False, "cruise_standstill": False, "gvc": 0., "long_active": True, "pcm_acc_status": 8, "pitch": 0.,
               "standstill": False, "state": "pid", "v_ego": 10.}
 
 SECOC_KEY = bytes(range(16))  # made up
@@ -51,6 +53,7 @@ def run_frames(CP, frames):
     CS.standstill = frame["standstill"]
     CS.vEgo = frame["v_ego"]
 
+    CI.CS.gvc = frame["gvc"]
     CI.CS.out = CS
     CI.CS.pcm_acc_status = frame["pcm_acc_status"]
 
@@ -245,6 +248,13 @@ class TestToyotaLongitudinal:
     assert [[message[0] for message in sends] for sends in cruise_sends] == addresses
     if platform == CAR.TOYOTA_RAV4:
       assert decode_message(platform, "ACC_CONTROL", cruise_sends[3][0])["CANCEL_REQ"] == 1
+
+  def test_gvc(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.LEXUS_ES_TSS2), CarController, CarState)
+
+    CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([(0x320, 0, bytes.fromhex("000101c4e60000d7"), 0)])])
+
+    assert CI.CS.gvc == pytest.approx(-1.04)
 
   @parameterized.expand([(CAR.TOYOTA_RAV4,), (CAR.TOYOTA_RAV4_TSS2,)])
   def test_long_control(self, platform):
