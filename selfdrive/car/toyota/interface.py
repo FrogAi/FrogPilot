@@ -61,7 +61,7 @@ class CarInterface(CarInterfaceBase):
                                         and not (ret.flags & ToyotaFlags.SMART_DSU)
 
     if candidate in (CAR.LEXUS_ES_TSS2,) and Ecu.hybrid not in found_ecus:
-     ret.flags |= ToyotaFlags.RAISED_ACCEL_LIMIT.value
+      ret.flags |= ToyotaFlags.RAISED_ACCEL_LIMIT.value
 
     if candidate == CAR.TOYOTA_PRIUS:
       stop_and_go = True
