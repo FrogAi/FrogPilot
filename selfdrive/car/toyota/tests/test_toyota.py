@@ -13,7 +13,7 @@ from openpilot.selfdrive.car.toyota.carstate import CarState
 from openpilot.selfdrive.car.toyota.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.toyota.interface import CarInterface
 from openpilot.selfdrive.car.toyota.values import CAR, DBC, TSS2_CAR, ANGLE_CONTROL_CAR, RADAR_ACC_CAR, SECOC_CAR, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
-                                                  FUZZY_EXCLUDED_PLATFORMS, get_platform_codes
+                                                  FUZZY_EXCLUDED_PLATFORMS, ToyotaFlags, get_platform_codes
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
@@ -255,6 +255,11 @@ class TestToyotaLongitudinal:
     CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([(0x320, 0, bytes.fromhex("000101c4e60000d7"), 0)])])
 
     assert CI.CS.gvc == pytest.approx(-1.04)
+
+  def test_hybrid(self):
+    CP = CarInterface.get_params(CAR.TOYOTA_RAV4_TSS2, gen_empty_fingerprint(), [car.CarParams.CarFw(ecu=Ecu.hybrid)], False, False)
+
+    assert CP.flags & ToyotaFlags.HYBRID
 
   @parameterized.expand([(CAR.TOYOTA_RAV4,), (CAR.TOYOTA_RAV4_TSS2,)])
   def test_long_control(self, platform):
