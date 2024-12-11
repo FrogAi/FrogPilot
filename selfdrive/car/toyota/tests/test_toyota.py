@@ -232,6 +232,10 @@ class TestToyotaFingerprint:
 
 
 class TestToyotaLongitudinal:
+  @parameterized.expand([(CAR.TOYOTA_RAV4, 1.5), (CAR.TOYOTA_RAV4_TSS2, 2.)])
+  def test_accel_limit(self, platform, accel_max):
+    assert CarInterface.get_pid_accel_limits(toyota_params(platform), 0., 0.) == (-3.5, accel_max)
+
   @parameterized.expand([
     (CAR.LEXUS_IS, False, [[], [PCM_CRUISE_ADDRESS], [PCM_CRUISE_ADDRESS], [PCM_CRUISE_ADDRESS]]),
     (CAR.TOYOTA_RAV4, False, [[], [ACC_CONTROL_ADDRESS], [ACC_CONTROL_ADDRESS], [ACC_CONTROL_ADDRESS]]),
