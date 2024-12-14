@@ -11,8 +11,8 @@ from opendbc.car.hyundai.carcontroller import CANCEL_BUTTON_DELAY_FRAMES
 from opendbc.car.hyundai.interface import CarInterface
 from opendbc.car.hyundai.hyundaicanfd import CanBus
 from opendbc.car.hyundai.radar_interface import RADAR_START_ADDR
-from opendbc.car.hyundai.values import CAR, Buttons, DBC, DATE_FW_ECUS, CANFD_FUZZY_WHITELIST, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, \
-                                       get_platform_codes, HyundaiSafetyFlags, match_fw_to_car_fuzzy
+from opendbc.car.hyundai.values import CAR, CCNC_CAR, Buttons, DBC, DATE_FW_ECUS, CANFD_FUZZY_WHITELIST, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, \
+                                       HyundaiFlags, get_platform_codes, HyundaiSafetyFlags, match_fw_to_car_fuzzy
 from opendbc.car.hyundai.fingerprints import FW_VERSIONS
 from opendbc.testing import fuzzy_test
 
@@ -53,6 +53,80 @@ class TestHyundaiFingerprint(unittest.TestCase):
         fingerprint[1][RADAR_START_ADDR] = 8
       CP = CarInterface.get_params(CAR.HYUNDAI_SONATA, fingerprint, [], False, False, False)
       assert CP.radarUnavailable != radar
+
+  def test_ccnc(self):
+    # ccNC is handled with LFA steering (without HDA II), with stock longitudinal only
+    for car_model in CAR:
+      CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], True, False, False)
+      ccnc = car_model in CCNC_CAR
+      assert bool(CP.flags & HyundaiFlags.CCNC) == ccnc
+      assert bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_CCNC) == ccnc
+      assert not (ccnc and (CP.openpilotLongitudinalControl or CP.dashcamOnly))
+
+    # with HDA II (LKA steering) only the Kona Electric is supported
+    for car_model in CCNC_CAR:
+      for lka_msg in (0x50, 0x110):
+        fingerprint = gen_empty_fingerprint()
+        fingerprint[CanBus(None, fingerprint).CAM][lka_msg] = 32
+        CP = CarInterface.get_params(car_model, fingerprint, [CarParams.CarFw(ecu=Ecu.adas)], True, False, False)
+        assert CP.dashcamOnly == (car_model != CAR.HYUNDAI_KONA_EV_2ND_GEN)
+        assert not CP.alphaLongitudinalAvailable
+        assert not CP.flags & HyundaiFlags.CCNC
+        assert not CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_CCNC
+
+  def test_ccnc_blinkers(self):
+    for car_model in CCNC_CAR:
+      for lka_steering in (True, False):
+        fingerprint = gen_empty_fingerprint()
+        if lka_steering:
+          fingerprint[CanBus(None, fingerprint).CAM][0x50] = 16
+        CP = CarInterface.get_params(car_model, fingerprint, [], False, False, False)
+        CI = CarInterface(CP)
+        CI.update([])
+
+        packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+        CS = CI.update([(1, [CanData(*packer.make_can_msg("BLINKERS", CanBus(CP).ECAN, {"LEFT_LAMP_ALT": 1}))])])
+        assert CS.leftBlinker and not CS.rightBlinker, car_model
+
+  def test_ccnc_messages(self):
+    CP = CarInterface.get_params(CAR.KIA_K5_2025, gen_empty_fingerprint(), [], False, False, False)
+    CAN = CanBus(CP)
+    CI = CarInterface(CP)
+    CI.update([])
+    packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+    parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("CCNC_0x161", 0), ("CCNC_0x162", 0)], CAN.ECAN)
+    parser_cam = CANParser(DBC[CP.carFingerprint][Bus.pt], [("MDPS", 0)], CAN.CAM)
+    warning_sigs = {msg: {sig: 1 for sig in parser.vl[msg] if sig.startswith(("ALERTS_", "DAW_ICON", "FAULT_", "SOUNDS_"))}
+                    for msg in ("CCNC_0x161", "CCNC_0x162")}
+
+    for frame in range(10):
+      # the camera sends its HUD at 20 Hz, here with a count skipped
+      first, counter = frame < 5, 7 if frame < 5 else 9
+      msgs = [packer.make_can_msg("MDPS", CAN.ECAN, {"COUNTER": 42, "MDPS_LkaToiActvSta": 1, "MDPS_StrTqSnsrVal": 120})]
+      if frame % 5 == 0:
+        msgs += [packer.make_can_msg("CCNC_0x161", CAN.CAM, {"COUNTER": counter, "SETSPEED_SPEED": 45} | warning_sigs["CCNC_0x161"]),
+                 packer.make_can_msg("CCNC_0x162", CAN.CAM, {"COUNTER": counter, "SPEEDLIMIT": 40} | warning_sigs["CCNC_0x162"])]
+      CI.update([(1, [CanData(*msg) for msg in msgs])])
+      _, sendcan = CI.apply(CarControl(latActive=first).as_reader(), 1)
+      parser.update([(1, sendcan)])
+      parser_cam.update([(1, sendcan)])
+
+      # the camera gets the MDPS status with the torque interface idle, counted on its own
+      mdps = parser_cam.vl["MDPS"]
+      assert (mdps["COUNTER"], mdps["MDPS_LkaToiActvSta"], mdps["MDPS_LkaToiUnblSta"], mdps["MDPS_StrTqSnsrVal"]) == (frame, 0, 1, 120)
+
+      # the HUD is sent at the camera's rate, in place of LFAHDA_CLUSTER
+      addrs = {addr for addr, _, bus in sendcan if bus == CAN.ECAN}
+      assert addrs == ({0x12A, 0x161, 0x162} if frame % 5 == 0 else {0x12A})
+
+      # it keeps the camera's counters and content, with the lane keeping icons following openpilot
+      hud, hud_162 = parser.vl["CCNC_0x161"], parser.vl["CCNC_0x162"]
+      assert (hud["COUNTER"], hud["SETSPEED_SPEED"], hud_162["COUNTER"], hud_162["SPEEDLIMIT"]) == (counter, 45, counter, 40)
+      assert (hud["LKA_ICON"], hud["LFA_ICON"], hud["LANELINE_LEFT"], hud["CENTERLINE"]) == ((4, 2, 6, 1) if first else (3, 0, 0, 0))
+
+      # the camera's warnings reach the cluster, with openpilot steering or not
+      for msg, sigs in warning_sigs.items():
+        assert {sig: parser.vl[msg][sig] for sig in sigs} == sigs
 
   def test_can_canfd_blended(self):
     # with stock longitudinal only
@@ -144,6 +218,10 @@ class TestHyundaiFingerprint(unittest.TestCase):
     for car_model, ecu, tested, untested in (
       (CAR.GENESIS_GV70_1ST_GEN, (Ecu.fwdCamera, 0x7c4, None),
        b'\xf1\x00JK1 MFC  AT CAN LHD 1.00 1.04 99211-AR100 210204', b'\xf1\x00JK1 MFC  AT USA LHD 1.00 1.04 99211-AR100 210204'),
+      (CAR.HYUNDAI_KONA_EV_2ND_GEN, (Ecu.fwdCamera, 0x7c4, None),
+       b'\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 230410', b'\xf1\x00SX2EMFC  AT EUR RHD 1.00 1.01 99211-BF101 250117'),
+      (CAR.HYUNDAI_KONA_EV_2ND_GEN, (Ecu.fwdCamera, 0x7c4, None),
+       b'\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 230410', b'\xf1\x00SX2EMFC  AT USA LHD 1.00 1.02 99211-BF000 230823'),
       (CAR.HYUNDAI_STARIA_4TH_GEN, (Ecu.fwdCamera, 0x7c4, None),
        b'\xf1\x00US4 MFC  AT KOR LHD 1.00 1.06 99211-CG000 230524', b'\xf1\x00US4 MFC  AT EUR LHD 1.00 1.04 99211-CG000 210819'),
     ):
@@ -155,6 +233,14 @@ class TestHyundaiFingerprint(unittest.TestCase):
 
         # picked by hand
         assert not self._dashcam_only(car_model, car_fw, is_release=True, source=CarParams.FingerprintSource.fixed)
+
+  def test_untested_camera_dates(self):
+    # not listed, but the date is between two that are
+    for car_model, camera in (
+      (CAR.HYUNDAI_KONA_EV_2ND_GEN, b'\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 231101'),
+    ):
+      for is_release in (True, False):
+        assert self._dashcam_only(car_model, [CarParams.CarFw(ecu=Ecu.fwdCamera, fwVersion=camera)], is_release) == is_release
 
   def test_alternate_limits(self):
     # Alternate lateral control limits, for high torque cars, verify Panda safety mode flag is set

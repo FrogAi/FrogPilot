@@ -8,7 +8,7 @@ from opendbc.car.chrysler.values import UNTESTED_PARTS as CHRYSLER_UNTESTED_PART
 from opendbc.car.structs import CarParams, CarParamsT
 from opendbc.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
 from opendbc.car.fw_versions import ObdCallback, get_fw_versions_ordered, get_present_ecus, match_fw_to_car
-from opendbc.car.hyundai.values import UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
+from opendbc.car.hyundai.values import UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
 from opendbc.car.mock.values import CAR as MOCK
 from opendbc.car.values import BRANDS
 from opendbc.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
@@ -173,7 +173,9 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
 
   # a Hyundai with one of these versions is a model or a model year that wasn't recognized before
   if CP.brand == "hyundai" and source == CarParams.FingerprintSource.fw and is_release:
-    if any(part in fw.fwVersion for fw in car_fw for part in HYUNDAI_UNTESTED_PARTS):
+    camera_dates = [date for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == CarParams.Ecu.fwdCamera]) if date is not None]
+    untested_camera = any(date > UNTESTED_CAMERAS_AFTER.get(candidate, date) for date in camera_dates)
+    if untested_camera or any(part in fw.fwVersion for fw in car_fw for part in HYUNDAI_UNTESTED_PARTS):
       CP.dashcamOnly = True
 
   if CP.brand == "chrysler" and source == CarParams.FingerprintSource.fw and is_release:
