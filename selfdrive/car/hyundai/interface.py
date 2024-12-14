@@ -2,7 +2,7 @@ from cereal import car
 from panda import Panda
 from openpilot.common.params import Params
 from openpilot.selfdrive.car.hyundai.hyundaicanfd import CanBus
-from openpilot.selfdrive.car.hyundai.values import HyundaiFlags, CAR, DBC, CANFD_CAR, CAMERA_SCC_CAR, CANFD_RADAR_SCC_CAR, \
+from openpilot.selfdrive.car.hyundai.values import HyundaiFlags, CAR, CCNC_CAR, DBC, CANFD_CAR, CAMERA_SCC_CAR, CANFD_RADAR_SCC_CAR, \
                                          CANFD_UNSUPPORTED_LONGITUDINAL_CAR, EV_CAR, HYBRID_CAR, LEGACY_SAFETY_MODE_CAR, \
                                          UNSUPPORTED_LONGITUDINAL_CAR, Buttons
 from openpilot.selfdrive.car.hyundai.radar_interface import RADAR_START_ADDR
@@ -32,7 +32,9 @@ class CarInterface(CarInterfaceBase):
     ret.dashcamOnly = candidate in {CAR.KIA_OPTIMA_H, }
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.HYUNDAI_PALISADE_2023, CAR.KIA_K5_HEV_2024):
+    if candidate in (CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_PALISADE_2023, CAR.HYUNDAI_SANTA_CRUZ_2025, CAR.HYUNDAI_SONATA_2024,
+                     CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025, CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_K4_2025,
+                     CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     cam_can = CanBus(None, fingerprint).CAM
@@ -57,6 +59,8 @@ class CarInterface(CarInterfaceBase):
           ret.flags |= HyundaiFlags.CANFD_ALT_BUTTONS.value
         if candidate not in CANFD_RADAR_SCC_CAR:
           ret.flags |= HyundaiFlags.CANFD_CAMERA_SCC.value
+        if candidate in CCNC_CAR:
+          ret.flags |= HyundaiFlags.CCNC.value
 
       # Some HDA2 cars have alternative messages for gear checks
       # ICE cars do not have 0x130; GEARS message on 0x40 or 0x70 instead
@@ -130,6 +134,8 @@ class CarInterface(CarInterfaceBase):
         ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CANFD_ALT_BUTTONS
       if ret.flags & HyundaiFlags.CANFD_CAMERA_SCC:
         ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CAMERA_SCC
+      if ret.flags & HyundaiFlags.CCNC:
+        ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CANFD_CCNC
     else:
       if candidate in LEGACY_SAFETY_MODE_CAR:
         # these cars require a special panda safety mode due to missing counters and checksums in the messages
@@ -162,6 +168,10 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_ALT_LIMITS
 
     ret.centerToFront = ret.wheelbase * 0.4
+
+    # Of the ccNC cars, only the Kona Electric is supported with HDA II
+    if candidate in CCNC_CAR - {CAR.HYUNDAI_KONA_EV_2ND_GEN} and ret.flags & HyundaiFlags.CANFD_HDA2:
+      ret.dashcamOnly = True
 
     # HDA2 with the alt steering message hasn't been seen on these cars
     if candidate == CAR.HYUNDAI_PALISADE_2023 and 0x110 in fingerprint[cam_can]:

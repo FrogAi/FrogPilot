@@ -128,7 +128,11 @@ class CarController(CarControllerBase):
                                                           self.CP.flags & HyundaiFlags.CANFD_HDA2_ALT_STEERING))
 
       # LFA and HDA icons
-      if self.frame % 5 == 0 and (not hda2 or hda2_long):
+      if self.CP.flags & HyundaiFlags.CCNC:
+        can_sends.append(hyundaicanfd.create_ccnc_mdps(self.packer, self.CAN, CS.mdps))
+        if self.frame % 5 == 0:
+          can_sends.extend(hyundaicanfd.create_ccnc_hud(self.packer, self.CAN, CS.ccnc_161, CS.ccnc_162, CC.latActive))
+      elif self.frame % 5 == 0 and (not hda2 or hda2_long):
         can_sends.append(hyundaicanfd.create_lfahda_cluster(self.packer, self.CAN, CC.enabled))
 
       # blinkers

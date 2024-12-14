@@ -53,6 +53,17 @@ const CanMsg HYUNDAI_CANFD_HDA1_TX_MSGS[] = {
   {0x1E0, 0, 16}, // LFAHDA_CLUSTER
 };
 
+// ccNC: the camera's cluster HUD is replaced, and the camera gets the MDPS status with the torque interface idle
+const CanMsg HYUNDAI_CANFD_HDA1_CCNC_TX_MSGS[] = {
+  {0x12A, 0, 16}, // LFA
+  {0x1A0, 0, 32}, // CRUISE_INFO
+  {0x1CF, 2, 8},  // CRUISE_BUTTON
+  {0x1E0, 0, 16}, // LFAHDA_CLUSTER
+  {0x161, 0, 32}, // CCNC_0x161
+  {0x162, 0, 32}, // CCNC_0x162
+  {0xEA, 2, 24},  // MDPS
+};
+
 const CanMsg HYUNDAI_CANFD_HDA1_LONG_TX_MSGS[] = {
   {0x12A, 0, 16}, // LFA
   {0x1A0, 0, 32}, // CRUISE_INFO
@@ -138,8 +149,10 @@ RxCheck hyundai_canfd_hda2_long_rx_checks[] = {
 
 const int HYUNDAI_PARAM_CANFD_ALT_BUTTONS = 32;
 const int HYUNDAI_PARAM_CANFD_HDA2_ALT_STEERING = 128;
+const int HYUNDAI_PARAM_CANFD_CCNC = 2048;
 bool hyundai_canfd_alt_buttons = false;
 bool hyundai_canfd_hda2_alt_steering = false;
+bool hyundai_canfd_ccnc = false;
 
 
 int hyundai_canfd_hda2_get_lkas_addr(void) {
@@ -235,6 +248,11 @@ static void hyundai_canfd_rx_hook(const CANPacket_t *to_push) {
     const int stock_scc_bus = hyundai_canfd_hda2 ? 1 : 0;
     stock_ecu_detected = stock_ecu_detected || ((addr == 0x1a0) && (bus == stock_scc_bus));
   }
+  if (hyundai_canfd_ccnc) {
+    // on ccNC cars, ensure the camera's HUD and the MDPS status it gets stay blocked too
+    stock_ecu_detected = stock_ecu_detected || (((addr == 0x161) || (addr == 0x162) || (addr == 0x1e0)) && (bus == 0)) ||
+                         ((addr == 0xea) && (bus == 2));
+  }
   generic_rx_checks(stock_ecu_detected);
 
 }
@@ -307,7 +325,11 @@ static int hyundai_canfd_fwd_hook(int bus_num, int addr) {
   int bus_fwd = -1;
 
   if (bus_num == 0) {
-    bus_fwd = 2;
+    // the camera gets our MDPS status on ccNC cars
+    bool is_mdps_msg = (addr == 0xea) && hyundai_canfd_ccnc;
+    if (!is_mdps_msg) {
+      bus_fwd = 2;
+    }
   }
   if (bus_num == 2) {
     // LKAS for HDA2, LFA for HDA1
@@ -317,11 +339,12 @@ static int hyundai_canfd_fwd_hook(int bus_num, int addr) {
 
     // HUD icons
     bool is_lfahda_msg = ((addr == 0x1e0) && !hyundai_canfd_hda2);
+    bool is_ccnc_msg = ((addr == 0x161) || (addr == 0x162)) && hyundai_canfd_ccnc;
 
     // CRUISE_INFO for non-HDA2, we send our own longitudinal commands. ADRV_0x160 for radar SCC cars, to show FCA light
     bool is_scc_msg = (((addr == 0x1a0) || ((addr == 0x160) && !hyundai_camera_scc)) && hyundai_longitudinal && !hyundai_canfd_hda2);
 
-    bool block_msg = is_lkas_msg || is_lfa_msg || is_lfahda_msg || is_scc_msg;
+    bool block_msg = is_lkas_msg || is_lfa_msg || is_lfahda_msg || is_ccnc_msg || is_scc_msg;
     if (!block_msg) {
       bus_fwd = 0;
     }
@@ -336,6 +359,7 @@ static safety_config hyundai_canfd_init(uint16_t param) {
   gen_crc_lookup_table_16(0x1021, hyundai_canfd_crc_lut);
   hyundai_canfd_alt_buttons = GET_FLAG(param, HYUNDAI_PARAM_CANFD_ALT_BUTTONS);
   hyundai_canfd_hda2_alt_steering = GET_FLAG(param, HYUNDAI_PARAM_CANFD_HDA2_ALT_STEERING);
+  hyundai_canfd_ccnc = GET_FLAG(param, HYUNDAI_PARAM_CANFD_CCNC) && hyundai_camera_scc && !hyundai_canfd_hda2 && !hyundai_longitudinal;
 
   safety_config ret;
   if (hyundai_longitudinal) {
@@ -363,6 +387,9 @@ static safety_config hyundai_canfd_init(uint16_t param) {
     } else {
       ret = hyundai_canfd_alt_buttons ? BUILD_SAFETY_CFG(hyundai_canfd_alt_buttons_rx_checks, HYUNDAI_CANFD_HDA1_TX_MSGS) : \
                                         BUILD_SAFETY_CFG(hyundai_canfd_rx_checks, HYUNDAI_CANFD_HDA1_TX_MSGS);
+      if (hyundai_canfd_ccnc) {
+        SET_TX_MSGS(HYUNDAI_CANFD_HDA1_CCNC_TX_MSGS, ret);
+      }
     }
   }
 

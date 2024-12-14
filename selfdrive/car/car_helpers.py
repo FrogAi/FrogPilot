@@ -9,7 +9,8 @@ from openpilot.selfdrive.car.fingerprints import eliminate_incompatible_cars, al
 from openpilot.selfdrive.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
 from openpilot.selfdrive.car.fw_versions import get_fw_versions_ordered, get_present_ecus, match_fw_to_car, set_obd_multiplexing
 from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER_CAR, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
-from openpilot.selfdrive.car.hyundai.values import UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
+from openpilot.selfdrive.car.hyundai.values import UNTESTED_CAMERAS_AFTER as HYUNDAI_UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, \
+                                                   get_platform_codes
 from openpilot.selfdrive.car.mock.values import CAR as MOCK
 from openpilot.common.swaglog import cloudlog
 import cereal.messaging as messaging
@@ -214,7 +215,9 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
 
   # Releases only record on a model or model year that only these firmware versions recognize, since no drive shows FrogPilot steering one at freeway speed
   if CP.carName == "hyundai" and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
-    if any(part in fw.fwVersion for fw in car_fw for part in HYUNDAI_UNTESTED_PARTS):
+    camera_dates = [date for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == car.CarParams.Ecu.fwdCamera]) if date is not None]
+    untested_camera = any(date > HYUNDAI_UNTESTED_CAMERAS_AFTER.get(candidate, date) for date in camera_dates)
+    if untested_camera or any(part in fw.fwVersion for fw in car_fw for part in HYUNDAI_UNTESTED_PARTS):
       CP.dashcamOnly = True
 
   # The untested parts don't count toward knowing a Grand Cherokee
