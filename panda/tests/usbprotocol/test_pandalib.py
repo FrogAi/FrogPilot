@@ -34,5 +34,21 @@ class PandaTestPackUnpack(unittest.TestCase):
 
     self.assertEqual(unpacked, to_pack)
 
+class PandaTestUsbList(unittest.TestCase):
+  def test_vendor_ids(self):
+    devices = []
+    for i, vid in enumerate((0xbbaa, 0x3801)):
+      device = mock.Mock()
+      device.getProductID.return_value = 0xddcc
+      device.getSerialNumber.return_value = str(i) * 24
+      device.getVendorID.return_value = vid
+      devices.append(device)
+
+    with mock.patch("panda.python.usb1.USBContext") as context:
+      context.return_value.__enter__.return_value.getDeviceList.return_value = devices
+      serials = Panda.usb_list()
+
+    self.assertEqual(serials, ["0" * 24, "1" * 24])
+
 if __name__ == "__main__":
   unittest.main()
