@@ -3,12 +3,43 @@ import os
 import time
 import random
 import unittest
+import multiprocessing
+import select
+import socket
 import numpy as np
 from msgq.visionipc import VisionIpcServer, VisionIpcClient, VisionStreamType
 
 def zmq_sleep(t=1):
   if "ZMQ" in os.environ:
     time.sleep(t)
+
+
+def get_ipc_path():
+  path = "/tmp/"
+  if "OPENPILOT_PREFIX" in os.environ:
+    path += os.environ["OPENPILOT_PREFIX"] + "_"
+
+  return path + "visionipc_camerad"
+
+
+def listen():
+  if os.path.exists(get_ipc_path()):
+    os.unlink(get_ipc_path())
+
+  listener = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+  listener.bind(get_ipc_path())
+  listener.listen()
+
+  return listener
+
+
+def request_buffers():
+  client = VisionIpcClient("camerad", VisionStreamType.VISION_STREAM_ROAD, False)
+  assert not client.connect(False)
+
+
+def request_streams():
+  assert VisionIpcClient.available_streams("camerad", False) == set()
 
 
 class TestVisionIpc(unittest.TestCase):
@@ -93,6 +124,29 @@ class TestVisionIpc(unittest.TestCase):
 
     recv_buf = self.client.recv()
     self.assertIs(recv_buf, None)
+
+  # the failures below are aborts, so the code under test runs in a process of its own
+  def start_process(self, target, *args):
+    process = multiprocessing.Process(target=target, args=args, daemon=True)
+    process.start()
+
+    return process
+
+  def assert_exits_cleanly(self, process):
+    process.join(10)
+    self.assertEqual(process.exitcode, 0)
+
+  def test_server_closes_before_answer(self):
+    for request in (request_buffers, request_streams):
+      with self.subTest(request=request.__name__), listen() as listener:
+        process = self.start_process(request)
+
+        # closing a connection with its request unread resets it, as killing the server does
+        connection, _ = listener.accept()
+        select.select([connection], [], [], 10)
+        connection.close()
+
+        self.assert_exits_cleanly(process)
 
 
 if __name__ == "__main__":
