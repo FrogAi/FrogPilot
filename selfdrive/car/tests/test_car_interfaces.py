@@ -161,6 +161,22 @@ class TestCarInterfaces:
     assert len(none_brands_in_ret) == 0, f'Brands with None values in ignore_none=True result: {none_brands_in_ret}'
 
   @parameterized.expand([
+    (HYUNDAI.HYUNDAI_SONATA, "LVR12", "CF_Lvr_Gear", {5, 8, 12}),  # D, S, T
+  ])
+  def test_drivable_gears(self, car_name, message, signal, drivable_gears):
+    CarInterface, CarController, CarState = interfaces[car_name]
+    fingerprint = gen_empty_fingerprint()
+
+    car_interface = CarInterface(CarInterface.get_params(car_name, fingerprint, [], experimental_long=False, docs=False), CarController, CarState)
+    packer = CANPacker(car_interface.cp.dbc_name.decode())
+
+    for value in range(64):
+      CS = car_interface.update(car.CarControl.new_message(), [can_list_to_can_capnp([packer.make_can_msg(message, 0, {signal: value})])])
+      gear = car_interface.cp.vl[message][signal]
+
+      assert ("wrongGear" not in [str(event.name) for event in CS.events]) == (gear in drivable_gears), gear
+
+  @parameterized.expand([
     (HYUNDAI.HYUNDAI_SONATA, "TCS11", "ABS_ACT"),
   ])
   def test_esp_active(self, car_name, message, signal):
