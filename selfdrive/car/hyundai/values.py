@@ -35,8 +35,8 @@ class CarControllerParams:
 
     # To determine the limit for your car, find the maximum value that the stock LKAS will request.
     # If the max stock LKAS request is <384, add your car to this list.
-    elif CP.carFingerprint in (CAR.GENESIS_G80, CAR.HYUNDAI_ELANTRA, CAR.HYUNDAI_ELANTRA_GT_I30, CAR.HYUNDAI_IONIQ,
-                               CAR.HYUNDAI_IONIQ_EV_LTD, CAR.HYUNDAI_SANTA_FE_PHEV_2022, CAR.HYUNDAI_SONATA_LF, CAR.KIA_FORTE, CAR.KIA_NIRO_PHEV,
+    elif CP.carFingerprint in (CAR.GENESIS_G80, CAR.HYUNDAI_ELANTRA, CAR.HYUNDAI_ELANTRA_GT_I30, CAR.HYUNDAI_IONIQ, CAR.HYUNDAI_IONIQ_EV_LTD,
+                               CAR.HYUNDAI_SANTA_FE_PHEV_2022, CAR.HYUNDAI_SONATA_LF, CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_FORTE, CAR.KIA_NIRO_PHEV,
                                CAR.KIA_OPTIMA_H, CAR.KIA_OPTIMA_H_G4_FL, CAR.KIA_SORENTO):
       self.STEER_MAX = 255
 
@@ -591,6 +591,12 @@ class CAR(Platforms):
     [HyundaiCarDocs("Kia Ceed Plug-in Hybrid 2021", car_parts=CarParts.common([CarHarness.hyundai_b]))],
     CarSpecs(mass=1450, wheelbase=2.65, steerRatio=13.75, tireStiffnessFactor=0.5),
     flags=HyundaiFlags.LEGACY | HyundaiFlags.HYBRID,
+  )
+  KIA_CEED_SPORTSWAGON = HyundaiPlatformConfig(
+    [HyundaiCarDocs("Kia Ceed Sportswagon 2023", car_parts=CarParts.common([CarHarness.hyundai_g]))],
+    # mass: average from https://www.kia.com/content/dam/kwcms/kme/sk/sk/assets/contents/utility/cennik_2023/q4/Kia_Cennik_Ceed_SW_MY23_4Q2023.pdf
+    KIA_CEED.specs.override(mass=1396),
+    flags=HyundaiFlags.UNSUPPORTED_LONGITUDINAL,
   )
   KIA_EV6 = HyundaiCanFDPlatformConfig(
     [
