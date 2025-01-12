@@ -607,6 +607,7 @@ class TestHyundaiRelease:
       assert CarInterface.get_params(candidate, gen_empty_fingerprint(), [], False, False).dashcamOnly == release
 
   @pytest.mark.parametrize("candidate, camera", [
+    (CAR.GENESIS_GV70_ELECTRIFIED_1ST_GEN, b"\xf1\x00JK1EMFC  AT AUS RHD 1.00 1.01 99211-DS100 231101"),
     (CAR.HYUNDAI_KONA_EV_2ND_GEN, b"\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 231101"),
   ])
   def test_untested_camera_dates(self, mocker, candidate, camera):
@@ -617,6 +618,10 @@ class TestHyundaiRelease:
   @pytest.mark.parametrize("candidate, ecu, tested, untested", [
     (CAR.GENESIS_GV70_1ST_GEN, (Ecu.fwdCamera, 0x7c4, None),
      b"\xf1\x00JK1 MFC  AT CAN LHD 1.00 1.04 99211-AR100 210204", b"\xf1\x00JK1 MFC  AT USA LHD 1.00 1.04 99211-AR100 210204"),
+    (CAR.GENESIS_GV70_ELECTRIFIED_1ST_GEN, (Ecu.fwdCamera, 0x7c4, None),
+     b"\xf1\x00JK1EMFC  AT USA LHD 1.00 1.00 99211-IT100 220919", b"\xf1\x00JK1EMFC  AT USA LHD 1.00 1.02 99211-IT100 240123"),
+    (CAR.GENESIS_GV70_ELECTRIFIED_1ST_GEN, (Ecu.fwdRadar, 0x7d0, None),
+     b"\xf1\x00JKev SCC -----      1.00 1.01 99110-DS000         ", b"\xf1\x00JKev SCC -----      1.00 1.00 99110-DS100         "),
     (CAR.HYUNDAI_KONA_EV_2ND_GEN, (Ecu.fwdCamera, 0x7c4, None),
      b"\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 230410", b"\xf1\x00SX2EMFC  AT EUR RHD 1.00 1.01 99211-BF101 250117"),
     (CAR.HYUNDAI_KONA_EV_2ND_GEN, (Ecu.fwdCamera, 0x7c4, None),
