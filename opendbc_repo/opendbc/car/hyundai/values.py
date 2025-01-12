@@ -828,9 +828,9 @@ PLATFORM_CODE_ECUS = [Ecu.fwdRadar, Ecu.fwdCamera, Ecu.eps]
 DATE_FW_ECUS = [Ecu.fwdCamera]
 
 # Versions of models and model years that are dashcam only on release branches, see car_helpers.py
-UNTESTED_PARTS = (b"99211-CG000 210819", b"USA LHD 1.00 1.04 99211-AR100")
+UNTESTED_PARTS = (b"99110-DS100", b"99211-CG000 210819", b"USA LHD 1.00 1.04 99211-AR100")
 # These also match on any camera date between two listed ones, so every camera newer than this one is held
-UNTESTED_CAMERAS_AFTER = {CAR.HYUNDAI_KONA_EV_2ND_GEN: b"230410"}
+UNTESTED_CAMERAS_AFTER = {CAR.GENESIS_GV70_ELECTRIFIED_1ST_GEN: b"230628", CAR.HYUNDAI_KONA_EV_2ND_GEN: b"230410"}
 
 # Note: an ECU on CAN FD cars may sometimes send 0x30080aaaaaaaaaaa (flow control continue) while we
 # are attempting to query ECUs. This currently does not seem to affect fingerprinting from the camera
