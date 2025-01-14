@@ -1,20 +1,31 @@
+from dataclasses import dataclass, field
+
 from cereal import car
-from openpilot.selfdrive.car import AngleRateLimit, CarSpecs, PlatformConfig, Platforms, dbc_dict
+from openpilot.selfdrive.car import AngleRateLimit, CarSpecs, DbcDict, PlatformConfig, Platforms, dbc_dict
 from openpilot.selfdrive.car.docs_definitions import CarDocs
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
 
 Ecu = car.CarParams.Ecu
 
+
+@dataclass
+class TeslaCarDocs(CarDocs):
+  package: str = "Traffic Aware Cruise Control"
+
+
+@dataclass
+class TeslaPlatformConfig(PlatformConfig):
+  dbc_dict: DbcDict = field(default_factory=lambda: dbc_dict('tesla_model3_party', None))
+
+
 class CAR(Platforms):
-  TESLA_MODEL_3 = PlatformConfig(
-    [CarDocs("Tesla Model 3", "All")],
+  TESLA_MODEL_3 = TeslaPlatformConfig(
+    [TeslaCarDocs("Tesla Model 3 2019-24")],
     CarSpecs(mass=1899., wheelbase=2.875, steerRatio=12.0),
-    dbc_dict('tesla_model3_party', None)
   )
-  TESLA_MODEL_Y = PlatformConfig(
-    [CarDocs("Tesla Model Y", "All")],
+  TESLA_MODEL_Y = TeslaPlatformConfig(
+    [TeslaCarDocs("Tesla Model Y 2020-24")],
     CarSpecs(mass=2072., wheelbase=2.890, steerRatio=12.0),
-    dbc_dict('tesla_model3_party', None)
   )
 
 
