@@ -117,7 +117,7 @@ class Plant:
     control.controlsState.personality = self.personality
     control.controlsState.forceDecel = self.force_decel
     car_state.carState.vEgo = float(self.speed)
-    car_state.carState.standstill = self.speed < 0.01
+    car_state.carState.standstill = bool(self.speed < 0.01)
 
     # ******** get controlsState messages for plotting ***
     sm = {'radarState': radar.radarState,
