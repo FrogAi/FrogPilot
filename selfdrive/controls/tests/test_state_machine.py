@@ -6,6 +6,7 @@ from openpilot.selfdrive.controls.lib.events import Events, ET, Alert, Priority,
                                           AudibleAlert, EVENTS
 from openpilot.selfdrive.car.mock.values import CAR as MOCK
 
+EventName = car.CarEvent.EventName
 State = log.ControlsState.OpenpilotState
 
 # The event types that maintain the current state
@@ -45,6 +46,15 @@ class TestStateMachine:
         self.controlsd.state_transition(self.CS)
         assert State.disabled == self.controlsd.state
         self.controlsd.events.clear()
+
+  def test_brake_hold(self):
+    self.controlsd.events.add(EventName.brakeHold)
+    self.controlsd.events.add(EventName.buttonEnable)
+
+    # Turns on from brake hold, and stays on
+    for _ in range(2):
+      self.controlsd.state_transition(self.CS)
+      assert self.controlsd.state == State.enabled
 
   def test_user_disable(self):
     for state in ALL_STATES:
