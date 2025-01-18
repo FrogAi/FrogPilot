@@ -37,7 +37,8 @@ class CarInterface(CarInterfaceBase):
       lka_steering = 0x50 in fingerprint[cam_can] or 0x110 in fingerprint[cam_can]
       CAN = CanBus(None, fingerprint, lka_steering)
 
-      ret.alphaLongitudinalAvailable = not (ret.flags & HyundaiFlags.CANFD_NO_RADAR_DISABLE)
+      # longitudinal disables the ADAS ECU, which turns our angle into the MDPS's command
+      ret.alphaLongitudinalAvailable = not (ret.flags & (HyundaiFlags.CANFD_ANGLE_STEERING | HyundaiFlags.CANFD_NO_RADAR_DISABLE))
       if lka_steering and Ecu.adas not in [fw.ecu for fw in car_fw]:
         # this needs to be figured out for cars without an ADAS ECU
         ret.alphaLongitudinalAvailable = False
@@ -86,6 +87,9 @@ class CarInterface(CarInterfaceBase):
         ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CAMERA_SCC.value
       if ret.flags & HyundaiFlags.CCNC:
         ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CANFD_CCNC.value
+      if ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING:
+        ret.steerControlType = structs.CarParams.SteerControlType.angle
+        ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CANFD_ANGLE_STEERING.value
 
     else:
       # Shared configuration for non CAN-FD cars
@@ -134,7 +138,8 @@ class CarInterface(CarInterfaceBase):
     ret.centerToFront = ret.wheelbase * 0.4
     ret.steerActuatorDelay = 0.1
     ret.steerLimitTimer = 0.4
-    CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+    if not (ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING):
+      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
     if ret.flags & HyundaiFlags.ALT_LIMITS:
       ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.ALT_LIMITS.value
@@ -172,9 +177,9 @@ class CarInterface(CarInterfaceBase):
       ret.dashcamOnly = True
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_PALISADE_2023, CAR.HYUNDAI_SANTA_CRUZ_2025, CAR.HYUNDAI_SONATA_2024,
-                     CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025, CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_CEED_SPORTSWAGON,
-                     CAR.KIA_K4_2025, CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024) and is_release:
+    if candidate in (CAR.GENESIS_GV80_2025, CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_PALISADE_2023, CAR.HYUNDAI_SANTA_CRUZ_2025,
+                     CAR.HYUNDAI_SONATA_2024, CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025, CAR.HYUNDAI_TUCSON_PHEV_2025,
+                     CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_K4_2025, CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024) and is_release:
       ret.dashcamOnly = True
 
     # TODO: of the ccNC cars, only the Kona Electric is supported with HDA II (LKA steering)
@@ -183,6 +188,10 @@ class CarInterface(CarInterfaceBase):
 
     # LKA steering with the alt steering message hasn't been seen on these cars
     if candidate == CAR.HYUNDAI_PALISADE_2023 and 0x110 in fingerprint[2]:
+      ret.dashcamOnly = True
+
+    # TODO: the cars without HDA II have the same firmware, but take their steering angle in another message
+    if ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING and not (ret.flags & HyundaiFlags.CANFD_LKA_STEER_MSG_ALT) and not docs:
       ret.dashcamOnly = True
 
     return ret

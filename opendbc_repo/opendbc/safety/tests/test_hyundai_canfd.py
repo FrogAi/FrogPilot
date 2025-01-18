@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
 from opendbc.testing import parameterized_class
 import unittest
+import numpy as np
 
-from opendbc.car.hyundai.values import HyundaiSafetyFlags
-from opendbc.car.structs import CarParams
+from opendbc.can import CANPacker
+from opendbc.car import DT_CTRL, gen_empty_fingerprint
+from opendbc.car.can_definitions import CanData
+from opendbc.car.hyundai.carcontroller import get_safety_CP
+from opendbc.car.hyundai.interface import CarInterface
+from opendbc.car.hyundai.values import CAR, CarControllerParams, HyundaiSafetyFlags
+from opendbc.car.lateral import get_max_angle_delta_vm, get_max_angle_vm
+from opendbc.car.structs import CarControl, CarParams
+from opendbc.car.vehicle_model import VehicleModel
 import opendbc.safety.tests.common as common
+from opendbc.safety.tests.libsafety import libsafety_py
 import opendbc.safety.tests.hyundai_common as hyundai_common
 
 # All combinations of radar/camera-SCC and gas/hybrid/EV cars
@@ -20,7 +29,8 @@ ALL_GAS_EV_HYBRID_COMBOS = [
 ]
 
 
-class TestHyundaiCanfdBase(hyundai_common.HyundaiButtonBase, common.CarSafetyTest, common.DriverTorqueSteeringSafetyTest, common.SteerRequestCutSafetyTest):
+# the parts that don't depend on how the car is steered
+class TestHyundaiCanfdCommonBase(hyundai_common.HyundaiButtonBase, common.CarSafetyTest):
 
   DBC = "hyundai_canfd_generated"
   SAFETY_MODEL = CarParams.SafetyModel.hyundaiCanfd
@@ -29,33 +39,10 @@ class TestHyundaiCanfdBase(hyundai_common.HyundaiButtonBase, common.CarSafetyTes
   STANDSTILL_THRESHOLD = 12  # 0.375 kph
   FWD_BLACKLISTED_ADDRS = {2: [0x50, 0x2a4]}
 
-  MAX_RATE_UP = 2
-  MAX_RATE_DOWN = 3
-  MAX_TORQUE_LOOKUP = [0], [270]
-
-  MAX_RT_DELTA = 112
-
-  DRIVER_TORQUE_ALLOWANCE = 250
-  DRIVER_TORQUE_FACTOR = 2
-
-  # Safety around steering req bit
-  MIN_VALID_STEERING_FRAMES = 89
-  MAX_INVALID_STEERING_FRAMES = 2
-
   PT_BUS = 0
   SCC_BUS = 2
-  STEER_BUS = 0
-  STEER_MSG = ""
   GAS_MSG = ("", "")
   BUTTONS_TX_BUS = 1
-
-  def _torque_driver_msg(self, torque):
-    values = {"MDPS_StrTqSnsrVal": torque}
-    return self.packer.make_can_msg_safety("MDPS", self.PT_BUS, values)
-
-  def _torque_cmd_msg(self, torque, steer_req=1):
-    values = {"StrTqReqVal": torque, "ActToiSta": steer_req}
-    return self.packer.make_can_msg_safety(self.STEER_MSG, self.STEER_BUS, values)
 
   def _speed_msg(self, speed):
     values = {f"WHL_Spd{pos}Val": speed * 0.03125 for pos in ("FL", "FR", "RL", "RR")}
@@ -104,6 +91,33 @@ class TestHyundaiCanfdBase(hyundai_common.HyundaiButtonBase, common.CarSafetyTes
       for controls_allowed in (True, False):
         self.safety.set_controls_allowed(controls_allowed)
         self.assertEqual(ccnc, self._tx(self.packer.make_can_msg_safety(msg, bus, {})))
+
+
+class TestHyundaiCanfdBase(TestHyundaiCanfdCommonBase, common.DriverTorqueSteeringSafetyTest, common.SteerRequestCutSafetyTest):
+
+  MAX_RATE_UP = 2
+  MAX_RATE_DOWN = 3
+  MAX_TORQUE_LOOKUP = [0], [270]
+
+  MAX_RT_DELTA = 112
+
+  DRIVER_TORQUE_ALLOWANCE = 250
+  DRIVER_TORQUE_FACTOR = 2
+
+  # Safety around steering req bit
+  MIN_VALID_STEERING_FRAMES = 89
+  MAX_INVALID_STEERING_FRAMES = 2
+
+  STEER_BUS = 0
+  STEER_MSG = ""
+
+  def _torque_driver_msg(self, torque):
+    values = {"MDPS_StrTqSnsrVal": torque}
+    return self.packer.make_can_msg_safety("MDPS", self.PT_BUS, values)
+
+  def _torque_cmd_msg(self, torque, steer_req=1):
+    values = {"StrTqReqVal": torque, "ActToiSta": steer_req}
+    return self.packer.make_can_msg_safety(self.STEER_MSG, self.STEER_BUS, values)
 
 
 class TestHyundaiCanfdLFASteeringBase(TestHyundaiCanfdBase):
@@ -233,6 +247,182 @@ class TestHyundaiCanfdLKASteeringAltEV(TestHyundaiCanfdBase):
   SCC_BUS = 1
   STEER_MSG = "LKAS_ALT"
   GAS_MSG = ("ACCELERATOR", "ACCELERATOR_PEDAL")
+
+
+# LKA steering with an angle instead of a torque, e.g. the 2025 Genesis GV80
+@parameterized_class([
+  {"GAS_MSG": ("ACCELERATOR_BRAKE_ALT", "ACCELERATOR_PEDAL_PRESSED"), "EXTRA_SAFETY_PARAM": 0},
+  {"GAS_MSG": ("ACCELERATOR", "ACCELERATOR_PEDAL"), "EXTRA_SAFETY_PARAM": HyundaiSafetyFlags.EV_GAS},
+  {"GAS_MSG": ("ACCELERATOR_ALT", "ACCELERATOR_PEDAL"), "EXTRA_SAFETY_PARAM": HyundaiSafetyFlags.HYBRID_GAS},
+])
+class TestHyundaiCanfdLKASteeringAngle(TestHyundaiCanfdCommonBase, common.AngleSteeringSafetyTest):
+
+  TX_MSGS = [[0x110, 0], [0x1CF, 1], [0x362, 0]]
+  RELAY_MALFUNCTION_ADDRS = {0: (0x110, 0x362)}  # LKAS_ALT, CAM_0x362
+  FWD_BLACKLISTED_ADDRS = {2: [0x110, 0x362]}
+
+  PT_BUS = 1
+  SCC_BUS = 1
+  EXTRA_SAFETY_PARAM: int
+
+  STEER_ANGLE_MAX = 176.7
+  DEG_TO_CAN = 10
+
+  LATERAL_FREQUENCY = 100
+
+  cnt_angle_cmd = 0
+
+  @classmethod
+  def setUpClass(cls):
+    super().setUpClass()
+    if cls.__name__ == "TestHyundaiCanfdLKASteeringAngle":
+      raise unittest.SkipTest
+
+  def setUp(self):
+    super().setUp()
+    self.VM = VehicleModel(get_safety_CP())
+    self.params = CarControllerParams(get_safety_CP())
+
+  @property
+  def SAFETY_PARAM(self):
+    return HyundaiSafetyFlags.CANFD_LKA_STEER_MSG | HyundaiSafetyFlags.CANFD_LKA_STEER_MSG_ALT | HyundaiSafetyFlags.CANFD_ANGLE_STEERING | \
+           self.EXTRA_SAFETY_PARAM
+
+  def _get_steer_cmd_angle_max(self, speed):
+    return min(get_max_angle_vm(max(speed, 1), self.VM, self.params), self.STEER_ANGLE_MAX)
+
+  def _increment_timer(self):
+    self.safety.set_timer(self.cnt_angle_cmd * int(1e6 / self.LATERAL_FREQUENCY))
+    self.__class__.cnt_angle_cmd += 1
+
+  def _angle_cmd_msg(self, angle, enabled, increment_timer=True, **values):
+    values = {
+      "ADAS_StrAnglReqVal": angle,
+      "LKAS_ANGLE_ACTIVE": 2 if enabled else 1,
+      "ADAS_ACIAnglTqRedcGainVal": 1 if enabled else 0,
+      "StrTqReqVal": 0,
+      **values,
+    }
+    if increment_timer:
+      self._increment_timer()
+    return self.packer.make_can_msg_safety("LKAS_ALT", 0, values)
+
+  def _angle_meas_msg(self, angle):
+    return self.packer.make_can_msg_safety("MDPS", self.PT_BUS, {"MDPS_EstStrAnglVal": angle})
+
+  def _speed_msg(self, speed):
+    return super()._speed_msg(speed * 3.6 / 0.03125)
+
+  def _vehicle_moving_msg(self, speed):
+    # in raw units, like the threshold
+    return super()._speed_msg(speed)
+
+  def test_angle_cmd_when_enabled(self):
+    for speed in np.linspace(0, 50, 101):
+      self._reset_speed_measurement(speed)
+      # the wheel speeds come in steps of 0.03125 km/h
+      self.assertAlmostEqual(speed, self.safety.get_vehicle_speed_min(), delta=0.01)
+
+      # safety takes 1 m/s off the speed
+      limit_speed = max(self.safety.get_vehicle_speed_min() - 1, 1)
+      for sign in (-1, 1):
+        for jerk in (False, True):
+          limit = (get_max_angle_delta_vm if jerk else get_max_angle_vm)(limit_speed, self.VM, self.params)
+          # either side of the limit, with the safety's tolerance of one unit
+          for offset, allowed in ((-1, True), (2, False)):
+            angle_can = int(limit * self.DEG_TO_CAN) + offset
+            if angle_can <= self.STEER_ANGLE_MAX * self.DEG_TO_CAN:
+              with self.subTest(speed=speed, sign=sign, jerk=jerk, offset=offset):
+                self.safety.set_controls_allowed(True)
+                self.safety.set_desired_angle_last(0 if jerk else angle_can * sign)
+                self.assertEqual(allowed, self._tx(self._angle_cmd_msg(angle_can / self.DEG_TO_CAN * sign, True)))
+
+  def test_angle_cmd_past_max(self):
+    # the wheel can turn past the most the command holds, which is then sent while not steering
+    for sign in (-1, 1):
+      self._reset_angle_measurement(sign * 300)
+      for angle, allowed in ((self.STEER_ANGLE_MAX, True), (self.STEER_ANGLE_MAX + 0.2, False), (300, False)):
+        self.assertEqual(allowed, self._tx(self._angle_cmd_msg(sign * angle, False)), (sign, angle))
+
+  def test_angle_active(self):
+    # only off and on are allowed, the other two values are neither
+    for controls_allowed in (False, True):
+      self.safety.set_controls_allowed(controls_allowed)
+      for active in range(4):
+        should_tx = active == 1 or (active == 2 and controls_allowed)
+        self.assertEqual(should_tx, self._tx(self._angle_cmd_msg(0, False, LKAS_ANGLE_ACTIVE=active)), (controls_allowed, active))
+
+  def test_torque_reduction_gain(self):
+    # above 250 is reserved, and it's 0 while not steering
+    self.safety.set_controls_allowed(True)
+    for enabled in (False, True):
+      for gain in range(256):
+        should_tx = gain <= (250 if enabled else 0)
+        self.assertEqual(should_tx, self._tx(self._angle_cmd_msg(0, enabled, ADAS_ACIAnglTqRedcGainVal=gain * 0.004)), (enabled, gain))
+
+  def test_no_torque_cmd(self):
+    self.safety.set_controls_allowed(True)
+    for enabled in (False, True):
+      for torque in (-1024, -1, 0, 1, 1023):
+        for steer_req in (0, 1):
+          should_tx = torque == 0 and not steer_req
+          msg = self._angle_cmd_msg(0, enabled, StrTqReqVal=torque, ActToiSta=steer_req)
+          self.assertEqual(should_tx, self._tx(msg), (enabled, torque, steer_req))
+
+  def test_blocked_cmd_resets_angle(self):
+    # after a blocked command, the next one starts from the wheel's angle and from neither the blocked nor the last allowed one
+    self.safety.set_controls_allowed(True)
+    self._reset_speed_measurement(20)
+    for values in ({"ActToiSta": 1}, {"ADAS_ACIAnglTqRedcGainVal": 251 * 0.004}, {"LKAS_ANGLE_ACTIVE": 3}, {"StrTqReqVal": 1}):
+      for angle, allowed in ((0, False), (10, False), (20, True)):
+        with self.subTest(values=values, angle=angle):
+          self._reset_angle_measurement(0)
+          self.assertTrue(self._tx(self._angle_cmd_msg(0, False)))
+
+          self._reset_angle_measurement(20)
+          self.assertFalse(self._tx(self._angle_cmd_msg(10, True, **values)))
+          self.assertEqual(allowed, self._tx(self._angle_cmd_msg(angle, True)))
+
+  def test_speeding_up_in_turn(self):
+    # the limits shrink with speed. openpilot's own command has to follow them, here as a quick car speeds up with the wheel at the limit
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x110] = 32
+    CP = CarInterface.get_params(CAR.GENESIS_GV80_2025, fingerprint, [], False, False, False)
+    packer = CANPacker("hyundai_canfd_generated")
+
+    CC = CarControl(enabled=True, latActive=True)
+    CC.actuators.steeringAngleDeg = 1000.
+    CC = CC.as_reader()
+
+    self.safety.set_controls_allowed(True)
+    for start_speed in (5, 7, 10, 20):
+      accel, angle, speed = 0., 0., start_speed
+      self._reset_angle_measurement(0)
+      self._reset_speed_measurement(speed)
+      CI = CarInterface(CP)
+      CI.update([])
+
+      # the wheel reaches the limit in the first 2 s, then the car takes 0.3 s to get to 6 m/s^2
+      for frame in range(500):
+        if frame >= 200:
+          accel = min(accel + 6. * DT_CTRL / 0.3, 6.)
+        speed += accel * DT_CTRL
+
+        wheel_speeds = {f"WHL_Spd{pos}Val": speed * 3.6 for pos in ("FL", "FR", "RL", "RR")}
+        CI.update([(frame + 1, [CanData(*packer.make_can_msg("WHEEL_SPEEDS", 1, wheel_speeds)),
+                                CanData(*packer.make_can_msg("MDPS", 1, {"MDPS_EstStrAnglVal": angle, "MDPS_StrTqSnsrVal": 0}))])])
+        self._rx(self._speed_msg(speed))
+        self._rx(self._angle_meas_msg(angle))
+
+        self._increment_timer()
+        actuators, can_sends = CI.apply(CC, 0)
+        for addr, dat, bus in can_sends:
+          self.assertTrue(self._tx(libsafety_py.make_CANPacket(addr, bus, dat)), (start_speed, frame, speed, hex(addr)))
+
+        # the limit is what holds the command
+        angle = actuators.steeringAngleDeg
+        if frame == 199:
+          self.assertAlmostEqual(angle, self._get_steer_cmd_angle_max(CI.CS.out.vEgoRaw), delta=0.1)
 
 
 class TestHyundaiCanfdLKASteeringLongEV(hyundai_common.HyundaiLongitudinalBase, TestHyundaiCanfdLKASteeringEV):

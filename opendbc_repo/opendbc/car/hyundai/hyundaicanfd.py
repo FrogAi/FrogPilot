@@ -59,6 +59,19 @@ def create_steering_messages(packer, CP, CAN, enabled, lat_active, apply_torque)
   return ret
 
 
+def create_angle_steering_message(packer, CAN, enabled, lat_active, apply_angle, torque_reduction_gain):
+  values = {
+    "LKA_RcgSta": 3 if lat_active else 0,
+    "LKA_SysIndReq": 2 if enabled else 1,
+    "StrTqReqVal": 0,  # no torque request, which is -1024 if left out
+    "Damping_Gain": 100,
+    "LKAS_ANGLE_ACTIVE": 2 if lat_active else 1,
+    "ADAS_StrAnglReqVal": apply_angle,
+    "ADAS_ACIAnglTqRedcGainVal": torque_reduction_gain,
+  }
+  return packer.make_can_msg("LKAS_ALT", CAN.ACAN, values)
+
+
 def create_suppress_lfa(packer, CAN, lfa_block_msg, lka_steering_alt):
   suppress_msg = "CAM_0x362" if lka_steering_alt else "CAM_0x2a4"
   msg_bytes = 32 if lka_steering_alt else 24
