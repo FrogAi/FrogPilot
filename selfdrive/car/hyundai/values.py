@@ -8,6 +8,7 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import CarSpecs, DbcDict, PlatformConfig, Platforms, dbc_dict
 from openpilot.selfdrive.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig, Request, p16
+from openpilot.selfdrive.car.lateral import AngleSteeringLimitsVM
 
 Ecu = car.CarParams.Ecu
 
@@ -15,6 +16,11 @@ Ecu = car.CarParams.Ecu
 class CarControllerParams:
   ACCEL_MIN = -3.5 # m/s
   ACCEL_MAX = 2.0 # m/s
+
+  ANGLE_LIMITS: AngleSteeringLimitsVM = AngleSteeringLimitsVM(
+    176.7,  # deg, the most the stock LKAS will request
+    MAX_ANGLE_RATE=1,  # deg/frame, comfort rate limit
+  )
 
   def __init__(self, CP):
     self.STEER_DELTA_UP = 3
@@ -103,6 +109,9 @@ class HyundaiFlags(IntFlag):
 
   # these cars have both CAN and CAN FD message definitions
   CAN_CANFD_BLENDED = 2 ** 30
+
+  # these cars are steered by angle instead of torque, only supported with LKAS_ALT
+  CANFD_ANGLE_STEERING = 2 ** 31
 
 
 class Footnote(Enum):
@@ -672,6 +681,16 @@ class CAR(Platforms):
     [HyundaiCarDocs("Genesis GV80 2023", "All", car_parts=CarParts.common([CarHarness.hyundai_m]))],
     CarSpecs(mass=2258, wheelbase=2.95, steerRatio=14.14),
     flags=HyundaiFlags.RADAR_SCC,
+  )
+  GENESIS_GV80_2025 = HyundaiCanFDPlatformConfig(
+    [
+      HyundaiCarDocs("Genesis GV80 (2.5T Trim, with HDA II) 2025-26", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_r])),
+      HyundaiCarDocs("Genesis GV80 (3.5T Trim, with HDA II) 2025-26", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_q])),
+      HyundaiCarDocs("Genesis GV80 Coupe (3.5T Trim, with HDA II) 2025-26", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_q])),
+    ],
+    # mass: average from https://www.genesisnewsusa.com/assets/documents/original/4556-2025GV80TechSpecs053124.pdf
+    GENESIS_GV80.specs.override(mass=5019 * CV.LB_TO_KG),
+    flags=HyundaiFlags.CANFD_ANGLE_STEERING,
   )
 
 

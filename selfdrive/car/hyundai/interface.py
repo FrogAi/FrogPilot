@@ -32,8 +32,8 @@ class CarInterface(CarInterfaceBase):
     ret.dashcamOnly = candidate in {CAR.KIA_OPTIMA_H, }
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_PALISADE_2023, CAR.HYUNDAI_SANTA_CRUZ_2025, CAR.HYUNDAI_SONATA_2024,
-                     CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025, CAR.HYUNDAI_TUCSON_PHEV_2025,
+    if candidate in (CAR.GENESIS_GV80_2025, CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_PALISADE_2023, CAR.HYUNDAI_SANTA_CRUZ_2025,
+                     CAR.HYUNDAI_SONATA_2024, CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025, CAR.HYUNDAI_TUCSON_PHEV_2025,
                      CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_K4_2025, CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
@@ -92,14 +92,16 @@ class CarInterface(CarInterfaceBase):
 
     ret.steerActuatorDelay = 0.1  # Default delay
     ret.steerLimitTimer = 0.4
-    CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+    if not (ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING):
+      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
     if candidate == CAR.KIA_OPTIMA_G4_FL:
       ret.steerActuatorDelay = 0.2
 
     # *** longitudinal control ***
     if candidate in CANFD_CAR:
-      ret.experimentalLongitudinalAvailable = candidate not in CANFD_UNSUPPORTED_LONGITUDINAL_CAR
+      # longitudinal disables the ADAS ECU, which turns our angle into the MDPS's command
+      ret.experimentalLongitudinalAvailable = candidate not in CANFD_UNSUPPORTED_LONGITUDINAL_CAR and not (ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING)
       if hda2 and Ecu.adas not in [fw.ecu for fw in car_fw]:
         # this needs to be figured out for cars without an ADAS ECU
         ret.experimentalLongitudinalAvailable = False
@@ -136,6 +138,9 @@ class CarInterface(CarInterfaceBase):
         ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CAMERA_SCC
       if ret.flags & HyundaiFlags.CCNC:
         ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CANFD_CCNC
+      if ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING:
+        ret.steerControlType = car.CarParams.SteerControlType.angle
+        ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_CANFD_ANGLE_STEERING
     else:
       if candidate in LEGACY_SAFETY_MODE_CAR:
         # these cars require a special panda safety mode due to missing counters and checksums in the messages
@@ -175,6 +180,10 @@ class CarInterface(CarInterfaceBase):
 
     # HDA2 with the alt steering message hasn't been seen on these cars
     if candidate == CAR.HYUNDAI_PALISADE_2023 and 0x110 in fingerprint[cam_can]:
+      ret.dashcamOnly = True
+
+    # TODO: the cars without HDA II have the same firmware, but take their steering angle in another message
+    if ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING and not (ret.flags & HyundaiFlags.CANFD_HDA2_ALT_STEERING) and not docs:
       ret.dashcamOnly = True
 
     return ret

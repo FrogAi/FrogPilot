@@ -1,3 +1,5 @@
+import math
+
 from hypothesis import settings, given, strategies as st
 
 import pytest
@@ -5,17 +7,21 @@ import pytest
 from cereal import car, messaging
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
+from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import car_helpers, gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
-from openpilot.selfdrive.car.hyundai.carcontroller import CarController
+from openpilot.selfdrive.car.hyundai.carcontroller import CarController, get_safety_CP
 from openpilot.selfdrive.car.hyundai.carstate import CarState
 from openpilot.selfdrive.car.hyundai.hyundaicanfd import CanBus
 from openpilot.selfdrive.car.hyundai.interface import CarInterface
 from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CCNC_CAR, CHECKSUM, DATE_FW_ECUS, DBC, HYBRID_CAR, EV_CAR, \
                                                    FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, UNSUPPORTED_LONGITUDINAL_CAR, \
-                                                   PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, get_platform_codes, Buttons
+                                                   PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, get_platform_codes, Buttons, \
+                                                   CarControllerParams
 from openpilot.selfdrive.car.hyundai.fingerprints import FW_VERSIONS
+from openpilot.selfdrive.car.lateral import get_max_angle_vm
+from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
 from parameterized import parameterized
@@ -26,6 +32,122 @@ FingerprintSource = car.CarParams.FingerprintSource
 GearShifter = car.CarState.GearShifter
 
 CANFD_EXPECTED_ECUS = {Ecu.fwdCamera, Ecu.fwdRadar}
+
+
+class TestHyundaiAngleSteering:
+  def setup_method(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x110] = 32
+    CP = CarInterface.get_params(CAR.GENESIS_GV80_2025, fingerprint, [], False, False)
+    self.CI = CarInterface(CP, CarController, CarState)
+    self.packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+    self.parser = CANParser(DBC[CP.carFingerprint]["pt"], [("LKAS_ALT", 0)], 0)
+
+  def update(self, angle=0., torque=0, speed=20., mdps=None, other=()):
+    wheel_speeds = {f"WHL_Spd{pos}Val": speed * CV.MS_TO_KPH for pos in ("FL", "FR", "RL", "RR")}
+    msgs = [("WHEEL_SPEEDS", wheel_speeds), ("MDPS", {"STEERING_ANGLE_2": -angle, "STEERING_COL_TORQUE": torque, **(mdps or {})}), *other]
+    return self.CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([self.packer.make_can_msg(msg, 1, values) for msg, values in msgs])])
+
+  def steer(self, angle, lat_active=True):
+    CC = car.CarControl.new_message(enabled=True, latActive=lat_active)
+    CC.actuators.steeringAngleDeg = angle
+    actuators, sends = self.CI.apply(CC.as_reader(), 1)
+    self.parser.update_strings([can_list_to_can_capnp(sends)])
+    lkas_alt = self.parser.vl["LKAS_ALT"]
+    assert actuators.steeringAngleDeg == pytest.approx(lkas_alt["ADAS_StrAnglReqVal"], abs=0.051)
+    return lkas_alt["LKAS_ANGLE_ACTIVE"] == 2, lkas_alt["ADAS_StrAnglReqVal"], lkas_alt["ADAS_ACIAnglTqRedcGainVal"]
+
+  @pytest.mark.parametrize("release", [False, True])
+  @pytest.mark.parametrize("lkas_alt", [False, True])
+  def test_params(self, lkas_alt, release):
+    Params().put_bool("IsReleaseBranch", release)
+
+    for car_model in CAR:
+      fingerprint = gen_empty_fingerprint()
+      if lkas_alt:
+        fingerprint[2][0x110] = 32
+      CP = CarInterface.get_params(car_model, fingerprint, [car.CarParams.CarFw(ecu=Ecu.adas)], True, False)
+
+      angle = car_model in CAR.with_flags(HyundaiFlags.CANFD_ANGLE_STEERING)
+      assert (CP.steerControlType == car.CarParams.SteerControlType.angle) == angle
+      assert bool(CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_CANFD_ANGLE_STEERING) == angle
+      if angle:
+        # with stock longitudinal only, and only on the cars with the alternative LKA steering message
+        assert not CP.experimentalLongitudinalAvailable
+        assert CP.dashcamOnly == (release or not lkas_alt), car_model
+
+  def test_lateral_accel_limit(self):
+    # safety limits them all as one car, which has to be the one that turns the most at the same angle
+    VM = VehicleModel(get_safety_CP())
+    cars = [CarInterface.get_non_essential_params(car_model) for car_model in CAR.with_flags(HyundaiFlags.CANFD_ANGLE_STEERING)]
+
+    # an EV6 can be a GT, which steers quicker
+    ev6_gt = CarInterface.get_non_essential_params(CAR.KIA_EV6)
+    ev6_gt.steerRatio = 12.56
+
+    for CP in (*cars, ev6_gt):
+      params = CarControllerParams(CP)
+      for speed in range(1, 41):
+        angle = math.radians(get_max_angle_vm(speed, VM, params))
+        lateral_accel = VehicleModel(CP).calc_curvature(angle, speed, 0) * speed ** 2
+        assert lateral_accel <= params.ANGLE_LIMITS.MAX_LATERAL_ACCEL, (CP.carFingerprint, CP.steerRatio, speed)
+
+  def test_car_state(self):
+    # the MDPS's own angle is the one it steers by
+    CS = self.update(angle=5., other=[("STEERING_SENSORS", {"STEERING_ANGLE": -6.5})])
+    assert CS.steeringAngleDeg == pytest.approx(5.)
+    assert not CS.steerFaultTemporary and not CS.leftBlinker and not CS.rightBlinker
+
+    for fault in ("MDPS_ADAS_AciFltSig_Lv2", "LKA_FAULT"):
+      assert self.update(mdps={fault: 1}).steerFaultTemporary
+      assert not self.update().steerFaultTemporary
+
+    CS = self.update(other=[("BLINKERS", {"LEFT_LAMP_ALT": 1})])
+    assert CS.leftBlinker and not CS.rightBlinker
+    assert self.update(other=[("BLINKERS", {"RIGHT_LAMP_ALT": 1})]).rightBlinker
+
+  def test_command(self):
+    # while not steering, and once more after that, it's the wheel's angle with no torque
+    self.update(angle=5.)
+    for lat_active in (False, True):
+      active, angle, gain = self.steer(8., lat_active)
+      assert (active, round(angle, 1), gain) == (False, 5., 0)
+
+    # then the wheel is turned to the wanted angle, with the torque easing in
+    for _ in range(300):
+      self.update(angle=angle)
+      gain_last = gain
+      active, angle, gain = self.steer(8.)
+      assert active and gain_last - 0.005 < gain < gain_last + 0.005
+    assert angle == pytest.approx(8., abs=0.051)
+    assert gain > 0.8
+
+    # which gives way to the driver, for as long as they turn against it
+    for torque, low, high in ((800, 0.1, 0.35), (0, 0.8, 1)):
+      for _ in range(300):
+        self.update(angle=angle, torque=torque)
+        active, _, gain = self.steer(8.)
+        assert active
+      assert low < gain < high
+
+    # and stops at once
+    assert self.steer(8., lat_active=False)[::2] == (False, 0)
+
+  def test_waits_for_the_driver(self):
+    # engaging while the driver steers, it waits for the wheel to be let go
+    for lat_active in (False, True):
+      for _ in range(10):
+        self.update(angle=5., torque=400)
+        assert not self.steer(0., lat_active)[0]
+
+    # and to be back inside the lateral accel limit, which is 23 degrees at this speed
+    for _ in range(20):
+      self.update(angle=30.)
+      assert not self.steer(0.)[0]
+
+    for steering in (False, True, True):
+      self.update(angle=20.)
+      assert self.steer(0.)[0] == steering
 
 
 class TestHyundaiFingerprint:
