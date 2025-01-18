@@ -22,6 +22,11 @@ class TestSecOCKey:
 
     return card
 
+  def test_key_file(self, mocker):
+    mocker.patch("openpilot.selfdrive.car.card.open", mocker.mock_open(read_data=SECOC_KEY.hex() + "\n"), create=True)
+
+    assert self.start_card().CI.CC.secoc_key == SECOC_KEY
+
   def test_no_key(self):
     assert not self.start_card().CP.secOcKeyAvailable
 
