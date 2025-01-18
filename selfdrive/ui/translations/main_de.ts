@@ -524,6 +524,10 @@
         <source>Bookmark connect.comma.ai to your home screen to use it like an app</source>
         <translation>Füge connect.comma.ai als Lesezeichen auf deinem Homescreen hinzu um es wie eine App zu verwenden</translation>
     </message>
+    <message>
+        <source>Please connect to Wi-Fi to complete initial pairing</source>
+        <translation>Bitte mit WLAN verbinden, um das erste Koppeln abzuschließen</translation>
+    </message>
 </context>
 <context>
     <name>ParamControl</name>
