@@ -1,11 +1,13 @@
 import os
 import pytest
+import signal
 import time
 
 import cereal.messaging as messaging
 from cereal import log
 from openpilot.common.gpio import gpio_set, gpio_init
 from panda import Panda, PandaDFU, PandaProtocolMismatch
+from openpilot.selfdrive.pandad import pandad
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.system.hardware import HARDWARE
 from openpilot.system.hardware.tici.pins import GPIO
@@ -126,3 +128,28 @@ class TestPandad:
     self._assert_no_panda()
 
     self._run_test(60)
+
+
+class TestPandadExit:
+  def test_restart_after_crash(self, mocker):
+    panda = mocker.Mock()
+    panda.get_signature.return_value = b""
+    panda.health.return_value = {"heartbeat_lost": False, "som_reset_triggered": False}
+
+    popen = mocker.patch.object(pandad.subprocess, "Popen")
+    mocker.patch.object(pandad, "flash_panda", return_value=panda)
+    mocker.patch.object(pandad.Panda, "list", return_value=["0" * 24])
+    mocker.patch.object(pandad.PandaDFU, "list", return_value=[])
+    set_handler = mocker.patch.object(pandad.signal, "signal")
+
+    def wait():
+      if popen.call_count == 2:
+        set_handler.call_args.args[1](signal.SIGINT, None)
+      return -signal.SIGABRT
+
+    popen.return_value.wait.side_effect = wait
+
+    pandad.main()
+
+    assert popen.call_count == 2
+    popen.return_value.send_signal.assert_called_once_with(signal.SIGINT)
