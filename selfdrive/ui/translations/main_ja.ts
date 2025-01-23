@@ -28,7 +28,7 @@
     </message>
     <message>
         <source>Tethering Password</source>
-        <translation>ﾃｻﾞﾘﾝｸﾞﾊﾟｽﾜｰﾄﾞ</translation>
+        <translation>テザリングパスワード</translation>
     </message>
     <message>
         <source>EDIT</source>
@@ -133,7 +133,7 @@
     </message>
     <message>
         <source>Decline, uninstall %1</source>
-        <translation>拒否して %1 をｱﾝｲﾝｽﾄｰﾙ</translation>
+        <translation>同意しない(%1をアンインストール)</translation>
     </message>
 </context>
 <context>
@@ -187,19 +187,19 @@
     </message>
     <message>
         <source>Preview the driver facing camera to ensure that driver monitoring has good visibility. (vehicle must be off)</source>
-        <translation>車内カメラをプレビューして、ドライバー監視システムの視界を確認ができます。(車両の電源を切る必要があります)</translation>
+        <translation>車内カメラでドライバー監視システムのカメラ画像を確認できます。(車両のパワーOFF時の機能です)</translation>
     </message>
     <message>
         <source>Reset Calibration</source>
-        <translation>ｷｬﾘﾌﾞﾚｰｼｮﾝをﾘｾｯﾄ</translation>
+        <translation>キャリブレーションリセット</translation>
     </message>
     <message>
         <source>RESET</source>
-        <translation>ﾘｾｯﾄ</translation>
+        <translation>リセット</translation>
     </message>
     <message>
         <source>Are you sure you want to reset calibration?</source>
-        <translation>ｷｬﾘﾌﾞﾚｰｼｮﾝをリセットしてもよろしいですか？</translation>
+        <translation>キャリブレーションをリセットしますか？</translation>
     </message>
     <message>
         <source>Review Training Guide</source>
@@ -211,7 +211,7 @@
     </message>
     <message>
         <source>Review the rules, features, and limitations of openpilot</source>
-        <translation>openpilot の特徴を見る</translation>
+        <translation>openpilotのルール、機能、および制限を確認してください</translation>
     </message>
     <message>
         <source>Are you sure you want to review the training guide?</source>
@@ -310,7 +310,7 @@
     <name>DriverViewWindow</name>
     <message>
         <source>camera starting</source>
-        <translation>ｶﾒﾗを起動しています</translation>
+        <translation>カメラ起動中</translation>
     </message>
 </context>
 <context>
@@ -412,7 +412,7 @@
     </message>
     <message>
         <source>Wrong password</source>
-        <translation>ﾊﾟｽﾜｰﾄﾞが間違っています</translation>
+        <translation>パスワードが違います</translation>
     </message>
 </context>
 <context>
@@ -517,7 +517,7 @@
     </message>
     <message>
         <source>Click &quot;add new device&quot; and scan the QR code on the right</source>
-        <translation>「新しいデバイスを追加」を押し、右側のQRコードをスキャンしてください。</translation>
+        <translation>「add new device」を押して右側のQRコードをスキャンしてください</translation>
     </message>
     <message>
         <source>Bookmark connect.comma.ai to your home screen to use it like an app</source>
@@ -536,18 +536,18 @@
     </message>
     <message>
         <source>Enable</source>
-        <translation>を有効化</translation>
+        <translation>有効にする</translation>
     </message>
 </context>
 <context>
     <name>PrimeAdWidget</name>
     <message>
         <source>Upgrade Now</source>
-        <translation>今すぐｱｯﾌﾟｸﾞﾚｰﾄ</translation>
+        <translation>今すぐアップグレード</translation>
     </message>
     <message>
         <source>Become a comma prime member at connect.comma.ai</source>
-        <translation>connect.comma.ai でﾌﾟﾗｲﾑ会員に登録できます</translation>
+        <translation>connect.comma.ai からプライム会員に登録できます</translation>
     </message>
     <message>
         <source>PRIME FEATURES:</source>
@@ -686,7 +686,7 @@ This may take up to a minute.</source>
     </message>
     <message>
         <source>Network</source>
-        <translation>ﾈｯﾄﾜｰｸ</translation>
+        <translation>ネット</translation>
     </message>
     <message>
         <source>Toggles</source>
@@ -694,7 +694,7 @@ This may take up to a minute.</source>
     </message>
     <message>
         <source>Software</source>
-        <translation>ｿﾌﾄｳｪｱ</translation>
+        <translation>ソフト</translation>
     </message>
 </context>
 <context>
@@ -1243,7 +1243,7 @@ This may take up to a minute.</source>
     </message>
     <message>
         <source>Forget Wi-Fi Network &quot;%1&quot;?</source>
-        <translation>Wi-Fiﾈｯﾄﾜｰｸ%1を削除してもよろしいですか？</translation>
+        <translation>Wi-Fiネットワーク%1を削除してもよろしいですか？</translation>
     </message>
     <message>
         <source>Forget</source>
