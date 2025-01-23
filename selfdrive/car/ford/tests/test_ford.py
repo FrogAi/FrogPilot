@@ -210,7 +210,7 @@ class TestFordLongitudinal:
 
     assert [brakes[24], brakes[49], brakes[50]] == pytest.approx([-1.75, -3.5, 0.], abs=0.01)
 
-  @parameterized.expand([(-0.2, -0.2), (-1., -5.)])
+  @parameterized.expand([(3., 2.), (-0.2, -0.2), (-1., -5.)])
   def test_gas(self, asked, gas):
     # the extra braking for creep stays out of the gas
     assert self.send([asked], 0.)[-1]["AccPrpl_A_Rq"] == pytest.approx(gas, abs=0.01)
