@@ -346,6 +346,10 @@ class TestHyundaiFingerprint(unittest.TestCase):
        b'\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 230410', b'\xf1\x00SX2EMFC  AT EUR RHD 1.00 1.01 99211-BF101 250117'),
       (CAR.HYUNDAI_KONA_EV_2ND_GEN, (Ecu.fwdCamera, 0x7c4, None),
        b'\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 230410', b'\xf1\x00SX2EMFC  AT USA LHD 1.00 1.02 99211-BF000 230823'),
+      (CAR.HYUNDAI_SANTA_FE, (Ecu.eps, 0x7d4, None),
+       b'\xf1\x00TM  MDPS R 1.00 1.02 57700-S1100 4TMDP102', b'\xf1\x00TM  MDPS R 1.00 1.02 57700-S1190 4TMDP102'),
+      (CAR.HYUNDAI_SANTA_FE, (Ecu.fwdRadar, 0x7d0, None),
+       b'\xf1\x00TM__ SCC F-CUP      1.00 1.00 99110-S1210         ', b'\xf1\x00TM__ SCC F-CUP      1.00 1.00 99110-S1200         '),
       (CAR.HYUNDAI_STARIA_4TH_GEN, (Ecu.fwdCamera, 0x7c4, None),
        b'\xf1\x00US4 MFC  AT KOR LHD 1.00 1.06 99211-CG000 230524', b'\xf1\x00US4 MFC  AT EUR LHD 1.00 1.04 99211-CG000 210819'),
     ):
