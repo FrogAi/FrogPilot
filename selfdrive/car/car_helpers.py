@@ -5,7 +5,7 @@ from collections.abc import Callable
 from cereal import car
 from openpilot.common.params import Params
 from openpilot.selfdrive.car.interfaces import get_interface_attr
-from openpilot.selfdrive.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
+from openpilot.selfdrive.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars, fits_messages
 from openpilot.selfdrive.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
 from openpilot.selfdrive.car.fw_versions import get_fw_versions_ordered, get_present_ecus, match_fw_to_car, set_obd_multiplexing
 from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER_CAR, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
@@ -217,7 +217,9 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
   if CP.carName == "hyundai" and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
     camera_dates = [date for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == car.CarParams.Ecu.fwdCamera]) if date is not None]
     untested_camera = any(date > HYUNDAI_UNTESTED_CAMERAS_AFTER.get(candidate, date) for date in camera_dates)
-    if untested_camera or any(part in fw.fwVersion for fw in car_fw for part in HYUNDAI_UNTESTED_PARTS):
+    # a car that its messages recognize too steers without these versions
+    by_messages = [name for name in all_legacy_fingerprint_cars() if fits_messages(name, fingerprints[0])] == [candidate]
+    if not by_messages and (untested_camera or any(part in fw.fwVersion for fw in car_fw for part in HYUNDAI_UNTESTED_PARTS)):
       CP.dashcamOnly = True
 
   # The untested parts don't count toward knowing a Grand Cherokee

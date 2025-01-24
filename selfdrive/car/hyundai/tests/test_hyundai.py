@@ -19,7 +19,7 @@ from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CA
                                                    FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, UNSUPPORTED_LONGITUDINAL_CAR, \
                                                    PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, get_platform_codes, Buttons, \
                                                    CarControllerParams
-from openpilot.selfdrive.car.hyundai.fingerprints import FW_VERSIONS
+from openpilot.selfdrive.car.hyundai.fingerprints import FINGERPRINTS, FW_VERSIONS
 from openpilot.selfdrive.car.lateral import get_max_angle_vm
 from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
@@ -678,9 +678,10 @@ class TestHyundaiLongitudinal:
 
 
 class TestHyundaiRelease:
-  def records(self, mocker, candidate, ecu, version, release, source=FingerprintSource.fw):
+  def records(self, mocker, candidate, ecu, version, release, source=FingerprintSource.fw, messages=None):
+    fingerprint = gen_empty_fingerprint() | {0: messages or {}}
     car_fw = [car.CarParams.CarFw(ecu=ecu, fwVersion=version)]
-    mocker.patch.object(car_helpers, "fingerprint", return_value=(candidate, gen_empty_fingerprint(), "", car_fw, source, True))
+    mocker.patch.object(car_helpers, "fingerprint", return_value=(candidate, fingerprint, "", car_fw, source, True))
     Params().put_bool("IsReleaseBranch", release)
 
     return car_helpers.get_car(None, None, False)[1].dashcamOnly
@@ -748,6 +749,10 @@ class TestHyundaiRelease:
      b"\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 230410", b"\xf1\x00SX2EMFC  AT EUR RHD 1.00 1.01 99211-BF101 250117"),
     (CAR.HYUNDAI_KONA_EV_2ND_GEN, (Ecu.fwdCamera, 0x7c4, None),
      b"\xf1\x00SX2EMFC  AT KOR LHD 1.00 1.00 99211-BF000 230410", b"\xf1\x00SX2EMFC  AT USA LHD 1.00 1.02 99211-BF000 230823"),
+    (CAR.HYUNDAI_SANTA_FE, (Ecu.eps, 0x7d4, None),
+     b"\xf1\x00TM  MDPS R 1.00 1.02 57700-S1100 4TMDP102", b"\xf1\x00TM  MDPS R 1.00 1.02 57700-S1190 4TMDP102"),
+    (CAR.HYUNDAI_SANTA_FE, (Ecu.fwdRadar, 0x7d0, None),
+     b"\xf1\x00TM__ SCC F-CUP      1.00 1.00 99110-S1210         ", b"\xf1\x00TM__ SCC F-CUP      1.00 1.00 99110-S1200         "),
     (CAR.HYUNDAI_STARIA_4TH_GEN, (Ecu.fwdCamera, 0x7c4, None),
      b"\xf1\x00US4 MFC  AT KOR LHD 1.00 1.06 99211-CG000 230524", b"\xf1\x00US4 MFC  AT EUR LHD 1.00 1.04 99211-CG000 210819"),
   ])
@@ -760,6 +765,11 @@ class TestHyundaiRelease:
 
     # picked by hand
     assert not self.records(mocker, candidate, ecu[0], untested, True, FingerprintSource.fixed)
+
+  def test_untested_parts_known_messages(self, mocker):
+    # a release steers these without the new versions
+    radar = b"\xf1\x00TM__ SCC F-CUP      1.00 1.00 99110-S1200         "
+    assert not self.records(mocker, CAR.HYUNDAI_SANTA_FE, Ecu.fwdRadar, radar, True, messages=FINGERPRINTS[CAR.HYUNDAI_SANTA_FE][0])
 
 
 class TestHyundaiCanfdBlindspots:

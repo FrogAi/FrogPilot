@@ -1,3 +1,4 @@
+from cereal import log
 from openpilot.selfdrive.car.interfaces import get_interface_attr
 from openpilot.selfdrive.car.body.values import CAR as BODY
 from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER
@@ -47,6 +48,13 @@ def eliminate_incompatible_cars(msg, candidate_cars):
         break
 
   return compatible_cars
+
+
+def fits_messages(car, finger):
+  """Whether everything a car sends is on one of the lists we have for it"""
+  # Ignore VIN query response, as can_fingerprint does
+  return all(address in (0x7df, 0x7e0, 0x7e8) or eliminate_incompatible_cars(log.CanData.new_message(address=address, dat=bytes(length)), [car])
+             for address, length in finger.items())
 
 
 def all_known_cars():
