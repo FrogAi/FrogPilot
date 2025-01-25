@@ -43,7 +43,6 @@ public:
   bool is_timestamp_valid(double current_time);
   void determine_gps_mode(double current_time);
   bool are_inputs_ok();
-  void observation_timings_invalid_reset();
 
   kj::ArrayPtr<capnp::byte> get_message_bytes(MessageBuilder& msg_builder,
     bool inputsOK, bool sensorsOK, bool gpsOK, bool msgValid);
@@ -55,7 +54,7 @@ public:
 
   void handle_msg_bytes(const char *data, const size_t size);
   void handle_msg(const cereal::Event::Reader& log);
-  void handle_sensor(double current_time, const cereal::SensorEventData::Reader& log);
+  void handle_sensor(double current_time, const cereal::SensorEventData::Reader& log, const std::string &service);
   void handle_gps(double current_time, const cereal::GpsLocationData::Reader& log, const double sensor_time_offset);
   void handle_gnss(double current_time, const cereal::GnssMeasurements::Reader& log);
   void handle_car_state(double current_time, const cereal::CarState::Reader& log);
@@ -86,7 +85,9 @@ private:
   double ttff = NAN;
   double last_gps_msg = 0;
   LocalizerGnssSource gnss_source;
-  bool observation_timings_invalid = false;
+  std::map<std::string, double> input_invalid_decay;
+  std::map<std::string, double> input_invalid_limit;
+  std::map<std::string, double> input_invalid_threshold;
   std::map<std::string, double> observation_values_invalid;
   bool standstill = true;
   int32_t orientation_reset_count = 0;

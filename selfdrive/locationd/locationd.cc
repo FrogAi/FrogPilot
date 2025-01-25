@@ -7,6 +7,8 @@
 #include <cmath>
 #include <vector>
 
+#include "cereal/services.h"
+
 using namespace EKFS;
 using namespace Eigen;
 
@@ -21,9 +23,9 @@ const double VALID_TIME_SINCE_RESET = 1.0; // s
 const double VALID_POS_STD = 50.0; // m
 const double MAX_RESET_TRACKER = 5.0;
 const double SANE_GPS_UNCERTAINTY = 1500.0; // m
-const double INPUT_INVALID_THRESHOLD = 0.5; // same as reset tracker
+const double INPUT_INVALID_LIMIT = 2.0; // 1 (camodo) / 9 (sensor) bad input[s] ignored
+const double INPUT_INVALID_RECOVERY = 10.0; // ~10 secs to resume after exceeding allowed bad inputs by one
 const double RESET_TRACKER_DECAY = 0.99995;
-const double DECAY = 0.9993; // ~10 secs to resume after a bad input
 const double MAX_FILTER_REWIND_TIME = 0.8; // s
 const double YAWRATE_CROSS_ERR_CHECK_FACTOR = 30;
 
@@ -222,14 +224,10 @@ VectorXd Localizer::get_stdev() {
 }
 
 bool Localizer::are_inputs_ok() {
-  return this->critical_services_valid(this->observation_values_invalid) && !this->observation_timings_invalid;
+  return this->critical_services_valid(this->observation_values_invalid);
 }
 
-void Localizer::observation_timings_invalid_reset(){
-  this->observation_timings_invalid = false;
-}
-
-void Localizer::handle_sensor(double current_time, const cereal::SensorEventData::Reader& log) {
+void Localizer::handle_sensor(double current_time, const cereal::SensorEventData::Reader& log, const std::string &service) {
   // TODO does not yet account for double sensor readings in the log
 
   // Ignore empty readings (e.g. in case the magnetometer had no data ready)
@@ -242,10 +240,10 @@ void Localizer::handle_sensor(double current_time, const cereal::SensorEventData
   // sensor time and log time should be close
   if (std::abs(current_time - sensor_time) > 0.1) {
     LOGE("Sensor reading ignored, sensor timestamp more than 100ms off from log time");
-    this->observation_timings_invalid = true;
+    this->observation_values_invalid[service] += 1.0;
     return;
   } else if (!this->is_timestamp_valid(sensor_time)) {
-    this->observation_timings_invalid = true;
+    this->observation_values_invalid[service] += 1.0;
     return;
   }
 
@@ -266,9 +264,9 @@ void Localizer::handle_sensor(double current_time, const cereal::SensorEventData
 
     if ((meas.norm() < ROTATION_SANITY_CHECK) && gyro_valid) {
       this->kf->predict_and_observe(sensor_time, OBSERVATION_PHONE_GYRO, { meas });
-      this->observation_values_invalid["gyroscope"] *= DECAY;
+      this->observation_values_invalid[service] *= this->input_invalid_decay[service];
     } else {
-      this->observation_values_invalid["gyroscope"] += 1.0;
+      this->observation_values_invalid[service] += 1.0;
     }
   }
 
@@ -284,9 +282,9 @@ void Localizer::handle_sensor(double current_time, const cereal::SensorEventData
     auto meas = Vector3d(-v[2], -v[1], -v[0]);
     if (meas.norm() < ACCEL_SANITY_CHECK) {
       this->kf->predict_and_observe(sensor_time, OBSERVATION_PHONE_ACCEL, { meas });
-      this->observation_values_invalid["accelerometer"] *= DECAY;
+      this->observation_values_invalid[service] *= this->input_invalid_decay[service];
     } else {
-      this->observation_values_invalid["accelerometer"] += 1.0;
+      this->observation_values_invalid[service] += 1.0;
     }
   }
 }
@@ -454,7 +452,7 @@ void Localizer::handle_cam_odo(double current_time, const cereal::CameraOdometry
   VectorXd trans_device = this->device_from_calib * floatlist2vector(log.getTrans());
 
   if (!this->is_timestamp_valid(current_time)) {
-    this->observation_timings_invalid = true;
+    this->observation_values_invalid["cameraOdometry"] += 1.0;
     return;
   }
 
@@ -488,13 +486,13 @@ void Localizer::handle_cam_odo(double current_time, const cereal::CameraOdometry
     { rot_device }, { rot_device_cov });
   this->kf->predict_and_observe(current_time, OBSERVATION_CAMERA_ODO_TRANSLATION,
     { trans_device }, { trans_device_cov });
-  this->observation_values_invalid["cameraOdometry"] *= DECAY;
+  this->observation_values_invalid["cameraOdometry"] *= this->input_invalid_decay["cameraOdometry"];
   this->camodo_yawrate_distribution = Vector2d(rot_device[2], rotate_std(this->device_from_calib, rot_calib_std)[2]);
 }
 
 void Localizer::handle_live_calib(double current_time, const cereal::LiveCalibrationData::Reader& log) {
   if (!this->is_timestamp_valid(current_time)) {
-    this->observation_timings_invalid = true;
+    this->observation_values_invalid["liveCalibration"] += 1.0;
     return;
   }
 
@@ -509,7 +507,7 @@ void Localizer::handle_live_calib(double current_time, const cereal::LiveCalibra
     this->device_from_calib = euler2rot(this->calib);
     this->calib_from_device = this->device_from_calib.transpose();
     this->calibrated = log.getCalStatus() == cereal::LiveCalibrationData::Status::CALIBRATED;
-    this->observation_values_invalid["liveCalibration"] *= DECAY;
+    this->observation_values_invalid["liveCalibration"] *= this->input_invalid_decay["liveCalibration"];
   }
 }
 
@@ -591,9 +589,9 @@ void Localizer::handle_msg(const cereal::Event::Reader& log) {
   double t = log.getLogMonoTime() * 1e-9;
   this->time_check(t);
   if (log.isAccelerometer()) {
-    this->handle_sensor(t, log.getAccelerometer());
+    this->handle_sensor(t, log.getAccelerometer(), "accelerometer");
   } else if (log.isGyroscope()) {
-    this->handle_sensor(t, log.getGyroscope());
+    this->handle_sensor(t, log.getGyroscope(), "gyroscope");
   } else if (log.isGpsLocation()) {
     this->handle_gps(t, log.getGpsLocation(), GPS_QUECTEL_SENSOR_TIME_OFFSET);
   } else if (log.isGpsLocationExternal()) {
@@ -629,7 +627,7 @@ bool Localizer::is_gps_ok() {
 
 bool Localizer::critical_services_valid(const std::map<std::string, double> &critical_services) {
   for (auto &kv : critical_services){
-    if (kv.second >= INPUT_INVALID_THRESHOLD){
+    if (kv.second >= this->input_invalid_threshold[kv.first]){
       return false;
     }
   }
@@ -698,13 +696,18 @@ int Localizer::locationd_thread() {
   bool filterInitialized = false;
   const std::vector<std::string> critical_input_services = {"cameraOdometry", "liveCalibration", "accelerometer", "gyroscope"};
   for (std::string service : critical_input_services) {
+    double frequency = services[service].frequency;
+    double invalid_limit = std::round(INPUT_INVALID_LIMIT * (frequency / 20.0));
+
+    this->input_invalid_decay.insert({service, std::pow(1.0 - 1.0 / (2.0 * invalid_limit), 1.0 / (INPUT_INVALID_RECOVERY * frequency))});
+    this->input_invalid_limit.insert({service, invalid_limit});
+    this->input_invalid_threshold.insert({service, invalid_limit - 0.5});
     this->observation_values_invalid.insert({service, 0.0});
   }
 
   while (!do_exit) {
     sm.update();
     if (filterInitialized){
-      this->observation_timings_invalid_reset();
       for (const char* service : service_list) {
         if (sm.updated(service) && sm.valid(service)){
           const cereal::Event::Reader log = sm[service];
