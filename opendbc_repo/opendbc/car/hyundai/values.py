@@ -650,6 +650,11 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.9, steerRatio=16, tireStiffnessFactor=0.65),
     flags=HyundaiFlags.EV,
   )
+  KIA_EV9 = HyundaiCanFDPlatformConfig(
+    [HyundaiCarDocs("Kia EV9 (with HDA II) 2024-26", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_r]))],
+    CarSpecs(wheelbase=3.1, steerRatio=17.2),
+    flags=HyundaiFlags.EV | HyundaiFlags.CANFD_ANGLE_STEERING,
+  )
   KIA_CARNIVAL_4TH_GEN = HyundaiCanFDPlatformConfig(
     [
       HyundaiCarDocs("Kia Carnival 2022-24", car_parts=CarParts.common([CarHarness.hyundai_a])),
