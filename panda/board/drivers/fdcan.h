@@ -75,9 +75,16 @@ void update_can_health_pkt(uint8_t can_number, uint32_t ir_reg) {
     // 2. H7 gets stuck in bus off recovery state indefinitely
     if ((((can_health[can_number].last_error == CAN_ACK_ERROR) || (can_health[can_number].last_data_error == CAN_ACK_ERROR)) && (can_health[can_number].transmit_error_cnt > 127U)) ||
      ((ir_reg & FDCAN_IR_BO) != 0U)) {
-      can_health[can_number].can_core_reset_cnt += 1U;
-      can_health[can_number].total_tx_lost_cnt += (FDCAN_TX_FIFO_EL_CNT - (FDCANx->TXFQS & FDCAN_TXFQS_TFFL)); // TX FIFO msgs will be lost after reset
-      llcan_clear_send(FDCANx);
+      static uint32_t last_reset[3] = {0};
+      uint32_t time = microsecond_timer_get();
+
+      // Resetting CAN core is a slow blocking operation, limit frequency
+      if ((can_health[can_number].bus_off != 0U) || (get_ts_elapsed(time, last_reset[can_number]) > 100000U)) {  // 10 Hz
+        can_health[can_number].can_core_reset_cnt += 1U;
+        can_health[can_number].total_tx_lost_cnt += (FDCAN_TX_FIFO_EL_CNT - (FDCANx->TXFQS & FDCAN_TXFQS_TFFL)); // TX FIFO msgs will be lost after reset
+        llcan_clear_send(FDCANx);
+        last_reset[can_number] = time;
+      }
     }
   }
 }
