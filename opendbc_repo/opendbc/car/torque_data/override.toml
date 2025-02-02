@@ -28,6 +28,8 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 
 # Hyundai angle based controllers
 "GENESIS_GV80_2025" = [nan, 2.5, nan]
+"HYUNDAI_SANTA_FE_5TH_GEN" = [nan, 2.5, nan]
+"HYUNDAI_SANTA_FE_HEV_5TH_GEN" = [nan, 2.5, nan]
 "KIA_EV9" = [nan, 2.5, nan]
 
 # Guess
