@@ -1,3 +1,4 @@
+import pytest
 import random
 import re
 
@@ -19,6 +20,11 @@ SPARE_PART_FW_PATTERN = re.compile(b'\xf1\x87(?P<gateway>[0-9][0-9A-Z]{2})(?P<un
 
 
 class TestVolkswagenCarState:
+  def setup_car(self, candidate):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+
+    return CarInterface(CP, CarController, CarState), CANPacker(DBC[candidate]["pt"])
+
   def test_ev_gear(self):
     fingerprint = gen_empty_fingerprint()
     fingerprint[0][0x187] = 8
@@ -31,6 +37,22 @@ class TestVolkswagenCarState:
     CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
 
     assert CS.gearShifter == "drive"
+
+  @pytest.mark.parametrize("status, temporary, permanent", [
+    (0, False, True),  # disabled
+    (1, False, False),  # initializing
+    (4, True, False),  # rejected
+  ])
+  def test_steer_faults(self, status, temporary, permanent):
+    CI, packer = self.setup_car(CAR.VOLKSWAGEN_GOLF_MK7)
+
+    # The steering unit has started once
+    for value in (3, status):
+      can = [packer.make_can_msg("LH_EPS_03", 0, {"EPS_HCA_Status": value})]
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.steerFaultTemporary == temporary
+    assert CS.steerFaultPermanent == permanent
 
 
 class TestVolkswagenPlatformConfigs:
