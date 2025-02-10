@@ -1,4 +1,7 @@
+import bz2
+import io
 import os
+import shutil
 import tempfile
 import contextlib
 
@@ -35,3 +38,20 @@ def atomic_write_in_dir(path: str, mode: str = 'w', buffering: int = -1, encodin
     yield tmp_file
     tmp_file_name = tmp_file.name
   os.replace(tmp_file_name, path)
+
+
+def get_upload_stream(filepath: str, should_compress: bool) -> tuple[io.BufferedIOBase, int]:
+  if not should_compress:
+    file_size = os.path.getsize(filepath)
+    file_stream = open(filepath, "rb")
+    return file_stream, file_size
+
+  # Compress the file on the fly
+  compressed_stream = io.BytesIO()
+
+  with open(filepath, "rb") as f:
+    with bz2.open(compressed_stream, "wb") as compressor:
+      shutil.copyfileobj(f, compressor)
+    compressed_size = compressed_stream.tell()
+    compressed_stream.seek(0)
+    return compressed_stream, compressed_size
