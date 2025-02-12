@@ -175,16 +175,17 @@ class CarInterface(CarInterfaceBase):
 
     ret.centerToFront = ret.wheelbase * 0.4
 
-    # Of the ccNC cars, only the Kona Electric is supported with HDA II
-    if candidate in CCNC_CAR - {CAR.HYUNDAI_KONA_EV_2ND_GEN} and ret.flags & HyundaiFlags.CANFD_HDA2:
+    # Of the ccNC cars steered by torque, only the Kona Electric is supported with HDA II
+    if candidate in CCNC_CAR - {CAR.HYUNDAI_KONA_EV_2ND_GEN} and ret.flags & HyundaiFlags.CANFD_HDA2 and \
+       not ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING:
       ret.dashcamOnly = True
 
     # HDA2 with the alt steering message hasn't been seen on these cars
     if candidate == CAR.HYUNDAI_PALISADE_2023 and 0x110 in fingerprint[cam_can]:
       ret.dashcamOnly = True
 
-    # TODO: the cars without HDA II have the same firmware, but take their steering angle in another message
-    if ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING and not (ret.flags & HyundaiFlags.CANFD_HDA2_ALT_STEERING) and not docs:
+    # Without HDA II, the other cars have the same firmware but take their steering angle in LFA_ALT, which openpilot only sends to the Santa Fe
+    if ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING and not (ret.flags & (HyundaiFlags.CANFD_HDA2_ALT_STEERING | HyundaiFlags.CCNC)) and not docs:
       ret.dashcamOnly = True
 
     return ret
