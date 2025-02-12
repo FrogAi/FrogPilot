@@ -18,7 +18,7 @@ from opendbc.car.hyundai.values import CAR, CCNC_CAR, Buttons, CarControllerPara
 from opendbc.car.hyundai.fingerprints import FW_VERSIONS
 from opendbc.car.lateral import get_max_angle_vm
 from opendbc.car.vehicle_model import VehicleModel
-from opendbc.testing import fuzzy_test
+from opendbc.testing import fuzzy_test, parameterized
 
 Ecu = CarParams.Ecu
 
@@ -36,27 +36,34 @@ def cars_with(flags):
 
 class TestHyundaiAngleSteering(unittest.TestCase):
   def setUp(self):
+    self._init_car(CAR.GENESIS_GV80_2025, lkas_alt=True)
+
+  def _init_car(self, car_model, lkas_alt):
+    # with HDA II the command goes to the ADAS ECU, and without it to the MDPS, both on bus 0
     fingerprint = gen_empty_fingerprint()
-    fingerprint[2][0x110] = 32
-    CP = CarInterface.get_params(CAR.GENESIS_GV80_2025, fingerprint, [], False, False, False)
+    self.pt_bus, self.steer_msg, self.active_signal = 0, "LFA_ALT", "ADAS_ActvACILvl2Sta"
+    if lkas_alt:
+      fingerprint[2][0x110] = 32
+      self.pt_bus, self.steer_msg, self.active_signal = 1, "LKAS_ALT", "LKAS_ANGLE_ACTIVE"
+    CP = CarInterface.get_params(car_model, fingerprint, [], False, False, False)
     self.CI = CarInterface(CP)
     self.CI.update([])
     self.packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
-    self.parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("LKAS_ALT", 0)], 0)
+    self.parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [(self.steer_msg, 0)], 0)
 
   def _update(self, angle=0., torque=0, speed=20., mdps=None, other=()):
     wheel_speeds = {f"WHL_Spd{pos}Val": speed * CV.MS_TO_KPH for pos in ("FL", "FR", "RL", "RR")}
     msgs = [("WHEEL_SPEEDS", wheel_speeds), ("MDPS", {"MDPS_EstStrAnglVal": angle, "MDPS_StrTqSnsrVal": torque, **(mdps or {})}), *other]
-    return self.CI.update([(1, [CanData(*self.packer.make_can_msg(msg, 1, values)) for msg, values in msgs])])
+    return self.CI.update([(1, [CanData(*self.packer.make_can_msg(msg, self.pt_bus, values)) for msg, values in msgs])])
 
   def _steer(self, angle, lat_active=True):
     CC = CarControl(enabled=True, latActive=lat_active)
     CC.actuators.steeringAngleDeg = angle
     actuators, sendcan = self.CI.apply(CC.as_reader(), 1)
     self.parser.update([(1, sendcan)])
-    lkas_alt = self.parser.vl["LKAS_ALT"]
-    self.assertAlmostEqual(actuators.steeringAngleDeg, lkas_alt["ADAS_StrAnglReqVal"], delta=0.051)
-    return lkas_alt["LKAS_ANGLE_ACTIVE"] == 2, lkas_alt["ADAS_StrAnglReqVal"], lkas_alt["ADAS_ACIAnglTqRedcGainVal"]
+    cmd = self.parser.vl[self.steer_msg]
+    self.assertAlmostEqual(actuators.steeringAngleDeg, cmd["ADAS_StrAnglReqVal"], delta=0.051)
+    return cmd[self.active_signal] == 2, cmd["ADAS_StrAnglReqVal"], cmd["ADAS_ACIAnglTqRedcGainVal"]
 
   def test_params(self):
     for car_model in CAR:
@@ -69,12 +76,19 @@ class TestHyundaiAngleSteering(unittest.TestCase):
         assert (CP.steerControlType == CarParams.SteerControlType.angle) == angle
         assert bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_ANGLE_STEERING) == angle
         if angle:
-          # with stock longitudinal only, and only on the cars with the alternative LKA steering message
+          # with stock longitudinal only, and only on the cars with the alternative LKA steering message, or with ccNC and LFA steering
           assert not CP.alphaLongitudinalAvailable and not CP.openpilotLongitudinalControl
-          assert CP.dashcamOnly != lkas_alt
+          ccnc = bool(CP.flags & HyundaiFlags.CCNC)
+          assert not (ccnc and lkas_alt)
+          assert CP.dashcamOnly != (ccnc or lkas_alt)
 
       # which the car docs don't tell
       assert not (angle and CarInterface.get_params(car_model, gen_empty_fingerprint(), [], False, False, True).dashcamOnly)
+
+  def test_release_without_hda2(self):
+    # the Santa Fe is steered without HDA II too, and waits the same way
+    for car_model in (CAR.HYUNDAI_SANTA_FE_5TH_GEN, CAR.HYUNDAI_SANTA_FE_HEV_5TH_GEN):
+      assert CarInterface.get_params(car_model, gen_empty_fingerprint(), [], False, True, False).dashcamOnly
 
   def test_lateral_accel_limit(self):
     # safety limits them all as one car, which has to be the one that turns the most at the same angle
@@ -133,6 +147,23 @@ class TestHyundaiAngleSteering(unittest.TestCase):
     # and stops at once
     assert self._steer(8., lat_active=False)[::2] == (False, 0)
 
+  def test_command_lfa_alt(self):
+    self._init_car(CAR.HYUNDAI_SANTA_FE_HEV_5TH_GEN, lkas_alt=False)
+    self.test_command()
+
+    # no ADAS ECU caps the angle, so the command never holds more than one would send, here at a speed where more is allowed
+    angle = 0.
+    for _ in range(200):
+      self._update(angle=angle, speed=5.)
+      active, angle, _ = self._steer(1000.)
+    self.assertAlmostEqual(angle, 119.9, places=3)
+    assert active
+
+    self._update(angle=300., speed=5.)
+    active, angle, _ = self._steer(0., lat_active=False)
+    self.assertAlmostEqual(angle, 119.9, places=3)
+    assert not active
+
   def test_waits_for_the_driver(self):
     # engaging while the driver steers, it waits for the wheel to be let go
     for lat_active in (False, True):
@@ -183,13 +214,14 @@ class TestHyundaiFingerprint(unittest.TestCase):
       assert bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_CCNC) == ccnc
       assert not (ccnc and (CP.openpilotLongitudinalControl or CP.dashcamOnly))
 
-    # with HDA II (LKA steering) only the Kona Electric is supported
+    # with HDA II (LKA steering) only the Kona Electric and the cars steered by angle are supported
     for car_model in CCNC_CAR:
       for lka_msg in (0x50, 0x110):
         fingerprint = gen_empty_fingerprint()
         fingerprint[CanBus(None, fingerprint).CAM][lka_msg] = 32
         CP = CarInterface.get_params(car_model, fingerprint, [CarParams.CarFw(ecu=Ecu.adas)], True, False, False)
-        assert CP.dashcamOnly == (car_model != CAR.HYUNDAI_KONA_EV_2ND_GEN)
+        angle = car_model.config.flags & HyundaiFlags.CANFD_ANGLE_STEERING
+        assert CP.dashcamOnly != (lka_msg == 0x110 if angle else car_model == CAR.HYUNDAI_KONA_EV_2ND_GEN)
         assert not CP.alphaLongitudinalAvailable
         assert not CP.flags & HyundaiFlags.CCNC
         assert not CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_CCNC
@@ -208,8 +240,9 @@ class TestHyundaiFingerprint(unittest.TestCase):
         CS = CI.update([(1, [CanData(*packer.make_can_msg("BLINKERS", CanBus(CP).ECAN, {"LEFT_LAMP_ALT": 1}))])])
         assert CS.leftBlinker and not CS.rightBlinker, car_model
 
-  def test_ccnc_messages(self):
-    CP = CarInterface.get_params(CAR.KIA_K5_2025, gen_empty_fingerprint(), [], False, False, False)
+  @parameterized("car_model, steer_addr, mdps_status", [(CAR.HYUNDAI_SANTA_FE_5TH_GEN, 0xCB, (1, 1, 0)), (CAR.KIA_K5_2025, 0x12A, (2, 0, 1))])
+  def test_ccnc_messages(self, car_model, steer_addr, mdps_status):
+    CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], False, False, False)
     CAN = CanBus(CP)
     CI = CarInterface(CP)
     CI.update([])
@@ -222,7 +255,8 @@ class TestHyundaiFingerprint(unittest.TestCase):
     for frame in range(10):
       # the camera sends its HUD at 20 Hz, here with a count skipped
       first, counter = frame < 5, 7 if frame < 5 else 9
-      msgs = [packer.make_can_msg("MDPS", CAN.ECAN, {"COUNTER": 42, "MDPS_LkaToiActvSta": 1, "MDPS_StrTqSnsrVal": 120})]
+      msgs = [packer.make_can_msg("MDPS", CAN.ECAN, {"COUNTER": 42, "MDPS_LkaToiActvSta": 1, "MDPS_StrTqSnsrVal": 120,
+                                                     "MDPS_ADASAciActvSta_Lv2": 2})]
       if frame % 5 == 0:
         msgs += [packer.make_can_msg("CCNC_0x161", CAN.CAM, {"COUNTER": counter, "SETSPEED_SPEED": 45} | warning_sigs["CCNC_0x161"]),
                  packer.make_can_msg("CCNC_0x162", CAN.CAM, {"COUNTER": counter, "SPEEDLIMIT": 40} | warning_sigs["CCNC_0x162"])]
@@ -231,13 +265,14 @@ class TestHyundaiFingerprint(unittest.TestCase):
       parser.update([(1, sendcan)])
       parser_cam.update([(1, sendcan)])
 
-      # the camera gets the MDPS status with the torque interface idle, counted on its own
+      # the camera gets the MDPS status with the interface openpilot steers by idle, counted on its own
       mdps = parser_cam.vl["MDPS"]
-      assert (mdps["COUNTER"], mdps["MDPS_LkaToiActvSta"], mdps["MDPS_LkaToiUnblSta"], mdps["MDPS_StrTqSnsrVal"]) == (frame, 0, 1, 120)
+      assert (mdps["MDPS_ADASAciActvSta_Lv2"], mdps["MDPS_LkaToiActvSta"], mdps["MDPS_LkaToiUnblSta"]) == mdps_status
+      assert (mdps["COUNTER"], mdps["MDPS_StrTqSnsrVal"]) == (frame, 120)
 
       # the HUD is sent at the camera's rate, in place of LFAHDA_CLUSTER
       addrs = {addr for addr, _, bus in sendcan if bus == CAN.ECAN}
-      assert addrs == ({0x12A, 0x161, 0x162} if frame % 5 == 0 else {0x12A})
+      assert addrs == ({steer_addr, 0x161, 0x162} if frame % 5 == 0 else {steer_addr})
 
       # it keeps the camera's counters and content, with the lane keeping icons following openpilot
       hud, hud_162 = parser.vl["CCNC_0x161"], parser.vl["CCNC_0x162"]

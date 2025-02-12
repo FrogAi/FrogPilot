@@ -274,7 +274,7 @@ class CarController(CarControllerBase):
 
     # steering control
     if self.CP.flags & HyundaiFlags.CANFD_ANGLE_STEERING:
-      can_sends.append(hyundaicanfd.create_angle_steering_message(self.packer, self.CAN, CC.enabled, apply_steer_req, self.apply_angle_last,
+      can_sends.append(hyundaicanfd.create_angle_steering_message(self.packer, self.CP, self.CAN, CC.enabled, apply_steer_req, self.apply_angle_last,
                                                                   self.torque_reduction_gain_last))
     else:
       can_sends.extend(hyundaicanfd.create_steering_messages(self.packer, self.CP, self.CAN, CC.enabled, apply_steer_req, apply_torque))
@@ -286,7 +286,7 @@ class CarController(CarControllerBase):
 
     # LFA and HDA icons
     if self.CP.flags & HyundaiFlags.CCNC:
-      can_sends.append(hyundaicanfd.create_ccnc_mdps(self.packer, self.CAN, CS.mdps))
+      can_sends.append(hyundaicanfd.create_ccnc_mdps(self.packer, self.CP, self.CAN, CS.mdps))
       if self.frame % 5 == 0:
         can_sends.extend(hyundaicanfd.create_ccnc_hud(self.packer, self.CAN, CS.ccnc_161, CS.ccnc_162, CC.latActive))
     elif self.frame % 5 == 0 and (not lka_steering or lka_steering_long):

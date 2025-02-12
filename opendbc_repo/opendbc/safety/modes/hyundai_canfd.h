@@ -24,6 +24,12 @@
 #define HYUNDAI_CANFD_SCC_CONTROL_COMMON_TX_MSGS(e_can, longitudinal) \
   {0x1A0, (e_can), 32, .check_relay = (longitudinal)},  /* SCC_CONTROL */ \
 
+// ccNC: the camera's cluster HUD is replaced, and the camera gets the MDPS status with the torque interface idle
+#define HYUNDAI_CANFD_CCNC_TX_MSGS \
+  {0x161, 0, 32, .check_relay = true},  /* CCNC_0x161 */ \
+  {0x162, 0, 32, .check_relay = true},  /* CCNC_0x162 */ \
+  {0xEA,  2, 24, .check_relay = true},  /* MDPS */       \
+
 // *** Addresses checked in rx hook ***
 // EV, ICE, HYBRID: ACCELERATOR (0x35), ACCELERATOR_BRAKE_ALT (0x100), ACCELERATOR_ALT (0x105)
 #define HYUNDAI_CANFD_COMMON_RX_CHECKS(pt_bus)                                                                          \
@@ -131,6 +137,34 @@ static void hyundai_canfd_rx_hook(const CANPacket_t *msg) {
   }
 }
 
+static bool hyundai_canfd_angle_cmd_checks(int desired_angle, uint8_t angle_active, uint8_t torque_reduction_gain, bool other_violation,
+                                           const AngleSteeringLimits limits) {
+  // NOTE: based off the 2025 Kia EV6 GT. No car with CANFD_ANGLE_STEERING turns more at the same angle
+  // referenced also at get_safety_CP() in carcontroller.py
+  const AngleSteeringParams HYUNDAI_CANFD_STEERING_PARAMS = {
+    .slip_factor = -0.0005783730839009462f,  // calc_slip_factor(VM)
+    .steer_ratio = 12.56f,
+    .wheelbase = 2.90f,
+  };
+
+  // 1: off, 2: on
+  const bool steer_angle_req = (angle_active == 2U);
+  const bool active_violation = !steer_angle_req && (angle_active != 1U);
+
+  // how much of its torque the MDPS uses to follow the angle, above 250 is reserved
+  const uint8_t max_torque_reduction_gain = steer_angle_req ? 250U : 0U;
+  const bool gain_violation = torque_reduction_gain > max_torque_reduction_gain;
+
+  bool violation = active_violation || gain_violation || other_violation;
+  if (violation) {
+    // like the shared check, a command blocked here resets the last angle to the measured one
+    violation = steer_angle_cmd_common_checks(true, desired_angle, steer_angle_req, limits.max_angle);
+  } else {
+    violation = steer_angle_cmd_checks_vm(desired_angle, steer_angle_req, limits, HYUNDAI_CANFD_STEERING_PARAMS);
+  }
+  return violation;
+}
+
 static bool hyundai_canfd_tx_hook(const CANPacket_t *msg) {
   const TorqueSteeringLimits HYUNDAI_CANFD_STEERING_LIMITS = {
     .max_torque = 270,
@@ -155,12 +189,11 @@ static bool hyundai_canfd_tx_hook(const CANPacket_t *msg) {
     .frequency = 100U,
   };
 
-  // NOTE: based off the 2025 Kia EV6 GT. No car with CANFD_ANGLE_STEERING turns more at the same angle
-  // referenced also at get_safety_CP() in carcontroller.py
-  const AngleSteeringParams HYUNDAI_CANFD_STEERING_PARAMS = {
-    .slip_factor = -0.0005783730839009462f,  // calc_slip_factor(VM)
-    .steer_ratio = 12.56f,
-    .wheelbase = 2.90f,
+  // the most the ADAS ECU sends the MDPS in the same message on the LKA steering cars
+  const AngleSteeringLimits HYUNDAI_CANFD_LFA_ALT_STEERING_LIMITS = {
+    .max_angle = 1199,
+    .angle_deg_to_can = 10.f,
+    .frequency = 100U,
   };
 
   bool tx = true;
@@ -174,31 +207,35 @@ static bool hyundai_canfd_tx_hook(const CANPacket_t *msg) {
 
     if (safety_setup.hyundai_canfd_angle_steering) {
       int desired_angle = to_signed(GET_BYTES_LE(msg, 10, 2) >> 2U, 14);
-
-      // 1: off, 2: on
       const uint8_t angle_active = (msg->data[9] >> 4U) & 0x3U;
-      const bool steer_angle_req = (angle_active == 2U);
-      const bool active_violation = !steer_angle_req && (angle_active != 1U);
-
-      // how much of its torque the MDPS uses to follow the angle, above 250 is reserved
-      const uint8_t torque_reduction_gain = msg->data[12];
-      const uint8_t max_torque_reduction_gain = steer_angle_req ? 250U : 0U;
-      const bool gain_violation = torque_reduction_gain > max_torque_reduction_gain;
 
       // no torque request beside the angle
       const bool torque_violation = steer_req || (desired_torque != 0);
 
-      // like the shared check, a command blocked here resets the last angle to the measured one
-      if (active_violation || gain_violation || torque_violation) {
-        violation = steer_angle_cmd_common_checks(true, desired_angle, steer_angle_req, HYUNDAI_CANFD_ANGLE_STEERING_LIMITS.max_angle);
-      } else {
-        violation = steer_angle_cmd_checks_vm(desired_angle, steer_angle_req, HYUNDAI_CANFD_ANGLE_STEERING_LIMITS, HYUNDAI_CANFD_STEERING_PARAMS);
-      }
+      violation = hyundai_canfd_angle_cmd_checks(desired_angle, angle_active, msg->data[12], torque_violation, HYUNDAI_CANFD_ANGLE_STEERING_LIMITS);
     } else {
       violation = steer_torque_cmd_checks(desired_torque, steer_req, HYUNDAI_CANFD_STEERING_LIMITS);
     }
 
     if (violation) {
+      tx = false;
+    }
+  }
+
+  // steering angle sent straight to the MDPS, only on the cars with LFA_ALT in their TX messages
+  if (msg->addr == 0xcbU) {
+    int desired_angle = to_signed(GET_BYTES_LE(msg, 4, 2) & 0x3FFFU, 14);
+    const uint8_t angle_active = msg->data[3] >> 4U;
+
+    // with no ADAS ECU to cap it, and the shared check only caps it while not steering
+    const bool max_angle_violation = safety_max_limit_check(desired_angle, HYUNDAI_CANFD_LFA_ALT_STEERING_LIMITS.max_angle,
+                                                            -HYUNDAI_CANFD_LFA_ALT_STEERING_LIMITS.max_angle);
+
+    // the other angle interface and FCA's emergency steering have to stay off
+    const bool other_steering_violation = ((msg->data[3] & 0xFU) != 0U) || (msg->data[7] != 0U) || (msg->data[8] != 0U);
+
+    if (hyundai_canfd_angle_cmd_checks(desired_angle, angle_active, msg->data[6], max_angle_violation || other_steering_violation,
+                                       HYUNDAI_CANFD_LFA_ALT_STEERING_LIMITS)) {
       tx = false;
     }
   }
@@ -395,17 +432,24 @@ static safety_config hyundai_canfd_init(uint16_t param) {
         HYUNDAI_CANFD_LFA_STEERING_CAMERA_SCC_TX_MSGS(false)
       };
 
-      // ccNC: the camera's cluster HUD is replaced, and the camera gets the MDPS status with the torque interface idle
       static const CanMsg hyundai_canfd_lfa_steering_camera_scc_ccnc_tx_msgs[] = {
         HYUNDAI_CANFD_CRUISE_BUTTON_TX_MSGS(2)
         HYUNDAI_CANFD_LFA_STEERING_COMMON_TX_MSGS(0)
         HYUNDAI_CANFD_SCC_CONTROL_COMMON_TX_MSGS(0, false)
-        {0x161, 0, 32, .check_relay = true},  // CCNC_0x161
-        {0x162, 0, 32, .check_relay = true},  // CCNC_0x162
-        {0xEA,  2, 24, .check_relay = true},  // MDPS
+        HYUNDAI_CANFD_CCNC_TX_MSGS
       };
 
-      if (GET_FLAG(param, HYUNDAI_PARAM_CANFD_CCNC)) {
+      // the camera's LFA goes through, since openpilot steers with LFA_ALT and LFA has the camera's hands-off warnings
+      static const CanMsg hyundai_canfd_lfa_alt_steering_camera_scc_ccnc_tx_msgs[] = {
+        HYUNDAI_CANFD_CRUISE_BUTTON_TX_MSGS(2)
+        HYUNDAI_CANFD_SCC_CONTROL_COMMON_TX_MSGS(0, false)
+        HYUNDAI_CANFD_CCNC_TX_MSGS
+        {0xCB, 0, 24, .check_relay = true},  // LFA_ALT
+      };
+
+      if (GET_FLAG(param, HYUNDAI_PARAM_CANFD_CCNC) && safety_setup.hyundai_canfd_angle_steering) {
+        SET_TX_MSGS(hyundai_canfd_lfa_alt_steering_camera_scc_ccnc_tx_msgs, ret);
+      } else if (GET_FLAG(param, HYUNDAI_PARAM_CANFD_CCNC)) {
         SET_TX_MSGS(hyundai_canfd_lfa_steering_camera_scc_ccnc_tx_msgs, ret);
       } else {
         SET_TX_MSGS(hyundai_canfd_lfa_steering_camera_scc_tx_msgs, ret);

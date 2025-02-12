@@ -38,6 +38,10 @@ class CarControllerParams:
       self.STEER_DELTA_UP = 2
       self.STEER_DELTA_DOWN = 3
 
+      if CP.flags & HyundaiFlags.CANFD_ANGLE_STEERING and CP.flags & HyundaiFlags.CCNC:
+        # the most the ADAS ECU sends the MDPS in the same message on the LKA steering cars
+        self.ANGLE_LIMITS = AngleSteeringLimitsVM(119.9, MAX_ANGLE_RATE=1)
+
     # To determine the limit for your car, find the maximum value that the stock LKAS will request.
     # If the max stock LKAS request is <384, add your car to this list.
     elif CP.carFingerprint in (CAR.GENESIS_G80, CAR.HYUNDAI_ELANTRA, CAR.HYUNDAI_ELANTRA_GT_I30, CAR.HYUNDAI_IONIQ, CAR.HYUNDAI_IONIQ_EV_LTD,
@@ -165,7 +169,7 @@ class HyundaiFlags(IntFlag):
   # these cars have both CAN and CAN FD message definitions
   CAN_CANFD_BLENDED = 2 ** 30
 
-  # these cars are steered by angle instead of torque, only supported with LKAS_ALT
+  # these cars are steered by angle instead of torque, only supported with LKAS_ALT, or with LFA_ALT on the ccNC cars
   CANFD_ANGLE_STEERING = 2 ** 31
 
 
@@ -348,12 +352,18 @@ class CAR(Platforms):
     flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.HYBRID,
   )
   HYUNDAI_SANTA_FE_5TH_GEN = HyundaiCanFDPlatformConfig(
-    [HyundaiCarDocs("Hyundai Santa Fe (with HDA II) 2024-25", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_p]))],
+    [
+      HyundaiCarDocs("Hyundai Santa Fe (with HDA II) 2024-25", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_p])),
+      HyundaiCarDocs("Hyundai Santa Fe (without HDA II) 2024-25", "Highway Driving Assist", car_parts=CarParts.common([CarHarness.hyundai_l])),
+    ],
     CarSpecs(wheelbase=2.815, steerRatio=13.72),
     flags=HyundaiFlags.CANFD_ANGLE_STEERING,
   )
   HYUNDAI_SANTA_FE_HEV_5TH_GEN = HyundaiCanFDPlatformConfig(
-    [HyundaiCarDocs("Hyundai Santa Fe Hybrid (with HDA II) 2024-25", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_p]))],
+    [
+      HyundaiCarDocs("Hyundai Santa Fe Hybrid (with HDA II) 2024-25", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_p])),
+      HyundaiCarDocs("Hyundai Santa Fe Hybrid (without HDA II) 2024-25", "Highway Driving Assist", car_parts=CarParts.common([CarHarness.hyundai_l])),
+    ],
     HYUNDAI_SANTA_FE_5TH_GEN.specs,
     flags=HyundaiFlags.CANFD_ANGLE_STEERING,
   )
@@ -850,9 +860,9 @@ CANFD_FUZZY_WHITELIST = {CAR.KIA_SORENTO_4TH_GEN, CAR.KIA_SORENTO_HEV_4TH_GEN, C
                          CAR.KIA_CARNIVAL_4TH_GEN}
 
 # Cars with ccNC, with either steering type
-CCNC_CAR = {CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_SANTA_CRUZ_2025, CAR.HYUNDAI_SONATA_2024,
-            CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025, CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_K4_2025, CAR.KIA_K5_2025,
-            CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024}
+CCNC_CAR = {CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_SANTA_CRUZ_2025, CAR.HYUNDAI_SANTA_FE_5TH_GEN,
+            CAR.HYUNDAI_SANTA_FE_HEV_5TH_GEN, CAR.HYUNDAI_SONATA_2024, CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025,
+            CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_K4_2025, CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024}
 
 # List of ECUs expected to have platform codes, camera and radar should exist on all cars
 # TODO: use abs, it has the platform code and part number on many platforms

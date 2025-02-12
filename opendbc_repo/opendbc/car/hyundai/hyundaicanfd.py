@@ -59,7 +59,15 @@ def create_steering_messages(packer, CP, CAN, enabled, lat_active, apply_torque)
   return ret
 
 
-def create_angle_steering_message(packer, CAN, enabled, lat_active, apply_angle, torque_reduction_gain):
+def create_angle_steering_message(packer, CP, CAN, enabled, lat_active, apply_angle, torque_reduction_gain):
+  # LFA steering, straight to the MDPS. The camera's LFA message still goes through, for its warnings
+  if CP.flags & HyundaiFlags.CCNC:
+    return packer.make_can_msg("LFA_ALT", CAN.ECAN, {
+      "ADAS_ActvACILvl2Sta": 2 if lat_active else 1,
+      "ADAS_StrAnglReqVal": apply_angle,
+      "ADAS_ACIAnglTqRedcGainVal": torque_reduction_gain,
+    })
+
   values = {
     "LKA_RcgSta": 3 if lat_active else 0,
     "LKA_SysIndReq": 2 if enabled else 1,
@@ -137,14 +145,18 @@ def create_lfahda_cluster(packer, CAN, enabled):
   return packer.make_can_msg("LFAHDA_CLUSTER", CAN.ECAN, values)
 
 
-def create_ccnc_mdps(packer, CAN, mdps):
+def create_ccnc_mdps(packer, CP, CAN, mdps):
   # The camera faults ("Check driver assistance system") when the MDPS reports its torque interface active
   # for a controller other than the camera, so it gets the MDPS status with that interface idle
   values = {k: v for k, v in mdps.items() if k != "COUNTER"}
-  values.update({
-    "MDPS_LkaToiActvSta": 0,
-    "MDPS_LkaToiUnblSta": 1,
-  })
+  if CP.flags & HyundaiFlags.CANFD_ANGLE_STEERING:
+    # It faults the same way with the angle interface active, and no log shows whether reporting it idle is enough
+    values["MDPS_ADASAciActvSta_Lv2"] = 1
+  else:
+    values.update({
+      "MDPS_LkaToiActvSta": 0,
+      "MDPS_LkaToiUnblSta": 1,
+    })
   return packer.make_can_msg("MDPS", CAN.CAM, values)
 
 
