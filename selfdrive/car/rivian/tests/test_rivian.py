@@ -1,0 +1,52 @@
+from operator import attrgetter
+
+import pytest
+
+from cereal import car
+from opendbc.can.packer import CANPacker
+from openpilot.selfdrive.car import gen_empty_fingerprint
+from openpilot.selfdrive.car.rivian.carcontroller import CarController
+from openpilot.selfdrive.car.rivian.carstate import CarState
+from openpilot.selfdrive.car.rivian.interface import CarInterface
+from openpilot.selfdrive.car.rivian.values import CAR, DBC
+from openpilot.selfdrive.pandad import can_list_to_can_capnp
+
+GearShifter = car.CarState.GearShifter
+
+
+def get_params(experimental_long=False):
+  return CarInterface.get_params(CAR.RIVIAN_R1S, gen_empty_fingerprint(), [], experimental_long=experimental_long, docs=False)
+
+
+def setup_car(**kwargs):
+  CP = get_params(**kwargs)
+
+  return CarInterface(CP, CarController, CarState), CANPacker(DBC[CP.carFingerprint]["pt"])
+
+
+def update(CI, CC, can):
+  return CI.update(CC, [can_list_to_can_capnp(can)])
+
+
+class TestRivianState:
+  @pytest.mark.parametrize("message, bus, values, field, value", [
+    ("ACM_AebRequest", 2, {"ACM_EnableRequest": 1}, "stockAeb", True),
+    ("ACM_Status", 2, {"ACM_FaultStatus": 1}, "accFaulted", True),
+    ("ACM_Status", 2, {"ACM_FeatureStatus": 1}, "cruiseState.enabled", True),
+    ("ACM_Status", 2, {"ACM_FeatureStatus": 2}, "cruiseState.enabled", False),
+    ("EPAS_AdasStatus", 0, {"EPAS_EacErrorCode": 1}, "steerFaultTemporary", True),
+    ("EPAS_AdasStatus", 0, {"EPAS_InternalSas": -45.2}, "steeringAngleDeg", -45.2),
+    ("EPAS_SystemStatus", 0, {"EPAS_TorsionBarTorque": -1.5}, "steeringTorque", -1.5),
+    ("IndicatorLights", 1, {"TurnLightLeft": 1}, "leftBlinker", True),
+    ("IndicatorLights", 1, {"TurnLightRight": 2}, "rightBlinker", True),
+    ("RCM_Status", 0, {"RCM_Status_IND_WARN_BELT_DRIVER": 1}, "seatbeltUnlatched", True),
+    ("VDM_PropStatus", 0, {"VDM_AcceleratorPedalPosition": 0.1}, "gasPressed", True),
+    ("VDM_PropStatus", 0, {"VDM_Prndl_Status": 4}, "gearShifter", GearShifter.drive),
+    ("iBESP2", 0, {"iBESP2_BrakePedalApplied": 1}, "brakePressed", True),
+  ])
+  def test_signals(self, message, bus, values, field, value):
+    CI, packer = setup_car()
+
+    CS = update(CI, car.CarControl.new_message(), [packer.make_can_msg(message, bus, values)])
+
+    assert attrgetter(field)(CS) == pytest.approx(value, abs=1e-4)

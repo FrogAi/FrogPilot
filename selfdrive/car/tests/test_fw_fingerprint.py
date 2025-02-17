@@ -167,7 +167,8 @@ class TestFwFingerprint:
     for brand, config in FW_QUERY_CONFIGS.items():
       assert len(config.get_all_ecus({}, include_extra_ecus=False)) == 0
       assert config.get_all_ecus({}) == set(config.extra_ecus)
-      assert len(config.get_all_ecus(VERSIONS[brand])) > 0
+      if len(VERSIONS[brand]) > 0:
+        assert len(config.get_all_ecus(VERSIONS[brand])) > 0
 
   def test_fw_request_ecu_whitelist(self, subtests):
     for brand, config in FW_QUERY_CONFIGS.items():
@@ -195,7 +196,7 @@ class TestFwFingerprint:
                            f"{brand.title()}: OBD multiplexed request is marked auxiliary: {request_obj}"
 
   def test_brand_ecu_matches(self):
-    empty_response = {brand: set() for brand in FW_QUERY_CONFIGS}
+    empty_response = {brand: set() for brand, config in FW_QUERY_CONFIGS.items() if len(config.requests)}
     assert get_brand_ecu_matches(set()) == empty_response
 
     # we ignore bus
@@ -280,6 +281,7 @@ class TestFwFingerprintTiming:
         'hyundai': 0.65,
         'mazda': 0.1,
         'nissan': 0.8,
+        'rivian': 0.,
         'subaru': 0.65,
         'tesla': 0.1,
         'toyota': 0.7,
