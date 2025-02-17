@@ -4,12 +4,14 @@ from openpilot.common.conversions import Conversions as CV
 from opendbc.can.can_define import CANDefine
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car.interfaces import CarStateBase
-from openpilot.selfdrive.car.tesla.values import DBC, CANBUS, GEAR_MAP, STEER_THRESHOLD
+from openpilot.selfdrive.car.tesla.values import DBC, CANBUS, STEER_THRESHOLD
+
 
 class CarState(CarStateBase):
   def __init__(self, CP):
     super().__init__(CP)
     self.can_define = CANDefine(DBC[CP.carFingerprint]['pt'])
+    self.shifter_values = self.can_define.dv["DI_systemStatus"]["DI_gear"]
 
     self.hands_on_level = 0
     self.das_control = None
@@ -24,7 +26,7 @@ class CarState(CarStateBase):
     # Gas pedal
     pedal_status = cp.vl["DI_systemStatus"]["DI_accelPedalPos"]
     ret.gas = pedal_status / 100.0
-    ret.gasPressed = (pedal_status > 0)
+    ret.gasPressed = pedal_status > 0
 
     # Brake pedal
     ret.brake = 0
@@ -59,7 +61,8 @@ class CarState(CarStateBase):
     ret.accFaulted = cruise_state == "FAULT"
 
     # Gear
-    ret.gearShifter = GEAR_MAP[self.can_define.dv["DI_systemStatus"]["DI_gear"].get(int(cp.vl["DI_systemStatus"]["DI_gear"]), "DI_GEAR_INVALID")]
+    can_gear = int(cp.vl["DI_systemStatus"]["DI_gear"])
+    ret.gearShifter = self.parse_gear_shifter(self.shifter_values.get(can_gear, None))
 
     # Doors
     ret.doorOpen = cp.vl["UI_warning"]["anyDoorOpen"] == 1
