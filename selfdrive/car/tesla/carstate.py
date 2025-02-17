@@ -4,7 +4,7 @@ from openpilot.common.conversions import Conversions as CV
 from opendbc.can.can_define import CANDefine
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car.interfaces import CarStateBase
-from openpilot.selfdrive.car.tesla.values import DBC, CANBUS, STEER_THRESHOLD
+from openpilot.selfdrive.car.tesla.values import DBC, CANBUS, GEAR_MAP, STEER_THRESHOLD
 
 
 class CarState(CarStateBase):
@@ -61,8 +61,7 @@ class CarState(CarStateBase):
     ret.accFaulted = cruise_state == "FAULT"
 
     # Gear
-    can_gear = int(cp.vl["DI_systemStatus"]["DI_gear"])
-    ret.gearShifter = self.parse_gear_shifter(self.shifter_values.get(can_gear, None))
+    ret.gearShifter = GEAR_MAP[self.can_define.dv["DI_systemStatus"]["DI_gear"].get(int(cp.vl["DI_systemStatus"]["DI_gear"]), "DI_GEAR_INVALID")]
 
     # Doors
     ret.doorOpen = cp.vl["UI_warning"]["anyDoorOpen"] == 1

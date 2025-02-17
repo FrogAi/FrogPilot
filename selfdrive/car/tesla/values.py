@@ -46,6 +46,16 @@ class CANBUS:
   autopilot_party = 2
 
 
+GEAR_MAP = {
+  "DI_GEAR_INVALID": car.CarState.GearShifter.unknown,
+  "DI_GEAR_P": car.CarState.GearShifter.park,
+  "DI_GEAR_R": car.CarState.GearShifter.reverse,
+  "DI_GEAR_N": car.CarState.GearShifter.neutral,
+  "DI_GEAR_D": car.CarState.GearShifter.drive,
+  "DI_GEAR_SNA": car.CarState.GearShifter.unknown,
+}
+
+
 class CarControllerParams:
   # Angle command is sent at 50 Hz
   ANGLE_RATE_LIMIT_UP = AngleRateLimit(speed_bp=[0., 5., 15.], angle_v=[10., 1.6, .3])
