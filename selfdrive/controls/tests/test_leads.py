@@ -1,7 +1,9 @@
 import cereal.messaging as messaging
 
+from cereal import log
 from openpilot.selfdrive.test.process_replay import replay_process_with_name
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
+from openpilot.selfdrive.controls.radard import get_lead
 
 
 class TestLeads:
@@ -27,3 +29,8 @@ class TestLeads:
     failures = [not state.valid and len(state.radarState.radarErrors) for state in states]
 
     assert len(states) == 0 or all(failures)
+
+  def test_vision_lead_acceleration(self):
+    lead_msg = log.ModelDataV2.LeadDataV3.new_message(a=[-1.5], prob=0.9, v=[10.0], x=[20.0], y=[0.0])
+
+    assert get_lead(15.0, True, {}, lead_msg, 15.0)["aLeadK"] == -1.5
