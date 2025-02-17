@@ -1,15 +1,22 @@
-from enum import IntFlag
+from dataclasses import dataclass, field
+
 from cereal import car
 from openpilot.selfdrive.car import CarSpecs, PlatformConfig, Platforms, dbc_dict
-from openpilot.selfdrive.car.docs_definitions import CarDocs
+from openpilot.selfdrive.car.docs_definitions import CarHarness, CarDocs, CarParts
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig
 
 Ecu = car.CarParams.Ecu
 
+@dataclass
+class RivianCarDocs(CarDocs):
+  package: str = "All"
+  car_parts: CarParts = field(default_factory=CarParts.common([CarHarness.rivian]))
+
 
 class CAR(Platforms):
-  RIVIAN_R1S = PlatformConfig(
-    [CarDocs("Rivian R1S 2022-24", "All")],
+  RIVIAN_R1_GEN1 = PlatformConfig(
+    # TODO: verify this
+    [RivianCarDocs("Rivian R1S 2022-24"), RivianCarDocs("Rivian R1T 2022-24")],
     CarSpecs(mass=3206., wheelbase=3.08, steerRatio=15.2),
     dbc_dict('rivian_can', None),
   )
@@ -39,9 +46,5 @@ class CarControllerParams:
 
   ACCEL_MIN = -3.48  # m/s^2
   ACCEL_MAX = 2.0  # m/s^2
-
-class RivianFlags(IntFlag):
-  FLAG_RIVIAN_LONG_CONTROL = 1
-
 
 DBC = CAR.create_dbc_map()

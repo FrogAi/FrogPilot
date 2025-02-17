@@ -15,7 +15,7 @@ GearShifter = car.CarState.GearShifter
 
 
 def get_params(experimental_long=False):
-  return CarInterface.get_params(CAR.RIVIAN_R1S, gen_empty_fingerprint(), [], experimental_long=experimental_long, docs=False)
+  return CarInterface.get_params(CAR.RIVIAN_R1_GEN1, gen_empty_fingerprint(), [], experimental_long=experimental_long, docs=False)
 
 
 def setup_car(**kwargs):
