@@ -1,5 +1,5 @@
 from openpilot.selfdrive.car.interfaces import RadarInterfaceBase
 
-class RadarInterface(RadarInterfaceBase):
 
+class RadarInterface(RadarInterfaceBase):
   pass
