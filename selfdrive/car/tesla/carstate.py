@@ -4,7 +4,7 @@ from openpilot.common.conversions import Conversions as CV
 from opendbc.can.can_define import CANDefine
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car.interfaces import CarStateBase
-from openpilot.selfdrive.car.tesla.values import DBC, CANBUS, GEAR_MAP
+from openpilot.selfdrive.car.tesla.values import DBC, CANBUS, GEAR_MAP, STEER_THRESHOLD
 
 class CarState(CarStateBase):
   def __init__(self, CP):
@@ -37,7 +37,8 @@ class CarState(CarStateBase):
     ret.steeringRateDeg = -cp_cam.vl["SCCM_steeringAngleSensor"]["SCCM_steeringAngleSpeed"]
     ret.steeringTorque = -epas_status["EPAS3S_torsionBarTorque"]
 
-    ret.steeringPressed = self.hands_on_level > 0
+    # This matches stock logic, but with halved minimum frames (0.25-0.3s)
+    ret.steeringPressed = self.update_steering_pressed(abs(ret.steeringTorque) > STEER_THRESHOLD, 15)
 
     eac_status = self.can_define.dv["EPAS3S_sysStatus"]["EPAS3S_eacStatus"].get(int(epas_status["EPAS3S_eacStatus"]), None)
     ret.steerFaultPermanent = eac_status == "EAC_FAULT"
