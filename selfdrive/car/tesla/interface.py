@@ -1,4 +1,6 @@
 from cereal import car
+from panda import Panda
+from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 
 
@@ -11,8 +13,7 @@ class CarInterface(CarInterfaceBase):
     # Needs safety validation and final testing before pulling out of dashcam
     ret.dashcamOnly = True
 
-    # Not merged yet
-    #ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.tesla)]
+    ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.tesla)]
 
     ret.steerLimitTimer = 1.0
     ret.steerActuatorDelay = 0.1
@@ -23,7 +24,7 @@ class CarInterface(CarInterfaceBase):
     ret.experimentalLongitudinalAvailable = True
     if experimental_long:
       ret.openpilotLongitudinalControl = True
-      # ret.safetyConfigs[0].safetyParam |= Panda.FLAG_TESLA_LONG_CONTROL
+      ret.safetyConfigs[0].safetyParam |= Panda.FLAG_TESLA_LONG_CONTROL
 
     return ret
 
