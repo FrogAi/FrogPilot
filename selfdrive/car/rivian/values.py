@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 from cereal import car
 from openpilot.selfdrive.car import CarSpecs, PlatformConfig, Platforms, dbc_dict
@@ -6,6 +7,11 @@ from openpilot.selfdrive.car.docs_definitions import CarHarness, CarDocs, CarPar
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig
 
 Ecu = car.CarParams.Ecu
+
+
+class WMI(StrEnum):
+  RIVIAN_TRUCK = "7FC"
+  RIVIAN_MPV = "7PD"
 
 
 @dataclass
