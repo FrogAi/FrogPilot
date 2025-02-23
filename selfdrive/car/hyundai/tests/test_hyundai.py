@@ -15,6 +15,7 @@ from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CA
                                                    PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, get_platform_codes
 from openpilot.selfdrive.car.hyundai.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
+from panda import Panda
 
 Ecu = car.CarParams.Ecu
 ECU_NAME = {v: k for k, v in Ecu.schema.enumerants.items()}
@@ -249,6 +250,20 @@ class TestHyundaiCanfdGears:
     CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(messages)])
 
     assert CS.gearShifter == GearShifter.drive
+
+
+class TestHyundaiFuelCell:
+  def test_gas_and_gear(self):
+    CP = CarInterface.get_params(CAR.HYUNDAI_NEXO_1ST_GEN, gen_empty_fingerprint(), [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+    messages = [packer.make_can_msg("EMS20", 0, {"HYDROGEN_GEAR_SHIFTER": 5}), packer.make_can_msg("FCEV_ACCELERATOR", 0, {"ACCELERATOR_PEDAL": 1})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(messages)])
+
+    assert CS.gasPressed
+    assert CS.gearShifter == GearShifter.drive
+    assert CP.safetyConfigs[0].safetyParam == Panda.FLAG_HYUNDAI_FCEV_GAS
 
 
 class TestHyundaiLongitudinal:
