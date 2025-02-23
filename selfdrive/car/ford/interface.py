@@ -24,7 +24,6 @@ class CarInterface(CarInterfaceBase):
   @staticmethod
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
     ret.carName = "ford"
-    ret.dashcamOnly = bool(ret.flags & FordFlags.CANFD)
 
     ret.radarUnavailable = DBC[candidate]['radar'] is None or not experimental_long
     ret.steerControlType = car.CarParams.SteerControlType.angle
