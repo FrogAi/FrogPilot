@@ -2,7 +2,7 @@ from cereal import car
 from opendbc.can.packer import CANPacker
 from openpilot.selfdrive.car import apply_driver_steer_torque_limits
 from openpilot.selfdrive.car.interfaces import CarControllerBase
-from openpilot.selfdrive.car.rivian.riviancan import create_lka_steering, create_longitudinal
+from openpilot.selfdrive.car.rivian.riviancan import create_lka_steering, create_longitudinal, create_wheel_touch
 from openpilot.selfdrive.car.rivian.values import CarControllerParams
 
 LongCtrlState = car.CarControl.Actuators.LongControlState
@@ -28,6 +28,9 @@ class CarController(CarControllerBase):
     # send steering command
     self.apply_steer_last = apply_steer
     can_sends.append(create_lka_steering(self.packer, CS.acm_lka_hba_cmd, apply_steer, CC.latActive))
+
+    if self.frame % 5 == 0:
+      can_sends.append(create_wheel_touch(self.packer, CS.sccm_wheel_touch, CC.enabled))
 
     # Longitudinal control
     if self.CP.openpilotLongitudinalControl:

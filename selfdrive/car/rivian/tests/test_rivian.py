@@ -4,6 +4,7 @@ import pytest
 
 from cereal import car
 from opendbc.can.packer import CANPacker
+from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.rivian.carcontroller import CarController
 from openpilot.selfdrive.car.rivian.carstate import CarState
@@ -12,6 +13,13 @@ from openpilot.selfdrive.car.rivian.values import CAR, DBC
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 GearShifter = car.CarState.GearShifter
+
+
+def decode(sends, message, bus):
+  parser = CANParser(DBC[CAR.RIVIAN_R1_GEN1]["pt"], [(message, 0)], bus)
+  parser.update_strings([can_list_to_can_capnp(sends)])
+
+  return parser.vl_all[message]
 
 
 def get_params(experimental_long=False):
@@ -26,6 +34,21 @@ def setup_car(**kwargs):
 
 def update(CI, CC, can):
   return CI.update(CC, [can_list_to_can_capnp(can)])
+
+
+class TestRivianController:
+  def test_wheel_touch(self):
+    CI, _ = setup_car()
+
+    hands_on = []
+    for enabled in [True] * 5 + [False] * 5:
+      CC = car.CarControl.new_message(enabled=enabled)
+      update(CI, CC, [])
+      _, sends = CI.apply(CC.as_reader(), 0)
+
+      hands_on += decode(sends, "SCCM_WheelTouch", 2)["SCCM_WheelTouch_HandsOn"]
+
+    assert hands_on == [1, 0]
 
 
 class TestRivianState:
