@@ -122,6 +122,7 @@ whitelist = [
   "opendbc/toyota_adas.dbc",
   "opendbc/toyota_tss2_adas.dbc",
   "opendbc/vw_golf_mk4.dbc",
+  "opendbc/vw_meb_generated.dbc",
   "opendbc/vw_mqb_2010.dbc",
   "opendbc/tesla_model3_party.dbc",
 ]
