@@ -12,7 +12,7 @@ from openpilot.selfdrive.car.hyundai.carstate import CarState
 from openpilot.selfdrive.car.hyundai.interface import CarInterface
 from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CHECKSUM, DATE_FW_ECUS, DBC, HYBRID_CAR, EV_CAR, \
                                                    FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, UNSUPPORTED_LONGITUDINAL_CAR, \
-                                                   PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, get_platform_codes
+                                                   PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, get_platform_codes
 from openpilot.selfdrive.car.hyundai.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
@@ -48,6 +48,24 @@ CANFD_EXPECTED_ECUS = {Ecu.fwdCamera, Ecu.fwdRadar}
 
 
 class TestHyundaiFingerprint:
+  @pytest.mark.parametrize("cam_bus", [2, 6])
+  @pytest.mark.parametrize("address, ecu, hda2, longitudinal", [
+    (0x12A, Ecu.fwdCamera, False, True),
+    (0x50, Ecu.fwdCamera, True, False),
+    (0x50, Ecu.adas, True, True),
+    (0x110, Ecu.fwdCamera, True, False),
+    (0x110, Ecu.adas, True, True),
+  ])
+  def test_feature_detection(self, cam_bus, address, ecu, hda2, longitudinal):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[cam_bus][address] = 16
+    car_fw = [car.CarParams.CarFw(ecu=ecu)]
+
+    CP = CarInterface.get_params(CAR.KIA_EV6, fingerprint, car_fw, True, False)
+
+    assert bool(CP.flags & HyundaiFlags.CANFD_HDA2) == hda2
+    assert CP.openpilotLongitudinalControl == longitudinal
+
   def test_can_features(self):
     # Test no EV/HEV in any gear lists (should all use ELECT_GEAR)
     assert set.union(*CAN_GEARS.values()) & (HYBRID_CAR | EV_CAR) == set()
