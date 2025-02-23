@@ -4,7 +4,7 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.common.numpy_fast import interp
 from openpilot.selfdrive.car import create_button_events, get_safety_config
 from openpilot.selfdrive.car.ford.fordcan import CanBus
-from openpilot.selfdrive.car.ford.values import CarControllerParams, DBC, Ecu, FordFlags
+from openpilot.selfdrive.car.ford.values import CAR, CarControllerParams, DBC, Ecu, FordFlags
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 
 ButtonType = car.CarState.ButtonEvent.Type
@@ -24,6 +24,9 @@ class CarInterface(CarInterfaceBase):
   @staticmethod
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
     ret.carName = "ford"
+
+    # see https://github.com/commaai/openpilot/issues/30302
+    ret.dashcamOnly = candidate == CAR.FORD_F_150_LIGHTNING_MK1
 
     ret.radarUnavailable = DBC[candidate]['radar'] is None or not experimental_long
     ret.steerControlType = car.CarParams.SteerControlType.angle
