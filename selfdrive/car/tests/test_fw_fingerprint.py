@@ -167,8 +167,7 @@ class TestFwFingerprint:
     for brand, config in FW_QUERY_CONFIGS.items():
       assert len(config.get_all_ecus({}, include_extra_ecus=False)) == 0
       assert config.get_all_ecus({}) == set(config.extra_ecus)
-      if len(VERSIONS[brand]) > 0:
-        assert len(config.get_all_ecus(VERSIONS[brand])) > 0
+      assert len(config.get_all_ecus(VERSIONS[brand])) > 0
 
   def test_fw_request_ecu_whitelist(self, subtests):
     for brand, config in FW_QUERY_CONFIGS.items():
@@ -272,7 +271,7 @@ class TestFwFingerprintTiming:
         print(f'get_vin {name} case, query time={self.total_time / self.N} seconds')
 
   def test_fw_query_timing(self, subtests, mocker):
-    total_ref_time = {1: 7.0, 2: 7.6}
+    total_ref_time = {1: 7.1, 2: 7.7}
     brand_ref_times = {
       1: {
         'gm': 1.0,
@@ -283,7 +282,7 @@ class TestFwFingerprintTiming:
         'hyundai': 0.65,
         'mazda': 0.1,
         'nissan': 0.8,
-        'rivian': 0.,
+        'rivian': 0.1,
         'subaru': 0.65,
         'tesla': 0.1,
         'toyota': 0.7,
