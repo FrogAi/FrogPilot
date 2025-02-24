@@ -14,6 +14,8 @@ from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 GearShifter = car.CarState.GearShifter
 
+DOORS_CLOSED = {"DriverDoor": 2, "FrontPassengerDoor": 2, "RearDriverDoor": 2, "RearPassengerDoor": 2}
+
 
 def decode(sends, message, bus):
   parser = CANParser(DBC[CAR.RIVIAN_R1_GEN1]["pt"], [(message, 0)], bus)
@@ -60,6 +62,8 @@ class TestRivianState:
     ("EPAS_AdasStatus", 0, {"EPAS_EacErrorCode": 1}, "steerFaultTemporary", True),
     ("EPAS_AdasStatus", 0, {"EPAS_InternalSas": -45.2}, "steeringAngleDeg", -45.2),
     ("EPAS_SystemStatus", 0, {"EPAS_TorsionBarTorque": -1.5}, "steeringTorque", -1.5),
+    ("IndicatorLights", 1, DOORS_CLOSED, "doorOpen", False),
+    ("IndicatorLights", 1, {**DOORS_CLOSED, "RearPassengerDoor": 1}, "doorOpen", True),
     ("IndicatorLights", 1, {"TurnLightLeft": 1}, "leftBlinker", True),
     ("IndicatorLights", 1, {"TurnLightRight": 2}, "rightBlinker", True),
     ("RCM_Status", 0, {"RCM_Status_IND_WARN_BELT_DRIVER": 1}, "seatbeltUnlatched", True),
