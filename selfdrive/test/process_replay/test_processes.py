@@ -35,6 +35,7 @@ source_segments = [
   ("VOLKSWAGEN", "de9592456ad7d144|2021-06-29--11-00-15--6"),  # VOLKSWAGEN.VOLKSWAGEN_GOLF
   ("MAZDA", "bd6a637565e91581|2021-10-30--15-14-53--4"),       # MAZDA.MAZDA_CX9_2021
   ("FORD", "54827bf84c38b14f|2023-01-26--21-59-07--4"),        # FORD.FORD_BRONCO_SPORT_MK1
+  ("RIVIAN", "bc095dc92e101734|000000db--ee9fe46e57--1"),      # RIVIAN.RIVIAN_R1
 
   # Enable when port is tested and dashcamOnly is no longer set
   #("VOLKSWAGEN2", "3cfdec54aa035f3f|2022-07-19--23-45-10--2"),  # VOLKSWAGEN.VOLKSWAGEN_PASSAT_NMS
@@ -58,6 +59,7 @@ segments = [
   ("VOLKSWAGEN", "regenF390392F275|2024-05-21--07-00-52--0"),
   ("MAZDA", "regenE5A36020581|2024-05-21--07-01-51--0"),
   ("FORD", "regenDC288ED0D78|2024-05-21--07-02-18--0"),
+  ("RIVIAN", "bc095dc92e101734|000000db--ee9fe46e57--1"),
 ]
 
 # dashcamOnly makes don't need to be tested until a full port is done
