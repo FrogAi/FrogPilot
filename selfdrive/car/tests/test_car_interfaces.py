@@ -14,6 +14,7 @@ from openpilot.selfdrive.car.fingerprints import all_known_cars
 from openpilot.selfdrive.car.fw_versions import FW_VERSIONS, FW_QUERY_CONFIGS
 from openpilot.selfdrive.car.hyundai.values import CAR as HYUNDAI
 from openpilot.selfdrive.car.interfaces import get_interface_attr
+from openpilot.selfdrive.car.volkswagen.values import CAR as VOLKSWAGEN
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
@@ -178,6 +179,7 @@ class TestCarInterfaces:
 
   @parameterized.expand([
     (HYUNDAI.HYUNDAI_SONATA, "TCS11", "ABS_ACT"),
+    (VOLKSWAGEN.VOLKSWAGEN_GOLF_MK7, "ESP_21", "ESP_Eingriff"),
   ])
   def test_esp_active(self, car_name, message, signal):
     CarInterface, CarController, CarState = interfaces[car_name]
