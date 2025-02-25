@@ -3,7 +3,7 @@ from enum import StrEnum, IntFlag
 
 from cereal import car
 from openpilot.selfdrive.car import CarSpecs, PlatformConfig, Platforms, dbc_dict
-from openpilot.selfdrive.car.docs_definitions import CarHarness, CarDocs, CarParts
+from openpilot.selfdrive.car.docs_definitions import CarHarness, CarDocs, CarParts, Device
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
 
 Ecu = car.CarParams.Ecu
@@ -17,7 +17,7 @@ class WMI(StrEnum):
 @dataclass
 class RivianCarDocs(CarDocs):
   package: str = "All"
-  car_parts: CarParts = field(default_factory=CarParts.common([CarHarness.rivian]))
+  car_parts: CarParts = field(default_factory=CarParts([Device.threex_angled_mount, CarHarness.rivian]))
 
 
 class CAR(Platforms):

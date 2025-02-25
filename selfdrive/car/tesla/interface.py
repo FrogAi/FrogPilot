@@ -10,9 +10,6 @@ class CarInterface(CarInterfaceBase):
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
     ret.carName = "tesla"
 
-    # Needs safety validation and final testing before pulling out of dashcam
-    ret.dashcamOnly = True
-
     ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.tesla)]
 
     ret.steerLimitTimer = 1.0
