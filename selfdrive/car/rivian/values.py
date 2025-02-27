@@ -28,7 +28,7 @@ class CAR(Platforms):
       RivianCarDocs("Rivian R1T 2022-24"),
     ],
     CarSpecs(mass=3206., wheelbase=3.08, steerRatio=15.2),
-    dbc_dict('rivian_can', None),
+    dbc_dict('rivian_primary_actuator', None),
   )
 
 
