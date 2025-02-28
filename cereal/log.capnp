@@ -2022,6 +2022,13 @@ struct LiveParametersData {
   roll @14 :Float32;
   filterState @15 :LiveLocationKalman.Measurement;
 
+  reserved16 @16 :Void;
+
+  angleOffsetValid @17 :Bool = true;
+  angleOffsetAverageValid @18 :Bool = true;
+  steerRatioValid @19 :Bool = true;
+  stiffnessFactorValid @20 :Bool = true;
+
   yawRateDEPRECATED @7 :Float32;
 }
 

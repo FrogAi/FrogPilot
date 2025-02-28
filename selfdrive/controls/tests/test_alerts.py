@@ -104,6 +104,20 @@ class TestAlerts:
         if event_type not in (ET.WARNING, ET.PERMANENT, ET.PRE_ENABLE):
           assert a.creation_delay == 0.
 
+  def test_paramsd_invalid(self):
+    cases = (
+      ({"angleOffsetDeg": 12.3, "angleOffsetValid": False}, "Steering misalignment detected", "Angle offset too high (Offset: 12.3°)"),
+      ({"steerRatio": 40., "steerRatioValid": False}, "Steer ratio mismatch", "Steering rack geometry may be off (Ratio: 40.0)"),
+      ({"stiffnessFactor": 5.1, "stiffnessFactorValid": False}, "Abnormal tire stiffness", "Check tires, pressure, or alignment (Factor: 5.1)"),
+      ({"angleOffsetAverageValid": False}, "openpilot Unavailable", "paramsd Temporary Error"),
+    )
+
+    for fields, text_1, text_2 in cases:
+      sm = {"liveParameters": log.LiveParametersData.new_message(**fields)}
+      alert = EVENTS[car.CarEvent.EventName.paramsdTemporaryError][ET.NO_ENTRY](self.CP, self.CS, sm, metric=False, soft_disable_time=100, personality=None)
+
+      assert (alert.alert_text_1, alert.alert_text_2) == (text_1, text_2)
+
   def test_offroad_alerts(self):
     params = Params()
     for a in self.offroad_alerts:
