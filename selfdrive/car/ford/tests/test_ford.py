@@ -150,6 +150,21 @@ class TestFordFW:
     assert len(candidates) == 0, "Should not match new model year hint"
 
 
+class TestFordCANFD:
+  @parameterized.expand([
+    (CAR.FORD_F_150_MK14, {0x186: 8, 0x3d6: 8}, False),
+    (CAR.FORD_F_150_MK14, {0x186: 8, 0x3d6: 16}, True),
+    (CAR.FORD_F_150_MK14, {0x186: 16, 0x3d6: 8}, True),
+  ])
+  def test_dashcam_only(self, car_model, camera_messages, dashcam_only):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2] = camera_messages
+
+    CP = CarInterface.get_params(car_model, fingerprint, [], experimental_long=False, docs=False)
+
+    assert CP.dashcamOnly == dashcam_only
+
+
 class TestFordDistanceBars:
   def test_shown_after_change(self):
     CP = CarInterface.get_params(CAR.FORD_BRONCO_SPORT_MK1, gen_empty_fingerprint(), [], experimental_long=True, docs=False)

@@ -2,6 +2,7 @@ from cereal import car
 from panda import Panda
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.numpy_fast import interp
+from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.car import create_button_events, get_safety_config
 from openpilot.selfdrive.car.ford.fordcan import CanBus
 from openpilot.selfdrive.car.ford.values import CarControllerParams, DBC, Ecu, FordFlags
@@ -46,17 +47,25 @@ class CarInterface(CarInterfaceBase):
 
     if ret.flags & FordFlags.CANFD:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_FORD_CANFD
+
+      # TRON (SecOC) platforms are not supported
+      # LateralMotionControl2, ACCDATA are 16 bytes on these platforms
+      if fingerprint[CAN.camera].get(0x3d6) != 8 or fingerprint[CAN.camera].get(0x186) != 8:
+        cloudlog.error('dashcamOnly: SecOC is unsupported')
+        ret.dashcamOnly = True
     else:
       # Lock out if the car does not have needed lateral and longitudinal control APIs.
       # Note that we also check CAN for adaptive cruise, but no known signal for LCA exists
       pscm_config = next((fw for fw in car_fw if fw.ecu == Ecu.eps and b'\x22\xDE\x01' in fw.request), None)
       if pscm_config:
         if len(pscm_config.fwVersion) != 24:
+          cloudlog.error('dashcamOnly: Invalid EPS FW version')
           ret.dashcamOnly = True
         else:
           config_tja = pscm_config.fwVersion[7]  # Traffic Jam Assist
           config_lca = pscm_config.fwVersion[8]  # Lane Centering Assist
           if config_tja != 0xFF or config_lca != 0xFF:
+            cloudlog.error('dashcamOnly: Car lacks required lateral control APIs')
             ret.dashcamOnly = True
 
     # Auto Transmission: 0x732 ECU or Gear_Shift_by_Wire_FD1
