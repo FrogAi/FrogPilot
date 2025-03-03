@@ -405,10 +405,9 @@ static int ford_fwd_hook(int bus_num, int addr) {
 }
 
 static safety_config ford_init(uint16_t param) {
-  UNUSED(param);
+  ford_canfd = GET_FLAG(param, FORD_PARAM_CANFD);
 #ifdef ALLOW_DEBUG
   ford_longitudinal = GET_FLAG(param, FORD_PARAM_LONGITUDINAL);
-  ford_canfd = GET_FLAG(param, FORD_PARAM_CANFD);
 #endif
 
   safety_config ret;
