@@ -152,6 +152,7 @@ class TestFordFW:
 
 class TestFordCANFD:
   @parameterized.expand([
+    (CAR.FORD_F_150_MK14, {}, False),
     (CAR.FORD_F_150_MK14, {0x186: 8, 0x3d6: 8}, False),
     (CAR.FORD_F_150_MK14, {0x186: 8, 0x3d6: 16}, True),
     (CAR.FORD_F_150_MK14, {0x186: 16, 0x3d6: 8}, True),
