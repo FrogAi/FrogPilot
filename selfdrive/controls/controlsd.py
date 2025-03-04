@@ -616,8 +616,8 @@ class Controls:
       desired_lateral_accel = self.desired_curvature * (clipped_speed**2)
       undershooting = abs(desired_lateral_accel) / abs(1e-3 + actual_lateral_accel) > 1.2
       turning = abs(desired_lateral_accel) > 1.0
-      good_speed = CS.vEgo > 5
-      if undershooting and turning and good_speed and lac_log.saturated:
+      # TODO: lac.saturated includes speed and other checks, should be pulled out
+      if undershooting and turning and lac_log.saturated:
         self.events.add(EventName.steerSaturated)
 
     # Ensure no NaNs/Infs
