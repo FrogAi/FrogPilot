@@ -573,11 +573,11 @@ class Controls:
       actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
 
       # Steering PID loop and lateral MPC
-      self.desired_curvature = clip_curvature(CS.vEgo, self.desired_curvature, model_v2.action.desiredCurvature)
-      actuators.curvature = float(self.desired_curvature)
+      self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, model_v2.action.desiredCurvature, lp.roll)
+      actuators.curvature = self.desired_curvature
       steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                          self.steer_limited, self.desired_curvature,
-                                                         self.sm['liveLocationKalman'])
+                                                         self.sm['liveLocationKalman'], curvature_limited)  # TODO what if not available
       actuators.steer = float(steer)
       actuators.steeringAngleDeg = float(steeringAngleDeg)
     else:
@@ -613,7 +613,7 @@ class Controls:
       curvature = -self.VM.calc_curvature(steer_angle_without_offset, CS.vEgo, lp.roll)
       clipped_speed = max(CS.vEgo, MIN_LATERAL_CONTROL_SPEED)
       actual_lateral_accel = curvature * (clipped_speed**2)
-      desired_lateral_accel = self.desired_curvature * (clipped_speed**2)
+      desired_lateral_accel = model_v2.action.desiredCurvature * (clipped_speed**2)
       undershooting = abs(desired_lateral_accel) / abs(1e-3 + actual_lateral_accel) > 1.2
       turning = abs(desired_lateral_accel) > 1.0
       # TODO: lac.saturated includes speed and other checks, should be pulled out
@@ -740,7 +740,7 @@ class Controls:
     controlsState.enabled = self.enabled
     controlsState.active = self.active
     controlsState.curvature = curvature
-    controlsState.desiredCurvature = float(self.desired_curvature)
+    controlsState.desiredCurvature = self.desired_curvature
     controlsState.state = self.state
     controlsState.engageable = not self.events.contains(ET.NO_ENTRY)
     controlsState.longControlState = self.LoC.long_control_state

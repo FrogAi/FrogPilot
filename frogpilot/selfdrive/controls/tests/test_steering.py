@@ -1,4 +1,5 @@
 import math
+import pytest
 
 import cereal.messaging as messaging
 
@@ -11,6 +12,7 @@ from openpilot.selfdrive.car.honda.values import CAR as HONDA
 from openpilot.selfdrive.car.nissan.values import CAR as NISSAN
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
 from openpilot.selfdrive.controls.controlsd import Controls
+from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 
 EventName = car.CarEvent.EventName
 
@@ -50,6 +52,14 @@ class SteeringDriver:
 
 
 class TestSteering:
+  def test_curvature_limits(self):
+    for v_ego, roll, left, right in ((1., 0., 0.2, 0.2), (30., 0.06, 3.588 / 900, 2.412 / 900)):
+      assert clip_curvature(v_ego, 1., 1., roll) == (pytest.approx(left), True), (v_ego, roll)
+      assert clip_curvature(v_ego, -1., -1., roll) == (pytest.approx(-right), True), (v_ego, roll)
+
+  def test_curvature_rate(self):
+    assert clip_curvature(20., 0., 1., 0.) == (pytest.approx(5. / 400 * DT_CTRL), False)
+
   @parameterized.expand([(HONDA.HONDA_CIVIC,), (NISSAN.NISSAN_LEAF,), (TOYOTA.TOYOTA_RAV4,)])
   def test_limit_warning(self, candidate):
     # The driving model asks for each of these, and the car turns at no more than the limit

@@ -30,7 +30,15 @@ class TestLatControl:
     params = log.LiveParametersData.new_message()
 
     llk = generate_liveLocationKalman()
+    # Saturate for curvature limited and controller limited
     for _ in range(1000):
-      _, _, lac_log = controller.update(True, CS, VM, params, False, 1, llk)
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, llk, True)
+    assert lac_log.saturated
 
+    for _ in range(1000):
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, llk, False)
+    assert not lac_log.saturated
+
+    for _ in range(1000):
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 1, llk, False)
     assert lac_log.saturated
