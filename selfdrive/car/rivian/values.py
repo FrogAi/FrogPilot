@@ -43,13 +43,13 @@ FW_QUERY_CONFIG = FwQueryConfig(
   ]
 )
 
-GEAR_MAP = [
-  car.CarState.GearShifter.unknown,
-  car.CarState.GearShifter.park,
-  car.CarState.GearShifter.reverse,
-  car.CarState.GearShifter.neutral,
-  car.CarState.GearShifter.drive,
-]
+GEAR_MAP = {
+  0: car.CarState.GearShifter.unknown,
+  1: car.CarState.GearShifter.park,
+  2: car.CarState.GearShifter.reverse,
+  3: car.CarState.GearShifter.neutral,
+  4: car.CarState.GearShifter.drive,
+}
 
 
 class CarControllerParams:
