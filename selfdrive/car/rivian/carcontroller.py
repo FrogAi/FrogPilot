@@ -1,7 +1,7 @@
 from opendbc.can.packer import CANPacker
 from openpilot.selfdrive.car import apply_driver_steer_torque_limits
 from openpilot.selfdrive.car.interfaces import CarControllerBase
-from openpilot.selfdrive.car.rivian.riviancan import create_lka_steering, create_longitudinal, create_wheel_touch
+from openpilot.selfdrive.car.rivian.riviancan import create_lka_steering, create_longitudinal, create_wheel_touch, create_adas_status
 from openpilot.selfdrive.car.rivian.values import CarControllerParams
 
 
@@ -11,6 +11,8 @@ class CarController(CarControllerBase):
     self.apply_steer_last = 0
     self.packer = CANPacker(dbc_name)
     self.frame = 0
+
+    self.cancel_frames = 0
 
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
@@ -32,6 +34,17 @@ class CarController(CarControllerBase):
     # Longitudinal control
     if self.CP.openpilotLongitudinalControl:
       can_sends.append(create_longitudinal(self.packer, self.frame % 15, actuators.accel, CC.enabled))
+    else:
+      interface_status = None
+      if CC.cruiseControl.cancel:
+        # if there is a noEntry, we need to send a status of "available" before the ACM will accept "unavailable"
+        # send "available" right away as the VDM itself takes a few frames to acknowledge
+        interface_status = 1 if self.cancel_frames < 5 else 0
+        self.cancel_frames += 1
+      else:
+        self.cancel_frames = 0
+
+      can_sends.append(create_adas_status(self.packer, CS.vdm_adas_status, interface_status))
 
     new_actuators = actuators.as_builder()
     new_actuators.steer = apply_steer / CarControllerParams.STEER_MAX

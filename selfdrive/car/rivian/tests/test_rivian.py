@@ -39,6 +39,19 @@ def update(CI, CC, can):
 
 
 class TestRivianController:
+  def test_cancel(self):
+    CI, packer = setup_car()
+
+    statuses = []
+    for cancel in [True] * 6 + [False, True]:
+      CC = car.CarControl.new_message(cruiseControl={"cancel": cancel})
+      update(CI, CC, [packer.make_can_msg("VDM_AdasSts", 0, {"VDM_AdasInterfaceStatus": 2})])
+      _, sends = CI.apply(CC.as_reader(), 0)
+
+      statuses += decode(sends, "VDM_AdasSts", 2)["VDM_AdasInterfaceStatus"]
+
+    assert statuses == [1, 1, 1, 1, 1, 0, 2, 1]
+
   def test_wheel_touch(self):
     CI, _ = setup_car()
 
