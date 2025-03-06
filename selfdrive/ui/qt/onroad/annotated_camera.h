@@ -26,6 +26,7 @@ private:
   float setSpeed;
   float speedLimit;
   bool is_cruise_set = false;
+  bool is_cruise_available = true;
   bool is_metric = false;
   bool dmActive = false;
   bool hideBottomIcons = false;
