@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import re
+from dataclasses import dataclass, field
 
 import cereal.messaging as messaging
 from panda.python.uds import get_rx_addr_for_tx_addr, FUNCTIONAL_ADDRS
@@ -9,6 +10,21 @@ from openpilot.common.swaglog import cloudlog
 
 VIN_UNKNOWN = "0" * 17
 VIN_RE = "[A-HJ-NPR-Z0-9]{17}"
+
+
+@dataclass
+class Vin:
+  vin: str
+  wmi: str = field(init=False)
+  vds: str = field(init=False)
+  vis: str = field(init=False)
+
+  def __post_init__(self):
+    # parses VIN in accordance with North America standard >2000 vehicles:
+    # https://en.wikipedia.org/wiki/Vehicle_identification_number#Components
+    self.wmi = self.vin[:3]  # World Manufacturer Identifier
+    self.vds = self.vin[3:9]  # Vehicle Descriptor Section
+    self.vis = self.vin[9:17]  # Vehicle Identifier Section
 
 
 def is_valid_vin(vin: str):
