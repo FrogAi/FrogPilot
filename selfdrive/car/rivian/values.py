@@ -2,11 +2,9 @@ from dataclasses import dataclass, field
 from enum import StrEnum, IntFlag
 
 from cereal import car
-from openpilot.selfdrive.car import CarSpecs, PlatformConfig, Platforms, dbc_dict
+from openpilot.selfdrive.car import CarSpecs, DbcDict, PlatformConfig, Platforms, dbc_dict
 from openpilot.selfdrive.car.docs_definitions import CarHarness, CarDocs, CarParts, Device
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
-
-Ecu = car.CarParams.Ecu
 
 
 class WMI(StrEnum):
@@ -20,15 +18,19 @@ class RivianCarDocs(CarDocs):
   car_parts: CarParts = field(default_factory=CarParts([Device.threex_angled_mount, CarHarness.rivian]))
 
 
+@dataclass
+class RivianPlatformConfig(PlatformConfig):
+  dbc_dict: DbcDict = field(default_factory=lambda: dbc_dict('rivian_primary_actuator', None))
+
+
 class CAR(Platforms):
-  RIVIAN_R1_GEN1 = PlatformConfig(
+  RIVIAN_R1_GEN1 = RivianPlatformConfig(
     # TODO: verify this
     [
       RivianCarDocs("Rivian R1S 2022-24"),
       RivianCarDocs("Rivian R1T 2022-24"),
     ],
     CarSpecs(mass=3206., wheelbase=3.08, steerRatio=15.2),
-    dbc_dict('rivian_primary_actuator', None),
   )
 
 
