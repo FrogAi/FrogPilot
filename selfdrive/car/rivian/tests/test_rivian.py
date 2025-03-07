@@ -6,10 +6,12 @@ from cereal import car
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car import gen_empty_fingerprint
+from openpilot.selfdrive.car.fw_versions import match_fw_to_car
 from openpilot.selfdrive.car.rivian.carcontroller import CarController
 from openpilot.selfdrive.car.rivian.carstate import CarState
+from openpilot.selfdrive.car.rivian.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.rivian.interface import CarInterface
-from openpilot.selfdrive.car.rivian.values import CAR, DBC
+from openpilot.selfdrive.car.rivian.values import CAR, DBC, FW_QUERY_CONFIG, WMI, ModelLine, ModelYear
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 GearShifter = car.CarState.GearShifter
@@ -64,6 +66,32 @@ class TestRivianController:
       hands_on += decode(sends, "SCCM_WheelTouch", 2)["SCCM_WheelTouch_HandsOn"]
 
     assert hands_on == [1, 0]
+
+
+class TestRivianFingerprint:
+  def test_custom_fuzzy_fingerprinting(self, subtests):
+    for platform in CAR:
+      with subtests.test(platform=platform.name):
+        for wmi in WMI:
+          for line in ModelLine:
+            for year in ModelYear:
+              for bad in (True, False):
+                vin = ["0"] * 17
+                vin[:3] = wmi
+                vin[3] = line.value
+                vin[9] = year.value
+                if bad:
+                  vin[3] = "Z"
+                vin = "".join(vin)
+
+                matches = FW_QUERY_CONFIG.match_fw_to_car_fuzzy({}, vin, FW_VERSIONS)
+                should_match = year != ModelYear.S_2025 and not bad
+                assert (matches == {platform}) == should_match, "Bad match"
+
+  def test_vin_without_known_firmware(self):
+    car_fw = [car.CarParams.CarFw(ecu="eps", fwVersion=b"R1TS_v9.9.9(99),9.9.9\x00", address=0x733, brand="rivian")]
+
+    assert match_fw_to_car(car_fw, "7FCT00000P0000000") == (False, {CAR.RIVIAN_R1_GEN1})
 
 
 class TestRivianState:
