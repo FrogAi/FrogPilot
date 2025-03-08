@@ -55,6 +55,9 @@ def drive_volt(direction):
 class TestGMEscaladeESV:
   @parameterized.expand([
     (CAR.CADILLAC_ESCALADE_ESV, RADAR_HEADER_MSG, True, False),
+    (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, RADAR_HEADER_MSG, False, False),
+    (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, RADAR_HEADER_MSG, True, True),
+    (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, None, False, True),
   ])
   def test_dashcam(self, candidate, radar_message, release, dashcam_only):
     Params().put_bool("IsReleaseBranch", release)

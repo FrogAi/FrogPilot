@@ -20,6 +20,7 @@ from openpilot.selfdrive.car.byd.values import CAR as BYD
 # TODO: add routes for these cars
 non_tested_cars = [
   GM.CADILLAC_ATS,
+  GM.CADILLAC_ESCALADE_ESV_2016_CAD,
   GM.HOLDEN_ASTRA,
   GM.CHEVROLET_MALIBU,
   GM.CHEVROLET_VOLT_ASCM,

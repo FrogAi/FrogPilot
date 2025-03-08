@@ -144,7 +144,7 @@ class CarInterface(CarInterfaceBase):
                       (ret.networkLocation == NetworkLocation.gateway and ret.radarUnavailable)
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate == CAR.CHEVROLET_VOLT_ASCM and (docs or Params().get_bool("IsReleaseBranch")):
+    if candidate in (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CHEVROLET_VOLT_ASCM) and (docs or Params().get_bool("IsReleaseBranch")):
       ret.dashcamOnly = True
 
     # Start with a baseline tuning for all GM vehicles. Override tuning as needed in each model section below.
@@ -177,10 +177,10 @@ class CarInterface(CarInterfaceBase):
       ret.minEnableSpeed = -1.  # engage speed is decided by pcm
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
-    elif candidate in (CAR.CADILLAC_ESCALADE_ESV, CAR.CADILLAC_ESCALADE_ESV_2019):
+    elif candidate in (CAR.CADILLAC_ESCALADE_ESV, CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CADILLAC_ESCALADE_ESV_2019):
       ret.minEnableSpeed = -1.  # engage speed is decided by pcm
 
-      if candidate == CAR.CADILLAC_ESCALADE_ESV:
+      if candidate in (CAR.CADILLAC_ESCALADE_ESV, CAR.CADILLAC_ESCALADE_ESV_2016_CAD):
         ret.lateralTuning.pid.kiBP, ret.lateralTuning.pid.kpBP = [[10., 41.0], [10., 41.0]]
         ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.13, 0.24], [0.01, 0.02]]
         ret.lateralTuning.pid.kf = 0.000045
