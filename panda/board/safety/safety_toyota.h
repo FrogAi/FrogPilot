@@ -71,19 +71,30 @@ const CanMsg TOYOTA_LONG_TX_MSGS[] = {
 #define TOYOTA_COMMON_RX_CHECKS(lta)                                                                        \
   {.msg = {{ 0xaa, 0, 8, .check_checksum = false, .frequency = 83U}, { 0 }, { 0 }}},                        \
   {.msg = {{0x260, 0, 8, .check_checksum = true, .quality_flag = (lta), .frequency = 50U}, { 0 }, { 0 }}},  \
-  {.msg = {{0x1D2, 0, 8, .check_checksum = true, .frequency = 33U},                                         \
-           {0x176, 0, 8, .check_checksum = true, .frequency = 32U}, { 0 }}},                                \
-  {.msg = {{0x101, 0, 8, .check_checksum = false, .frequency = 50U},                                        \
-           {0x224, 0, 8, .check_checksum = false, .frequency = 40U},                                        \
-           {0x226, 0, 8, .check_checksum = false, .frequency = 40U}}},                                      \
+
+#define TOYOTA_RX_CHECKS(lta)                                                                               \
+  TOYOTA_COMMON_RX_CHECKS(lta)                                                                              \
+  {.msg = {{0x1D2, 0, 8, .check_checksum = true, .frequency = 33U}, { 0 }, { 0 }}},                         \
+  {.msg = {{0x224, 0, 8, .check_checksum = false, .frequency = 40U},                                        \
+           {0x226, 0, 8, .check_checksum = false, .frequency = 40U}, { 0 }}},                               \
+
+#define TOYOTA_SECOC_RX_CHECKS                                                                              \
+  TOYOTA_COMMON_RX_CHECKS(false)                                                                            \
+  {.msg = {{0x176, 0, 8, .check_checksum = true, .frequency = 32U}, { 0 }, { 0 }}},                         \
+  {.msg = {{0x116, 0, 8, .check_checksum = false, .frequency = 42U}, { 0 }, { 0 }}},                        \
+  {.msg = {{0x101, 0, 8, .check_checksum = false, .frequency = 50U}, { 0 }, { 0 }}},                        \
 
 RxCheck toyota_lka_rx_checks[] = {
-  TOYOTA_COMMON_RX_CHECKS(false)
+  TOYOTA_RX_CHECKS(false)
 };
 
 // Check the quality flag for angle measurement when using LTA, since it's not set on TSS-P cars
 RxCheck toyota_lta_rx_checks[] = {
-  TOYOTA_COMMON_RX_CHECKS(true)
+  TOYOTA_RX_CHECKS(true)
+};
+
+RxCheck toyota_secoc_rx_checks[] = {
+  TOYOTA_SECOC_RX_CHECKS
 };
 
 // safety param flags
@@ -363,8 +374,13 @@ static safety_config toyota_init(uint16_t param) {
     SET_TX_MSGS(TOYOTA_LONG_TX_MSGS, ret);
   }
 
-  toyota_lta ? SET_RX_CHECKS(toyota_lta_rx_checks, ret) : \
-               SET_RX_CHECKS(toyota_lka_rx_checks, ret);
+  if (toyota_secoc) {
+    SET_RX_CHECKS(toyota_secoc_rx_checks, ret);
+  } else if (toyota_lta) {
+    SET_RX_CHECKS(toyota_lta_rx_checks, ret);
+  } else {
+    SET_RX_CHECKS(toyota_lka_rx_checks, ret);
+  }
   return ret;
 }
 
