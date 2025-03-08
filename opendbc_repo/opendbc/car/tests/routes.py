@@ -23,6 +23,7 @@ from opendbc.car.mg.values import CAR as MG
 non_tested_cars = [
   MOCK.MOCK,
   GM.CADILLAC_ATS,
+  GM.CADILLAC_ESCALADE_ESV_2016_CAD,
   GM.HOLDEN_ASTRA,
   GM.CHEVROLET_MALIBU,
   GM.CHEVROLET_VOLT_ASCM,

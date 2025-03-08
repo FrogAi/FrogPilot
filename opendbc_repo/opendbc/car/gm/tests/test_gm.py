@@ -29,6 +29,19 @@ def read_car_state(car_model, messages, camera_messages, *sent):
   return CS
 
 
+class TestGMEscaladeESV(unittest.TestCase):
+  def test_dashcam(self):
+    for car_model, radar_bus, is_release, dashcam_only in (
+      (CAR.CADILLAC_ESCALADE_ESV, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], True, False),
+      (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], False, False),
+      (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], True, True),
+      (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, {}, False, True),
+    ):
+      fingerprint = gen_empty_fingerprint()
+      fingerprint[CanBus.OBSTACLE] = radar_bus
+      assert CarInterface.get_params(car_model, fingerprint, [], False, is_release, False).dashcamOnly == dashcam_only, (car_model, is_release)
+
+
 class TestGMFingerprint(unittest.TestCase):
   @parameterized("car_model, fingerprints", FINGERPRINTS.items())
   def test_can_fingerprints(self, car_model, fingerprints):
