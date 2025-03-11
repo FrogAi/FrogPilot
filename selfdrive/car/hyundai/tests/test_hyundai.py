@@ -66,6 +66,14 @@ class TestHyundaiFingerprint:
     assert bool(CP.flags & HyundaiFlags.CANFD_HDA2) == hda2
     assert CP.openpilotLongitudinalControl == longitudinal
 
+  def test_canfd_hybrid(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0][0xFA] = 32
+
+    CP = CarInterface.get_params(CAR.KIA_SPORTAGE_5TH_GEN, fingerprint, [], False, False)
+
+    assert CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_HYBRID_GAS
+
   def test_can_features(self):
     # Test no EV/HEV in any gear lists (should all use ELECT_GEAR)
     assert set.union(*CAN_GEARS.values()) & (HYBRID_CAR | EV_CAR) == set()
