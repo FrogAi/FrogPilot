@@ -35,9 +35,15 @@ const LongitudinalLimits HONDA_NIDEC_LONG_LIMITS = {
   {.msg = {{0x1BE, (pt_bus), 3, .check_checksum = true, .max_counter = 3U, .frequency = 50U}, { 0 }, { 0 }}},  /* BRAKE_MODULE */  \
 
 
-// Nidec and bosch radarless has the powertrain bus on bus 0
+// Bosch radarless has the powertrain bus on bus 0
 RxCheck honda_common_rx_checks[] = {
   HONDA_COMMON_RX_CHECKS(0)
+};
+
+// Nidec includes BRAKE_COMMAND
+RxCheck honda_nidec_common_rx_checks[] = {
+  HONDA_COMMON_RX_CHECKS(0)
+  {.msg = {{0x1FA, 2, 8, .check_checksum = true, .max_counter = 3U, .frequency = 50U}, { 0 }, { 0 }}},  // BRAKE_COMMAND
 };
 
 RxCheck honda_common_alt_brake_rx_checks[] = {
@@ -48,6 +54,7 @@ RxCheck honda_common_alt_brake_rx_checks[] = {
 // For Nidecs with main on signal on an alternate msg (missing 0x326)
 RxCheck honda_nidec_alt_rx_checks[] = {
   HONDA_COMMON_NO_SCM_FEEDBACK_RX_CHECKS(0)
+  {.msg = {{0x1FA, 2, 8, .check_checksum = true, .max_counter = 3U, .frequency = 50U}, { 0 }, { 0 }}},  // BRAKE_COMMAND
 };
 
 // Bosch has pt on bus 1, verified 0x1A6 does not exist
@@ -344,7 +351,7 @@ static safety_config honda_nidec_init(uint16_t param) {
   if (enable_nidec_alt) {
     SET_RX_CHECKS(honda_nidec_alt_rx_checks, ret);
   } else {
-    SET_RX_CHECKS(honda_common_rx_checks, ret);
+    SET_RX_CHECKS(honda_nidec_common_rx_checks, ret);
   }
   SET_TX_MSGS(HONDA_N_TX_MSGS, ret);
 
