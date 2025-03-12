@@ -11,7 +11,7 @@ from openpilot.selfdrive.car.gm.carstate import CarState
 from openpilot.selfdrive.car.gm.fingerprints import FINGERPRINTS
 from openpilot.selfdrive.car.gm.interface import CarInterface
 from openpilot.selfdrive.car.gm.radar_interface import RADAR_HEADER_MSG
-from openpilot.selfdrive.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OFFSET, CanBus
+from openpilot.selfdrive.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OFFSET, CanBus, GMSafetyFlags
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 CAMERA_DIAGNOSTIC_ADDRESS = 0x24b
@@ -70,5 +70,5 @@ class TestGMVolt2019:
     can = [packer.make_can_msg("EBCMRegenPaddle", CanBus.POWERTRAIN, {"RegenPaddle": 2})]
     CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
 
-    assert CP.safetyConfigs[0].safetyParam == Panda.FLAG_GM_HW_CAM
+    assert CP.safetyConfigs[0].safetyParam == GMSafetyFlags.EV.value | Panda.FLAG_GM_HW_CAM
     assert CS.regenBraking
