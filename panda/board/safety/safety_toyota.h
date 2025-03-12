@@ -75,8 +75,12 @@ const CanMsg TOYOTA_LONG_TX_MSGS[] = {
 #define TOYOTA_RX_CHECKS(lta)                                                                               \
   TOYOTA_COMMON_RX_CHECKS(lta)                                                                              \
   {.msg = {{0x1D2, 0, 8, .check_checksum = true, .frequency = 33U}, { 0 }, { 0 }}},                         \
-  {.msg = {{0x224, 0, 8, .check_checksum = false, .frequency = 40U},                                        \
-           {0x226, 0, 8, .check_checksum = false, .frequency = 40U}, { 0 }}},                               \
+  {.msg = {{0x226, 0, 8, .check_checksum = false, .frequency = 40U}, { 0 }, { 0 }}},                        \
+
+#define TOYOTA_ALT_BRAKE_RX_CHECKS(lta)                                                                     \
+  TOYOTA_COMMON_RX_CHECKS(lta)                                                                              \
+  {.msg = {{0x1D2, 0, 8, .check_checksum = true, .frequency = 33U}, { 0 }, { 0 }}},                         \
+  {.msg = {{0x224, 0, 8, .check_checksum = false, .frequency = 40U}, { 0 }, { 0 }}},                        \
 
 #define TOYOTA_SECOC_RX_CHECKS                                                                              \
   TOYOTA_COMMON_RX_CHECKS(false)                                                                            \
@@ -86,6 +90,10 @@ const CanMsg TOYOTA_LONG_TX_MSGS[] = {
 
 RxCheck toyota_lka_rx_checks[] = {
   TOYOTA_RX_CHECKS(false)
+};
+
+RxCheck toyota_lka_alt_brake_rx_checks[] = {
+  TOYOTA_ALT_BRAKE_RX_CHECKS(false)
 };
 
 // Check the quality flag for angle measurement when using LTA, since it's not set on TSS-P cars
@@ -379,7 +387,11 @@ static safety_config toyota_init(uint16_t param) {
   } else if (toyota_lta) {
     SET_RX_CHECKS(toyota_lta_rx_checks, ret);
   } else {
-    SET_RX_CHECKS(toyota_lka_rx_checks, ret);
+    if (!toyota_alt_brake) {
+      SET_RX_CHECKS(toyota_lka_rx_checks, ret);
+    } else {
+      SET_RX_CHECKS(toyota_lka_alt_brake_rx_checks, ret);
+    }
   }
   return ret;
 }
