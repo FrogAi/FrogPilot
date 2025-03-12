@@ -70,10 +70,20 @@ const CanMsg HYUNDAI_CAMERA_SCC_LONG_TX_MSGS[] = {
 #define HYUNDAI_CLU11_ADDR_CHECK \
   {.msg = {{0x4F1, 0, 4, .check_checksum = false, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}}, \
 
+#define HYUNDAI_FCEV_GAS_ADDR_CHECK \
+  {.msg = {{0x91, 0, 8, .check_checksum = false, .frequency = 100U}, { 0 }, { 0 }}}, \
+
 RxCheck hyundai_rx_checks[] = {
    HYUNDAI_COMMON_RX_CHECKS(false)
    HYUNDAI_CLU11_ADDR_CHECK
    HYUNDAI_SCC12_ADDR_CHECK(0)
+};
+
+RxCheck hyundai_fcev_rx_checks[] = {
+  HYUNDAI_COMMON_RX_CHECKS(false)
+  HYUNDAI_CLU11_ADDR_CHECK
+  HYUNDAI_SCC12_ADDR_CHECK(0)
+  HYUNDAI_FCEV_GAS_ADDR_CHECK
 };
 
 RxCheck hyundai_cam_scc_rx_checks[] = {
@@ -86,6 +96,13 @@ RxCheck hyundai_long_rx_checks[] = {
   HYUNDAI_COMMON_RX_CHECKS(false)
   // Use CLU11 (buttons) to manage controls allowed instead of SCC cruise state
   {.msg = {{0x4F1, 0, 4, .check_checksum = false, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
+};
+
+RxCheck hyundai_fcev_long_rx_checks[] = {
+  HYUNDAI_COMMON_RX_CHECKS(false)
+  // Use CLU11 (buttons) to manage controls allowed instead of SCC cruise state
+  {.msg = {{0x4F1, 0, 4, .check_checksum = false, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
+  HYUNDAI_FCEV_GAS_ADDR_CHECK
 };
 
 // older hyundai models have less checks due to missing counters and checksums
@@ -330,12 +347,25 @@ static safety_config hyundai_init(uint16_t param) {
 
   safety_config ret;
   if (hyundai_longitudinal) {
-    ret = hyundai_camera_scc ? BUILD_SAFETY_CFG(hyundai_long_rx_checks, HYUNDAI_CAMERA_SCC_LONG_TX_MSGS) : \
-                               BUILD_SAFETY_CFG(hyundai_long_rx_checks, HYUNDAI_LONG_TX_MSGS);
+    if (hyundai_camera_scc) {
+      SET_TX_MSGS(HYUNDAI_CAMERA_SCC_LONG_TX_MSGS, ret);
+    } else {
+      SET_TX_MSGS(HYUNDAI_LONG_TX_MSGS, ret);
+    }
+    if (hyundai_fcev_gas_signal) {
+      SET_RX_CHECKS(hyundai_fcev_long_rx_checks, ret);
+    } else {
+      SET_RX_CHECKS(hyundai_long_rx_checks, ret);
+    }
   } else if (hyundai_camera_scc) {
     ret = BUILD_SAFETY_CFG(hyundai_cam_scc_rx_checks, HYUNDAI_CAMERA_SCC_TX_MSGS);
   } else {
-    ret = BUILD_SAFETY_CFG(hyundai_rx_checks, HYUNDAI_TX_MSGS);
+    SET_TX_MSGS(HYUNDAI_TX_MSGS, ret);
+    if (hyundai_fcev_gas_signal) {
+      SET_RX_CHECKS(hyundai_fcev_rx_checks, ret);
+    } else {
+      SET_RX_CHECKS(hyundai_rx_checks, ret);
+    }
   }
   return ret;
 }
