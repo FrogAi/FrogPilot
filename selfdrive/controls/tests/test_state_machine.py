@@ -56,6 +56,15 @@ class TestStateMachine:
       self.controlsd.state_transition(self.CS)
       assert self.controlsd.state == State.enabled
 
+  def test_learner_waits_for_calibration(self):
+    self.controlsd.initialized = True
+
+    for status, shown in (("uncalibrated", False), ("calibrated", True)):
+      self.controlsd.sm.data["liveCalibration"] = log.LiveCalibrationData.new_message(calStatus=status).as_reader()
+      self.controlsd.update_events(self.CS)
+
+      assert (EventName.paramsdTemporaryError in self.controlsd.events.names) == shown, status
+
   def test_user_disable(self):
     for state in ALL_STATES:
       for et in MAINTAIN_STATES[state]:
