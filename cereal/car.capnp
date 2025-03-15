@@ -47,6 +47,7 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     pcmEnable @23;
     pcmDisable @24;
     radarFault @26;
+    radarTempUnavailable @132;
     brakeHold @28;
     parkBrake @29;
     manualRestart @30;
@@ -148,6 +149,12 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     gpsMalfunctionDEPRECATED @94;
     aebDEPRECATED @123;
     longitudinalManeuverDEPRECATED @124;
+    reserved126DEPRECATED @126;
+    reserved127DEPRECATED @127;
+    reserved128DEPRECATED @128;
+    reserved129DEPRECATED @129;
+    reserved130DEPRECATED @130;
+    reserved131DEPRECATED @131;
   }
 }
 
