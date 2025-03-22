@@ -41,6 +41,17 @@ def update(CI, CC, can):
 
 
 class TestRivianController:
+  def test_accel(self):
+    CI, _ = setup_car(experimental_long=True)
+
+    for accel, sent in ((-5., -3.5), (3., 2.)):
+      CC = car.CarControl.new_message(enabled=True, actuators={"accel": accel})
+      update(CI, CC, [])
+      _, sends = CI.apply(CC.as_reader(), 0)
+
+      assert decode(sends, "ACM_longitudinalRequest", 0)["ACM_AccelerationRequest"] == pytest.approx([sent]), accel
+      assert not decode(sends, "VDM_AdasSts", 2), accel
+
   def test_cancel(self):
     CI, packer = setup_car()
 
