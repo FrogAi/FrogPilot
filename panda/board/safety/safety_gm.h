@@ -182,6 +182,11 @@ static bool gm_tx_hook(const CANPacket_t *to_send) {
     violation |= !controls_allowed && apply;
     violation |= longitudinal_gas_checks(gas_regen, *gm_long_limits);
 
+    // The gas command is 19 bits long, and openpilot always sends the ones not read above with these values
+    violation |= (GET_BYTE(to_send, 1) & 0x7U) != 0x2U;
+    violation |= !GET_BIT(to_send, 23U);
+    violation |= (GET_BYTE(to_send, 3) & 0x7U) != 0U;
+
     if (violation) {
       tx = false;
     }
