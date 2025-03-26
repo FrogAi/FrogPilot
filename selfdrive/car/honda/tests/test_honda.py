@@ -11,7 +11,7 @@ from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
 from openpilot.selfdrive.car.honda.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.honda.hondacan import CanBus
 from openpilot.selfdrive.car.honda.interface import CarInterface
-from openpilot.selfdrive.car.honda.values import CAR, DBC
+from openpilot.selfdrive.car.honda.values import CAR, DBC, HONDA_BOSCH_RADARLESS
 from openpilot.selfdrive.controls.lib.events import get_display_speed
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
@@ -294,6 +294,32 @@ class TestHondaMph:
 
     assert round(CS.cruiseState.speedCluster * CV.MS_TO_MPH) == mph
     assert parser.vl["ACC_HUD"]["CRUISE_SPEED"] == sent
+
+
+class TestHondaRadarlessBraking:
+  @parameterized.expand([(candidate, *addresses) for candidate in sorted(HONDA_BOSCH_RADARLESS)
+                         for addresses in (({}, False), ({0x184: 8}, True), ({0x1BE: 3}, False))])
+  def test_brake_assist(self, candidate, addresses, hybrid):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = addresses
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=True)
+    while_braking = candidate == CAR.ACURA_ADX or (candidate == CAR.HONDA_CIVIC_2022 and hybrid)
+
+    for accel, state, stopping_counter, brake_assist in ((-2., "pid", 0, while_braking), (-2., "stopping", 0, while_braking),
+                                                         (-2., "stopping", 199, while_braking), (-2., "stopping", 200, True), (1., "pid", 0, False)):
+      CI = CarInterface(CP, CarController, CarState)
+      CI.update(car.CarControl.new_message(), [])
+      CI.CC.stopping_counter = stopping_counter
+      parser = CANParser(DBC[candidate]["pt"], [("ACC_CONTROL", 0)], CanBus(CP).pt)
+
+      CC = car.CarControl.new_message(enabled=True, longActive=True)
+      CC.actuators.accel = accel
+      CC.actuators.longControlState = state
+      _, sends = CI.apply(CC.as_reader(), 0)
+      parser.update_strings([can_list_to_can_capnp(sends)])
+
+      assert parser.vl["ACC_CONTROL"]["COMPUTER_BRAKE_ASSIST"] == brake_assist, (accel, state, stopping_counter)
 
 
 class TestHondaScmCarState:
