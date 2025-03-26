@@ -5,6 +5,7 @@ import pytest
 from cereal import car
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
+from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import match_fw_to_car
 from openpilot.selfdrive.car.rivian.carcontroller import CarController
@@ -64,6 +65,19 @@ class TestRivianController:
       statuses += decode(sends, "VDM_AdasSts", 2)["VDM_AdasInterfaceStatus"]
 
     assert statuses == [1, 1, 1, 1, 1, 0, 2, 1]
+
+  @pytest.mark.parametrize("speed, steer_max", [(9., 350), (17., 250)])
+  def test_steer_max(self, speed, steer_max):
+    CI, packer = setup_car()
+
+    for direction in (-1, 1):
+      CC = car.CarControl.new_message(enabled=True, latActive=True, actuators={"steer": direction})
+      for _ in range(200):
+        update(CI, CC, [packer.make_can_msg("ESP_Status", 0, {"ESP_Vehicle_Speed": speed * CV.MS_TO_KPH})])
+        actuators, sends = CI.apply(CC.as_reader(), 0)
+
+      assert actuators.steer == direction
+      assert decode(sends, "ACM_lkaHbaCmd", 0)["ACM_lkaStrToqReq"] == [direction * steer_max]
 
   def test_wheel_touch(self):
     CI, _ = setup_car()

@@ -20,10 +20,12 @@ class CarController(CarControllerBase):
     can_sends = []
 
     apply_steer = 0
+    steer_max = round(float(np.interp(CS.out.vEgoRaw, CarControllerParams.STEER_MAX_LOOKUP[0],
+                                      CarControllerParams.STEER_MAX_LOOKUP[1])))
     if CC.latActive:
-      new_steer = int(round(CC.actuators.steer * CarControllerParams.STEER_MAX))
+      new_steer = int(round(CC.actuators.steer * steer_max))
       apply_steer = apply_driver_steer_torque_limits(new_steer, self.apply_steer_last,
-                                                     CS.out.steeringTorque, CarControllerParams)
+                                                     CS.out.steeringTorque, CarControllerParams, steer_max)
 
     # send steering command
     self.apply_steer_last = apply_steer
@@ -49,7 +51,7 @@ class CarController(CarControllerBase):
       can_sends.append(create_adas_status(self.packer, CS.vdm_adas_status, interface_status))
 
     new_actuators = actuators.as_builder()
-    new_actuators.steer = apply_steer / CarControllerParams.STEER_MAX
+    new_actuators.steer = apply_steer / steer_max
     new_actuators.steerOutputCan = apply_steer
 
     self.frame += 1
