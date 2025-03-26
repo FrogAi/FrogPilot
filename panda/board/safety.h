@@ -551,13 +551,22 @@ bool steer_torque_cmd_checks(int desired_torque, int steer_req, const SteeringLi
   uint32_t ts = microsecond_timer_get();
 
   if (controls_allowed) {
+    // Some safety models support variable torque limit based on vehicle speed
+    int max_torque = limits.max_steer;
+    if (limits.dynamic_max_torque) {
+      // fudge the speed by 1 m/s, less what vehicle_speed's hundredths can round down
+      const float fudged_speed = (vehicle_speed.min / VEHICLE_SPEED_FACTOR) - 0.99;
+      max_torque = interpolate(limits.max_torque_lookup, fudged_speed) + 1;
+      max_torque = MIN(max_torque, limits.max_steer);
+    }
+
     // *** global torque limit check ***
-    violation |= max_limit_check(desired_torque, limits.max_steer, -limits.max_steer);
+    violation |= max_limit_check(desired_torque, max_torque, -max_torque);
 
     // *** torque rate limit check ***
     if (limits.type == TorqueDriverLimited) {
       violation |= driver_limit_check(desired_torque, desired_torque_last, &torque_driver,
-                                      limits.max_steer, limits.max_rate_up, limits.max_rate_down,
+                                      max_torque, limits.max_rate_up, limits.max_rate_down,
                                       limits.driver_torque_allowance, limits.driver_torque_factor);
     } else {
       violation |= dist_to_meas_check(desired_torque, desired_torque_last, &torque_meas,
