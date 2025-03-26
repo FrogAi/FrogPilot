@@ -3,6 +3,7 @@ import unittest
 from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, gen_empty_fingerprint, structs
 from opendbc.car.can_definitions import CanData
+from opendbc.car.honda.hondacan import CanBus, create_acc_commands
 from opendbc.car.honda.interface import CarInterface
 from opendbc.car.honda.values import CAR, DBC, HondaFlags
 
@@ -12,6 +13,29 @@ class TestHondaFingerprint(unittest.TestCase):
     for car_model in CAR:
       if car_model.config.flags & HondaFlags.BOSCH_TJA_CONTROL:
         assert car_model.config.flags & HondaFlags.BOSCH, "Nidec car found with TJA control"
+
+
+class TestHondaRadarlessBraking(unittest.TestCase):
+  def _brake_assist(self, car, flags, accel, stopping_counter):
+    CP = structs.CarParams(carFingerprint=car, flags=int(car.config.flags | flags), safetyConfigs=[structs.CarParams.SafetyConfig()])
+    dbc = DBC[car][Bus.pt]
+    commands = create_acc_commands(CANPacker(dbc), CanBus(CP), True, True, accel, 0, stopping_counter, CP)
+    parser = CANParser(dbc, [("ACC_CONTROL", 0)], commands[0][2])
+    parser.update([(1, commands)])
+    return bool(parser.vl["ACC_CONTROL"]["COMPUTER_BRAKE_ASSIST"])
+
+  def test_brake_assist(self):
+    radarless = [car for car in CAR if car.config.flags & HondaFlags.BOSCH_RADARLESS]
+    assert CAR.HONDA_CIVIC_2022 in radarless and CAR.ACURA_ADX in radarless
+
+    for car in radarless:
+      for flags in (HondaFlags(0), HondaFlags.HYBRID, HondaFlags.BOSCH_ALT_BRAKE):
+        with self.subTest(car=car, flags=flags):
+          while_braking = car == CAR.ACURA_ADX or (car == CAR.HONDA_CIVIC_2022 and flags == HondaFlags.HYBRID)
+          assert self._brake_assist(car, flags, -2.0, 0) == while_braking
+          assert self._brake_assist(car, flags, -2.0, 1) == while_braking
+          assert not self._brake_assist(car, flags, 1.0, 0)
+          assert self._brake_assist(car, flags, -2.0, 201)
 
 
 class TestHondaCarState(unittest.TestCase):

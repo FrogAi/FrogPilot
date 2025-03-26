@@ -1,6 +1,6 @@
 from opendbc.car import CanBusBase
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.honda.values import HondaFlags, CarControllerParams
+from opendbc.car.honda.values import CAR, HondaFlags, CarControllerParams
 
 # CAN bus layout with relay
 # 0 = ACC-CAN - radar side
@@ -87,9 +87,12 @@ def create_acc_commands(packer, CAN, enabled, active, accel, gas, stopping_count
   }
 
   if CP.flags & HondaFlags.BOSCH_RADARLESS:
+    # the ADX and the Civic hybrids barely slow unless this is on the whole time they brake
+    # on the others it's what lets the engine stop, after 4 seconds (50 Hz)
+    needs_brake_assist = CP.carFingerprint == CAR.ACURA_ADX or (CP.carFingerprint == CAR.HONDA_CIVIC_2022 and CP.flags & HondaFlags.HYBRID)
     acc_control_values.update({
       "CONTROL_ON": enabled,
-      "IDLESTOP_ALLOW": stopping_counter > 200,  # allow idle stop after 4 seconds (50 Hz)
+      "COMPUTER_BRAKE_ASSIST": braking if needs_brake_assist else stopping_counter > 200,
     })
   else:
     acc_control_values.update({
