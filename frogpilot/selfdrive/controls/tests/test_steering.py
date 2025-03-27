@@ -8,6 +8,7 @@ from parameterized import parameterized
 from cereal import car
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car.car_helpers import interfaces
+from openpilot.selfdrive.car.gm.values import CAR as GM
 from openpilot.selfdrive.car.honda.values import CAR as HONDA
 from openpilot.selfdrive.car.nissan.values import CAR as NISSAN
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
@@ -67,3 +68,31 @@ class TestSteering:
       steering = SteeringDriver(candidate)
 
       assert steering.warns(requested, 20., angle=steering.get_angle(actual, 20.)) == warning, (requested, actual)
+
+  def test_rolling_back(self):
+    for v_ego, steers in ((-4., True), (-2., False)):
+      steering = SteeringDriver(GM.CHEVROLET_VOLT)
+      for _ in range(int(1 / DT_CTRL)):
+        lateral_accel, _ = steering.step(True, 1., v_ego)
+
+      assert (lateral_accel == pytest.approx(1.)) == steers, v_ego
+
+  def test_standstill(self):
+    for steers in (True, False):
+      steering = SteeringDriver(NISSAN.NISSAN_LEAF)
+      steering.controls.CP.steerAtStandstill = steers
+      for _ in range(int(1 / DT_CTRL)):
+        lateral_accel, _ = steering.step(True, 1e-3, 0.1)
+
+      assert (lateral_accel == pytest.approx(1e-3)) == steers
+
+  def test_start_in_turn(self):
+    steering = SteeringDriver(HONDA.HONDA_CIVIC)
+    angle = steering.get_angle(2., 20.)
+
+    for _ in range(int(1 / DT_CTRL)):
+      steering.step(False, 0., 20., angle=angle)
+
+    lateral_accel, _ = steering.step(True, 0., 20., angle=angle)
+
+    assert lateral_accel == pytest.approx(2. - 5. * DT_CTRL, abs=0.01)
