@@ -201,6 +201,7 @@ struct CarState {
   steeringPressed @9 :Bool;        # if the user is using the steering wheel
   steerFaultTemporary @35 :Bool;   # temporary EPS fault
   steerFaultPermanent @36 :Bool;   # permanent EPS fault
+  invalidLkasSetting @55 :Bool;    # stock LKAS is incorrectly configured (i.e. on or off)
   stockAeb @30 :Bool;
   stockFcw @31 :Bool;
   espDisabled @32 :Bool;
@@ -295,6 +296,11 @@ struct CarState {
   steeringRateLimitedDEPRECATED @29 :Bool;
   canMonoTimesDEPRECATED @12: List(UInt64);
   canRcvTimeoutDEPRECATED @49 :Bool;
+
+  # Where newer openpilot has fields 0.9.7 doesn't fill, so the ones after them stay in the same place in a log
+  reserved52 @52 :Bool;
+  reserved53 @53 :Float32;
+  reserved54 @54 :Float32;
 }
 
 # ******* radar state @ 20hz *******
