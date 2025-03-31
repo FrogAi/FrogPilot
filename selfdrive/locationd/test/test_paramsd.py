@@ -38,3 +38,9 @@ class TestParamsd:
     drive(learner, 10., GearShifter.drive, 20.)
 
     assert offset(learner) == pytest.approx(2., abs=0.1)
+
+  def test_wild_yaw_rate(self, learner):
+    drive(learner, 20., GearShifter.drive, 20., yaw_rate=3.)
+
+    # It counts as going straight, give or take 10 degrees a second, so the learner finds the wheel's center slowly
+    assert 0.1 < offset(learner) < 1.
