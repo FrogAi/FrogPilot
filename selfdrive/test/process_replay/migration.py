@@ -2,6 +2,7 @@ from collections import defaultdict
 
 from cereal import messaging
 from openpilot.selfdrive.car.fingerprints import MIGRATION
+from openpilot.selfdrive.car.gm.values import GMSafetyFlags
 from openpilot.selfdrive.test.process_replay.vision_meta import meta_from_encode_index
 from openpilot.selfdrive.car.toyota.values import EPS_SCALE
 from openpilot.system.manager.process_config import managed_processes
@@ -91,6 +92,8 @@ def migrate_pandaStates(lr):
   all_msgs = []
   # TODO: safety param migration should be handled automatically
   safety_param_migration = {
+    "CHEVROLET_BOLT_EUV": GMSafetyFlags.EV.value | Panda.FLAG_GM_HW_CAM,
+    "CHEVROLET_VOLT": GMSafetyFlags.EV.value,
     "TOYOTA_PRIUS": EPS_SCALE["TOYOTA_PRIUS"] | Panda.FLAG_TOYOTA_STOCK_LONGITUDINAL,
     "TOYOTA_RAV4": EPS_SCALE["TOYOTA_RAV4"] | Panda.FLAG_TOYOTA_ALT_BRAKE,
     "KIA_EV6": Panda.FLAG_HYUNDAI_EV_GAS | Panda.FLAG_HYUNDAI_CANFD_HDA2,
