@@ -1,6 +1,7 @@
 import re
 
 from cereal import car
+from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.honda.carcontroller import CarController
@@ -38,6 +39,26 @@ class TestHondaDistanceBars:
     parser.update_strings([can_list_to_can_capnp(sends)])
 
     assert parser.vl["ACC_HUD"]["HUD_DISTANCE"] == 3
+
+
+class TestHondaGear:
+  @parameterized.expand([
+    (CAR.HONDA_ACCORD, (), "GEARBOX", 8),
+    (CAR.HONDA_ACCORD, (0x191,), "GEARBOX_15T", 2),
+    (CAR.HONDA_CIVIC_2022, (0x1A3,), "GEARBOX_ALT", 8),
+  ])
+  def test_shifter(self, candidate, addresses, gear_message, reverse):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = fingerprint[1] = dict.fromkeys(addresses, 8)
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+
+    can = [packer.make_can_msg(gear_message, CanBus(CP).pt, {"GEAR_SHIFTER": reverse})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.gearShifter == "reverse"
 
 
 class TestHondaMinEnableSpeed:
