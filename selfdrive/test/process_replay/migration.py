@@ -16,6 +16,7 @@ def migrate_all(lr, old_logtime=False, manager_states=False, panda_states=False,
   msgs = migrate_gpsLocation(msgs)
   msgs = migrate_deviceState(msgs)
   msgs = migrate_carOutput(msgs)
+  msgs = migrate_liveDelay(msgs)
   if manager_states:
     msgs = migrate_managerState(msgs)
   if panda_states:
@@ -84,6 +85,23 @@ def migrate_carOutput(lr):
       co.logMonoTime = msg.logMonoTime
       co.carOutput.actuatorsOutput = msg.carControl.actuatorsOutputDEPRECATED
       all_msgs.append(co.as_reader())
+    all_msgs.append(msg)
+  return all_msgs
+
+
+def migrate_liveDelay(lr):
+  # migration needed only for routes before liveDelay, when steering used the car's own delay
+  if any(msg.which() == "liveDelay" for msg in lr):
+    return lr
+
+  CP = next((msg.carParams for msg in lr if msg.which() == "carParams"), None)
+
+  all_msgs = []
+  for msg in lr:
+    if msg.which() == "liveTorqueParameters":
+      new_msg = messaging.new_message("liveDelay", valid=msg.valid, logMonoTime=msg.logMonoTime)
+      new_msg.liveDelay.lateralDelay = CP.steerActuatorDelay + 0.2
+      all_msgs.append(new_msg.as_reader())
     all_msgs.append(msg)
   return all_msgs
 
