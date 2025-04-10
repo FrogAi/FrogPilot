@@ -225,6 +225,11 @@ static void toyota_rx_hook(const CANPacket_t *to_push) {
     if (!toyota_stock_longitudinal && (addr == 0x343)) {
       stock_ecu_detected = true;  // ACC_CONTROL
     }
+    if (toyota_secoc) {
+      if ((addr == 0x131) || (addr == 0x191) || (addr == 0x412)) {
+        stock_ecu_detected = true;  // STEERING_LTA_2, STEERING_LTA, and LKAS_HUD
+      }
+    }
     generic_rx_checks(stock_ecu_detected);
   }
 }
