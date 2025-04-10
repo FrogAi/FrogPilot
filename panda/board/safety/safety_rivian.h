@@ -74,6 +74,10 @@ static void rivian_rx_hook(const CANPacket_t *to_push) {
   int bus = GET_BUS(to_push);
   int addr = GET_ADDR(to_push);
 
+  // If messages openpilot sends are received on the destination bus, it's an indication
+  // that the relay might be malfunctioning.
+  bool stock_ecu_detected = false;
+
   if (bus == 0)  {
     // Vehicle speed
     if (addr == 0x208) {
@@ -106,10 +110,7 @@ static void rivian_rx_hook(const CANPacket_t *to_push) {
       brake_pressed = GET_BIT(to_push, 23U);
     }
 
-    generic_rx_checks(addr == 0x120);  // ACM_lkaHbaCmd
-    if (rivian_longitudinal) {
-      generic_rx_checks(addr == 0x160);  // ACM_longitudinalRequest
-    }
+    stock_ecu_detected = (addr == 0x120) || (rivian_longitudinal && (addr == 0x160));
   }
 
   if (bus == 2) {
@@ -118,7 +119,11 @@ static void rivian_rx_hook(const CANPacket_t *to_push) {
       const unsigned int feature_status = GET_BYTE(to_push, 2) >> 5;
       pcm_cruise_check(feature_status == 1U);
     }
+
+    stock_ecu_detected = (addr == 0x321) || (!rivian_longitudinal && (addr == 0x162));
   }
+
+  generic_rx_checks(stock_ecu_detected);
 }
 
 static bool rivian_tx_hook(const CANPacket_t *to_send) {
