@@ -26,6 +26,21 @@ class TestHondaFingerprint:
           assert re.match(HONDA_FW_VERSION_RE, fw) is not None, fw
 
 
+class TestHondaCanfd:
+  def test_lane_lines(self):
+    CP = CarInterface.get_params(CAR.HONDA_PILOT_4G, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    parser = CANParser(DBC[CAR.HONDA_PILOT_4G]["pt"], [("LKAS_HUD", 0)], CanBus(CP).pt)
+
+    CC = car.CarControl.new_message()
+    CC.hudControl.lanesVisible = True
+    _, sends = CI.apply(CC.as_reader(), 0)
+    parser.update_strings([can_list_to_can_capnp(sends)])
+
+    assert (parser.vl["LKAS_HUD"]["DASHED_LANES"], parser.vl["LKAS_HUD"]["LANE_LINES"]) == (1, 3)
+
+
 class TestHondaDistanceBars:
   def test_shown(self):
     CP = CarInterface.get_params(CAR.HONDA_ACCORD, gen_empty_fingerprint(), [], docs=False, experimental_long=True)
