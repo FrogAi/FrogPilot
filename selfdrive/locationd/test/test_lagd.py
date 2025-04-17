@@ -23,8 +23,8 @@ def process_messages(mocker, estimator, lag_frames, n_frames, vego=20.0, rejecti
 
   for i in range(n_frames):
     t = i * estimator.dt
-    desired_la = np.cos(t)
-    actual_la = np.cos(t - lag_frames * estimator.dt)
+    desired_la = np.cos(t) * 0.1
+    actual_la = np.cos(t - lag_frames * estimator.dt) * 0.1
 
     # if sample is masked out, set it to desired value (no lag)
     rejected = random.uniform(0, 1) < rejection_threshold
@@ -38,7 +38,7 @@ def process_messages(mocker, estimator, lag_frames, n_frames, vego=20.0, rejecti
       (t, "carState", mocker.Mock(vEgo=vego, steeringPressed=False)),
       (t, "controlsState", mocker.Mock(desiredCurvature=desired_cuvature,
                                         lateralControlState=mocker.Mock(which=mocker.Mock(return_value='debugControlState'), debugControlState=ZeroMock()))),
-      (t, "liveLocationKalman", mocker.Mock(angularVelocityCalibrated=mocker.Mock(value=[0, 0, actual_yr]))),
+      (t, "liveLocationKalman", mocker.Mock(angularVelocityCalibrated=mocker.Mock(value=[0, 0, actual_yr], std=[0, 0, 0], valid=True), posenetOK=True, inputsOK=True)),
     ]
     for t, w, m in msgs:
       estimator.handle_log(t, w, m)
