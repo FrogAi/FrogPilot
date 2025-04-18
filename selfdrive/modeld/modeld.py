@@ -33,6 +33,13 @@ MODEL_PATHS = {
 
 METADATA_PATH = Path(__file__).parent / 'models/supercombo_metadata.pkl'
 
+
+def get_action_from_model(model_output: dict[str, np.ndarray], prev_action: log.ModelDataV2.Action) -> log.ModelDataV2.Action:
+  desired_curvature = model_output['desired_curvature'][0, 0]
+
+  return log.ModelDataV2.Action(desiredCurvature=float(desired_curvature))
+
+
 class FrameMeta:
   frame_id: int = 0
   timestamp_sof: int = 0
@@ -178,6 +185,7 @@ def main(demo=False):
 
   # TODO this needs more thought, use .2s extra for now to estimate other delays
   steer_delay = CP.steerActuatorDelay + .2
+  prev_action = log.ModelDataV2.Action()
 
   DH = DesireHelper()
 
@@ -261,7 +269,9 @@ def main(demo=False):
     if model_output is not None:
       modelv2_send = messaging.new_message('modelV2')
       posenet_send = messaging.new_message('cameraOdometry')
-      fill_model_msg(modelv2_send, model_output, publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id, frame_drop_ratio,
+
+      action = get_action_from_model(model_output, prev_action)
+      fill_model_msg(modelv2_send, model_output, action, publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id, frame_drop_ratio,
                       meta_main.timestamp_eof, model_execution_time, live_calib_seen)
 
       desire_state = modelv2_send.modelV2.meta.desireState
