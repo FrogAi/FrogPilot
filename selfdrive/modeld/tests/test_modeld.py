@@ -1,17 +1,31 @@
 import numpy as np
+import pytest
 import random
 
 import cereal.messaging as messaging
+from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.transformations.camera import DEVICE_CAMERAS
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.car.car_helpers import write_car_param
+from openpilot.selfdrive.modeld.modeld import get_action_from_model
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.selfdrive.test.process_replay.vision_meta import meta_from_camera_state
 
 CAM = DEVICE_CAMERAS[("tici", "ar0231")].fcam
 IMG = np.zeros(int(CAM.width*CAM.height*(3/2)), dtype=np.uint8)
 IMG_BYTES = IMG.flatten().tobytes()
+
+
+class TestAction:
+  def test_standstill(self):
+    model_output = {"desired_curvature": np.array([[0.02]])}
+    prev_action = log.ModelDataV2.Action(desiredCurvature=0.01)
+
+    for v_ego, curvature in ((0.3, 0.01), (0.4, 0.02)):
+      action = get_action_from_model(model_output, prev_action, v_ego)
+
+      assert action.desiredCurvature == pytest.approx(curvature), v_ego
 
 
 class TestModeld:

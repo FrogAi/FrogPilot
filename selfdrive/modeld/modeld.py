@@ -33,9 +33,15 @@ MODEL_PATHS = {
 
 METADATA_PATH = Path(__file__).parent / 'models/supercombo_metadata.pkl'
 
+MIN_LAT_CONTROL_SPEED = 0.3
 
-def get_action_from_model(model_output: dict[str, np.ndarray], prev_action: log.ModelDataV2.Action) -> log.ModelDataV2.Action:
-  desired_curvature = model_output['desired_curvature'][0, 0]
+
+def get_action_from_model(model_output: dict[str, np.ndarray], prev_action: log.ModelDataV2.Action,
+                          v_ego: float) -> log.ModelDataV2.Action:
+  if v_ego > MIN_LAT_CONTROL_SPEED:
+    desired_curvature = model_output['desired_curvature'][0, 0]
+  else:
+    desired_curvature = prev_action.desiredCurvature
 
   return log.ModelDataV2.Action(desiredCurvature=float(desired_curvature))
 
@@ -270,7 +276,8 @@ def main(demo=False):
       modelv2_send = messaging.new_message('modelV2')
       posenet_send = messaging.new_message('cameraOdometry')
 
-      action = get_action_from_model(model_output, prev_action)
+      action = get_action_from_model(model_output, prev_action, v_ego)
+      prev_action = action
       fill_model_msg(modelv2_send, model_output, action, publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id, frame_drop_ratio,
                       meta_main.timestamp_eof, model_execution_time, live_calib_seen)
 
