@@ -36,6 +36,7 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     preEnableStandstill @73;  # added during pre-enable state with brake
     gasPressedOverride @108;  # added when user is pressing gas with no disengage on gas
     steerOverride @114;
+    steerDisengage @128;  # exits active state
     cruiseDisabled @14;
     speedTooLow @17;
     outOfSpace @18;
@@ -151,7 +152,6 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     longitudinalManeuverDEPRECATED @124;
     reserved126DEPRECATED @126;
     reserved127DEPRECATED @127;
-    reserved128DEPRECATED @128;
     reserved129DEPRECATED @129;
     reserved130DEPRECATED @130;
     reserved131DEPRECATED @131;
