@@ -277,6 +277,12 @@ void generic_rx_checks(bool stock_ecu_detected) {
   }
   regen_braking_prev = regen_braking;
 
+  // exit controls on rising edge of steering override/disengage
+  if (steering_disengage && !steering_disengage_prev) {
+    controls_allowed = false;
+  }
+  steering_disengage_prev = steering_disengage;
+
   // check if stock ECU is on bus broken by car harness
   if ((safety_mode_cnt > RELAY_TRNS_TIMEOUT) && stock_ecu_detected) {
     relay_malfunction_set();
@@ -338,6 +344,8 @@ int set_safety_hooks(uint16_t mode, uint16_t param) {
   regen_braking = false;
   regen_braking_prev = false;
   cruise_engaged_prev = false;
+  steering_disengage = false;
+  steering_disengage_prev = false;
   vehicle_moving = false;
   acc_main_on = false;
   cruise_button_prev = 0;
