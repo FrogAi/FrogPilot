@@ -297,7 +297,7 @@ class CarInterfaceBase(ABC):
       events.add(EventName.accFaulted)
     if cs_out.steeringPressed:
       events.add(EventName.steerOverride)
-    if cs_out.steeringDisengage:
+    if cs_out.steeringDisengage and not self.CS.out.steeringDisengage:
       events.add(EventName.steerDisengage)
     if cs_out.brakePressed and cs_out.standstill:
       events.add(EventName.preEnableStandstill)
