@@ -7,7 +7,7 @@ from pathlib import Path
 from openpilot.system.hardware.hw import Paths
 
 from openpilot.common.swaglog import cloudlog
-from openpilot.system.loggerd.uploader import main, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE
+from openpilot.system.loggerd.uploader import Uploader, main, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE
 
 from openpilot.system.loggerd.tests.loggerd_tests_common import UploaderTestCase
 
@@ -172,6 +172,17 @@ class TestUploader(UploaderTestCase):
     self.join_thread()
 
     assert len(log_handler.upload_order) == 0, "File uploaded again"
+
+  def test_metered_upload_after_flag(self):
+    flagged_seg = self.seg_format.format(0)
+    for seg_dir in (flagged_seg, self.seg_format2.format(0)):
+      self.make_file_with_data(seg_dir, "qcamera.ts")
+
+    # what loggerd saves on the first flag
+    self.params.put("AthenadRecentlyViewedRoutes", "," + flagged_seg.rsplit("--", 1)[0])
+    upload_files = Uploader("", Paths.log_root()).list_upload_files(metered=True)
+
+    assert [key for _, key, _ in upload_files] == [f"{flagged_seg}/qcamera.ts"]
 
   def test_clear_locks_on_startup(self):
     f_paths = self.gen_files(lock=True, boot=False)
