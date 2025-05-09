@@ -121,6 +121,7 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     actuatorsApiUnavailable @120;
     espActive @121;
     personalityChanged @122;
+    userFlag @127;
 
     radarCanErrorDEPRECATED @15;
     communityFeatureDisallowedDEPRECATED @62;
@@ -151,7 +152,6 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     aebDEPRECATED @123;
     longitudinalManeuverDEPRECATED @124;
     reserved126DEPRECATED @126;
-    reserved127DEPRECATED @127;
     reserved129DEPRECATED @129;
     reserved130DEPRECATED @130;
     reserved131DEPRECATED @131;

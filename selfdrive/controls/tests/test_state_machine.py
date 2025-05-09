@@ -38,6 +38,18 @@ class TestStateMachine:
     self.controlsd.soft_disable_timer = int(SOFT_DISABLE_TIME / DT_CTRL)
     self.CS = car.CarState()
 
+  def set_healthy(self):
+    self.controlsd.initialized = True
+    self.controlsd.startup_event = None
+    self.CS.canValid = True
+
+    sm = self.controlsd.sm
+    sm.alive = dict.fromkeys(sm.data, True)
+    sm.freq_ok = dict.fromkeys(sm.data, True)
+
+    sm.data["deviceState"] = log.DeviceState.new_message(freeSpacePercent=100).as_reader()
+    sm.data["liveCalibration"] = log.LiveCalibrationData.new_message(calStatus="calibrated").as_reader()
+
   def test_immediate_disable(self):
     for state in ALL_STATES:
       for et in MAINTAIN_STATES[state]:
@@ -46,6 +58,14 @@ class TestStateMachine:
         self.controlsd.state_transition(self.CS)
         assert State.disabled == self.controlsd.state
         self.controlsd.events.clear()
+
+  def test_bookmark(self):
+    self.set_healthy()
+    self.controlsd.CP.passive = True
+    self.controlsd.sm.updated["userFlag"] = True
+    self.controlsd.update_events(self.CS)
+
+    assert self.controlsd.events.names == [EventName.userFlag]
 
   def test_brake_hold(self):
     self.controlsd.events.add(EventName.brakeHold)

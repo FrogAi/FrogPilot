@@ -1,3 +1,4 @@
+import copy
 import random
 
 from openpilot.selfdrive.controls.lib.events import Alert, EVENTS
@@ -14,7 +15,7 @@ class TestAlertManager:
       alert = None
       while not isinstance(alert, Alert):
         event = random.choice([e for e in EVENTS.values() if len(e)])
-        alert = random.choice(list(event.values()))
+        alert = copy.copy(random.choice(list(event.values())))
 
       alert.duration = duration
 
