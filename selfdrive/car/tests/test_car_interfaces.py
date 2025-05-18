@@ -11,6 +11,7 @@ from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.car_helpers import interfaces
 from openpilot.selfdrive.car.fingerprints import all_known_cars
+from openpilot.selfdrive.car.ford.values import CAR as FORD
 from openpilot.selfdrive.car.fw_versions import FW_VERSIONS, FW_QUERY_CONFIGS
 from openpilot.selfdrive.car.hyundai.values import CAR as HYUNDAI
 from openpilot.selfdrive.car.interfaces import get_interface_attr
@@ -162,11 +163,13 @@ class TestCarInterfaces:
     assert len(none_brands_in_ret) == 0, f'Brands with None values in ignore_none=True result: {none_brands_in_ret}'
 
   @parameterized.expand([
+    (FORD.FORD_BRONCO_SPORT_MK1, "PowertrainData_10", "TrnRng_D_Rq", {3, 5}),  # Drive, Low
     (HYUNDAI.HYUNDAI_SONATA, "LVR12", "CF_Lvr_Gear", {5, 8, 12}),  # D, S, T
   ])
   def test_drivable_gears(self, car_name, message, signal, drivable_gears):
     CarInterface, CarController, CarState = interfaces[car_name]
     fingerprint = gen_empty_fingerprint()
+    fingerprint[0][0x5A] = 8  # Fords with an automatic transmission
 
     car_interface = CarInterface(CarInterface.get_params(car_name, fingerprint, [], experimental_long=False, docs=False), CarController, CarState)
     packer = CANPacker(car_interface.cp.dbc_name.decode())
