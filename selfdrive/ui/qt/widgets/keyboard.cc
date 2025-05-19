@@ -13,6 +13,8 @@ const QString ENTER_KEY = "→";
 const QString SHIFT_KEY = "⇧";
 const QString CAPS_LOCK_KEY = "⇪";
 
+const int DOUBLE_CLICK_THRESHOLD = 500;  // milliseconds
+
 const QMap<QString, int> KEY_STRETCH = {{"  ", 3}, {ENTER_KEY, 2}};
 
 const QStringList CONTROL_BUTTONS = {SHIFT_KEY, CAPS_LOCK_KEY, "ABC", "#+=", "123", BACKSPACE_KEY, ENTER_KEY};
@@ -144,7 +146,12 @@ Keyboard::Keyboard(QWidget *parent) : QFrame(parent) {
 }
 
 void Keyboard::handleCapsPress() {
-  shift_state = (shift_state + 1) % 3;
+  if (shift_state == 1 && last_shift_press.hasExpired(DOUBLE_CLICK_THRESHOLD)) {
+    shift_state = 0;
+  } else {
+    shift_state = (shift_state + 1) % 3;
+  }
+  last_shift_press.start();
   bool is_uppercase = shift_state > 0;
   main_layout->setCurrentIndex(is_uppercase);
 
