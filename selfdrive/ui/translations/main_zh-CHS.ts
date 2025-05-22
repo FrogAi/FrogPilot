@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation>网络名称：&quot;%1&quot;</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>默认</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>按流量计费</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>不按流量计费</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>Wi-Fi 网络计费方式</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

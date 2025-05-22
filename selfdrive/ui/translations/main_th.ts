@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation>สำหรับ &quot;%1&quot;</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>ค่าเริ่มต้น</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>จำกัดปริมาณ</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>ไม่จำกัดปริมาณ</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>การจำกัดปริมาณข้อมูล Wi-Fi</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation type="unfinished">ﾈｯﾄﾜｰｸ名：%1</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>標準設定</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>従量制</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>定額制</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>従量制Wi-Fi設定</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation type="unfinished">für &quot;%1&quot;</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>getaktet</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>nicht getaktet</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>Getaktetes WLAN-Netzwerk</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

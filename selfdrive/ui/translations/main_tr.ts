@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation type="unfinished">için &quot;%1&quot;</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>varsayılan</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>ölçülü</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>ölçülü değil</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>Ölçülü Wi-Fi Ağı</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

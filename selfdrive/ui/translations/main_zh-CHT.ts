@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation>給 &quot;%1&quot;</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>預設</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>計費</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>非計費</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>Wi-Fi 網路計費</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

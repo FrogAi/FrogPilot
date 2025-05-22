@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation>&quot;%1&quot;에 접속하려면 비밀번호가 필요합니다</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>기본값</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>종량제</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>비종량제</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>Wi-Fi 네트워크 종량제</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

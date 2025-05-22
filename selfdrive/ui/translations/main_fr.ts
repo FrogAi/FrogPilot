@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation>pour &quot;%1&quot;</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>par défaut</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>limité</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>non limité</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>Réseau Wi-Fi limité</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

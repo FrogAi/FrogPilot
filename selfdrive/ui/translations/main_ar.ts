@@ -86,6 +86,22 @@
         <source>for &quot;%1&quot;</source>
         <translation>من أجل &quot;%1&quot;</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>افتراضي</translation>
+    </message>
+    <message>
+        <source>metered</source>
+        <translation>محدودة</translation>
+    </message>
+    <message>
+        <source>unmetered</source>
+        <translation>غير محدودة</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Network Metered</source>
+        <translation>شبكة واي فاي محدودة</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>
