@@ -8,7 +8,8 @@ from openpilot.selfdrive.car.tesla.values import CarControllerParams
 from openpilot.selfdrive.controls.lib.drive_helpers import rate_limit
 from openpilot.selfdrive.controls.lib.vehicle_model import ACCELERATION_DUE_TO_GRAVITY, VehicleModel
 
-MAX_ANGLE_RATE = 10  # deg/20ms frame, EPS faults at 12 at a standstill
+# limit angle rate to both prevent a fault and for low speed comfort (~12 mph rate down to 0 mph)
+MAX_ANGLE_RATE = 5  # deg/20ms frame, EPS faults at 12 at a standstill
 
 ISO_LATERAL_ACCEL = 3.0  # m/s^2
 
