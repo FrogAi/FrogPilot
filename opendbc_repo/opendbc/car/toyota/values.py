@@ -308,6 +308,10 @@ class CAR(Platforms):
     [ToyotaSecOcCarDocs("Toyota Sienna 2021-26", min_enable_speed=MIN_ACC_SPEED)],
     CarSpecs(wheelbase=3.06, steerRatio=17.8, tireStiffnessFactor=0.444),
   )
+  TOYOTA_WILDLANDER = ToyotaSecOCPlatformConfig(
+    [ToyotaSecOcCarDocs("Toyota Wildlander PHEV 2021", min_enable_speed=MIN_ACC_SPEED)],
+    TOYOTA_RAV4_PRIME.specs,
+  )
 
   # Lexus
   LEXUS_CTH = PlatformConfig(
