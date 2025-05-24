@@ -736,3 +736,13 @@ void pcm_cruise_check(bool cruise_engaged) {
   }
   cruise_engaged_prev = cruise_engaged;
 }
+
+void speed_mismatch_check(const float speed_2) {
+  // Disable controls if speeds from two sources are too far apart.
+  // For safety modes that use speed to adjust torque or angle limits
+  const int MAX_SPEED_DELTA = (2 * (int)VEHICLE_SPEED_FACTOR) - 1;  // 2 m/s, less what vehicle_speed's hundredths can round away
+  const int speed_delta = ROUND(speed_2 * VEHICLE_SPEED_FACTOR) - vehicle_speed.values[0];
+  if (max_limit_check(speed_delta, MAX_SPEED_DELTA, -MAX_SPEED_DELTA)) {
+    controls_allowed = false;
+  }
+}
