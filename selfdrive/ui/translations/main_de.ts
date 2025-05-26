@@ -102,6 +102,10 @@
         <source>Wi-Fi Network Metered</source>
         <translation>Getaktetes WLAN-Netzwerk</translation>
     </message>
+    <message>
+        <source>Prevent large data uploads when on a metered Wi-Fi connection</source>
+        <translation>Hochladen großer Dateien über getaktete WLAN-Verbindungen unterbinden</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

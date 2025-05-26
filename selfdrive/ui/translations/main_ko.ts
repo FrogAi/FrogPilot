@@ -102,6 +102,10 @@
         <source>Wi-Fi Network Metered</source>
         <translation>Wi-Fi 네트워크 종량제</translation>
     </message>
+    <message>
+        <source>Prevent large data uploads when on a metered Wi-Fi connection</source>
+        <translation>종량제 Wi-Fi 연결 시 대용량 데이터 업로드를 방지합니다</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

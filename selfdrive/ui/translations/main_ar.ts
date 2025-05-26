@@ -102,6 +102,10 @@
         <source>Wi-Fi Network Metered</source>
         <translation>شبكة واي فاي محدودة</translation>
     </message>
+    <message>
+        <source>Prevent large data uploads when on a metered Wi-Fi connection</source>
+        <translation>منع تحميل البيانات الكبيرة عندما يكون الاتصال بالواي فاي محدوداً</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

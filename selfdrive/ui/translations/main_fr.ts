@@ -102,6 +102,10 @@
         <source>Wi-Fi Network Metered</source>
         <translation>Réseau Wi-Fi limité</translation>
     </message>
+    <message>
+        <source>Prevent large data uploads when on a metered Wi-Fi connection</source>
+        <translation>Éviter les transferts de données importants sur une connexion Wi-Fi limitée</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

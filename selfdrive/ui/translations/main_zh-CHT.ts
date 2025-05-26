@@ -102,6 +102,10 @@
         <source>Wi-Fi Network Metered</source>
         <translation>Wi-Fi 網路計費</translation>
     </message>
+    <message>
+        <source>Prevent large data uploads when on a metered Wi-Fi connection</source>
+        <translation>使用計費的 Wi-Fi 網路時，防止上傳大量的數據</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

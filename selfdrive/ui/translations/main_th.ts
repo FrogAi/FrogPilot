@@ -102,6 +102,10 @@
         <source>Wi-Fi Network Metered</source>
         <translation>การจำกัดปริมาณข้อมูล Wi-Fi</translation>
     </message>
+    <message>
+        <source>Prevent large data uploads when on a metered Wi-Fi connection</source>
+        <translation>ปิดการอัปโหลดข้อมูลขนาดใหญ่เมื่อเชื่อมต่อ Wi-Fi แบบจำกัดปริมาณ</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>

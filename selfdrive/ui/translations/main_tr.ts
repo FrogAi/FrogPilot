@@ -102,6 +102,10 @@
         <source>Wi-Fi Network Metered</source>
         <translation>Ölçülü Wi-Fi Ağı</translation>
     </message>
+    <message>
+        <source>Prevent large data uploads when on a metered Wi-Fi connection</source>
+        <translation>Ölçülü bir Wi-Fi bağlantısındayken büyük veri yüklemelerini engelle</translation>
+    </message>
 </context>
 <context>
     <name>AnnotatedCameraWidget</name>
