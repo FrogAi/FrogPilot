@@ -76,6 +76,15 @@ class TestStateMachine:
       self.controlsd.state_transition(self.CS)
       assert self.controlsd.state == State.enabled
 
+  def test_ldw_switch(self, mocker):
+    one_pass = mocker.Mock()
+    one_pass.is_set.side_effect = [False, True]
+
+    self.controlsd.params.put_bool("IsLdwEnabled", True)
+    self.controlsd.params_thread(one_pass)
+
+    assert self.controlsd.is_ldw_enabled
+
   def test_learner_waits_for_calibration(self):
     self.controlsd.initialized = True
 
