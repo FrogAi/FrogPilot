@@ -325,6 +325,14 @@
         <source>PAIR</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Disengage to Reset Calibration</source>
+        <translation>Zum Zurücksetzen der Kalibrierung openpilot deaktivieren</translation>
+    </message>
+    <message>
+        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation> Das Zurücksetzen der Kalibrierung startet openpilot neu, wenn das Auto eingeschaltet ist.</translation>
+    </message>
 </context>
 <context>
     <name>DriverViewWindow</name>
@@ -1197,8 +1205,8 @@ This may take up to a minute.</source>
         <translation>Benutze das openpilot-System als adaptiven Tempomaten und Spurhalteassistenten. Deine Aufmerksamkeit ist jederzeit erforderlich, um diese Funktion zu nutzen.</translation>
     </message>
     <message>
-        <source>Changing this setting will restart openpilot if the car is powered on.</source>
-        <translation>Durch Ändern dieser Einstellung wird openpilot neu gestartet, wenn das Auto eingeschaltet ist.</translation>
+        <source> Changing this setting will restart openpilot if the car is powered on.</source>
+        <translation> Durch Ändern dieser Einstellung wird openpilot neu gestartet, wenn das Auto eingeschaltet ist.</translation>
     </message>
 </context>
 <context>

@@ -325,6 +325,14 @@
         <source>PAIR</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Disengage to Reset Calibration</source>
+        <translation>Désengager pour réinitialiser la calibration</translation>
+    </message>
+    <message>
+        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation> La réinitialisation de la calibration redémarrera openpilot si la voiture est sous tension.</translation>
+    </message>
 </context>
 <context>
     <name>DriverViewWindow</name>
@@ -1195,8 +1203,8 @@ Cela peut prendre jusqu&apos;à une minute.</translation>
         <translation>Utilisez le système openpilot pour le régulateur de vitesse adaptatif et l&apos;assistance au maintien de voie. Votre attention est requise en permanence pour utiliser cette fonctionnalité.</translation>
     </message>
     <message>
-        <source>Changing this setting will restart openpilot if the car is powered on.</source>
-        <translation>La modification de ce paramètre redémarrera openpilot si la voiture est sous tension.</translation>
+        <source> Changing this setting will restart openpilot if the car is powered on.</source>
+        <translation> La modification de ce paramètre redémarrera openpilot si la voiture est sous tension.</translation>
     </message>
 </context>
 <context>

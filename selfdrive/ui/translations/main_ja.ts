@@ -325,6 +325,14 @@
         <source>PAIR</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Disengage to Reset Calibration</source>
+        <translation>キャリブレーションをリセットするには openpilot をキャンセルしてください</translation>
+    </message>
+    <message>
+        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation> 車の電源が入っている場合、キャリブレーションをリセットすると openpilot が再起動します。</translation>
+    </message>
 </context>
 <context>
     <name>DriverViewWindow</name>
@@ -1189,8 +1197,8 @@ This may take up to a minute.</source>
         <translation>openpilotによるアダプティブクルーズコントロールとレーンキーピングドライバーアシストを利用します。この機能を利用する際は、常に前方への注意が必要です。</translation>
     </message>
     <message>
-        <source>Changing this setting will restart openpilot if the car is powered on.</source>
-        <translation>車の電源が入っている場合、この設定を変更すると openpilot が再起動します。</translation>
+        <source> Changing this setting will restart openpilot if the car is powered on.</source>
+        <translation> 車の電源が入っている場合、この設定を変更すると openpilot が再起動します。</translation>
     </message>
 </context>
 <context>

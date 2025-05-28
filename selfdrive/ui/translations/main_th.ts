@@ -325,6 +325,14 @@
         <source>PAIR</source>
         <translation>จับคู่</translation>
     </message>
+    <message>
+        <source>Disengage to Reset Calibration</source>
+        <translation>ยกเลิกระบบช่วยขับเพื่อรีเซ็ตการคาลิเบรท</translation>
+    </message>
+    <message>
+        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation> การรีเซ็ตการคาลิเบรทจะรีสตาร์ท openpilot หากรถติดเครื่องยนต์อยู่</translation>
+    </message>
 </context>
 <context>
     <name>DriverViewWindow</name>
@@ -1191,8 +1199,8 @@ This may take up to a minute.</source>
         <translation>ใช้ระบบ openpilot สำหรับระบบควบคุมความเร็วอัตโนมัติ และระบบช่วยควบคุมรถให้อยู่ในเลน คุณจำเป็นต้องให้ความสนใจตลอดเวลาที่ใช้คุณสมบัตินี้</translation>
     </message>
     <message>
-        <source>Changing this setting will restart openpilot if the car is powered on.</source>
-        <translation>การเปลี่ยนการตั้งค่านี้จะรีสตาร์ท openpilot หากรถติดเครื่องยนต์อยู่</translation>
+        <source> Changing this setting will restart openpilot if the car is powered on.</source>
+        <translation> การเปลี่ยนการตั้งค่านี้จะรีสตาร์ท openpilot หากรถติดเครื่องยนต์อยู่</translation>
     </message>
 </context>
 <context>

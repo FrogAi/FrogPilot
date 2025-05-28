@@ -325,6 +325,14 @@
         <source>PAIR</source>
         <translation>إقران</translation>
     </message>
+    <message>
+        <source>Disengage to Reset Calibration</source>
+        <translation>فك الارتباط من أجل إعادة ضبط المعايرة</translation>
+    </message>
+    <message>
+        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation> ستؤدي إعادة ضبط المعايرة إلى إعادة تشغيل openpilot إذا كانت السيارة قيد التشغيل.</translation>
+    </message>
 </context>
 <context>
     <name>DriverViewWindow</name>
@@ -1211,8 +1219,8 @@ This may take up to a minute.</source>
         <translation>استخدم نظام openpilot من أجل الضبط التكيفي للسرعة والحفاظ على مساعدة السائق للبقاء في المسار. انتباهك مطلوب في جميع الأوقات مع استخدام هذه الميزة.</translation>
     </message>
     <message>
-        <source>Changing this setting will restart openpilot if the car is powered on.</source>
-        <translation>سيؤدي تغيير هذا الإعداد إلى إعادة تشغيل openpilot إذا كانت السيارة قيد التشغيل.</translation>
+        <source> Changing this setting will restart openpilot if the car is powered on.</source>
+        <translation> سيؤدي تغيير هذا الإعداد إلى إعادة تشغيل openpilot إذا كانت السيارة قيد التشغيل.</translation>
     </message>
 </context>
 <context>

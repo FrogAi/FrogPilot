@@ -325,6 +325,14 @@
         <source>PAIR</source>
         <translation>配對</translation>
     </message>
+    <message>
+        <source>Disengage to Reset Calibration</source>
+        <translation>請先取消控車才能重設校準</translation>
+    </message>
+    <message>
+        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation> 若車輛通電，重設校準將重新啟動 openpilot。</translation>
+    </message>
 </context>
 <context>
     <name>DriverViewWindow</name>
@@ -1191,8 +1199,8 @@ This may take up to a minute.</source>
         <translation>使用 openpilot 的主動式巡航和車道保持功能，開啟後您需要持續集中注意力。</translation>
     </message>
     <message>
-        <source>Changing this setting will restart openpilot if the car is powered on.</source>
-        <translation>若車輛通電，變更此設定將重新啟動 openpilot。</translation>
+        <source> Changing this setting will restart openpilot if the car is powered on.</source>
+        <translation> 若車輛通電，變更此設定將重新啟動 openpilot。</translation>
     </message>
 </context>
 <context>

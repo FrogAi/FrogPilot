@@ -325,6 +325,14 @@
         <source>PAIR</source>
         <translation>PAREAR</translation>
     </message>
+    <message>
+        <source>Disengage to Reset Calibration</source>
+        <translation>Desacione para Resetar a Calibragem</translation>
+    </message>
+    <message>
+        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation> Resetar a calibragem reiniciará o openpilot se o carro estiver ligado.</translation>
+    </message>
 </context>
 <context>
     <name>DriverViewWindow</name>
@@ -1195,8 +1203,8 @@ Isso pode levar até um minuto.</translation>
         <translation>Use o sistema openpilot para controle de cruzeiro adaptativo e assistência ao motorista de manutenção de faixa. Sua atenção é necessária o tempo todo para usar esse recurso.</translation>
     </message>
     <message>
-        <source>Changing this setting will restart openpilot if the car is powered on.</source>
-        <translation>Alterar esta configuração reiniciará o openpilot se o carro estiver ligado.</translation>
+        <source> Changing this setting will restart openpilot if the car is powered on.</source>
+        <translation> Alterar esta configuração reiniciará o openpilot se o carro estiver ligado.</translation>
     </message>
 </context>
 <context>
