@@ -132,6 +132,7 @@ public:
 signals:
   void uiUpdate(const UIState &s);
   void offroadTransition(bool offroad);
+  void engagedChanged(bool engaged);
   void primeChanged(bool prime);
   void primeTypeChanged(PrimeType prime_type);
 
@@ -141,6 +142,7 @@ private slots:
 private:
   QTimer *timer;
   bool started_prev = false;
+  bool engaged_prev = false;
   PrimeType prime_type = PrimeType::UNKNOWN;
 };
 

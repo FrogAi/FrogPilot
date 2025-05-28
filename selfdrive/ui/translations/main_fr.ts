@@ -1063,10 +1063,6 @@ Cela peut prendre jusqu&apos;à une minute.</translation>
         <translation>Activer openpilot</translation>
     </message>
     <message>
-        <source>Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature. Changing this setting takes effect when the car is powered off.</source>
-        <translation>Utilisez le système openpilot pour le régulateur de vitesse adaptatif et l&apos;assistance au maintien de voie. Votre attention est requise en permanence pour utiliser cette fonctionnalité. La modification de ce paramètre prend effet lorsque la voiture est éteinte.</translation>
-    </message>
-    <message>
         <source>openpilot Longitudinal Control (Alpha)</source>
         <translation>Contrôle longitudinal openpilot (Alpha)</translation>
     </message>
@@ -1193,6 +1189,14 @@ Cela peut prendre jusqu&apos;à une minute.</translation>
     <message>
         <source>Enable driver monitoring even when openpilot is not engaged.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature.</source>
+        <translation>Utilisez le système openpilot pour le régulateur de vitesse adaptatif et l&apos;assistance au maintien de voie. Votre attention est requise en permanence pour utiliser cette fonctionnalité.</translation>
+    </message>
+    <message>
+        <source>Changing this setting will restart openpilot if the car is powered on.</source>
+        <translation>La modification de ce paramètre redémarrera openpilot si la voiture est sous tension.</translation>
     </message>
 </context>
 <context>
