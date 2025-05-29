@@ -407,6 +407,12 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
                                        "Turn off stock LKAS to engage"),
   },
 
+  EventName.invalidAutosteerSetting: {
+    ET.PERMANENT: NormalPermanentAlert("Invalid LKAS setting",
+                                       "Switch to Traffic-Aware Cruise Control to engage"),
+    ET.NO_ENTRY: NoEntryAlert("Invalid LKAS setting"),
+  },
+
   EventName.cruiseMismatch: {
     #ET.PERMANENT: ImmediateDisableAlert("openpilot failed to cancel cruise"),
   },

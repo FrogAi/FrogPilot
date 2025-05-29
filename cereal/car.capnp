@@ -76,6 +76,7 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     laneChange @59;
     lowMemory @63;
     stockAeb @64;
+    invalidAutosteerSetting @130;
     ldw @65;
     carUnrecognized @66;
     invalidLkasSetting @69;
@@ -153,7 +154,6 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     longitudinalManeuverDEPRECATED @124;
     reserved126DEPRECATED @126;
     reserved129DEPRECATED @129;
-    reserved130DEPRECATED @130;
     reserved131DEPRECATED @131;
   }
 }

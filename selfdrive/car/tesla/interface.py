@@ -26,9 +26,15 @@ class CarInterface(CarInterfaceBase):
 
     return ret
 
+  # returns a car.CarState
   def _update(self, c):
     ret = self.CS.update(self.cp, self.cp_cam)
 
-    ret.events = self.create_common_events(ret).to_msg()
+    events = self.create_common_events(ret)
+
+    if ret.invalidLkasSetting:
+      events.add(car.CarEvent.EventName.invalidAutosteerSetting)
+
+    ret.events = events.to_msg()
 
     return ret
