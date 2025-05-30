@@ -90,6 +90,7 @@ typedef struct {
   const bool angle_is_curvature;         // if true, we can apply max lateral acceleration limits
   const bool enforce_angle_error;        // enables max_angle_error check
   const bool inactive_angle_is_zero;     // if false, enforces angle near meas when disabled (default)
+  const uint32_t frequency;              // Hz, used by steer_angle_cmd_checks_vm
 } SteeringLimits;
 
 // parameters for lateral accel/jerk angle limiting using a simple vehicle model
