@@ -84,7 +84,8 @@ static bool tesla_get_quality_flag_valid(const CANPacket_t *to_push) {
   if (addr == 0x155) {
     valid = GET_BIT(to_push, 40U);  // ESP_wheelSpeedsQF
   } else if (addr == 0x39d) {
-    valid = (GET_BYTE(to_push, 2) & 0x03U) != 3U;  // IBST_driverBrakeApply=FAULT
+    int user_brake_status = GET_BYTE(to_push, 2) & 0x03U;
+    valid = (user_brake_status != 0) && (user_brake_status != 3);  // IBST_driverBrakeApply=NOT_INIT_OR_OFF, FAULT
   } else {
   }
   return valid;
