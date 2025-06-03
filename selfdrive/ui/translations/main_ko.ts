@@ -60,7 +60,7 @@
     </message>
     <message>
         <source>Cellular Metered</source>
-        <translation>데이터 요금제</translation>
+        <translation>모바일 데이터 종량제</translation>
     </message>
     <message>
         <source>Prevent large data uploads when on a metered connection</source>
