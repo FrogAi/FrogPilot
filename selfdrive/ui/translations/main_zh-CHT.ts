@@ -60,7 +60,7 @@
     </message>
     <message>
         <source>Cellular Metered</source>
-        <translation>行動網路</translation>
+        <translation>計費的行動網路</translation>
     </message>
     <message>
         <source>Prevent large data uploads when on a metered connection</source>
