@@ -266,10 +266,6 @@
         <translation>關機</translation>
     </message>
     <message>
-        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down. openpilot is continuously calibrating, resetting is rarely required.</source>
-        <translation>openpilot 需要將裝置固定在左右偏差 4° 以內，朝上偏差 5° 以內或朝下偏差 9° 以內。鏡頭在後台會持續自動校準，很少有需要重置的情況。</translation>
-    </message>
-    <message>
         <source> Your device is pointed %1° %2 and %3° %4.</source>
         <translation> 你的裝置目前朝%2 %1° 以及朝%4 %3° 。</translation>
     </message>
@@ -330,8 +326,42 @@
         <translation>請先取消控車才能重設校準</translation>
     </message>
     <message>
-        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation> 若車輛通電，重設校準將重新啟動 openpilot。</translation>
+        <source> Steering torque response calibration is %1% complete.</source>
+        <translation> 轉向扭矩反應校準已完成 %1%。</translation>
+    </message>
+    <message>
+        <source> Steering torque response calibration is complete.</source>
+        <translation> 轉向扭矩反應校準已完成。</translation>
+    </message>
+    <message>
+        <source>
+openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>
+openpilot 要求裝置安裝在左右 4°、上 5° 或下 9° 以內。</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is %1% complete.</source>
+        <translation>
+
+轉向延遲校準已完成 %1%。</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is complete.</source>
+        <translation>
+
+轉向延遲校準已完成。</translation>
+    </message>
+    <message>
+        <source>
+
+openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>
+
+openpilot 會持續進行校準，因此很少需要重設。若車輛電源開啟，重設校準將會重新啟動 openpilot。</translation>
     </message>
 </context>
 <context>

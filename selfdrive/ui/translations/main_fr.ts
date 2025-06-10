@@ -274,10 +274,6 @@
         <translation>Éteindre</translation>
     </message>
     <message>
-        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down. openpilot is continuously calibrating, resetting is rarely required.</source>
-        <translation>openpilot nécessite que l&apos;appareil soit monté à 4° à gauche ou à droite et à 5° vers le haut ou 9° vers le bas. openpilot se calibre en continu, la réinitialisation est rarement nécessaire.</translation>
-    </message>
-    <message>
         <source> Your device is pointed %1° %2 and %3° %4.</source>
         <translation> Votre appareil est orienté %1° %2 et %3° %4.</translation>
     </message>
@@ -330,8 +326,42 @@
         <translation>Désengager pour réinitialiser la calibration</translation>
     </message>
     <message>
-        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation> La réinitialisation de la calibration redémarrera openpilot si la voiture est sous tension.</translation>
+        <source> Steering torque response calibration is %1% complete.</source>
+        <translation> La calibration de la réponse au couple de direction est terminée à %1%.</translation>
+    </message>
+    <message>
+        <source> Steering torque response calibration is complete.</source>
+        <translation> La calibration de la réponse au couple de direction est terminée.</translation>
+    </message>
+    <message>
+        <source>
+openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>
+openpilot exige que l&apos;appareil soit monté à moins de 4° à gauche ou à droite et à moins de 5° vers le haut ou 9° vers le bas.</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is %1% complete.</source>
+        <translation>
+
+La calibration du délai de réponse de la direction est terminée à %1%.</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is complete.</source>
+        <translation>
+
+La calibration du délai de réponse de la direction est terminée.</translation>
+    </message>
+    <message>
+        <source>
+
+openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>
+
+openpilot se calibre en continu, la réinitialisation est rarement nécessaire. La réinitialisation de la calibration redémarrera openpilot si la voiture est sous tension.</translation>
     </message>
 </context>
 <context>

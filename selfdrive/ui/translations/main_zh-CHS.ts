@@ -266,10 +266,6 @@
         <translation>关机</translation>
     </message>
     <message>
-        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down. openpilot is continuously calibrating, resetting is rarely required.</source>
-        <translation>openpilot要求设备安装的偏航角在左4°和右4°之间，俯仰角在上5°和下9°之间。一般来说，openpilot会持续更新校准，很少需要重置。</translation>
-    </message>
-    <message>
         <source> Your device is pointed %1° %2 and %3° %4.</source>
         <translation> 您的设备校准为%1° %2、%3° %4。</translation>
     </message>
@@ -330,8 +326,42 @@
         <translation>取消openpilot以重置设备校准</translation>
     </message>
     <message>
-        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation> 若车辆通电，重置设备校准将重启 openpilot。</translation>
+        <source> Steering torque response calibration is %1% complete.</source>
+        <translation> 转向扭矩响应校准已完成 %1%。</translation>
+    </message>
+    <message>
+        <source> Steering torque response calibration is complete.</source>
+        <translation> 转向扭矩响应校准已完成。</translation>
+    </message>
+    <message>
+        <source>
+openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>
+openpilot 要求设备安装在左右 4°、上 5° 或下 9° 以内。</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is %1% complete.</source>
+        <translation>
+
+转向延迟校准已完成 %1%。</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is complete.</source>
+        <translation>
+
+转向延迟校准已完成。</translation>
+    </message>
+    <message>
+        <source>
+
+openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>
+
+openpilot 会持续进行校准，因此很少需要重置。如果车辆电源已开启，重置校准会重新启动 openpilot。</translation>
     </message>
 </context>
 <context>

@@ -266,10 +266,6 @@
         <translation>Ausschalten</translation>
     </message>
     <message>
-        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down. openpilot is continuously calibrating, resetting is rarely required.</source>
-        <translation>Damit Openpilot funktioniert, darf die Installationsposition nicht mehr als 4° nach rechts/links, 5° nach oben und 9° nach unten abweichen. Openpilot kalibriert sich durchgehend, ein Zurücksetzen ist selten notwendig.</translation>
-    </message>
-    <message>
         <source> Your device is pointed %1° %2 and %3° %4.</source>
         <translation> Deine Geräteausrichtung ist %1° %2 und %3° %4.</translation>
     </message>
@@ -330,8 +326,42 @@
         <translation>Zum Zurücksetzen der Kalibrierung openpilot deaktivieren</translation>
     </message>
     <message>
-        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation> Das Zurücksetzen der Kalibrierung startet openpilot neu, wenn das Auto eingeschaltet ist.</translation>
+        <source> Steering torque response calibration is %1% complete.</source>
+        <translation> Die Kalibrierung der Lenkmoment-Reaktion ist zu %1% abgeschlossen.</translation>
+    </message>
+    <message>
+        <source> Steering torque response calibration is complete.</source>
+        <translation> Die Kalibrierung der Lenkmoment-Reaktion ist abgeschlossen.</translation>
+    </message>
+    <message>
+        <source>
+openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>
+openpilot erfordert, dass das Gerät innerhalb von 4° nach links oder rechts und innerhalb von 5° nach oben oder 9° nach unten montiert ist.</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is %1% complete.</source>
+        <translation>
+
+Die Kalibrierung der Lenkverzögerung ist zu %1% abgeschlossen.</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is complete.</source>
+        <translation>
+
+Die Kalibrierung der Lenkverzögerung ist abgeschlossen.</translation>
+    </message>
+    <message>
+        <source>
+
+openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>
+
+openpilot kalibriert sich durchgehend, ein Zurücksetzen ist selten notwendig. Das Zurücksetzen der Kalibrierung startet openpilot neu, wenn das Auto eingeschaltet ist.</translation>
     </message>
 </context>
 <context>

@@ -266,10 +266,6 @@
         <translation>전원 끄기</translation>
     </message>
     <message>
-        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down. openpilot is continuously calibrating, resetting is rarely required.</source>
-        <translation>openpilot 장치는 좌우 4°, 위로 5°, 아래로 9° 이내 각도로 장착되어야 합니다. openpilot은 지속적으로 자동 보정되며 재설정은 거의 필요하지 않습니다.</translation>
-    </message>
-    <message>
         <source> Your device is pointed %1° %2 and %3° %4.</source>
         <translation> 사용자의 장치는 %2 %1° 및 %4 %3° 의 방향으로 장착되어 있습니다.</translation>
     </message>
@@ -330,8 +326,42 @@
         <translation>캘리브레이션을 초기화하려면 openpilot을 해제하세요</translation>
     </message>
     <message>
-        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation> 차량 시동이 켜져 있으면 캘리브레이션을 초기화할 때 openpilot이 재시작됩니다.</translation>
+        <source> Steering torque response calibration is %1% complete.</source>
+        <translation> 조향 토크 응답 캘리브레이션이 %1% 진행되었습니다.</translation>
+    </message>
+    <message>
+        <source> Steering torque response calibration is complete.</source>
+        <translation> 조향 토크 응답 캘리브레이션이 완료되었습니다.</translation>
+    </message>
+    <message>
+        <source>
+openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>
+openpilot은 장치를 좌우 4°, 위쪽 5°, 아래쪽 9° 이내로 장착해야 합니다.</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is %1% complete.</source>
+        <translation>
+
+조향 지연 캘리브레이션이 %1% 진행되었습니다.</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is complete.</source>
+        <translation>
+
+조향 지연 캘리브레이션이 완료되었습니다.</translation>
+    </message>
+    <message>
+        <source>
+
+openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>
+
+openpilot은 지속적으로 캘리브레이션되므로 초기화는 거의 필요하지 않습니다. 차량 시동이 켜져 있으면 캘리브레이션을 초기화할 때 openpilot이 재시작됩니다.</translation>
     </message>
 </context>
 <context>

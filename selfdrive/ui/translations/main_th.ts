@@ -266,10 +266,6 @@
         <translation>ปิดเครื่อง</translation>
     </message>
     <message>
-        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down. openpilot is continuously calibrating, resetting is rarely required.</source>
-        <translation>openpilot กำหนดให้ติดตั้งอุปกรณ์ โดยสามารถเอียงด้านซ้ายหรือขวาไม่เกิน 4° และเอียงขึ้นด้านบนไม่เกิน 5° หรือเอียงลงด้านล่างไม่เกิน 9° openpilot ทำการคาลิเบรทอย่างต่อเนื่อง แทบจะไม่จำเป็นต้องทำการรีเซ็ตการคาลิเบรท</translation>
-    </message>
-    <message>
         <source> Your device is pointed %1° %2 and %3° %4.</source>
         <translation> อุปกรณ์ของคุณเอียงไปทาง %2 %1° และ %4 %3°</translation>
     </message>
@@ -330,8 +326,42 @@
         <translation>ยกเลิกระบบช่วยขับเพื่อรีเซ็ตการคาลิเบรท</translation>
     </message>
     <message>
-        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation> การรีเซ็ตการคาลิเบรทจะรีสตาร์ท openpilot หากรถติดเครื่องยนต์อยู่</translation>
+        <source> Steering torque response calibration is %1% complete.</source>
+        <translation> การคาลิเบรทการตอบสนองแรงบิดของพวงมาลัยเสร็จแล้ว %1%</translation>
+    </message>
+    <message>
+        <source> Steering torque response calibration is complete.</source>
+        <translation> การคาลิเบรทการตอบสนองแรงบิดของพวงมาลัยเสร็จสมบูรณ์</translation>
+    </message>
+    <message>
+        <source>
+openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>
+openpilot ต้องติดตั้งอุปกรณ์ให้อยู่ในช่วงเอียงซ้ายหรือขวาไม่เกิน 4° และเอียงขึ้นไม่เกิน 5° หรือเอียงลงไม่เกิน 9°</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is %1% complete.</source>
+        <translation>
+
+การคาลิเบรทความล่าช้าของพวงมาลัยเสร็จแล้ว %1%</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is complete.</source>
+        <translation>
+
+การคาลิเบรทความล่าช้าของพวงมาลัยเสร็จสมบูรณ์</translation>
+    </message>
+    <message>
+        <source>
+
+openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>
+
+openpilot ทำการคาลิเบรทอย่างต่อเนื่อง แทบจะไม่จำเป็นต้องทำการรีเซ็ตการคาลิเบรท การรีเซ็ตการคาลิเบรทจะรีสตาร์ท openpilot หากรถติดเครื่องยนต์อยู่</translation>
     </message>
 </context>
 <context>

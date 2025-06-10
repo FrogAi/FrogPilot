@@ -266,10 +266,6 @@
         <translation>Sistemi kapat</translation>
     </message>
     <message>
-        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down. openpilot is continuously calibrating, resetting is rarely required.</source>
-        <translation>openpilot, cihazın 4° sola veya 5° yukarı yada 9° aşağı bakıcak şekilde monte edilmesi gerekmektedir. openpilot sürekli kendisini kalibre edilmektedir ve nadiren sıfırlama gerebilir.</translation>
-    </message>
-    <message>
         <source> Your device is pointed %1° %2 and %3° %4.</source>
         <translation> Cihazınız %1° %2 ve %3° %4 yönünde ayarlı</translation>
     </message>
@@ -330,8 +326,42 @@
         <translation>Kalibrasyonu sıfırlamak için openpilot&apos;u devreden çıkarın</translation>
     </message>
     <message>
-        <source> Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation> Kalibrasyonu sıfırlamak, araç çalışıyorsa openpilot&apos;u yeniden başlatacaktır.</translation>
+        <source> Steering torque response calibration is %1% complete.</source>
+        <translation> Direksiyon tork tepkisi kalibrasyonu %%1 tamamlandı.</translation>
+    </message>
+    <message>
+        <source> Steering torque response calibration is complete.</source>
+        <translation> Direksiyon tork tepkisi kalibrasyonu tamamlandı.</translation>
+    </message>
+    <message>
+        <source>
+openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>
+openpilot, cihazın sağa/sola 4° ve yukarı 5° veya aşağı 9° içinde monte edilmesini gerektirir.</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is %1% complete.</source>
+        <translation>
+
+Direksiyon gecikmesi kalibrasyonu %%1 tamamlandı.</translation>
+    </message>
+    <message>
+        <source>
+
+Steering lag calibration is complete.</source>
+        <translation>
+
+Direksiyon gecikmesi kalibrasyonu tamamlandı.</translation>
+    </message>
+    <message>
+        <source>
+
+openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>
+
+openpilot sürekli olarak kalibrasyon yapar; kalibrasyonu sıfırlamak nadiren gerekir. Kalibrasyonu sıfırlamak, araç çalışıyorsa openpilot&apos;u yeniden başlatacaktır.</translation>
     </message>
 </context>
 <context>
