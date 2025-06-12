@@ -334,10 +334,8 @@
         <translation> اكتملت معايرة استجابة عزم دوران التوجيه.</translation>
     </message>
     <message>
-        <source>
-openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
-        <translation>
-يحتاج openpilot أن يتم ضبط الجهاز ضمن حدود 4 درجات يميناً أو يساراً و5 درجات نحو الأعلى أو 9 نحو الأسفل.</translation>
+        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>يحتاج openpilot أن يتم ضبط الجهاز ضمن حدود 4 درجات يميناً أو يساراً و5 درجات نحو الأعلى أو 9 نحو الأسفل.</translation>
     </message>
     <message>
         <source>
@@ -356,12 +354,8 @@ Steering lag calibration is complete.</source>
 اكتملت معايرة تأخر التوجيه.</translation>
     </message>
     <message>
-        <source>
-
-openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation>
-
-يقوم openpilot بالمعايرة باستمرار، ونادراً ما يحتاج إلى عملية إعادة الضبط. ستؤدي إعادة ضبط المعايرة إلى إعادة تشغيل openpilot إذا كانت السيارة قيد التشغيل.</translation>
+        <source>openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>يقوم openpilot بالمعايرة باستمرار، ونادراً ما يحتاج إلى عملية إعادة الضبط. ستؤدي إعادة ضبط المعايرة إلى إعادة تشغيل openpilot إذا كانت السيارة قيد التشغيل.</translation>
     </message>
 </context>
 <context>

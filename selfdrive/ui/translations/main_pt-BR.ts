@@ -334,10 +334,8 @@
         <translation> A calibragem da resposta de torque da direção foi concluída.</translation>
     </message>
     <message>
-        <source>
-openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
-        <translation>
-O openpilot requer que o dispositivo seja montado dentro de 4° para a esquerda ou direita e dentro de 5° para cima ou 9° para baixo.</translation>
+        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>O openpilot requer que o dispositivo seja montado dentro de 4° para a esquerda ou direita e dentro de 5° para cima ou 9° para baixo.</translation>
     </message>
     <message>
         <source>
@@ -356,12 +354,8 @@ Steering lag calibration is complete.</source>
 A calibragem do atraso da direção foi concluída.</translation>
     </message>
     <message>
-        <source>
-
-openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation>
-
-O openpilot está continuamente calibrando, resetar raramente é necessário. Resetar a calibragem reiniciará o openpilot se o carro estiver ligado.</translation>
+        <source>openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>O openpilot está continuamente calibrando, resetar raramente é necessário. Resetar a calibragem reiniciará o openpilot se o carro estiver ligado.</translation>
     </message>
 </context>
 <context>

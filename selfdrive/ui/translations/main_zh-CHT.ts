@@ -334,10 +334,8 @@
         <translation> 轉向扭矩反應校準已完成。</translation>
     </message>
     <message>
-        <source>
-openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
-        <translation>
-openpilot 要求裝置安裝在左右 4°、上 5° 或下 9° 以內。</translation>
+        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>openpilot 要求裝置安裝在左右 4°、上 5° 或下 9° 以內。</translation>
     </message>
     <message>
         <source>
@@ -356,12 +354,8 @@ Steering lag calibration is complete.</source>
 轉向延遲校準已完成。</translation>
     </message>
     <message>
-        <source>
-
-openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation>
-
-openpilot 會持續進行校準，因此很少需要重設。若車輛電源開啟，重設校準將會重新啟動 openpilot。</translation>
+        <source>openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>openpilot 會持續進行校準，因此很少需要重設。若車輛電源開啟，重設校準將會重新啟動 openpilot。</translation>
     </message>
 </context>
 <context>

@@ -334,10 +334,8 @@
         <translation> 조향 토크 응답 캘리브레이션이 완료되었습니다.</translation>
     </message>
     <message>
-        <source>
-openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
-        <translation>
-openpilot은 장치를 좌우 4°, 위쪽 5°, 아래쪽 9° 이내로 장착해야 합니다.</translation>
+        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>openpilot은 장치를 좌우 4°, 위쪽 5°, 아래쪽 9° 이내로 장착해야 합니다.</translation>
     </message>
     <message>
         <source>
@@ -356,12 +354,8 @@ Steering lag calibration is complete.</source>
 조향 지연 캘리브레이션이 완료되었습니다.</translation>
     </message>
     <message>
-        <source>
-
-openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation>
-
-openpilot은 지속적으로 캘리브레이션되므로 초기화는 거의 필요하지 않습니다. 차량 시동이 켜져 있으면 캘리브레이션을 초기화할 때 openpilot이 재시작됩니다.</translation>
+        <source>openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>openpilot은 지속적으로 캘리브레이션되므로 초기화는 거의 필요하지 않습니다. 차량 시동이 켜져 있으면 캘리브레이션을 초기화할 때 openpilot이 재시작됩니다.</translation>
     </message>
 </context>
 <context>

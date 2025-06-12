@@ -334,10 +334,8 @@
         <translation> Direksiyon tork tepkisi kalibrasyonu tamamlandı.</translation>
     </message>
     <message>
-        <source>
-openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
-        <translation>
-openpilot, cihazın sağa/sola 4° ve yukarı 5° veya aşağı 9° içinde monte edilmesini gerektirir.</translation>
+        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>openpilot, cihazın sağa/sola 4° ve yukarı 5° veya aşağı 9° içinde monte edilmesini gerektirir.</translation>
     </message>
     <message>
         <source>
@@ -356,12 +354,8 @@ Steering lag calibration is complete.</source>
 Direksiyon gecikmesi kalibrasyonu tamamlandı.</translation>
     </message>
     <message>
-        <source>
-
-openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation>
-
-openpilot sürekli olarak kalibrasyon yapar; kalibrasyonu sıfırlamak nadiren gerekir. Kalibrasyonu sıfırlamak, araç çalışıyorsa openpilot&apos;u yeniden başlatacaktır.</translation>
+        <source>openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>openpilot sürekli olarak kalibrasyon yapar; kalibrasyonu sıfırlamak nadiren gerekir. Kalibrasyonu sıfırlamak, araç çalışıyorsa openpilot&apos;u yeniden başlatacaktır.</translation>
     </message>
 </context>
 <context>

@@ -334,10 +334,8 @@
         <translation> La calibration de la réponse au couple de direction est terminée.</translation>
     </message>
     <message>
-        <source>
-openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
-        <translation>
-openpilot exige que l&apos;appareil soit monté à moins de 4° à gauche ou à droite et à moins de 5° vers le haut ou 9° vers le bas.</translation>
+        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>openpilot exige que l&apos;appareil soit monté à moins de 4° à gauche ou à droite et à moins de 5° vers le haut ou 9° vers le bas.</translation>
     </message>
     <message>
         <source>
@@ -356,12 +354,8 @@ Steering lag calibration is complete.</source>
 La calibration du délai de réponse de la direction est terminée.</translation>
     </message>
     <message>
-        <source>
-
-openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation>
-
-openpilot se calibre en continu, la réinitialisation est rarement nécessaire. La réinitialisation de la calibration redémarrera openpilot si la voiture est sous tension.</translation>
+        <source>openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>openpilot se calibre en continu, la réinitialisation est rarement nécessaire. La réinitialisation de la calibration redémarrera openpilot si la voiture est sous tension.</translation>
     </message>
 </context>
 <context>

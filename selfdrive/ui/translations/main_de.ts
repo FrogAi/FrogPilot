@@ -334,10 +334,8 @@
         <translation> Die Kalibrierung der Lenkmoment-Reaktion ist abgeschlossen.</translation>
     </message>
     <message>
-        <source>
-openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
-        <translation>
-openpilot erfordert, dass das Gerät innerhalb von 4° nach links oder rechts und innerhalb von 5° nach oben oder 9° nach unten montiert ist.</translation>
+        <source>openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down.</source>
+        <translation>openpilot erfordert, dass das Gerät innerhalb von 4° nach links oder rechts und innerhalb von 5° nach oben oder 9° nach unten montiert ist.</translation>
     </message>
     <message>
         <source>
@@ -356,12 +354,8 @@ Steering lag calibration is complete.</source>
 Die Kalibrierung der Lenkverzögerung ist abgeschlossen.</translation>
     </message>
     <message>
-        <source>
-
-openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
-        <translation>
-
-openpilot kalibriert sich durchgehend, ein Zurücksetzen ist selten notwendig. Das Zurücksetzen der Kalibrierung startet openpilot neu, wenn das Auto eingeschaltet ist.</translation>
+        <source>openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on.</source>
+        <translation>openpilot kalibriert sich durchgehend, ein Zurücksetzen ist selten notwendig. Das Zurücksetzen der Kalibrierung startet openpilot neu, wenn das Auto eingeschaltet ist.</translation>
     </message>
 </context>
 <context>
