@@ -58,3 +58,9 @@ class TestLongitudinalPlanner:
 
     # A car that answers later is asked to brake earlier
     assert np.all(late[:5] < quick[:5] - 0.02)
+
+  def test_experimental_mode_warning(self):
+    chill = np.argmax(drive(get_planner(), False, 100, d_rel=120., v_lead=5.)[1])
+    experimental = np.argmax(drive(get_planner(), True, 100, d_rel=120., v_lead=5.)[1])
+
+    assert 0 < experimental < chill
