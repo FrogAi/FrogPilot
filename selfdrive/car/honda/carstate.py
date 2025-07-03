@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import defaultdict, deque
 
 from cereal import car
 from openpilot.common.conversions import Conversions as CV
@@ -17,7 +17,6 @@ TransmissionType = car.CarParams.TransmissionType
 
 def get_can_messages(CP, gearbox_msg):
   messages = [
-    ("ENGINE_DATA", 100),
     ("WHEEL_SPEEDS", 50),
     ("STEERING_SENSORS", 100),
     ("SEATBELT_STATUS", 10),
@@ -25,6 +24,11 @@ def get_can_messages(CP, gearbox_msg):
     ("VSA_STATUS", 50),
     ("STEER_STATUS", 100),
   ]
+
+  if CP.carFingerprint in (CAR.ACURA_INTEGRA,):
+    messages.append(("STANDSTILL", 50))
+  else:
+    messages.append(("ENGINE_DATA", 100))
 
   if CP.carFingerprint != CAR.HONDA_ODYSSEY_TWN:
     messages.append(("CAR_SPEED", 10))
@@ -111,6 +115,9 @@ class CarState(CarStateBase):
 
     self.brake_switch_prev = False
     self.brake_switch_active = False
+    # WHEELS_MOVING drops out for up to 11 messages at a crawl, must match the safety model
+    self.wheels_moving = deque(maxlen=12)
+
     self.cruise_setting = 0
     self.v_cruise_pcm_prev = 0
 
@@ -146,9 +153,15 @@ class CarState(CarStateBase):
       cp.vl["WHEEL_SPEEDS"]["WHEEL_SPEED_RR"],
     )
     v_wheel = (ret.wheelSpeeds.fl + ret.wheelSpeeds.fr + ret.wheelSpeeds.rl + ret.wheelSpeeds.rr) / 4.0
-    v_weight = interp(v_wheel, v_weight_bp, v_weight_v)
-    ret.vEgoRaw = (1. - v_weight) * cp.vl["ENGINE_DATA"]["XMISSION_SPEED"] * CV.KPH_TO_MS * self.CP.wheelSpeedFactor + v_weight * v_wheel
-    ret.standstill = cp.vl["ENGINE_DATA"]["XMISSION_SPEED"] < 1e-5
+    if self.CP.carFingerprint in (CAR.ACURA_INTEGRA,):
+      # doesn't send ENGINE_DATA
+      self.wheels_moving.extend(cp.vl_all["STANDSTILL"]["WHEELS_MOVING"])
+      ret.vEgoRaw = v_wheel
+      ret.standstill = not any(self.wheels_moving)
+    else:
+      v_weight = interp(v_wheel, v_weight_bp, v_weight_v)
+      ret.vEgoRaw = (1. - v_weight) * cp.vl["ENGINE_DATA"]["XMISSION_SPEED"] * CV.KPH_TO_MS * self.CP.wheelSpeedFactor + v_weight * v_wheel
+      ret.standstill = cp.vl["ENGINE_DATA"]["XMISSION_SPEED"] < 1e-5
     ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
 
     # TODO: Test the eight Nidec cars without SCM signals for driver's door state, may be able to consolidate further

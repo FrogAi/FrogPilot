@@ -252,6 +252,27 @@ class TestHondaGear:
     assert CS.gearShifter == "reverse"
 
 
+class TestHondaIntegra:
+  def test_no_engine_data(self):
+    CP = CarInterface.get_params(CAR.ACURA_INTEGRA, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CAR.ACURA_INTEGRA]["pt"])
+    wheel_speeds = {f"WHEEL_SPEED_{wheel}": 3.6 for wheel in ("FL", "FR", "RL", "RR")}
+
+    assert CP.safetyConfigs[-1].safetyParam == Panda.FLAG_HONDA_RADARLESS | Panda.FLAG_HONDA_NO_ENGINE_DATA
+    assert "ENGINE_DATA" not in dict(get_can_messages(CP, CI.CS.gearbox_msg))
+
+    # WHEELS_MOVING drops out for up to 11 messages at a crawl, and two messages can come in one update
+    for i, (wheels_moving, standstill) in enumerate((((0,), True), ((1, 0), False), *[((0,), False)] * 10, ((0,), True))):
+      can = [packer.make_can_msg("STANDSTILL", 0, {"WHEELS_MOVING": moving}) for moving in wheels_moving]
+      can.append(packer.make_can_msg("WHEEL_SPEEDS", 0, wheel_speeds))
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+      assert CS.standstill == standstill, i
+
+    assert CS.vEgoRaw == pytest.approx(1., abs=0.01)
+
+
 class TestHondaMinEnableSpeed:
   @parameterized.expand([(CAR.HONDA_ODYSSEY, "26 mph"), (CAR.HONDA_ODYSSEY_TWN, "19 mph")])
   def test_alert(self, candidate, min_enable_speed):
@@ -296,8 +317,16 @@ class TestHondaMph:
     assert parser.vl["ACC_HUD"]["CRUISE_SPEED"] == sent
 
 
+class TestHondaOwnCruise:
+  @parameterized.expand([(CAR.ACURA_INTEGRA,)])
+  def test_experimental_long(self, candidate):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=True)
+
+    assert not CP.openpilotLongitudinalControl
+
+
 class TestHondaRadarlessBraking:
-  @parameterized.expand([(candidate, *addresses) for candidate in sorted(HONDA_BOSCH_RADARLESS)
+  @parameterized.expand([(candidate, *addresses) for candidate in sorted(HONDA_BOSCH_RADARLESS - {CAR.ACURA_INTEGRA})
                          for addresses in (({}, False), ({0x184: 8}, True), ({0x1BE: 3}, False))])
   def test_brake_assist(self, candidate, addresses, hybrid):
     fingerprint = gen_empty_fingerprint()

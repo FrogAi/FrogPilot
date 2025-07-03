@@ -52,6 +52,13 @@ RxCheck honda_common_alt_brake_rx_checks[] = {
   HONDA_ALT_BRAKE_ADDR_CHECK(0)
 };
 
+RxCheck honda_no_engine_data_rx_checks[] = {
+  {.msg = {{0x296, 0, 4, .check_checksum = true, .max_counter = 3U, .frequency = 25U}, { 0 }, { 0 }}},   // SCM_BUTTONS
+  {.msg = {{0x1B0, 0, 7, .check_checksum = true, .max_counter = 3U, .frequency = 50U}, { 0 }, { 0 }}},   // STANDSTILL
+  {.msg = {{0x17C, 0, 8, .check_checksum = true, .max_counter = 3U, .frequency = 100U}, { 0 }, { 0 }}},  // POWERTRAIN_DATA
+  {.msg = {{0x326, 0, 8, .check_checksum = true, .max_counter = 3U, .frequency = 10U}, { 0 }, { 0 }}},   // SCM_FEEDBACK
+};
+
 // For Nidecs with main on signal on an alternate msg (missing 0x326)
 RxCheck honda_nidec_alt_rx_checks[] = {
   HONDA_COMMON_NO_SCM_FEEDBACK_RX_CHECKS(0)
@@ -73,6 +80,7 @@ const uint16_t HONDA_PARAM_BOSCH_LONG = 2;
 const uint16_t HONDA_PARAM_NIDEC_ALT = 4;
 const uint16_t HONDA_PARAM_RADARLESS = 8;
 const uint16_t HONDA_PARAM_BOSCH_CANFD = 64;
+const uint16_t HONDA_PARAM_NO_ENGINE_DATA = 128;
 
 enum {
   HONDA_BTN_NONE = 0,
@@ -89,6 +97,8 @@ bool honda_fwd_brake = false;
 bool honda_bosch_long = false;
 bool honda_bosch_radarless = false;
 bool honda_bosch_canfd = false;
+bool honda_no_engine_data = false;
+uint32_t honda_wheels_moving = 0U;  // the last 12 WHEELS_MOVING bits
 typedef enum {HONDA_NIDEC, HONDA_BOSCH} HondaHw;
 HondaHw honda_hw = HONDA_NIDEC;
 
@@ -135,6 +145,12 @@ static void honda_rx_hook(const CANPacket_t *to_push) {
   if (addr == 0x158) {
     // first 2 bytes
     vehicle_moving = GET_BYTE(to_push, 0) | GET_BYTE(to_push, 1);
+  }
+
+  // WHEELS_MOVING, for cars without 0x158. It drops out for up to 11 messages at a crawl
+  if (honda_no_engine_data && (addr == 0x1B0)) {
+    honda_wheels_moving = ((honda_wheels_moving << 1) | (((uint32_t)GET_BYTE(to_push, 1) >> 4) & 1U)) & 0xFFFU;
+    vehicle_moving = honda_wheels_moving != 0U;
   }
 
   // check ACC main state
@@ -365,6 +381,7 @@ static safety_config honda_nidec_init(uint16_t param) {
   honda_bosch_long = false;
   honda_bosch_radarless = false;
   honda_bosch_canfd = false;
+  honda_no_engine_data = false;
 
   safety_config ret;
 
@@ -385,6 +402,8 @@ static safety_config honda_bosch_init(uint16_t param) {
   honda_brake_switch_prev = false;
   honda_bosch_radarless = GET_FLAG(param, HONDA_PARAM_RADARLESS);
   honda_bosch_canfd = GET_FLAG(param, HONDA_PARAM_BOSCH_CANFD);
+  honda_no_engine_data = GET_FLAG(param, HONDA_PARAM_NO_ENGINE_DATA);
+  honda_wheels_moving = 0U;
   // Checking for alternate brake override from safety parameter
   honda_alt_brake_msg = GET_FLAG(param, HONDA_PARAM_ALT_BRAKE);
 
@@ -394,7 +413,9 @@ static safety_config honda_bosch_init(uint16_t param) {
 #endif
 
   safety_config ret;
-  if ((honda_bosch_radarless || honda_bosch_canfd) && honda_alt_brake_msg) {
+  if (honda_no_engine_data) {
+    SET_RX_CHECKS(honda_no_engine_data_rx_checks, ret);
+  } else if ((honda_bosch_radarless || honda_bosch_canfd) && honda_alt_brake_msg) {
     SET_RX_CHECKS(honda_common_alt_brake_rx_checks, ret);
   } else if (honda_bosch_radarless || honda_bosch_canfd) {
     SET_RX_CHECKS(honda_common_rx_checks, ret);

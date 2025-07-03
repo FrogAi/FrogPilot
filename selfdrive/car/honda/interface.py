@@ -48,8 +48,8 @@ class CarInterface(CarInterfaceBase):
       # WARNING: THIS DISABLES AEB!
       # If Bosch radarless, this blocks ACC messages from the camera
       # TODO: get radar disable working on Bosch CANFD
-      ret.experimentalLongitudinalAvailable = candidate not in HONDA_BOSCH_CANFD
-      ret.openpilotLongitudinalControl = experimental_long and (candidate not in HONDA_BOSCH_CANFD)
+      ret.experimentalLongitudinalAvailable = candidate not in HONDA_BOSCH_CANFD and candidate != CAR.ACURA_INTEGRA
+      ret.openpilotLongitudinalControl = experimental_long and ret.experimentalLongitudinalAvailable
       ret.pcmCruise = not ret.openpilotLongitudinalControl
     else:
       ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.hondaNidec)]
@@ -255,6 +255,8 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_RADARLESS
     if candidate in HONDA_BOSCH_CANFD:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_BOSCH_CANFD
+    if candidate == CAR.ACURA_INTEGRA:
+      ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_NO_ENGINE_DATA
     # min speed to enable ACC. if car can do stop and go, then set enabling speed
     # to a negative value, so it won't matter. Otherwise, add 0.5 mph margin to not
     # conflict with PCM acc

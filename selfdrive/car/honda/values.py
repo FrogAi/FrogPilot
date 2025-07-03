@@ -327,6 +327,12 @@ class CAR(Platforms):
     dbc_dict('honda_bosch_radarless_generated', None),
     flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.SCM_CAR_STATE,
   )
+  ACURA_INTEGRA = HondaBoschPlatformConfig(
+    [HondaCarDocs("Acura Integra 2023-26", "All")],
+    CarSpecs(mass=3146 * CV.LB_TO_KG, wheelbase=2.74, steerRatio=14.3, centerToFrontRatio=0.39),
+    dbc_dict('honda_bosch_radarless_generated', None),
+    flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.ALLOW_MANUAL_TRANS | HondaFlags.SCM_CAR_STATE,
+  )
 
   # Nidec Cars
   ACURA_ILX = HondaNidecPlatformConfig(
