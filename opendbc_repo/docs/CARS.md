@@ -7,7 +7,7 @@
 |Acura|ADX 2025-26|All|[Upstream](#upstream)|
 |Acura|ILX 2016-18|Technology Plus Package or AcuraWatch Plus|[Upstream](#upstream)|
 |Acura|ILX 2019|All|[Upstream](#upstream)|
-|Acura|Integra 2023-25|All|[Community](#community)|
+|Acura|Integra 2023-26|All|[Dashcam mode](#dashcam)|
 |Acura|MDX 2015-16|Advance Package|[Community](#community)|
 |Acura|MDX 2017-20|All|[Community](#community)|
 |Acura|MDX 2022-24|All|[Upstream](#upstream)|

@@ -26,6 +26,7 @@ class Btn:
 #    * Bosch with Longitudinal Support
 #  * Bosch Radarless
 #    * Bosch Radarless with Longitudinal Support
+#    * Bosch Radarless without ENGINE_DATA
 
 
 class HondaButtonEnableBase(common.CarSafetyTest):
@@ -485,6 +486,27 @@ class TestHondaBoschRadarlessAltBrakeSafety(HondaPcmEnableBase, TestHondaBoschRa
     Covers the Honda Bosch Radarless safety mode with stock longitudinal and an alternate brake message
   """
   SAFETY_PARAM = HondaSafetyFlags.RADARLESS | HondaSafetyFlags.ALT_BRAKE
+
+
+class TestHondaBoschRadarlessNoEngineDataSafety(TestHondaBoschRadarlessSafety):
+  """
+    Covers the Honda Bosch Radarless safety mode with stock longitudinal and no ENGINE_DATA message
+  """
+  SAFETY_PARAM = HondaSafetyFlags.RADARLESS | HondaSafetyFlags.NO_ENGINE_DATA
+
+  def _speed_msg(self, speed):
+    values = {"WHEELS_MOVING": speed > 0}
+    return self.packer.make_can_msg_safety("STANDSTILL", self.PT_BUS, values)
+
+  def test_wheels_moving_dropout(self):
+    for dropped in (5, 11):
+      self._rx(self._speed_msg(1))
+      for _ in range(dropped):
+        self._rx(self._speed_msg(0))
+        self.assertTrue(self.safety.get_vehicle_moving())
+
+    self._rx(self._speed_msg(0))
+    self.assertFalse(self.safety.get_vehicle_moving())
 
 
 class TestHondaBoschRadarlessLongSafety(common.LongitudinalAccelSafetyTest, HondaButtonEnableBase,

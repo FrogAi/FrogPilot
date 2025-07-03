@@ -325,6 +325,7 @@ typedef struct {
   uint32_t honda_brake;
   bool honda_brake_switch_prev;
   bool honda_fwd_brake;
+  uint32_t honda_wheels_moving;  // the last 12 WHEELS_MOVING bits
 
   uint8_t hyundai_last_button_interaction;  // button messages since the user pressed an enable button
 

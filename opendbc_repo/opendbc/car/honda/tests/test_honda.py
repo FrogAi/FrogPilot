@@ -5,7 +5,7 @@ from opendbc.car import Bus, gen_empty_fingerprint, structs
 from opendbc.car.can_definitions import CanData
 from opendbc.car.honda.hondacan import CanBus, create_acc_commands
 from opendbc.car.honda.interface import CarInterface
-from opendbc.car.honda.values import CAR, DBC, HondaFlags
+from opendbc.car.honda.values import CAR, DBC, HondaFlags, HondaSafetyFlags
 
 
 class TestHondaFingerprint(unittest.TestCase):
@@ -38,7 +38,41 @@ class TestHondaRadarlessBraking(unittest.TestCase):
           assert self._brake_assist(car, flags, -2.0, 201)
 
 
+class TestHondaInterface(unittest.TestCase):
+  def get_params(self, car, *messages, alpha_long=False, docs=False):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = dict.fromkeys(messages, 8)
+    return CarInterface.get_params(car, fingerprint, [], alpha_long, False, docs)
+
+  def test_keeps_its_own_cruise(self):
+    for car in (CAR.ACURA_INTEGRA,):
+      with self.subTest(car=car):
+        CP = self.get_params(car, alpha_long=True)
+        self.assertFalse(CP.alphaLongitudinalAvailable)
+        self.assertFalse(CP.openpilotLongitudinalControl)
+
+  def test_no_engine_data(self):
+    for car, no_engine_data in ((CAR.ACURA_INTEGRA, True), (CAR.HONDA_CIVIC_2022, False)):
+      with self.subTest(car=car):
+        self.assertEqual(bool(self.get_params(car).safetyConfigs[0].safetyParam & HondaSafetyFlags.NO_ENGINE_DATA), no_engine_data)
+
+
 class TestHondaCarState(unittest.TestCase):
+  def test_no_engine_data(self):
+    CI = CarInterface(CarInterface.get_params(CAR.ACURA_INTEGRA, gen_empty_fingerprint(), [], False, False, False))
+    packer = CANPacker(DBC[CAR.ACURA_INTEGRA][Bus.pt])
+    wheel_speeds = {f"WHEEL_SPEED_{s}": 3.6 for s in ("FL", "FR", "RL", "RR")}
+
+    # WHEELS_MOVING drops out for up to 11 messages at a crawl, and two messages can come in one update
+    cases = [((0,), True), ((1, 0), False), *[((0,), False)] * 10, ((0,), True)]
+    for i, (wheels_moving, standstill) in enumerate(cases):
+      with self.subTest(i=i):
+        msgs = [packer.make_can_msg("STANDSTILL", 0, {"WHEELS_MOVING": moving}) for moving in wheels_moving]
+        msgs.append(packer.make_can_msg("WHEEL_SPEEDS", 0, wheel_speeds))
+        CS = CI.update([(int(i * 2e7), [CanData(*msg) for msg in msgs])])
+        self.assertEqual(CS.standstill, standstill)
+    self.assertAlmostEqual(CS.vEgoRaw, 1.0, places=2)
+
   def test_set_speed_in_mph(self):
     # what the car sends for each mph it shows
     for car, kph_per_mile in ((CAR.HONDA_CIVIC, 1.6), (CAR.HONDA_CRV, 1.6), (CAR.HONDA_PILOT, 1.609344)):

@@ -67,6 +67,7 @@ class HondaSafetyFlags(IntFlag):
   NIDEC_ALT = 4
   RADARLESS = 8
   BOSCH_CANFD = 16
+  NO_ENGINE_DATA = 128
 
 
 class HondaFlags(IntFlag):
@@ -132,6 +133,9 @@ class Footnote(Enum):
   HONDA_ALPHALONG = CarFootnote(
     "Enabling longitudinal control (alpha) will disable all CMBS functionality, including AEB and FCW.",
     Column.LONGITUDINAL)
+  MANUAL_MINSPEED = CarFootnote(
+    "Manual transmission models are supported above 25mph.",
+    Column.MODEL)
 
 
 @dataclass
@@ -330,6 +334,12 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.65, steerRatio=17.6, centerToFrontRatio=0.43),
     {Bus.pt: 'honda_bosch_radarless_generated'},
     flags=HondaFlags.BOSCH_RADARLESS
+  )
+  ACURA_INTEGRA = HondaBoschPlatformConfig(
+    [HondaCarDocs("Acura Integra 2023-26", "All", footnotes=[Footnote.MANUAL_MINSPEED])],
+    CarSpecs(wheelbase=2.74, steerRatio=14.3, centerToFrontRatio=0.39),
+    {Bus.pt: 'honda_bosch_radarless_generated'},
+    flags=HondaFlags.BOSCH_RADARLESS,
   )
 
   # Nidec Cars

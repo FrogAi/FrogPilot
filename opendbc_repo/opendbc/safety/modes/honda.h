@@ -63,6 +63,12 @@ static void honda_rx_hook(const CANPacket_t *msg) {
     safety.vehicle_moving = (msg->data[0] | msg->data[1]) != 0U;
   }
 
+  // WHEELS_MOVING, for cars without 0x158. It drops out for up to 11 messages at a crawl
+  if (msg->addr == 0x1B0U) {
+    safety.honda_wheels_moving = ((safety.honda_wheels_moving << 1) | (((uint32_t)msg->data[1] >> 4) & 1U)) & 0xFFFU;
+    safety.vehicle_moving = safety.honda_wheels_moving != 0U;
+  }
+
   // check ACC main state
   // 0x326 for all Bosch and some Nidec, 0x1A6 for some Nidec
   if ((msg->addr == 0x326U) || (msg->addr == 0x1A6U)) {
@@ -362,6 +368,7 @@ static safety_config honda_bosch_init(uint16_t param) {
   const uint16_t HONDA_PARAM_ALT_BRAKE = 1;
   const uint16_t HONDA_PARAM_RADARLESS = 8;
   const uint16_t HONDA_PARAM_BOSCH_CANFD = 16;
+  const uint16_t HONDA_PARAM_NO_ENGINE_DATA = 128;
 
   // Bosch radarless has the powertrain bus on bus 0
   static const RxCheck honda_bosch_pt0_rx_checks[] = {
@@ -371,6 +378,13 @@ static safety_config honda_bosch_init(uint16_t param) {
   static const RxCheck honda_bosch_pt0_alt_brake_rx_checks[] = {
     HONDA_COMMON_RX_CHECKS(0)
     HONDA_ALT_BRAKE_ADDR_CHECK(0)
+  };
+
+  static const RxCheck honda_bosch_pt0_no_engine_data_rx_checks[] = {
+    {.msg = {{0x296, 0, 4, 25U, .max_counter = 3U, .ignore_quality_flag = true}, { 0 }, { 0 }}},   // SCM_BUTTONS
+    {.msg = {{0x1B0, 0, 7, 50U, .max_counter = 3U, .ignore_quality_flag = true}, { 0 }, { 0 }}},   // STANDSTILL
+    {.msg = {{0x17C, 0, 8, 100U, .max_counter = 3U, .ignore_quality_flag = true}, { 0 }, { 0 }}},  // POWERTRAIN_DATA
+    {.msg = {{0x326, 0, 8, 10U, .max_counter = 3U, .ignore_quality_flag = true}, { 0 }, { 0 }}},   // SCM_FEEDBACK
   };
 
   // Bosch has powertrain on bus 1, verified 0x1A6 does not exist
@@ -396,7 +410,9 @@ static safety_config honda_bosch_init(uint16_t param) {
 #endif
 
   safety_config ret;
-  if (safety_setup.honda_bosch_radarless || safety_setup.honda_bosch_canfd) {
+  if (GET_FLAG(param, HONDA_PARAM_NO_ENGINE_DATA)) {
+    SET_RX_CHECKS(honda_bosch_pt0_no_engine_data_rx_checks, ret);
+  } else if (safety_setup.honda_bosch_radarless || safety_setup.honda_bosch_canfd) {
     if (safety_setup.honda_alt_brake_msg) {
       SET_RX_CHECKS(honda_bosch_pt0_alt_brake_rx_checks, ret);
     } else {
