@@ -591,7 +591,7 @@ class Controls:
       actuators.curvature = self.desired_curvature
       steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                          self.steer_limited, self.desired_curvature,
-                                                         self.sm['liveLocationKalman'], curvature_limited)  # TODO what if not available
+                                                         curvature_limited)  # TODO what if not available
       actuators.steer = float(steer)
       actuators.steeringAngleDeg = float(steeringAngleDeg)
     else:

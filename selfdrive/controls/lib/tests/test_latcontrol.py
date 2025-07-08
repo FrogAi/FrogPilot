@@ -10,7 +10,6 @@ from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle
 from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
-from openpilot.common.mock.generators import generate_liveLocationKalman
 
 
 class TestLatControl:
@@ -30,18 +29,17 @@ class TestLatControl:
 
     params = log.LiveParametersData.new_message()
 
-    llk = generate_liveLocationKalman()
     # Saturate for curvature limited and controller limited
     for _ in range(1000):
-      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, llk, True)
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, True)
     assert lac_log.saturated
 
     for _ in range(1000):
-      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, llk, False)
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, False)
     assert not lac_log.saturated
 
     for _ in range(1000):
-      _, _, lac_log = controller.update(True, CS, VM, params, False, 1, llk, False)
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 1, False)
     assert lac_log.saturated
 
   def test_angle_saturation(self):
@@ -53,6 +51,6 @@ class TestLatControl:
     for steer_limited, curvature in ((True, 0.), (False, 0.01)):
       controller = LatControlAngle(CP, CarInterface(CP, CarController, CarState))
       for _ in range(1000):
-        _, _, lac_log = controller.update(True, CS, VM, log.LiveParametersData.new_message(), steer_limited, curvature, None, False)
+        _, _, lac_log = controller.update(True, CS, VM, log.LiveParametersData.new_message(), steer_limited, curvature, False)
 
       assert lac_log.saturated == steer_limited
