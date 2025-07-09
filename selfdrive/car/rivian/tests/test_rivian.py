@@ -125,6 +125,8 @@ class TestRivianState:
     ("ACM_Status", 2, {"ACM_FaultStatus": 1}, "accFaulted", True),
     ("ACM_Status", 2, {"ACM_FeatureStatus": 1}, "cruiseState.enabled", True),
     ("ACM_Status", 2, {"ACM_FeatureStatus": 2}, "cruiseState.enabled", False),
+    ("Cluster", 1, {"Cluster_Unit": 0, "Cluster_VehicleSpeed": 72}, "vEgoCluster", 20.),
+    ("Cluster", 1, {"Cluster_Unit": 1, "Cluster_VehicleSpeed": 50}, "vEgoCluster", 22.352),
     ("EPAS_AdasStatus", 0, {"EPAS_EacErrorCode": 1}, "steerFaultTemporary", True),
     ("EPAS_AdasStatus", 0, {"EPAS_InternalSas": -45.2}, "steeringAngleDeg", -45.2),
     ("EPAS_SystemStatus", 0, {"EPAS_TorsionBarTorque": -1.5}, "steeringTorque", -1.5),
