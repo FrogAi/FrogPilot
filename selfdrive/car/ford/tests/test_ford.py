@@ -1,3 +1,4 @@
+import math
 import random
 from collections.abc import Iterable
 
@@ -7,7 +8,9 @@ from hypothesis import settings, given, strategies as st
 from parameterized import parameterized
 
 from cereal import car
+from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
+from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
 from openpilot.selfdrive.car.ford.carcontroller import CarController
@@ -230,3 +233,31 @@ class TestFordLongitudinal:
   def test_gas(self, asked, gas):
     # the extra braking for creep stays out of the gas
     assert self.send([asked], 0.)[-1]["AccPrpl_A_Rq"] == pytest.approx(gas, abs=0.01)
+
+
+class TestFordOvershoot:
+  def steer(self, platform, asked, on_frame=0):
+    """The turn sent for each one asked, in m/s^2, at 20 m/s with the car turning as asked"""
+    CP = CarInterface.get_params(platform, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+
+    sent = []
+    for frame, lateral_accel in enumerate(asked):
+      can = [packer.make_can_msg("BrakeSysFeatures", 0, {"Veh_V_ActlBrk": 20. * CV.MS_TO_KPH}),
+             packer.make_can_msg("Yaw_Data_FD1", 0, {"VehYaw_W_Actl": -lateral_accel / 20.})]
+      CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+      CC = car.CarControl.new_message(latActive=frame >= on_frame, actuators={"curvature": lateral_accel / 20. ** 2})
+      sent.append(CI.apply(CC.as_reader(), 0)[0].curvature * 20. ** 2)
+
+    return sent
+
+  def test_small_swing(self):
+    asked = [0.1 * math.sin(frame / 50) for frame in range(1000)]
+
+    assert max(map(abs, self.steer(CAR.FORD_BRONCO_SPORT_MK1, asked))) < 0.03
+    assert self.steer(CAR.FORD_ESCAPE_MK4, asked)[::5] == pytest.approx(asked[::5], abs=1e-3)
+
+  def test_turning_on_in_a_curve(self):
+    # 20 s of the curve by hand, then 2 s for the steering to come up to it
+    assert self.steer(CAR.FORD_BRONCO_SPORT_MK1, [1.0] * 2200, on_frame=2000)[-1] == pytest.approx(1.0, abs=0.02)
