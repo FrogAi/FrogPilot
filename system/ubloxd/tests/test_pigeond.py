@@ -7,6 +7,52 @@ from openpilot.common.gpio import gpio_read
 from openpilot.selfdrive.test.helpers import with_processes
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.system.hardware.tici.pins import GPIO
+from openpilot.system.ubloxd import pigeond
+
+SAVE_ALMANAC = b"\xb5\x62\x09\x14\x04\x00\x00"
+
+
+class FakeClock:
+  def __init__(self):
+    self.now = 0.
+
+  def monotonic(self):
+    self.now += 0.1
+    return self.now
+
+  def sleep(self, seconds):
+    self.now += seconds
+
+
+class FakePigeon(pigeond.TTYPigeon):
+  def __init__(self):
+    self.replies = b""
+    self.sent = []
+
+  def receive(self):
+    if self.replies:
+      replies, self.replies = self.replies, b""
+      return replies
+    return b"position"
+
+  def send(self, dat):
+    self.sent.append(dat)
+    if dat.startswith(SAVE_ALMANAC):
+      self.replies += pigeond.UBLOX_SOS_ACK
+
+
+class TestRunReceiving:
+  @pytest.fixture(autouse=True)
+  def setup_pigeon(self, mocker):
+    self.pigeon = FakePigeon()
+
+    mocker.patch.object(pigeond, "time", FakeClock())
+
+  def test_almanac_saved_every_5_minutes(self, mocker):
+    pigeond.run_receiving(self.pigeon, mocker.Mock(), duration=11 * 60)
+
+    assert sum(dat.startswith(SAVE_ALMANAC) for dat in self.pigeon.sent) == 2
+
 
 
 # TODO: test TTFF when we have good A-GNSS
