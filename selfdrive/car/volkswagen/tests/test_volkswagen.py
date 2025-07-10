@@ -4,6 +4,7 @@ import re
 
 from cereal import car
 from opendbc.can.packer import CANPacker
+from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.volkswagen.carcontroller import CarController
 from openpilot.selfdrive.car.volkswagen.carstate import CarState
@@ -24,6 +25,14 @@ class TestVolkswagenCarState:
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
 
     return CarInterface(CP, CarController, CarState), CANPacker(DBC[candidate]["pt"])
+
+  def test_dash_speed(self):
+    CI, packer = self.setup_car(CAR.VOLKSWAGEN_GOLF_MK7)
+
+    can = [packer.make_can_msg("Kombi_01", 0, {"KBI_angez_Geschw": 104})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.vEgoCluster == pytest.approx(104 * CV.KPH_TO_MS, abs=0.01)
 
   def test_ev_gear(self):
     fingerprint = gen_empty_fingerprint()
