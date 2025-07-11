@@ -26,6 +26,7 @@ class FakeClock:
 
 class FakePigeon(pigeond.TTYPigeon):
   def __init__(self):
+    self.received = []
     self.replies = b""
     self.sent = []
 
@@ -33,12 +34,21 @@ class FakePigeon(pigeond.TTYPigeon):
     if self.replies:
       replies, self.replies = self.replies, b""
       return replies
-    return b"position"
+    return self.received.pop(0) if self.received else b"position"
 
   def send(self, dat):
     self.sent.append(dat)
     if dat.startswith(SAVE_ALMANAC):
       self.replies += pigeond.UBLOX_SOS_ACK
+    elif dat.startswith(b"\xb5\x62\x09\x14"):
+      self.replies += pigeond.UBLOX_BACKUP_RESTORE_MSG + b"\x00\x00\x00\x02"
+    elif dat.startswith(b"\xb5\x62\x13\x40"):
+      self.replies += pigeond.UBLOX_ASSIST_ACK
+    elif dat.startswith(b"\xb5\x62"):
+      self.replies += pigeond.UBLOX_ACK
+
+  def set_baud(self, baud):
+    pass
 
 
 class TestRunReceiving:
@@ -46,12 +56,24 @@ class TestRunReceiving:
   def setup_pigeon(self, mocker):
     self.pigeon = FakePigeon()
 
+    mocker.patch.object(pigeond, "TTYPigeon", return_value=self.pigeon)
+    mocker.patch.object(pigeond, "system_time_valid", return_value=True)
     mocker.patch.object(pigeond, "time", FakeClock())
+    mocker.patch.object(pigeond.messaging, "PubMaster")
+    mocker.patch.object(pigeond.signal, "signal")
+    self.set_power = mocker.patch.object(pigeond, "set_power")
 
-  def test_almanac_saved_every_5_minutes(self, mocker):
-    pigeond.run_receiving(self.pigeon, mocker.Mock(), duration=11 * 60)
+  def test_almanac_saved_every_5_minutes(self):
+    pigeond.run_receiving(duration=11 * 60)
 
     assert sum(dat.startswith(SAVE_ALMANAC) for dat in self.pigeon.sent) == 2
+
+  def test_power_cycle_after_invalid_data(self, mocker):
+    self.pigeon.received = [b"position"] * 100 + [b"\x00"]
+
+    pigeond.run_receiving(duration=60)
+
+    assert self.set_power.mock_calls == [mocker.call(False), mocker.call(True)] * 2
 
 
 
