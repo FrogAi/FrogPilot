@@ -15,6 +15,7 @@ from openpilot.selfdrive.car.ford.values import CAR as FORD
 from openpilot.selfdrive.car.fw_versions import FW_VERSIONS, FW_QUERY_CONFIGS
 from openpilot.selfdrive.car.hyundai.values import CAR as HYUNDAI
 from openpilot.selfdrive.car.interfaces import get_interface_attr
+from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
 from openpilot.selfdrive.car.volkswagen.values import CAR as VOLKSWAGEN
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
@@ -165,6 +166,8 @@ class TestCarInterfaces:
   @parameterized.expand([
     (FORD.FORD_BRONCO_SPORT_MK1, "PowertrainData_10", "TrnRng_D_Rq", {3, 5}),  # Drive, Low
     (HYUNDAI.HYUNDAI_SONATA, "LVR12", "CF_Lvr_Gear", {5, 8, 12}),  # D, S, T
+    (TOYOTA.TOYOTA_COROLLA, "GEAR_PACKET", "GEAR", {0, 1}),  # D, S
+    (TOYOTA.TOYOTA_RAV4_PRIME, "GEAR_PACKET_HYBRID", "GEAR", {3}),  # D
   ])
   def test_drivable_gears(self, car_name, message, signal, drivable_gears):
     CarInterface, CarController, CarState = interfaces[car_name]
