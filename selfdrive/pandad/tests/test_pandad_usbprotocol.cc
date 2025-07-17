@@ -8,6 +8,7 @@
 #include "cereal/messaging/messaging.h"
 #include "common/util.h"
 #include "selfdrive/pandad/panda.h"
+#include "selfdrive/pandad/pandad.cc"
 
 // runs the SPI code against FakeSpiPanda instead of the SPI device
 namespace util {
@@ -52,7 +53,9 @@ int FakeSpiPanda::transfer(const spi_ioc_transfer &t) {
     stage = DATA;
   } else if (stage == DATA) {
     response.assign(header.max_rx_len, '\0');
-    if (header.endpoint == 0 && tx[0] == 0xd2) {
+    if (header.endpoint == 0 && tx[0] == 0xdc) {
+      health.safety_mode_pkt = ((const ControlPacket_t *)tx)->param1;
+    } else if (header.endpoint == 0 && tx[0] == 0xd2) {
       response.assign((const char *)&health, sizeof(health));
     }
     stage = DATA_ACK;
@@ -189,6 +192,23 @@ TEST_CASE("garbled SPI answer length") {
 
   REQUIRE(health.has_value());
   REQUIRE(health->ignition_line_pkt == 1);
+}
+
+TEST_CASE("safety mode with the car on") {
+  auto [is_onroad, expected] = GENERATE(table<bool, cereal::CarParams::SafetyModel>({
+    {false, cereal::CarParams::SafetyModel::NO_OUTPUT},
+    {true, cereal::CarParams::SafetyModel::TOYOTA},
+  }));
+
+  fake_spi_panda = {};
+  fake_spi_panda.health.ignition_line_pkt = 1;
+  fake_spi_panda.health.safety_mode_pkt = (uint8_t)cereal::CarParams::SafetyModel::TOYOTA;
+  Panda panda(FAKE_SPI_SERIAL);
+  PubMaster pm({"pandaStates"});
+
+  send_panda_states(&pm, {&panda}, is_onroad, false);
+
+  REQUIRE(fake_spi_panda.health.safety_mode_pkt == (uint8_t)expected);
 }
 
 TEST_CASE("send/recv CAN 2.0 packets") {
