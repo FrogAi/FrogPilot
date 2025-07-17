@@ -1,6 +1,9 @@
+import time
+
 import numpy as np
 
 from cereal import car, log
+from openpilot.common.params import Params, ParamKeyType
 from openpilot.common.realtime import DT_DMON
 from openpilot.selfdrive.monitoring.helpers import DriverMonitoring, DRIVER_MONITOR_SETTINGS
 
@@ -83,6 +86,24 @@ class TestMonitoring:
     assert events[int((d_status.settings._DISTRACTED_TIME + \
                     ((TEST_TIMESPAN-10-d_status.settings._DISTRACTED_TIME)/2))/DT_DMON)].names[0] == EventName.driverDistracted
     assert isinstance(d_status.awareness, float)
+
+  # locked out, then monitoring starts over while the car stays on
+  def test_lockout_until_ignition_cycle(self):
+    self._run_seq(always_distracted, always_false, always_true, always_false)
+
+    # the lockout is saved in the background
+    for _ in range(100):
+      if Params().get_bool("DriverTooDistracted"):
+        break
+      time.sleep(0.01)
+
+    events, _ = self._run_seq(always_attentive, always_false, always_true, always_false)
+    assert EventName.tooDistracted in events[0].names
+
+    Params().clear_all(ParamKeyType.CLEAR_ON_IGNITION_ON)
+
+    events, _ = self._run_seq(always_attentive, always_false, always_true, always_false)
+    self._assert_no_events(events)
 
   # engaged, no face detected the whole time, no action
   def test_fully_invisible_driver(self):
