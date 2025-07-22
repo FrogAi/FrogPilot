@@ -8,7 +8,7 @@ from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car.honda.hondacan import CanBus, get_cruise_speed_conversion
 from openpilot.selfdrive.car.honda.values import CAR, DBC, STEER_THRESHOLD, HONDA_BOSCH, \
                                                  HONDA_NIDEC_ALT_SCM_MESSAGES, HONDA_BOSCH_RADARLESS, \
-                                                 HondaFlags
+                                                 HONDA_SCM_CAR_STATE, HondaFlags
 from openpilot.selfdrive.car.interfaces import CarStateBase
 
 GearShifter = car.CarState.GearShifter
@@ -42,7 +42,7 @@ def get_can_messages(CP, gearbox_msg):
 
   if CP.carFingerprint in (CAR.HONDA_CRV_HYBRID, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.ACURA_RDX_3G, CAR.HONDA_E):
     messages.append((gearbox_msg, 50))
-  else:
+  elif CP.transmissionType != TransmissionType.manual:
     messages.append((gearbox_msg, 100))
 
   if CP.flags & HondaFlags.BOSCH_ALT_BRAKE:
@@ -84,15 +84,16 @@ class CarState(CarStateBase):
       self.gearbox_msg = "GEARBOX_15T"
     elif CP.carFingerprint in (CAR.HONDA_CIVIC_2022, CAR.HONDA_HRV_3G) and CP.transmissionType == TransmissionType.cvt:
       self.gearbox_msg = "GEARBOX_ALT"
-    elif CP.transmissionType == TransmissionType.manual:
-      self.gearbox_msg = "GEARBOX_ALT_2"
+    elif CP.carFingerprint in HONDA_SCM_CAR_STATE:
+      self.gearbox_msg = "GEARBOX_AUTO"
+      if CP.transmissionType == TransmissionType.cvt:
+        self.gearbox_msg = "GEARBOX_CVT"
 
     self.main_on_sig_msg = "SCM_FEEDBACK"
     if CP.carFingerprint in HONDA_NIDEC_ALT_SCM_MESSAGES:
       self.main_on_sig_msg = "SCM_BUTTONS"
 
-    if CP.transmissionType != TransmissionType.manual:
-      self.shifter_values = can_define.dv[self.gearbox_msg]["GEAR_SHIFTER"]
+    self.shifter_values = can_define.dv[self.gearbox_msg]["GEAR_SHIFTER"]
     self.steer_status_values = defaultdict(lambda: "UNKNOWN", can_define.dv["STEER_STATUS"]["STEER_STATUS"])
 
     self.brake_switch_prev = False
@@ -186,14 +187,10 @@ class CarState(CarStateBase):
       ret.parkingBrake = cp.vl["EPB_STATUS"]["EPB_STATE"] != 0
 
     if self.CP.transmissionType == TransmissionType.manual:
-      ret.clutchPressed = cp.vl["GEARBOX_ALT_2"]["GEAR_MT"] == 0
-      if cp.vl["GEARBOX_ALT_2"]["GEAR_MT"] == 14:
-        ret.gearShifter = GearShifter.reverse
-      else:
-        ret.gearShifter = GearShifter.drive
+      ret.gearShifter = GearShifter.reverse if bool(cp.vl["SCM_FEEDBACK"]["REVERSE_LIGHT"]) else GearShifter.drive
     else:
-      gear = int(cp.vl[self.gearbox_msg]["GEAR_SHIFTER"])
-      ret.gearShifter = self.parse_gear_shifter(self.shifter_values.get(gear, None))
+      gear_position = self.shifter_values.get(cp.vl[self.gearbox_msg]["GEAR_SHIFTER"], None)
+      ret.gearShifter = self.parse_gear_shifter(gear_position)
 
     ret.gas = cp.vl["POWERTRAIN_DATA"]["PEDAL_GAS"]
     ret.gasPressed = ret.gas > 1e-5

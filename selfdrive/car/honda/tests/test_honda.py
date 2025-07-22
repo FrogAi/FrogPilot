@@ -5,7 +5,7 @@ from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.honda.carcontroller import CarController
-from openpilot.selfdrive.car.honda.carstate import CarState
+from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
 from openpilot.selfdrive.car.honda.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.honda.hondacan import CanBus
 from openpilot.selfdrive.car.honda.interface import CarInterface
@@ -57,9 +57,27 @@ class TestHondaDistanceBars:
 
 
 class TestHondaGear:
+  @parameterized.expand([(CAR.HONDA_CIVIC_2022, "SCM_FEEDBACK")])
+  def test_manual(self, candidate, reverse_light_message):
+    fingerprint = gen_empty_fingerprint()
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+
+    # Without a gear message, waiting for one keeps openpilot from turning on
+    assert not any(name.startswith("GEARBOX") for name, _ in get_can_messages(CP, CI.CS.gearbox_msg))
+
+    for reverse_light, gear in ((0, "drive"), (1, "reverse")):
+      can = [packer.make_can_msg(reverse_light_message, CanBus(CP).pt, {"REVERSE_LIGHT": reverse_light})]
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+      assert CS.gearShifter == gear
+
   @parameterized.expand([
     (CAR.HONDA_ACCORD, (), "GEARBOX", 8),
     (CAR.HONDA_ACCORD, (0x191,), "GEARBOX_15T", 2),
+    (CAR.HONDA_CIVIC_2022, (0x191, 0x1A3), "GEARBOX", 2),
     (CAR.HONDA_CIVIC_2022, (0x1A3,), "GEARBOX_ALT", 8),
   ])
   def test_shifter(self, candidate, addresses, gear_message, reverse):

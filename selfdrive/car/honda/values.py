@@ -66,6 +66,8 @@ class HondaFlags(IntFlag):
   BOSCH_CANFD = 256
 
   HAS_ALL_DOOR_STATES = 8192  # Some Hondas have all door states, others only driver door
+  ALLOW_MANUAL_TRANS = 1024
+  SCM_CAR_STATE = 4096  # Gear in GEARBOX_AUTO or GEARBOX_CVT
 
 # Car button codes
 class CruiseButtons:
@@ -167,7 +169,7 @@ class CAR(Platforms):
     ],
     HONDA_CIVIC_BOSCH.specs,
     dbc_dict('honda_civic_ex_2022_can_generated', None),
-    flags=HondaFlags.BOSCH_RADARLESS,
+    flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.ALLOW_MANUAL_TRANS
   )
   HONDA_CRV_5G = HondaBoschPlatformConfig(
     [HondaCarDocs("Honda CR-V 2017-22", min_steer_speed=12. * CV.MPH_TO_MS)],
@@ -208,7 +210,7 @@ class CAR(Platforms):
     [HondaCarDocs("Honda Pilot 2023", "All")],
     CarSpecs(mass=4278 * CV.LB_TO_KG, wheelbase=2.86, centerToFrontRatio=0.428, steerRatio=16.0, tireStiffnessFactor=0.444),  # as spec
     dbc_dict('honda_pilot_2023_can_generated', None),
-    flags=HondaFlags.BOSCH_CANFD | HondaFlags.BOSCH_ALT_BRAKE,
+    flags=HondaFlags.BOSCH_CANFD | HondaFlags.BOSCH_ALT_BRAKE | HondaFlags.SCM_CAR_STATE,
   )
 
   # Nidec Cars
@@ -355,6 +357,7 @@ HONDA_NIDEC_ALT_SCM_MESSAGES = CAR.with_flags(HondaFlags.NIDEC_ALT_SCM_MESSAGES)
 HONDA_BOSCH = CAR.with_flags(HondaFlags.BOSCH)
 HONDA_BOSCH_RADARLESS = CAR.with_flags(HondaFlags.BOSCH_RADARLESS)
 HONDA_BOSCH_CANFD = CAR.with_flags(HondaFlags.BOSCH_CANFD)
+HONDA_SCM_CAR_STATE = CAR.with_flags(HondaFlags.SCM_CAR_STATE)
 
 
 DBC = CAR.create_dbc_map()
