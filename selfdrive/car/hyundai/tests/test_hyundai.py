@@ -292,6 +292,25 @@ class TestHyundaiFuelCell:
     assert CP.safetyConfigs[0].safetyParam == Panda.FLAG_HYUNDAI_FCEV_GAS
 
 
+class TestHyundaiLaneIcons:
+  @pytest.mark.parametrize("candidate", [CAR.KIA_NIRO_PHEV_2022])
+  def test_niro(self, candidate):
+    CI = CarInterface(CarInterface.get_params(candidate, gen_empty_fingerprint(), [], False, False), CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    parser = CANParser(DBC[candidate]["pt"], [("LKAS11", 0)], 0)
+
+    CC = car.CarControl.new_message()
+    CC.hudControl.leftLaneVisible = True
+    CC.hudControl.rightLaneVisible = True
+    CC.hudControl.visualAlert = car.CarControl.HUDControl.VisualAlert.steerRequired
+
+    _, sends = CI.apply(CC.as_reader(), 0)
+    parser.update_strings([can_list_to_can_capnp(sends)])
+
+    assert parser.vl["LKAS11"]["CF_Lkas_LdwsActivemode"] == 3
+    assert parser.vl["LKAS11"]["CF_Lkas_SysWarning"] == 4
+
+
 class TestHyundaiLongitudinal:
   # openpilot longitudinal turns off the radar and its emergency braking, so one message has to tell the car that AEB is disabled
   @pytest.mark.parametrize("candidate, fca11, addresses", [
