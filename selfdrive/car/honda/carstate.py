@@ -21,13 +21,18 @@ def get_can_messages(CP, gearbox_msg):
     ("WHEEL_SPEEDS", 50),
     ("STEERING_SENSORS", 100),
     ("SEATBELT_STATUS", 10),
-    ("CRUISE", 10),
     ("POWERTRAIN_DATA", 100),
     ("CAR_SPEED", 10),
     ("VSA_STATUS", 50),
     ("STEER_STATUS", 100),
     ("STEER_MOTOR_TORQUE", 0),  # TODO: not on every car
   ]
+
+  # These aren't known to be on the others
+  if CP.carFingerprint not in HONDA_SCM_CAR_STATE:
+    messages += [
+      ("CRUISE", 10),
+    ]
 
   if CP.carFingerprint == CAR.HONDA_ODYSSEY_CHN:
     messages += [
@@ -271,9 +276,10 @@ class CarState(CarStateBase):
 
   @staticmethod
   def get_cam_can_parser(CP):
-    messages = [
-      ("STEERING_CONTROL", 100),
-    ]
+    messages = []
+
+    if CP.carFingerprint not in HONDA_SCM_CAR_STATE:
+      messages.append(("STEERING_CONTROL", 100))
 
     if CP.carFingerprint in HONDA_BOSCH_RADARLESS:
       messages += [
