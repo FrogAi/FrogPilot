@@ -25,13 +25,13 @@ def get_can_messages(CP, gearbox_msg):
     ("CAR_SPEED", 10),
     ("VSA_STATUS", 50),
     ("STEER_STATUS", 100),
-    ("STEER_MOTOR_TORQUE", 0),  # TODO: not on every car
   ]
 
   # These aren't known to be on the others
   if CP.carFingerprint not in HONDA_SCM_CAR_STATE:
     messages += [
       ("CRUISE", 10),
+      ("STEER_MOTOR_TORQUE", 0),  # TODO: not on every car
     ]
 
   if CP.carFingerprint == CAR.HONDA_ODYSSEY_CHN:
@@ -201,7 +201,8 @@ class CarState(CarStateBase):
     ret.gasPressed = ret.gas > 1e-5
 
     ret.steeringTorque = cp.vl["STEER_STATUS"]["STEER_TORQUE_SENSOR"]
-    ret.steeringTorqueEps = cp.vl["STEER_MOTOR_TORQUE"]["MOTOR_TORQUE"]
+    if self.CP.carFingerprint not in HONDA_SCM_CAR_STATE:
+      ret.steeringTorqueEps = cp.vl["STEER_MOTOR_TORQUE"]["MOTOR_TORQUE"]
     ret.steeringPressed = abs(ret.steeringTorque) > STEER_THRESHOLD.get(self.CP.carFingerprint, 1200)
 
     if self.CP.carFingerprint in HONDA_BOSCH:
