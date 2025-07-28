@@ -105,6 +105,16 @@ class TestMonitoring:
     events, _ = self._run_seq(always_attentive, always_false, always_true, always_false)
     self._assert_no_events(events)
 
+  # not engaged, driver is distracted with always-on monitoring
+  def test_always_on_lockout_is_temporary(self):
+    DM = DriverMonitoring(always_on=True)
+    for _ in range(int(DISTRACTED_SECONDS_TO_ORANGE / DT_DMON)):
+      DM._update_states(msg_DISTRACTED, [0, 0, 0], 20, False)
+      DM._update_events(False, False, False, False, 20)
+
+    assert EventName.tooDistracted in DM.current_events.names
+    assert not DM.too_distracted
+
   # engaged, no face detected the whole time, no action
   def test_fully_invisible_driver(self):
     events, d_status = self._run_seq(always_no_face, always_false, always_true, always_false)
