@@ -3,7 +3,7 @@ from cereal import car
 from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car.interfaces import CarStateBase
 from opendbc.can.parser import CANParser
-from openpilot.selfdrive.car.volkswagen.values import DBC, CANBUS, NetworkLocation, TransmissionType, GearShifter, \
+from openpilot.selfdrive.car.volkswagen.values import DBC, CanBus, NetworkLocation, TransmissionType, GearShifter, \
                                             CarControllerParams, VolkswagenFlags
 
 
@@ -267,12 +267,12 @@ class CarState(CarStateBase):
       messages.append(("Motor_EV_01", 10))  # From J??? unknown EV control module
 
     if CP.networkLocation == NetworkLocation.fwdCamera:
-      # Radars are here on CANBUS.pt
+      # Radars are here on CanBus.pt
       messages += MqbExtraSignals.fwd_radar_messages
       if CP.enableBsm:
         messages += MqbExtraSignals.bsm_radar_messages
 
-    return CANParser(DBC[CP.carFingerprint]["pt"], messages, CANBUS.pt)
+    return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus(CP).pt)
 
   @staticmethod
   def get_cam_can_parser(CP):
@@ -292,12 +292,12 @@ class CarState(CarStateBase):
         ("LDW_02", 10)      # From R242 Driver assistance camera
       ]
     else:
-      # Radars are here on CANBUS.cam
+      # Radars are here on CanBus.cam
       messages += MqbExtraSignals.fwd_radar_messages
       if CP.enableBsm:
         messages += MqbExtraSignals.bsm_radar_messages
 
-    return CANParser(DBC[CP.carFingerprint]["pt"], messages, CANBUS.cam)
+    return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus(CP).cam)
 
   @staticmethod
   def get_can_parser_pq(CP):
@@ -324,12 +324,12 @@ class CarState(CarStateBase):
       messages += [("Motor_1", 100)]  # From J623 Engine control module
 
     if CP.networkLocation == NetworkLocation.fwdCamera:
-      # Extended CAN devices other than the camera are here on CANBUS.pt
+      # Extended CAN devices other than the camera are here on CanBus.pt
       messages += PqExtraSignals.fwd_radar_messages
       if CP.enableBsm:
         messages += PqExtraSignals.bsm_radar_messages
 
-    return CANParser(DBC[CP.carFingerprint]["pt"], messages, CANBUS.pt)
+    return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus(CP).pt)
 
   @staticmethod
   def get_cam_can_parser_pq(CP):
@@ -343,12 +343,12 @@ class CarState(CarStateBase):
       ]
 
     if CP.networkLocation == NetworkLocation.gateway:
-      # Radars are here on CANBUS.cam
+      # Radars are here on CanBus.cam
       messages += PqExtraSignals.fwd_radar_messages
       if CP.enableBsm:
         messages += PqExtraSignals.bsm_radar_messages
 
-    return CANParser(DBC[CP.carFingerprint]["pt"], messages, CANBUS.cam)
+    return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus(CP).cam)
 
 
 class MqbExtraSignals:
