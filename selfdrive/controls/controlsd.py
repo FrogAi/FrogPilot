@@ -312,11 +312,14 @@ class Controls:
           self.events.add(EventName.cameraFrameRate)
     if not REPLAY and self.rk.lagging:
       self.events.add(EventName.controlsdLagging)
-    if len(self.sm['radarState'].radarErrors) or ((not self.rk.lagging or REPLAY) and not self.sm.all_checks(['radarState'])):
-      if car.RadarData.Error.radarUnavailableTemporary in self.sm['radarState'].radarErrors:
-        self.events.add(EventName.radarTempUnavailable)
-      else:
-        self.events.add(EventName.radarFault)
+    radar_errors = self.sm['radarState'].radarErrors
+    radar_silent = (not self.rk.lagging or REPLAY) and not self.sm.all_alive(['radarState']) and 'radard' not in not_running
+    if car.RadarData.Error.canError in radar_errors or radar_silent:
+      self.events.add(EventName.radarFault)
+    elif car.RadarData.Error.radarUnavailableTemporary in radar_errors:
+      self.events.add(EventName.radarTempUnavailable)
+    elif len(radar_errors):
+      self.events.add(EventName.radarFault)
     if not self.sm.valid['pandaStates']:
       self.events.add(EventName.usbError)
     if CS.canTimeout:
