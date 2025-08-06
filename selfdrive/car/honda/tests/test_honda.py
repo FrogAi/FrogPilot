@@ -12,6 +12,7 @@ from openpilot.selfdrive.car.honda.interface import CarInterface
 from openpilot.selfdrive.car.honda.values import CAR, DBC
 from openpilot.selfdrive.controls.lib.events import get_display_speed
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
+from panda import Panda
 from parameterized import parameterized
 
 HONDA_FW_VERSION_RE = br"[A-Z0-9]{5}-[A-Z0-9]{3}(-|,)[A-Z0-9]{4}(\x00){2}$"
@@ -39,6 +40,35 @@ class TestHondaCanfd:
     parser.update_strings([can_list_to_can_capnp(sends)])
 
     assert (parser.vl["LKAS_HUD"]["DASHED_LANES"], parser.vl["LKAS_HUD"]["LANE_LINES"]) == (1, 3)
+
+  # The comma 3's CAN FD kit puts the car on its second panda, which starts at bus 4
+  @parameterized.expand([(0, ["hondaBosch"]), (4, ["noOutput", "hondaBosch"])])
+  def test_panda(self, bus, safety_models):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[bus] = {0x1BE: 3}
+
+    CP = CarInterface.get_params(CAR.HONDA_PILOT_4G, fingerprint, [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    parser = CANParser(DBC[CAR.HONDA_PILOT_4G]["pt"], [("STEERING_CONTROL", 0)], bus)
+
+    assert [config.safetyModel for config in CP.safetyConfigs] == safety_models
+    assert CP.safetyConfigs[-1].safetyParam == Panda.FLAG_HONDA_ALT_BRAKE | Panda.FLAG_HONDA_BOSCH_CANFD
+
+    messages = set()
+    for lat_active in (True, False):
+      CC = car.CarControl.new_message(latActive=lat_active)
+      CC.actuators.steer = 1.
+      CC.cruiseControl.cancel = True
+      _, sends = CI.apply(CC.as_reader(), 0)
+      messages |= {(address, sent_bus) for address, _, _, sent_bus in sends}
+      parser.update_strings([can_list_to_can_capnp(sends)])
+
+      assert (parser.vl["STEERING_CONTROL"]["STEER_TORQUE"] != 0) == lat_active
+      assert parser.vl["STEERING_CONTROL"]["STEER_TORQUE_REQUEST"] == lat_active
+
+    # The only messages the panda lets through on these cars
+    assert messages == {(0xE4, bus), (0x296, bus), (0x33D, bus)}
 
 
 class TestHondaDistanceBars:
