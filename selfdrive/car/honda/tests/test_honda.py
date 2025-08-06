@@ -70,6 +70,16 @@ class TestHondaCanfd:
     # The only messages the panda lets through on these cars
     assert messages == {(0xE4, bus), (0x296, bus), (0x33D, bus)}
 
+  def test_steering_pressed(self):
+    CP = CarInterface.get_params(CAR.HONDA_ACCORD_11G, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CAR.HONDA_ACCORD_11G]["pt"])
+
+    can = [packer.make_can_msg("STEER_STATUS", CanBus(CP).pt, {"STEER_TORQUE_SENSOR": 800})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.steeringPressed
+
 
 class TestHondaDistanceBars:
   def test_shown(self):
