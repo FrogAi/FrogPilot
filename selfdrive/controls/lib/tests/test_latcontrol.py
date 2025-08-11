@@ -54,3 +54,32 @@ class TestLatControl:
         _, _, lac_log = controller.update(True, CS, VM, log.LiveParametersData.new_message(), steer_limited, curvature, False)
 
       assert lac_log.saturated == steer_limited
+
+  def test_pid_keeps_correction(self):
+    CarInterface, CarController, CarState = interfaces[HONDA.HONDA_CIVIC]
+    CP = CarInterface.get_non_essential_params(HONDA.HONDA_CIVIC)
+    VM = VehicleModel(CP)
+
+    controller = LatControlPID(CP, CarInterface(CP, CarController, CarState))
+
+    def update(active, steering_pressed, steer_limited=False, v_ego=20.):
+      if not active:
+        controller.reset()
+
+      CS = car.CarState.new_message(steeringPressed=steering_pressed, vEgo=v_ego)
+
+      for _ in range(100):
+        _, _, lac_log = controller.update(active, CS, VM, log.LiveParametersData.new_message(), steer_limited, 1e-4, False)
+
+      return lac_log.i
+
+    learned = update(True, False)
+
+    assert learned != 0.
+    assert update(True, True) == learned
+    assert update(True, False, steer_limited=True) == learned
+    assert update(True, False, v_ego=4.) == learned
+
+    update(False, False)
+
+    assert update(True, True) == learned
