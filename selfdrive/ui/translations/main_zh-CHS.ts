@@ -9,7 +9,7 @@
     </message>
     <message>
         <source>Snooze Update</source>
-        <translation>暂停更新</translation>
+        <translation>推迟更新</translation>
     </message>
     <message>
         <source>Reboot and Update</source>
