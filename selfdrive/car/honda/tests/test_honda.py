@@ -119,6 +119,8 @@ class TestHondaGear:
     (CAR.HONDA_ACCORD, (0x191,), "GEARBOX_15T", 2),
     (CAR.HONDA_CIVIC_2022, (0x191, 0x1A3), "GEARBOX", 2),
     (CAR.HONDA_CIVIC_2022, (0x1A3,), "GEARBOX_ALT", 8),
+    (CAR.HONDA_CRV_6G, (0x191,), "GEARBOX_CVT", 2),
+    (CAR.HONDA_CRV_6G, (0x1A3,), "GEARBOX_AUTO", 2),
   ])
   def test_shifter(self, candidate, addresses, gear_message, reverse):
     fingerprint = gen_empty_fingerprint()
