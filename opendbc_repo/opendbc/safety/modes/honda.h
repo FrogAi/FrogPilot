@@ -54,6 +54,11 @@ static uint8_t honda_get_counter(const CANPacket_t *msg) {
   return (msg->data[counter_byte] >> 4U) & 0x3U;
 }
 
+static uint32_t honda_get_nidec_brake(const CANPacket_t *msg) {
+  // hybrids have the brake request at the end of the message
+  return GET_BYTES_BE(msg, safety_setup.honda_nidec_hybrid ? 6 : 0, 2) >> 6;
+}
+
 static void honda_rx_hook(const CANPacket_t *msg) {
   const bool pcm_cruise = ((safety_setup.honda_hw == HONDA_BOSCH) && !safety_setup.honda_bosch_long) || (safety_setup.honda_hw == HONDA_NIDEC);
   unsigned int pt_bus = honda_get_pt_bus();
@@ -138,7 +143,7 @@ static void honda_rx_hook(const CANPacket_t *msg) {
 
   if (msg_matches(msg, 0x1FAU, 2U)) {
     bool honda_stock_aeb = GET_BIT(msg, 29U);
-    uint32_t honda_stock_brake = GET_BYTES_BE(msg, 0, 2) >> 6;
+    uint32_t honda_stock_brake = honda_get_nidec_brake(msg);
 
     // Forward AEB when stock braking is higher than openpilot braking
     // only stop forwarding when AEB event is over
@@ -182,8 +187,12 @@ static bool honda_tx_hook(const CANPacket_t *msg) {
 
   // BRAKE: safety check (nidec)
   if (msg_matches(msg, 0x1FAU, bus_pt)) {
-    safety.honda_brake = GET_BYTES_BE(msg, 0, 2) >> 6;
+    safety.honda_brake = honda_get_nidec_brake(msg);
     if (longitudinal_brake_checks((int)safety.honda_brake, HONDA_NIDEC_LONG_LIMITS)) {
+      tx = false;
+    }
+    // hybrids never use the other cars' brake request
+    if (safety_setup.honda_nidec_hybrid && ((GET_BYTES_BE(msg, 0, 2) >> 6) != 0U)) {
       tx = false;
     }
     if (safety.honda_fwd_brake) {
@@ -283,12 +292,14 @@ static safety_config honda_nidec_init(uint16_t param) {
   };
 
   const uint16_t HONDA_PARAM_NIDEC_ALT = 4;
+  const uint16_t HONDA_PARAM_NIDEC_HYBRID = 64;
 
   safety_setup.honda_hw = HONDA_NIDEC;
   safety_setup.honda_alt_brake_msg = false;
   safety_setup.honda_bosch_long = false;
   safety_setup.honda_bosch_radarless = false;
   safety_setup.honda_bosch_canfd = false;
+  safety_setup.honda_nidec_hybrid = GET_FLAG(param, HONDA_PARAM_NIDEC_HYBRID);
 
   safety_config ret;
 
@@ -400,6 +411,7 @@ static safety_config honda_bosch_init(uint16_t param) {
   safety_setup.honda_hw = HONDA_BOSCH;
   safety_setup.honda_bosch_radarless = GET_FLAG(param, HONDA_PARAM_RADARLESS);
   safety_setup.honda_bosch_canfd = GET_FLAG(param, HONDA_PARAM_BOSCH_CANFD);
+  safety_setup.honda_nidec_hybrid = false;
   // Checking for alternate brake override from safety parameter
   safety_setup.honda_alt_brake_msg = GET_FLAG(param, HONDA_PARAM_ALT_BRAKE);
 

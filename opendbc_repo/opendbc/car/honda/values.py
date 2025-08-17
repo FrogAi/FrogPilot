@@ -67,6 +67,7 @@ class HondaSafetyFlags(IntFlag):
   NIDEC_ALT = 4
   RADARLESS = 8
   BOSCH_CANFD = 16
+  NIDEC_HYBRID = 64
   NO_ENGINE_DATA = 128
 
 
@@ -91,6 +92,7 @@ class HondaFlags(IntFlag):
   HAS_BSM = 1024  # blind spot monitoring
   HYBRID = 2048
   BOSCH_TJA_CONTROL = 4096
+  HYBRID_ALT_BRAKEHOLD = 16384  # Some Nidec hybrids use a different brake hold message
 
 
 # Car button codes

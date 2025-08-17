@@ -3,7 +3,7 @@ import unittest
 from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, gen_empty_fingerprint, structs
 from opendbc.car.can_definitions import CanData
-from opendbc.car.honda.hondacan import CanBus, create_acc_commands
+from opendbc.car.honda.hondacan import CanBus, create_acc_commands, create_brake_command
 from opendbc.car.honda.interface import CarInterface
 from opendbc.car.honda.values import CAR, DBC, HondaFlags, HondaSafetyFlags
 
@@ -38,11 +38,72 @@ class TestHondaRadarlessBraking(unittest.TestCase):
           assert self._brake_assist(car, flags, -2.0, 201)
 
 
+class TestHondaNidecHybrid(unittest.TestCase):
+  def _get_params(self, flags):
+    CP = CarInterface.get_non_essential_params(CAR.HONDA_ODYSSEY_TWN)
+    CP.flags |= flags.value
+    return CP
+
+  def _get_car_state(self, flags, bus, message, values):
+    CI = CarInterface(self._get_params(flags))
+    packer = CANPacker(DBC[CI.CP.carFingerprint][Bus.pt])
+    for i in range(3):
+      CS = CI.update([(int(i * 1e8), [CanData(*packer.make_can_msg(message, bus, values))])])
+    return CS
+
+  def test_brake_command(self):
+    for flags, brake, brake_hybrid in ((HondaFlags(0), 100, 0), (HondaFlags.HYBRID, 0, 100)):
+      with self.subTest(flags=flags):
+        CP = self._get_params(flags)
+        dbc = DBC[CP.carFingerprint][Bus.pt]
+        command = create_brake_command(CANPacker(dbc), CanBus(CP), 100, True, True, False, False, CP, {"CHIME": 0})
+        parser = CANParser(dbc, [("BRAKE_COMMAND", 0)], 0)
+        parser.update([(1, [command])])
+
+        values = parser.vl["BRAKE_COMMAND"]
+        self.assertEqual((values["COMPUTER_BRAKE"], values["COMPUTER_BRAKE_HYBRID"]), (brake, brake_hybrid))
+        self.assertEqual((values["BRAKE_PUMP_REQUEST"], values["BRAKE_PUMP_REQUEST_HYBRID"]), (brake > 0, brake_hybrid > 0))
+
+  def test_brake_hold(self):
+    cases = (
+      (HondaFlags(0), "VSA_STATUS"),
+      (HondaFlags.HYBRID, "VSA_STATUS"),
+      (HondaFlags.HYBRID | HondaFlags.HYBRID_ALT_BRAKEHOLD, "BRAKE_HOLD_HYBRID_ALT"),
+    )
+    for flags, expected_message in cases:
+      for message in ("BRAKE_HOLD_HYBRID_ALT", "VSA_STATUS"):
+        with self.subTest(flags=flags, message=message):
+          CS = self._get_car_state(flags, 0, message, {"BRAKE_HOLD_ACTIVE": 1})
+          self.assertEqual(CS.brakeHoldActive, message == expected_message)
+
+  def test_stock_aeb(self):
+    for flags, expected_signal in ((HondaFlags(0), "COMPUTER_BRAKE"), (HondaFlags.HYBRID, "COMPUTER_BRAKE_HYBRID")):
+      for signal in ("COMPUTER_BRAKE", "COMPUTER_BRAKE_HYBRID"):
+        with self.subTest(flags=flags, signal=signal):
+          CS = self._get_car_state(flags, 2, "BRAKE_COMMAND", {"AEB_REQ_1": 1, signal: 100})
+          self.assertEqual(CS.stockAeb, signal == expected_signal)
+
+
 class TestHondaInterface(unittest.TestCase):
   def get_params(self, car, *messages, alpha_long=False, docs=False):
     fingerprint = gen_empty_fingerprint()
     fingerprint[0] = dict.fromkeys(messages, 8)
     return CarInterface.get_params(car, fingerprint, [], alpha_long, False, docs)
+
+  def test_nidec_hybrid(self):
+    cases = (
+      # car, messages, hybrid brake, alternate brake hold
+      (CAR.HONDA_ODYSSEY_TWN, (), False, False),
+      (CAR.HONDA_ODYSSEY_TWN, (0x223,), False, False),
+      (CAR.HONDA_ODYSSEY_TWN, (0x184,), True, False),
+      (CAR.HONDA_ODYSSEY_TWN, (0x184, 0x223), True, True),
+      (CAR.HONDA_CIVIC_2022, (0x184, 0x223), False, False),
+    )
+    for car, messages, hybrid_brake, alt_brakehold in cases:
+      with self.subTest(car=car, messages=messages):
+        CP = self.get_params(car, *messages)
+        self.assertEqual(bool(CP.safetyConfigs[0].safetyParam & HondaSafetyFlags.NIDEC_HYBRID), hybrid_brake)
+        self.assertEqual(bool(CP.flags & HondaFlags.HYBRID_ALT_BRAKEHOLD), alt_brakehold)
 
   def test_keeps_its_own_cruise(self):
     for car in (CAR.ACURA_INTEGRA,):

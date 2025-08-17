@@ -22,6 +22,7 @@ class Btn:
 #  * Nidec
 #    * normal (PCM-enable)
 #    * alt SCM messages  (PCM-enable)
+#    * alt SCM messages and hybrid brake  (PCM-enable)
 #  * Bosch
 #    * Bosch with Longitudinal Support
 #  * Bosch Radarless
@@ -323,6 +324,28 @@ class TestHondaNidecPcmAltSafety(TestHondaNidecPcmSafety):
     bus = self.PT_BUS if bus is None else bus
     values = {"CRUISE_BUTTONS": buttons, "MAIN_ON": main_on}
     return self.packer.make_can_msg_safety("SCM_BUTTONS", bus, values)
+
+
+class TestHondaNidecPcmHybridSafety(TestHondaNidecPcmAltSafety):
+  """
+    Covers the Honda Nidec safety mode with alt SCM messages and hybrid brake
+  """
+
+  SAFETY_PARAM = HondaSafetyFlags.NIDEC_ALT | HondaSafetyFlags.NIDEC_HYBRID
+
+  def _send_brake_msg(self, brake, aeb_req=0, bus=0):
+    values = {"COMPUTER_BRAKE_HYBRID": brake, "BRAKE_PUMP_REQUEST_HYBRID": brake > 0, "AEB_REQ_1": aeb_req}
+    return self.packer.make_can_msg_safety("BRAKE_COMMAND", bus, values)
+
+  def test_block_non_hybrid_brake(self):
+    self.safety.set_controls_allowed(True)
+    for brake in (1, 4, self.MAX_BRAKE):  # 1 is only in the second byte, 4 only in the first
+      self.assertFalse(self._tx(super()._send_brake_msg(brake)))
+
+  def test_hybrid_brake_cleared_on_bosch(self):
+    self.safety.set_safety_hooks(CarParams.SafetyModel.hondaBosch, HondaSafetyFlags.BOSCH_LONG)
+    self.safety.set_controls_allowed(True)
+    self.assertTrue(self._tx(super()._send_brake_msg(self.MAX_BRAKE, bus=1)))
 
 
 # ********************* Honda Bosch **********************

@@ -67,6 +67,9 @@ class CarInterface(CarInterfaceBase):
     if 0x184 in fingerprint[CAN.pt]:
       ret.flags |= HondaFlags.HYBRID.value
 
+    if ret.flags & HondaFlags.NIDEC and ret.flags & HondaFlags.HYBRID and 0x223 in fingerprint[CAN.pt]:
+      ret.flags |= HondaFlags.HYBRID_ALT_BRAKEHOLD.value
+
     if all(msg not in fingerprint[CAN.pt] for msg in (0x191, 0x1A3)):
       ret.transmissionType = TransmissionType.manual
     elif 0x191 in fingerprint[CAN.pt] and candidate != CAR.ACURA_RDX:
@@ -194,6 +197,8 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[-1].safetyParam |= HondaSafetyFlags.RADARLESS.value
     if ret.flags & HondaFlags.BOSCH_CANFD:
       ret.safetyConfigs[-1].safetyParam |= HondaSafetyFlags.BOSCH_CANFD.value
+    if ret.flags & HondaFlags.NIDEC and ret.flags & HondaFlags.HYBRID:
+      ret.safetyConfigs[-1].safetyParam |= HondaSafetyFlags.NIDEC_HYBRID.value
     if candidate == CAR.ACURA_INTEGRA:
       ret.safetyConfigs[-1].safetyParam |= HondaSafetyFlags.NO_ENGINE_DATA.value
 
