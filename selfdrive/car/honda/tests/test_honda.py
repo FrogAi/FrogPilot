@@ -9,9 +9,9 @@ from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.honda.carcontroller import CarController
 from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
 from openpilot.selfdrive.car.honda.fingerprints import FW_VERSIONS
-from openpilot.selfdrive.car.honda.hondacan import CanBus
+from openpilot.selfdrive.car.honda.hondacan import CanBus, create_brake_command
 from openpilot.selfdrive.car.honda.interface import CarInterface
-from openpilot.selfdrive.car.honda.values import CAR, DBC, HONDA_BOSCH_RADARLESS
+from openpilot.selfdrive.car.honda.values import CAR, DBC, HondaFlags, HONDA_BOSCH_RADARLESS
 from openpilot.selfdrive.controls.lib.events import get_display_speed
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
@@ -315,6 +315,70 @@ class TestHondaMph:
 
     assert round(CS.cruiseState.speedCluster * CV.MS_TO_MPH) == mph
     assert parser.vl["ACC_HUD"]["CRUISE_SPEED"] == sent
+
+
+class TestHondaNidecHybrid:
+  def update(self, flags, bus, message, values):
+    CP = CarInterface.get_non_essential_params(CAR.HONDA_ODYSSEY_TWN)
+    CP.flags |= int(flags)
+    CI = CarInterface(CP, CarController, CarState)
+    can = [CANPacker(DBC[CP.carFingerprint]["pt"]).make_can_msg(message, bus, values)]
+
+    return CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+  @parameterized.expand([(0, 100, 0), (HondaFlags.HYBRID, 100, 0), (HondaFlags.NIDEC_HYBRID, 0, 100)])
+  def test_brake_command(self, flags, brake, brake_hybrid):
+    CP = CarInterface.get_non_essential_params(CAR.HONDA_ODYSSEY_TWN)
+    CP.flags |= int(flags)
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("BRAKE_COMMAND", 0)], 0)
+
+    command = create_brake_command(CANPacker(DBC[CP.carFingerprint]["pt"]), CanBus(CP), 100, True, True, False, 0, CP, {"CHIME": 0})
+    parser.update_strings([can_list_to_can_capnp([command])])
+
+    values = parser.vl["BRAKE_COMMAND"]
+    assert (values["COMPUTER_BRAKE"], values["COMPUTER_BRAKE_HYBRID"]) == (brake, brake_hybrid)
+    assert (values["BRAKE_PUMP_REQUEST"], values["BRAKE_PUMP_REQUEST_HYBRID"]) == (brake > 0, brake_hybrid > 0)
+
+  @parameterized.expand([
+    (HondaFlags.NIDEC_HYBRID, "VSA_STATUS"),
+    (HondaFlags.NIDEC_HYBRID | HondaFlags.HYBRID_ALT_BRAKEHOLD, "BRAKE_HOLD_HYBRID_ALT"),
+  ])
+  def test_brake_hold(self, flags, hold_message):
+    for message in ("BRAKE_HOLD_HYBRID_ALT", "VSA_STATUS"):
+      CS = self.update(flags, 0, message, {"BRAKE_HOLD_ACTIVE": 1})
+
+      assert CS.brakeHoldActive == (message == hold_message), message
+
+  # Cars that steer today can send 0x184 too, and their brakes stay as they are
+  def test_detected_hybrid(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = {0x184: 8}
+
+    CP = CarInterface.get_params(CAR.HONDA_CIVIC, fingerprint, [], docs=False, experimental_long=False)
+
+    assert not CP.flags & HondaFlags.NIDEC_HYBRID
+
+  @parameterized.expand([
+    ((), False, False),
+    ((0x223,), False, False),
+    ((0x184,), True, False),
+    ((0x184, 0x223), True, True),
+  ])
+  def test_nidec_hybrid(self, messages, hybrid_brake, alt_brakehold):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = dict.fromkeys(messages, 8)
+
+    CP = CarInterface.get_params(CAR.HONDA_ODYSSEY_TWN, fingerprint, [], docs=False, experimental_long=False)
+
+    assert bool(CP.flags & HondaFlags.HYBRID_ALT_BRAKEHOLD) == alt_brakehold
+    assert bool(CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HONDA_NIDEC_HYBRID) == hybrid_brake
+
+  @parameterized.expand([(0, "COMPUTER_BRAKE"), (HondaFlags.HYBRID, "COMPUTER_BRAKE"), (HondaFlags.NIDEC_HYBRID, "COMPUTER_BRAKE_HYBRID")])
+  def test_stock_aeb(self, flags, brake_signal):
+    for signal in ("COMPUTER_BRAKE", "COMPUTER_BRAKE_HYBRID"):
+      CS = self.update(flags, 2, "BRAKE_COMMAND", {"AEB_REQ_1": 1, signal: 100})
+
+      assert CS.stockAeb == (signal == brake_signal), signal
 
 
 class TestHondaOwnCruise:

@@ -60,6 +60,8 @@ class HondaFlags(IntFlag):
   # Bosch models with alternate set of LKAS_HUD messages
   BOSCH_EXT_HUD = 1
   BOSCH_ALT_BRAKE = 2
+  HYBRID_ALT_BRAKEHOLD = 32768  # Some Nidec hybrids use a different brake hold message
+  NIDEC_HYBRID = 65536  # Brake request in the hybrid signals
 
   # Static flags
   BOSCH = 4
