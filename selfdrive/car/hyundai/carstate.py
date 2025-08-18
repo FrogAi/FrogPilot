@@ -354,7 +354,8 @@ class CarState(CarStateBase):
 
     if not (CP.flags & HyundaiFlags.CANFD_ALT_BUTTONS):
       messages += [
-        ("CRUISE_BUTTONS", 50)
+        # this message is 50Hz but the ECU frequently stops transmitting for ~0.5s
+        ("CRUISE_BUTTONS", 1)
       ]
 
     if CP.enableBsm:

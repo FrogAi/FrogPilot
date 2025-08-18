@@ -2,7 +2,7 @@ from hypothesis import settings, given, strategies as st
 
 import pytest
 
-from cereal import car
+from cereal import car, messaging
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car import gen_empty_fingerprint
@@ -250,6 +250,28 @@ class TestHyundaiFingerprint:
         platforms_with_shared_codes.add(platform)
 
     assert platforms_with_shared_codes == excluded_platforms
+
+
+class TestHyundaiCanfdButtons:
+  def test_paused_message(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0][0x1CF] = 8
+
+    CP = CarInterface.get_params(CAR.HYUNDAI_IONIQ_5, fingerprint, [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+
+    for frame in range(1, 51):
+      # The ECU stops sending the buttons for half a second
+      can = [packer.make_can_msg(name, 0, {}) for name in CI.cp.vl if isinstance(name, str) and (name != "CRUISE_BUTTONS" or frame == 1)]
+
+      msg = messaging.new_message("can", len(can))
+      msg.logMonoTime = frame * 10_000_000
+      msg.can = [{"address": address, "dat": dat, "src": bus} for address, _, dat, bus in can]
+
+      CI.update(car.CarControl.new_message(), [msg.to_bytes()])
+
+    assert CI.cp.can_valid
 
 
 class TestHyundaiCanfdGears:
