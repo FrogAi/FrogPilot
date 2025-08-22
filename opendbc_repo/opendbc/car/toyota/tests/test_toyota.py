@@ -1,8 +1,11 @@
 import unittest
 
-from opendbc.car import Bus
-from opendbc.car.structs import CarParams
+from opendbc.can import CANParser
+from opendbc.car import Bus, gen_empty_fingerprint
+from opendbc.car.structs import CarControl, CarParams, CarState
 from opendbc.car.fw_versions import build_fw_dict
+from opendbc.car.toyota.carcontroller import MAX_USER_TORQUE
+from opendbc.car.toyota.interface import CarInterface
 from opendbc.car.toyota.fingerprints import FW_VERSIONS
 from opendbc.car.toyota.values import CAR, DBC, ToyotaFlags, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
                                                   FUZZY_EXCLUDED_PLATFORMS, get_platform_codes, match_fw_to_car_fuzzy
@@ -166,3 +169,34 @@ class TestToyotaFingerprint(unittest.TestCase):
         platforms_with_shared_codes |= {str(platform), *matches}
 
     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
+
+
+class TestToyotaHud(unittest.TestCase):
+  def _lkas_status(self, car, available, lat_active, driver_torque, hud_control):
+    CI = CarInterface(CarInterface.get_params(car, gen_empty_fingerprint(), [], False, False, docs=False))
+    CI.update([])
+    CI.CS.out = CarState(cruiseState={"available": available}, steeringTorque=driver_torque).as_reader()
+    _, sendcan = CI.apply(CarControl(latActive=lat_active, hudControl=hud_control).as_reader(), 0)
+
+    parser = CANParser(DBC[car][Bus.pt], [("LKAS_HUD", 0)], 0)
+    parser.update([(1, sendcan)])
+    return parser.vl["LKAS_HUD"]["LKAS_STATUS"]
+
+  def test_lkas_status(self):
+    for available, lat_active, driver_torque, hud_control, lkas_status in (
+      (False, False, 0, {}, 0),
+      (True, False, 0, {}, 1),
+      (True, True, 0, {}, 2),
+      # steering stops while the driver overpowers the wheel
+      (True, True, MAX_USER_TORQUE - 1, {}, 2),
+      (True, True, MAX_USER_TORQUE, {}, 1),
+      # steering with cruise off
+      (False, True, 0, {}, 2),
+      (True, True, 0, {"visualAlert": "steerRequired"}, 2),
+      # lane departure warnings can be turned off
+      (True, False, 0, {"leftLaneDepart": True}, 1),
+      (True, False, 0, {"leftLaneDepart": True, "visualAlert": "ldw"}, 3),
+    ):
+      with self.subTest(available=available, lat_active=lat_active, driver_torque=driver_torque, hud_control=hud_control):
+        assert self._lkas_status(CAR.LEXUS_ES_TSS2, available, lat_active, driver_torque, hud_control) == lkas_status
+        assert self._lkas_status(CAR.TOYOTA_COROLLA, available, lat_active, driver_torque, hud_control) == 1

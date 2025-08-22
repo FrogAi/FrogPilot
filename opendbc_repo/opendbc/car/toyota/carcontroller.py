@@ -287,9 +287,20 @@ class CarController(CarControllerBase):
         send_ui = True
 
       if self.frame % 20 == 0 or send_ui:
+        if not self.CP.flags & ToyotaFlags.TSS2:
+          lkas_status = 1
+        elif hud_control.visualAlert == VisualAlert.ldw:
+          lkas_status = 3
+        elif lat_active:
+          lkas_status = 2
+        elif CS.out.cruiseState.available:
+          lkas_status = 1
+        else:
+          lkas_status = 0
+
         can_sends.append(toyotacan.create_ui_command(self.packer, steer_alert, pcm_cancel_cmd, hud_control.leftLaneVisible,
                                                      hud_control.rightLaneVisible, hud_control.leftLaneDepart,
-                                                     hud_control.rightLaneDepart, CC.enabled, CS.lkas_hud))
+                                                     hud_control.rightLaneDepart, CC.enabled, lkas_status, CS.lkas_hud))
 
       if (self.frame % 100 == 0 or send_ui) and self.CP.flags & ToyotaFlags.DISABLE_RADAR.value:
         can_sends.append(toyotacan.create_fcw_command(self.packer, fcw_alert))
