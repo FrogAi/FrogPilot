@@ -268,6 +268,25 @@ class TestToyotaFingerprint:
     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
 
 
+class TestToyotaHud:
+  @parameterized.expand([
+    (CAR.LEXUS_ES_TSS2, False, False, "none", 0),
+    (CAR.LEXUS_ES_TSS2, True, False, "none", 1),
+    (CAR.LEXUS_ES_TSS2, True, True, "none", 2),
+    (CAR.LEXUS_ES_TSS2, True, True, "ldw", 3),
+    (CAR.TOYOTA_COROLLA, False, False, "none", 1),
+  ])
+  def test_steering_icon(self, platform, available, lat_active, visual_alert, lkas_status):
+    CI = CarInterface(CarInterface.get_non_essential_params(platform), CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    CI.CS.out = car.CarState.new_message(cruiseState={"available": available})
+
+    CC = car.CarControl.new_message(latActive=lat_active, hudControl={"visualAlert": visual_alert})
+    hud = next(message for message in CI.apply(CC.as_reader(), 0)[1] if message[0] == 0x412)
+
+    assert decode_message(platform, "LKAS_HUD", hud)["LKAS_STATUS"] == lkas_status
+
+
 class TestToyotaLongitudinal:
   @parameterized.expand([(CAR.TOYOTA_RAV4, 1.5), (CAR.TOYOTA_RAV4_TSS2, 2.)])
   def test_accel_limit(self, platform, accel_max):
