@@ -3,6 +3,7 @@ import unittest
 from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, gen_empty_fingerprint, structs
 from opendbc.car.can_definitions import CanData
+from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.honda.hondacan import CanBus, create_acc_commands, create_brake_command
 from opendbc.car.honda.interface import CarInterface
 from opendbc.car.honda.values import CAR, DBC, HondaFlags, HondaSafetyFlags
@@ -89,6 +90,12 @@ class TestHondaInterface(unittest.TestCase):
     fingerprint = gen_empty_fingerprint()
     fingerprint[0] = dict.fromkeys(messages, 8)
     return CarInterface.get_params(car, fingerprint, [], alpha_long, False, docs)
+
+  def test_min_enable_speed_manual(self):
+    self.assertAlmostEqual(self.get_params(CAR.HONDA_CIVIC_2022).minEnableSpeed, 25.51 * CV.MPH_TO_MS, places=4)
+    for params in (self.get_params(CAR.HONDA_CIVIC_2022, 0x191), self.get_params(CAR.HONDA_CIVIC_2022, alpha_long=True),
+                   self.get_params(CAR.HONDA_CIVIC_2022, docs=True)):
+      self.assertEqual(params.minEnableSpeed, -1)
 
   def test_nidec_hybrid(self):
     cases = (
