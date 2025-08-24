@@ -280,6 +280,19 @@ class TestHondaMinEnableSpeed:
 
     assert get_display_speed(CP.minEnableSpeed, metric=False) == min_enable_speed
 
+  @parameterized.expand([
+    ({0x17C: 8}, False, 25.51 * CV.MPH_TO_MS),
+    ({0x17C: 8}, True, -1.),
+    ({0x17C: 8, 0x191: 8}, False, -1.),
+  ])
+  def test_manual(self, addresses, experimental_long, min_enable_speed):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = addresses
+
+    CP = CarInterface.get_params(CAR.HONDA_CIVIC_2022, fingerprint, [], docs=False, experimental_long=experimental_long)
+
+    assert CP.minEnableSpeed == pytest.approx(min_enable_speed)
+
 
 class TestHondaMinSteerSpeed:
   def test_alert(self):
