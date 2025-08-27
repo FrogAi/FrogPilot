@@ -1,6 +1,6 @@
 import numpy as np
 from opendbc.can.packer import CANPacker
-from openpilot.selfdrive.car.lateral import apply_steer_angle_limits_vm
+from openpilot.selfdrive.car.lateral import apply_steer_angle_limits_vm, get_max_angle_vm
 from openpilot.selfdrive.car.interfaces import CarControllerBase
 from openpilot.selfdrive.car.tesla.teslacan import TeslaCAN
 from openpilot.selfdrive.car.tesla.values import CarControllerParams
@@ -19,6 +19,7 @@ class CarController(CarControllerBase):
     self.CP = CP
     self.frame = 0
     self.apply_angle_last = 0
+    self.lat_active_last = False
     self.packer = CANPacker(dbc_name)
     self.tesla_can = TeslaCAN(self.packer)
 
@@ -36,6 +37,11 @@ class CarController(CarControllerBase):
     lat_active = CC.latActive and CS.hands_on_level < 3
 
     if self.frame % 2 == 0:
+      # with the wheel past the lateral accel limit, safety blocks both its angle and a jump back to the limit. wait for it to be back inside
+      max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, CarControllerParams)
+      lat_active = lat_active and (self.lat_active_last or abs(CS.out.steeringAngleDeg) < max_angle)
+      self.lat_active_last = lat_active
+
       # Angular rate limit based on speed
       self.apply_angle_last = apply_steer_angle_limits_vm(actuators.steeringAngleDeg, self.apply_angle_last, CS.out.vEgoRaw, CS.out.steeringAngleDeg,
                                                           lat_active, CarControllerParams, self.VM)
