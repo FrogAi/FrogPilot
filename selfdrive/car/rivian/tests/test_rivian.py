@@ -135,6 +135,8 @@ class TestRivianState:
     ("IndicatorLights", 1, {"TurnLightLeft": 1}, "leftBlinker", True),
     ("IndicatorLights", 1, {"TurnLightRight": 2}, "rightBlinker", True),
     ("RCM_Status", 0, {"RCM_Status_IND_WARN_BELT_DRIVER": 1}, "seatbeltUnlatched", True),
+    ("VDM_AdasSts", 0, {"VDM_AdasFaultStatus": 1}, "accFaulted", False),
+    ("VDM_AdasSts", 0, {"VDM_AdasFaultStatus": 2}, "accFaulted", True),
     ("VDM_AdasSts", 0, {"VDM_AdasVehicleHoldStatus": 1}, "cruiseState.standstill", True),
     ("VDM_PropStatus", 0, {"VDM_AcceleratorPedalPosition": 0.1}, "gasPressed", True),
     ("VDM_PropStatus", 0, {"VDM_Prndl_Status": 4}, "gearShifter", GearShifter.drive),
