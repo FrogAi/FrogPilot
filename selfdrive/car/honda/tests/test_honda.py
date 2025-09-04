@@ -142,3 +142,43 @@ class TestHondaMinEnableSpeed:
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
 
     assert get_display_speed(CP.minEnableSpeed, metric=False) == min_enable_speed
+
+
+class TestHondaScmCarState:
+  # The camera and powertrain messages newer openpilot reads on these cars. Waiting for any other could keep openpilot from turning on
+  @parameterized.expand([
+    (CAR.HONDA_CRV_6G, (), ("ACC_CONTROL", "ACC_HUD", "CAR_SPEED")),
+  ])
+  def test_can_valid(self, candidate, camera_messages, powertrain_messages):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+
+    common_messages = ("ENGINE_DATA", "GEARBOX_AUTO", "POWERTRAIN_DATA", "SCM_BUTTONS", "SCM_FEEDBACK", "SEATBELT_STATUS", "STEER_STATUS", "STEERING_SENSORS",
+                       "VSA_STATUS", "WHEEL_SPEEDS")
+    can = [packer.make_can_msg(message, CanBus(CP).camera, {}) for message in camera_messages]
+    can += [packer.make_can_msg(message, CanBus(CP).pt, {}) for message in common_messages + powertrain_messages]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.canValid
+
+  @parameterized.expand([(CAR.HONDA_CRV_6G, "SCM_FEEDBACK")])
+  def test_door_and_parking_brake(self, candidate, scm_message):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+
+    can = [packer.make_can_msg(scm_message, CanBus(CP).pt, {"DRIVERS_DOOR_OPEN": 1, "PARKING_BRAKE_ON": 1})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.doorOpen
+    assert CS.parkingBrake
+
+  # One car for each CAN file these cars use
+  @parameterized.expand([(CAR.ACURA_ILX,), (CAR.ACURA_RDX,), (CAR.HONDA_CRV,), (CAR.HONDA_CRV_EU,), (CAR.HONDA_FIT,)])
+  def test_nidec_parking_brake(self, candidate):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([[0x1A6, 0, bytes.fromhex("0400000000000021"), CanBus(CP).pt]])])
+
+    assert CS.parkingBrake
