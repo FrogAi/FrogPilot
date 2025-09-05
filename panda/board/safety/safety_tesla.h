@@ -160,8 +160,11 @@ static void tesla_rx_hook(const CANPacket_t *to_push) {
                             (cruise_state == 7);    // PRE_CANCEL
       cruise_engaged = cruise_engaged && !tesla_autopark;
 
-      vehicle_moving = cruise_state != 3; // STANDSTILL
       pcm_cruise_check(cruise_engaged);
+    }
+
+    if (addr == 0x155) {
+      vehicle_moving = !GET_BIT(to_push, 41U);  // ESP_vehicleStandstillSts
     }
   }
 
