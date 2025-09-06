@@ -27,6 +27,28 @@ class TestHondaFingerprint:
           assert re.match(HONDA_FW_VERSION_RE, fw) is not None, fw
 
 
+class TestHondaBrakeFault:
+  @parameterized.expand([
+    (CAR.HONDA_ACCORD, {}, "STANDSTILL"),
+    (CAR.HONDA_ACCORD, {0x184: 8}, "HYBRID_BRAKE_ERROR"),
+  ])
+  def test_message(self, candidate, addresses, fault_message):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1] = addresses
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=True)
+    packer = CANPacker(DBC[candidate]["pt"])
+
+    for message in ("HYBRID_BRAKE_ERROR", "STANDSTILL"):
+      for signal in ("BRAKE_ERROR_1", "BRAKE_ERROR_2"):
+        CI = CarInterface(CP, CarController, CarState)
+        CI.update(car.CarControl.new_message(), [])
+
+        CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([packer.make_can_msg(message, 1, {signal: 1})])])
+
+        assert CS.accFaulted == (message == fault_message), (message, signal)
+
+
 class TestHondaCanfd:
   def test_lane_lines(self):
     CP = CarInterface.get_params(CAR.HONDA_PILOT_4G, gen_empty_fingerprint(), [], docs=False, experimental_long=False)

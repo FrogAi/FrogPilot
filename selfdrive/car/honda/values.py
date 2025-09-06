@@ -67,7 +67,9 @@ class HondaFlags(IntFlag):
 
   HAS_ALL_DOOR_STATES = 8192  # Some Hondas have all door states, others only driver door
   ALLOW_MANUAL_TRANS = 1024
+  HYBRID = 2048
   SCM_CAR_STATE = 4096  # Parking brake in the SCM messages, gear in GEARBOX_AUTO or GEARBOX_CVT
+
 
 # Car button codes
 class CruiseButtons:
