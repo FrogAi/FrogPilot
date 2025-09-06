@@ -66,6 +66,7 @@ class HondaFlags(IntFlag):
   BOSCH_CANFD = 256
 
   HAS_ALL_DOOR_STATES = 8192  # Some Hondas have all door states, others only driver door
+  BOSCH_ALT_RADAR = 512
   ALLOW_MANUAL_TRANS = 1024
   HYBRID = 2048
   SCM_CAR_STATE = 4096  # Parking brake in the SCM messages, gear in GEARBOX_AUTO or GEARBOX_CVT
@@ -338,6 +339,7 @@ HONDA_NIDEC_ALT_SCM_MESSAGES = CAR.with_flags(HondaFlags.NIDEC_ALT_SCM_MESSAGES)
 HONDA_BOSCH = CAR.with_flags(HondaFlags.BOSCH)
 HONDA_BOSCH_RADARLESS = CAR.with_flags(HondaFlags.BOSCH_RADARLESS)
 HONDA_BOSCH_CANFD = CAR.with_flags(HondaFlags.BOSCH_CANFD)
+HONDA_BOSCH_ALT_RADAR = CAR.with_flags(HondaFlags.BOSCH_ALT_RADAR)
 HONDA_SCM_CAR_STATE = CAR.with_flags(HondaFlags.SCM_CAR_STATE)
 
 
