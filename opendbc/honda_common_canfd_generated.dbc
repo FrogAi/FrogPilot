@@ -424,6 +424,7 @@ VAL_ 862 SPEED_LIMIT_SIGN 97 "SPEED_LIMIT_5" 98 "SPEED_LIMIT_10" 99 "SPEED_LIMIT
 VAL_ 862 ROAD_SIGN 0 "NO_SIGN" 89 "STOP_SIGN";
 
 
+CM_ "Imported file _bosch_radar_acc.dbc starts here";
 BO_ 479 ACC_CONTROL: 8 EON
  SG_ SET_TO_0 : 20|5@0+ (1,0) [0|1] "" XXX
  SG_ GAS_COMMAND : 7|16@0- (1,0) [0|0] "" XXX
@@ -454,7 +455,8 @@ CM_ SG_ 479 CONTROL_ON "Set to 5 when car is being controlled";
 CM_ SG_ 479 AEB_STATUS "set for the duration of AEB event";
 CM_ SG_ 479 AEB_BRAKING "set when braking is commanded during AEB event";
 CM_ SG_ 479 AEB_PREPARE "set 1s before AEB";
-BO_ 829 LKAS_HUD: 8 XXX
+CM_ "Imported file _lkas_hud_8byte.dbc starts here";
+BO_ 829 LKAS_HUD: 8 ADAS
  SG_ CAM_TEMP_HIGH : 7|1@0+ (1,0) [0|255] "" XXX
  SG_ STEERING_REQUIRED : 8|1@0+ (1,0) [0|1] "" XXX
  SG_ LDW_RIGHT : 9|1@0+ (1,0) [0|1] "" XXX
@@ -474,6 +476,7 @@ BO_ 829 LKAS_HUD: 8 XXX
  SG_ LANE_LINES : 36|2@0+ (1,0) [0|3] "" XXX
  SG_ CHECKSUM : 59|4@0+ (1,0) [0|15] "" XXX
  SG_ COUNTER : 61|2@0+ (1,0) [0|3] "" XXX
+
 CM_ SG_ 829 BEEP "beeps are pleasant, chimes are for warnings etc...";
 CM_ SG_ 829 LANE_LINES "related to lane lines on cluster, left/right white/green";
 VAL_ 829 BEEP 3 "single_beep" 2 "triple_beep" 1 "repeated_beep" 0 "no_beep";

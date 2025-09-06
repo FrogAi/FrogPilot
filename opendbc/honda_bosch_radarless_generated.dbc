@@ -424,7 +424,8 @@ VAL_ 862 SPEED_LIMIT_SIGN 97 "SPEED_LIMIT_5" 98 "SPEED_LIMIT_10" 99 "SPEED_LIMIT
 VAL_ 862 ROAD_SIGN 0 "NO_SIGN" 89 "STOP_SIGN";
 
 
-BO_ 829 LKAS_HUD: 8 XXX
+CM_ "Imported file _lkas_hud_8byte.dbc starts here";
+BO_ 829 LKAS_HUD: 8 ADAS
  SG_ CAM_TEMP_HIGH : 7|1@0+ (1,0) [0|255] "" XXX
  SG_ STEERING_REQUIRED : 8|1@0+ (1,0) [0|1] "" XXX
  SG_ LDW_RIGHT : 9|1@0+ (1,0) [0|1] "" XXX
@@ -445,6 +446,13 @@ BO_ 829 LKAS_HUD: 8 XXX
  SG_ LANE_LINES : 36|2@0+ (1,0) [0|3] "" XXX
  SG_ CHECKSUM : 59|4@0+ (1,0) [0|15] "" XXX
  SG_ COUNTER : 61|2@0+ (1,0) [0|3] "" XXX
+
+CM_ SG_ 829 BEEP "beeps are pleasant, chimes are for warnings etc...";
+CM_ SG_ 829 LANE_LINES "related to lane lines on cluster, left/right white/green";
+VAL_ 829 BEEP 3 "single_beep" 2 "triple_beep" 1 "repeated_beep" 0 "no_beep";
+VAL_ 829 LANE_LINES 7 "both_lines_green" 6 "both_lines_white" 2 "left_line_white" 0 "no_lines";
+
+
 CM_ "Imported file _bosch_standstill.dbc starts here";
 BO_ 432 STANDSTILL: 7 VSA
  SG_ CONTROLLED_STANDSTILL : 0|1@0+ (1,0) [0|1] "" EON
