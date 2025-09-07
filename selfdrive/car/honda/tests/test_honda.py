@@ -166,6 +166,19 @@ class TestHondaMinEnableSpeed:
     assert get_display_speed(CP.minEnableSpeed, metric=False) == min_enable_speed
 
 
+class TestHondaMinSteerSpeed:
+  def test_alert(self):
+    CP = CarInterface.get_params(CAR.HONDA_CITY_7G, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CAR.HONDA_CITY_7G]["pt"])
+
+    for speed, alert in ((22, True), (46, False)):
+      can = [packer.make_can_msg("WHEEL_SPEEDS", CanBus(CP).pt, {f"WHEEL_SPEED_{wheel}": speed for wheel in ("FL", "FR", "RL", "RR")})]
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+      assert ("belowSteerSpeed" in [event.name for event in CS.events]) == alert, speed
+
+
 class TestHondaScmCarState:
   # The camera and powertrain messages newer openpilot reads on these cars. Waiting for any other could keep openpilot from turning on
   @parameterized.expand([
