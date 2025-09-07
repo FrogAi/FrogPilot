@@ -13,6 +13,8 @@ from openpilot.selfdrive.controls.lib.alertmanager import set_offroad_alert
 from openpilot.selfdrive.test.process_replay.process_replay import CONFIGS
 
 AlertSize = log.ControlsState.AlertSize
+EventName = car.CarEvent.EventName
+VisualAlert = car.CarControl.HUDControl.VisualAlert
 
 OFFROAD_ALERTS_PATH = os.path.join(BASEDIR, "selfdrive/controls/lib/alerts_offroad.json")
 
@@ -103,6 +105,15 @@ class TestAlerts:
 
         if event_type not in (ET.WARNING, ET.PERMANENT, ET.PRE_ENABLE):
           assert a.creation_delay == 0.
+
+  # the car's own take-the-wheel warning stays with driver monitoring
+  def test_low_speed_visual_alert(self):
+    alert = EVENTS[EventName.belowSteerSpeed][ET.WARNING](self.CP, self.CS, self.sm, metric=False, soft_disable_time=100, personality=None)
+
+    assert alert.visual_alert == VisualAlert.none
+
+    for event in (EventName.driverDistracted, EventName.driverUnresponsive, EventName.promptDriverDistracted, EventName.promptDriverUnresponsive):
+      assert EVENTS[event][ET.PERMANENT].visual_alert == VisualAlert.steerRequired, event
 
   def test_paramsd_invalid(self):
     cases = (
