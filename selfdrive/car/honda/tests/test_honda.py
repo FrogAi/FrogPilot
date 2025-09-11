@@ -1,8 +1,10 @@
+import pytest
 import re
 
 from cereal import car
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
+from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.honda.carcontroller import CarController
 from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
@@ -17,6 +19,8 @@ from parameterized import parameterized
 
 HONDA_FW_VERSION_RE = br"[A-Z0-9]{5}-[A-Z0-9]{3}(-|,)[A-Z0-9]{4}(\x00){2}$"
 
+STEER_STATUSES = {"NORMAL": 0, "LOW_SPEED_LOCKOUT": 3, "NO_TORQUE_ALERT_2": 4}
+
 
 class TestHondaFingerprint:
   def test_fw_version_format(self):
@@ -25,6 +29,63 @@ class TestHondaFingerprint:
       for fws in fw_by_ecu.values():
         for fw in fws:
           assert re.match(HONDA_FW_VERSION_RE, fw) is not None, fw
+
+
+class TestHondaAltRadar:
+  @parameterized.expand([
+    (False, 90, False, 0, 0),
+    (True, 30, False, 0, 0),
+    (True, 90, False, 1, 0),
+    (True, 90, True, 1, 1),
+  ])
+  def test_lane_lines(self, main_on, speed, lat_active, dashed_lanes, solid_lanes):
+    CP = CarInterface.get_params(CAR.HONDA_ODYSSEY_5G_MMR, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("LKAS_HUD", 0)], CanBus(CP).radar)
+
+    CI.update(car.CarControl.new_message(), [])
+    wheel_speeds = {f"WHEEL_SPEED_{wheel}": speed for wheel in ("FL", "FR", "RL", "RR")}
+    can = [packer.make_can_msg("SCM_FEEDBACK", CanBus(CP).pt, {"COUNTER": 1, "MAIN_ON": main_on}),
+           packer.make_can_msg("WHEEL_SPEEDS", CanBus(CP).pt, wheel_speeds)]
+    CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    _, sends = CI.apply(car.CarControl.new_message(latActive=lat_active).as_reader(), 0)
+    parser.update_strings([can_list_to_can_capnp(sends)])
+
+    assert (parser.vl["LKAS_HUD"]["DASHED_LANES"], parser.vl["LKAS_HUD"]["SOLID_LANES"]) == (dashed_lanes, solid_lanes)
+
+  @parameterized.expand([(CAR.ACURA_RDX_3G, CV.KPH_TO_MS), (CAR.HONDA_CRV_6G, CV.MPH_TO_MS), (CAR.HONDA_ODYSSEY_5G_MMR, CV.MPH_TO_MS)])
+  def test_set_speed(self, candidate, unit):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+
+    can = [packer.make_can_msg("ACC_HUD", CanBus(CP).pt, {"CRUISE_SPEED": 60}),
+           packer.make_can_msg("CAR_SPEED", CanBus(CP).pt, {"IMPERIAL_UNIT": 1})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.cruiseState.speed == pytest.approx(60 * unit)
+
+  @parameterized.expand([
+    (CAR.HONDA_ODYSSEY_5G_MMR, False, "LOW_SPEED_LOCKOUT", 30, False),
+    (CAR.HONDA_ODYSSEY_5G_MMR, False, "LOW_SPEED_LOCKOUT", 90, True),
+    (CAR.HONDA_ODYSSEY_5G_MMR, False, "NORMAL", 90, False),
+    (CAR.HONDA_ODYSSEY_5G_MMR, True, "LOW_SPEED_LOCKOUT", 30, True),
+  ])
+  def test_steer_fault(self, candidate, experimental_long, steer_status, speed, fault):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=experimental_long)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+
+    CI.update(car.CarControl.new_message(), [])
+    wheel_speeds = {f"WHEEL_SPEED_{wheel}": speed for wheel in ("FL", "FR", "RL", "RR")}
+    can = [packer.make_can_msg("STEER_STATUS", CanBus(CP).pt, {"COUNTER": 1, "STEER_STATUS": STEER_STATUSES[steer_status]}),
+           packer.make_can_msg("WHEEL_SPEEDS", CanBus(CP).pt, wheel_speeds)]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.steerFaultTemporary == fault
+    assert not CS.steerFaultPermanent
 
 
 class TestHondaBrakeFault:
