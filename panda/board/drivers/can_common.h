@@ -176,6 +176,7 @@ bus_config_t bus_config[] = {
 
 void can_init_all(void) {
   for (uint8_t i=0U; i < PANDA_CAN_CNT; i++) {
+    bus_config[i].canfd_enabled = false;
     if (!current_board->has_canfd) {
       bus_config[i].can_data_speed = 0U;
     }

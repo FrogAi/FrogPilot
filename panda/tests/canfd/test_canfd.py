@@ -38,13 +38,13 @@ def panda_reset():
 def panda_init(serial, enable_canfd=False, enable_non_iso=False):
   p = Panda(serial=serial)
   p.set_power_save(False)
+  p.set_safety_mode(Panda.SAFETY_ALLOUTPUT)
   for bus in range(3):
     p.set_can_speed_kbps(0, 500)
     if enable_canfd:
       p.set_can_data_speed_kbps(bus, 2000)
     if enable_non_iso:
       p.set_canfd_non_iso(bus, True)
-  p.set_safety_mode(Panda.SAFETY_ALLOUTPUT)
   return p
 
 def test_canfd_throughput(p, p_recv=None):

@@ -44,6 +44,15 @@ class TestPandaComms(unittest.TestCase):
 
       assert unpackage_can_msg(can_pkt_rx) == message
 
+  def test_can_init_resets_canfd(self):
+    board = libpanda_py.ffi.new('board *', {'has_canfd': True})
+    self.addCleanup(setattr, lpp, "current_board", lpp.current_board)
+    lpp.current_board = board
+
+    lpp.bus_config[0].canfd_enabled = True
+    lpp.can_init_all()
+    self.assertFalse(lpp.bus_config[0].canfd_enabled)
+
   def test_comms_reset_rx(self):
     # store some test messages in the queue
     test_msg = (0x100, 0, b"test", 0)
