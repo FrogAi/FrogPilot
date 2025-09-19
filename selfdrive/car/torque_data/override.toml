@@ -76,6 +76,7 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 "GENESIS_G80_2ND_GEN_FL" = [2.5819356441497803, 2.5, 0.11244568973779678]
 "GENESIS_GV70_ELECTRIFIED_1ST_GEN" = [1.9, 1.9, 0.09]
 "HONDA_CRV_6G" = [1.3, 1.3, 0.2]
+"HONDA_PASSPORT_4G" = [1.2, 1.2, 0.16]
 "HYUNDAI_NEXO_1ST_GEN" = [2.5, 2.5, 0.1]
 # Note that some Rivians achieve significantly less lateral acceleration than this
 "RIVIAN_R1_GEN1" = [2.8, 2.5, 0.07]
