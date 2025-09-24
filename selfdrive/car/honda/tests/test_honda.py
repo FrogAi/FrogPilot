@@ -278,3 +278,20 @@ class TestHondaScmCarState:
     CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([[0x1A6, 0, bytes.fromhex("0400000000000021"), CanBus(CP).pt]])])
 
     assert CS.parkingBrake
+
+
+class TestHondaTlx:
+  def test_recorded_frames(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1] = {0x1A3: 8}
+
+    CP = CarInterface.get_params(CAR.ACURA_TLX_2G, fingerprint, [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+
+    frames = {0x14A: "fff3000107fff301", 0x1A3: "4404102004000025", 0x326: "0ac4001000750015"}
+    can = [[address, 0, bytes.fromhex(data), CanBus(CP).pt] for address, data in frames.items()]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.gearShifter == "drive"
+    assert not CS.parkingBrake
+    assert CS.steeringAngleDeg == pytest.approx(1.3)

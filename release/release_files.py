@@ -91,6 +91,7 @@ whitelist = [
   "opendbc/acura_ilx_2016_can_generated.dbc",
   "opendbc/acura_rdx_2018_can_generated.dbc",
   "opendbc/acura_rdx_2020_can_generated.dbc",
+  "opendbc/acura_tlx_2021_can_generated.dbc",
   "opendbc/honda_civic_touring_2016_can_generated.dbc",
   "opendbc/honda_civic_hatchback_ex_2017_can_generated.dbc",
   "opendbc/honda_crv_touring_2016_can_generated.dbc",
