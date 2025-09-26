@@ -209,7 +209,7 @@
 |Kia|EV6 (without HDA II) 2022-24|Highway Driving Assist|[Upstream](#upstream)|
 |Kia|EV9 (with HDA II) 2024-26|Highway Driving Assist II|[Dashcam mode](#dashcam)|
 |Kia|Forte 2019-21|Smart Cruise Control (SCC)|[Upstream](#upstream)|
-|Kia|Forte 2022-23|Smart Cruise Control (SCC)|[Upstream](#upstream)|
+|Kia|Forte 2022-24|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|K4 (without HDA II) 2025-26|Smart Cruise Control (SCC)|[Dashcam mode](#dashcam)|
 |Kia|K5 2021-24|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|K5 (without HDA II) 2025|Smart Cruise Control (SCC)|[Dashcam mode](#dashcam)|
