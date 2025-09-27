@@ -114,6 +114,12 @@ PairingPopup::PairingPopup(QWidget *parent) : DialogBase(parent) {
   // QR code
   PairingQRWidget *qr = new PairingQRWidget(this);
   hlayout->addWidget(qr, 1);
+
+  QObject::connect(uiState(), &UIState::primeTypeChanged, this, [this](PrimeType type) {
+    if (type > PrimeType::UNPAIRED) {
+      reject();
+    }
+  });
 }
 
 int PairingPopup::exec() {
