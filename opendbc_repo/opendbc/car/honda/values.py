@@ -46,10 +46,9 @@ class CarControllerParams:
     elif CP.carFingerprint in (CAR.ACURA_ILX, CAR.HONDA_CRV_5G, CAR.ACURA_RDX_3G, CAR.ACURA_TLX_2G_MMR, CAR.ACURA_MDX_4G,
                                CAR.ACURA_ADX):
       self.STEER_MAX = 3840  # TODO: determine if there is a dead zone at the top end (ACURA_ILX)
-    elif CP.carFingerprint in (CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.HONDA_CIVIC_2022, CAR.HONDA_ACCORD,
-                               CAR.HONDA_CRV_HYBRID, CAR.HONDA_FIT, CAR.HONDA_FREED, CAR.HONDA_HRV, CAR.HONDA_HRV_3G,
-                               CAR.HONDA_ODYSSEY, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE, CAR.HONDA_INSIGHT, CAR.HONDA_NBOX_2G,
-                               CAR.HONDA_E, CAR.HONDA_E_ADVANCE, CAR.HONDA_PRELUDE_6G):
+    elif CP.carFingerprint in (CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.HONDA_CIVIC_2022, CAR.HONDA_ACCORD, CAR.HONDA_CRV_HYBRID, CAR.HONDA_FIT,
+                               CAR.HONDA_FREED, CAR.HONDA_HRV, CAR.HONDA_HRV_3G, CAR.HONDA_ODYSSEY, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE, CAR.HONDA_INSIGHT,
+                               CAR.HONDA_NBOX_2G, CAR.HONDA_E, CAR.HONDA_E_ADVANCE, CAR.HONDA_PRELUDE_6G, CAR.HONDA_ODYSSEY_RC5):
       # TODO: determine if there is a dead zone at the top end (except HONDA_FREED, HONDA_HRV, HONDA_HRV_3G)
       self.STEER_MAX = 4096
     elif CP.carFingerprint == CAR.HONDA_ODYSSEY_TWN:
@@ -347,6 +346,12 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.74, steerRatio=14.3, centerToFrontRatio=0.39),
     {Bus.pt: 'honda_bosch_radarless_generated'},
     flags=HondaFlags.BOSCH_RADARLESS,
+  )
+  HONDA_ODYSSEY_RC5 = HondaBoschPlatformConfig(
+    [HondaCarDocs("Honda Odyssey (Japan) 2023-25", "All")],
+    CarSpecs(wheelbase=2.9, steerRatio=17.3, centerToFrontRatio=0.44, tireStiffnessFactor=0.82),  # ratio learned on a real car
+    {Bus.pt: 'honda_odyssey_rc5_can_generated'},
+    flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.NIDEC_ALT_SCM_MESSAGES,
   )
 
   # Nidec Cars

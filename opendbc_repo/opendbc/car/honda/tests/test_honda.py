@@ -4,9 +4,9 @@ from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, gen_empty_fingerprint, structs
 from opendbc.car.can_definitions import CanData
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.honda.hondacan import CanBus, create_acc_commands, create_brake_command
+from opendbc.car.honda.hondacan import CanBus, create_acc_commands, create_brake_command, honda_checksum
 from opendbc.car.honda.interface import CarInterface
-from opendbc.car.honda.values import CAR, DBC, HondaFlags, HondaSafetyFlags
+from opendbc.car.honda.values import CAR, DBC, CruiseButtons, HondaFlags, HondaSafetyFlags
 
 
 class TestHondaFingerprint(unittest.TestCase):
@@ -37,6 +37,41 @@ class TestHondaRadarlessBraking(unittest.TestCase):
           assert self._brake_assist(car, flags, -2.0, 1) == while_braking
           assert not self._brake_assist(car, flags, 1.0, 0)
           assert self._brake_assist(car, flags, -2.0, 201)
+
+
+class TestHondaOdysseyRC5(unittest.TestCase):
+  def _get_interface(self, address, dat):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.HONDA_ODYSSEY_RC5))
+    for i in range(2):
+      CS = CI.update([(int(i * 1e8), [CanData(address, dat, 0)])])
+    return CI, CS
+
+  def test_button_press_copies_message(self):
+    dat = bytearray(b"\x1f\xff\xff\xff\xff\xff\xff\xc0")
+    dat[7] |= honda_checksum(0x1A6, None, dat)
+    CI, CS = self._get_interface(0x1A6, bytes(dat))
+    self.assertTrue(CS.cruiseState.available)
+
+    for control, button in (("cancel", CruiseButtons.CANCEL), ("resume", CruiseButtons.RES_ACCEL)):
+      with self.subTest(control=control):
+        CC = structs.CarControl(cruiseControl=structs.CarControl.CruiseControl(**{control: True}))
+        _, can_sends = CI.apply(CC.as_reader(), 0)
+
+        presses = [(sent, bus) for address, sent, bus in can_sends if address == 0x1A6]
+        self.assertEqual(len(presses), 1)
+        sent, bus = presses[0]
+        self.assertEqual(bus, 2)
+        self.assertEqual(sent[0], button << 5 | 0x1f)
+        self.assertEqual(sent[1:7], dat[1:7])
+        self.assertEqual(sent[7] & 0xcf, 0xc0 | honda_checksum(0x1A6, None, sent))
+
+  def test_parking_brake(self):
+    packer = CANPacker(DBC[CAR.HONDA_ODYSSEY_RC5][Bus.pt])
+    for message, values, parking_brake in (("SCM_BUTTONS", {"PARKING_BRAKE_ON": 1}, False), ("EPB_STATUS", {"EPB_STATE": 3}, True)):
+      with self.subTest(message=message):
+        address, dat, _ = packer.make_can_msg(message, 0, values)
+        _, CS = self._get_interface(address, dat)
+        self.assertEqual(CS.parkingBrake, parking_brake)
 
 
 class TestHondaNidecHybrid(unittest.TestCase):
@@ -113,7 +148,7 @@ class TestHondaInterface(unittest.TestCase):
         self.assertEqual(bool(CP.flags & HondaFlags.HYBRID_ALT_BRAKEHOLD), alt_brakehold)
 
   def test_keeps_its_own_cruise(self):
-    for car in (CAR.ACURA_INTEGRA,):
+    for car in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5):
       with self.subTest(car=car):
         CP = self.get_params(car, alpha_long=True)
         self.assertFalse(CP.alphaLongitudinalAvailable)

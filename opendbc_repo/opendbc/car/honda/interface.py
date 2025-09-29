@@ -48,7 +48,7 @@ class CarInterface(CarInterfaceBase):
       # WARNING: THIS DISABLES AEB!
       # If Bosch radarless, this blocks ACC messages from the camera
       # TODO: get radar disable working on Bosch CANFD
-      ret.alphaLongitudinalAvailable = not (ret.flags & HondaFlags.BOSCH_CANFD) and candidate != CAR.ACURA_INTEGRA
+      ret.alphaLongitudinalAvailable = not (ret.flags & HondaFlags.BOSCH_CANFD) and candidate not in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5)
       ret.openpilotLongitudinalControl = alpha_long and ret.alphaLongitudinalAvailable
       ret.pcmCruise = not ret.openpilotLongitudinalControl
     else:
@@ -149,6 +149,9 @@ class CarInterface(CarInterfaceBase):
     elif candidate == CAR.HONDA_ODYSSEY:
       ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.28], [0.08]]
 
+    elif candidate == CAR.HONDA_ODYSSEY_RC5:
+      ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.24], [0.08]]
+
     elif candidate == CAR.HONDA_ODYSSEY_TWN:
       ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.28], [0.08]]
 
@@ -179,7 +182,7 @@ class CarInterface(CarInterfaceBase):
     if candidate == CAR.ACURA_RDX_3G_MMR:
       CarControllerParams.BOSCH_GAS_LOOKUP_V = [0, 2000] # alpha longitudinal pedal tuning
       ret.dashcamOnly = is_release  # TODO: release from dashcam when there's enough driving data for torqued/paramsd to converge
-    if candidate == CAR.ACURA_INTEGRA and is_release:
+    if candidate in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5) and is_release:
       ret.dashcamOnly = True
 
     # These cars use alternate user brake msg (0x1BE)

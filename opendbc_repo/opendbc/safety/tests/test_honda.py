@@ -28,6 +28,7 @@ class Btn:
 #  * Bosch Radarless
 #    * Bosch Radarless with Longitudinal Support
 #    * Bosch Radarless without ENGINE_DATA
+#    * Bosch Radarless with alt SCM messages
 
 
 class HondaButtonEnableBase(common.CarSafetyTest):
@@ -509,6 +510,47 @@ class TestHondaBoschRadarlessAltBrakeSafety(HondaPcmEnableBase, TestHondaBoschRa
     Covers the Honda Bosch Radarless safety mode with stock longitudinal and an alternate brake message
   """
   SAFETY_PARAM = HondaSafetyFlags.RADARLESS | HondaSafetyFlags.ALT_BRAKE
+
+
+class TestHondaBoschRadarlessAltScmSafety(HondaPcmEnableBase, TestHondaBoschRadarlessSafetyBase):
+  """
+    Covers the Honda Bosch Radarless safety mode with stock longitudinal and alt SCM messages
+  """
+  DBC = "honda_odyssey_rc5_can_generated"
+
+  TX_MSGS = [[0xE4, 0], [0x1A6, 2], [0x33D, 0]]
+
+  SAFETY_PARAM = HondaSafetyFlags.RADARLESS | HondaSafetyFlags.NIDEC_ALT
+
+  def _acc_state_msg(self, main_on):
+    values = {"MAIN_ON": main_on}
+    return self.packer.make_can_msg_safety("SCM_BUTTONS", self.PT_BUS, values)
+
+  def _button_msg(self, buttons, main_on=False, bus=None):
+    bus = self.PT_BUS if bus is None else bus
+    values = {"CRUISE_BUTTONS": buttons, "MAIN_ON": main_on}
+    return self.packer.make_can_msg_safety("SCM_BUTTONS", bus, values)
+
+  def test_ignores_other_button_message(self):
+    # the other radarless cars' SCM_BUTTONS is 0x296
+    cancel = common.CANPackerSafety("honda_bosch_radarless_generated").make_can_msg_safety("SCM_BUTTONS", self.PT_BUS, {"CRUISE_BUTTONS": Btn.CANCEL})
+    self._rx(cancel)
+
+    self._rx(self._acc_state_msg(True))
+    self.assertTrue(self.safety.get_acc_main_on())
+
+    self.safety.set_controls_allowed(1)
+    self._rx(cancel)
+    self.assertTrue(self.safety.get_controls_allowed())
+    self._rx(self._button_msg(Btn.CANCEL, main_on=True))
+    self.assertFalse(self.safety.get_controls_allowed())
+
+  def test_main_on_only_from_scm_buttons(self):
+    self._rx(self._acc_state_msg(True))
+    self.safety.set_controls_allowed(1)
+    self._rx(common.make_msg(self.PT_BUS, 0x326, 8))
+    self.assertTrue(self.safety.get_acc_main_on())
+    self.assertTrue(self.safety.get_controls_allowed())
 
 
 class TestHondaBoschRadarlessNoEngineDataSafety(TestHondaBoschRadarlessSafety):
