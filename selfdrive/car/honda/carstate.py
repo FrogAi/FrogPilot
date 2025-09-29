@@ -51,7 +51,8 @@ def get_can_messages(CP, gearbox_msg):
       ("SCM_BUTTONS", 25),
     ]
 
-  if CP.carFingerprint in (CAR.HONDA_CRV_HYBRID, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.ACURA_RDX_3G, CAR.ACURA_RDX_3G_MMR, CAR.ACURA_TLX_2G, CAR.HONDA_E):
+  if CP.carFingerprint in (CAR.HONDA_CRV_HYBRID, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.ACURA_RDX_3G, CAR.ACURA_RDX_3G_MMR, CAR.ACURA_TLX_2G, CAR.HONDA_E,
+                           CAR.HONDA_ODYSSEY_RC5):
     messages.append((gearbox_msg, 50))
   elif CP.transmissionType != TransmissionType.manual:
     messages.append((gearbox_msg, 100))
@@ -65,7 +66,7 @@ def get_can_messages(CP, gearbox_msg):
   if CP.flags & HondaFlags.HAS_ALL_DOOR_STATES:
     messages.append(("DOORS_STATUS", 3))
 
-  if CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN}):
+  if CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_ODYSSEY_RC5}):
     messages.append(("EPB_STATUS", 50))
 
   if CP.carFingerprint in HONDA_BOSCH:
@@ -142,6 +143,7 @@ class CarState(CarStateBase):
     self.prev_cruise_setting = self.cruise_setting
     self.cruise_setting = cp.vl["SCM_BUTTONS"]["CRUISE_SETTING"]
     self.cruise_buttons = cp.vl["SCM_BUTTONS"]["CRUISE_BUTTONS"]
+    self.scm_buttons = cp.vl["SCM_BUTTONS"]
 
     # used for car hud message
     # TODO: find CAR_SPEED for HONDA_ODYSSEY_TWN or use ACC_HUD w/ detection
@@ -225,7 +227,7 @@ class CarState(CarStateBase):
       250, cp.vl["SCM_FEEDBACK"]["LEFT_BLINKER"], cp.vl["SCM_FEEDBACK"]["RIGHT_BLINKER"])
     ret.brakeHoldActive = cp.vl[self.brakehold_msg]["BRAKE_HOLD_ACTIVE"] == 1
 
-    if self.CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN}):
+    if self.CP.carFingerprint in (HONDA_BOSCH - HONDA_SCM_CAR_STATE | {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY, CAR.HONDA_ODYSSEY_CHN, CAR.HONDA_ODYSSEY_RC5}):
       ret.parkingBrake = cp.vl["EPB_STATUS"]["EPB_STATE"] != 0
     else:
       ret.parkingBrake = bool(cp.vl[self.car_state_scm_msg]["PARKING_BRAKE_ON"])

@@ -48,7 +48,7 @@ class CarInterface(CarInterfaceBase):
       # WARNING: THIS DISABLES AEB!
       # If Bosch radarless, this blocks ACC messages from the camera
       # TODO: get radar disable working on Bosch CANFD
-      ret.experimentalLongitudinalAvailable = candidate not in HONDA_BOSCH_CANFD and candidate != CAR.ACURA_INTEGRA
+      ret.experimentalLongitudinalAvailable = candidate not in HONDA_BOSCH_CANFD and candidate not in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5)
       ret.openpilotLongitudinalControl = experimental_long and ret.experimentalLongitudinalAvailable
       ret.pcmCruise = not ret.openpilotLongitudinalControl
     else:
@@ -196,6 +196,10 @@ class CarInterface(CarInterfaceBase):
       else:
         ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 4096], [0, 4096]]  # TODO: determine if there is a dead zone at the top end
 
+
+    elif candidate == CAR.HONDA_ODYSSEY_RC5:
+      ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.24], [0.08]]
+      ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 4096], [0, 4096]]  # TODO: determine if there is a dead zone at the top end
     elif candidate == CAR.HONDA_ODYSSEY_TWN:
       ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.28], [0.08]]
       ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 32767], [0, 32767]]  # TODO: determine if there is a dead zone at the top end
@@ -264,7 +268,7 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_BOSCH_CANFD
     if ret.flags & HondaFlags.NIDEC_HYBRID:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_NIDEC_HYBRID
-    if candidate == CAR.ACURA_INTEGRA:
+    if candidate in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5):
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_NO_ENGINE_DATA
     # min speed to enable ACC. if car can do stop and go, then set enabling speed
     # to a negative value, so it won't matter. Otherwise, add 0.5 mph margin to not

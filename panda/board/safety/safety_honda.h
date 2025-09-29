@@ -2,6 +2,7 @@ const CanMsg HONDA_N_TX_MSGS[] = {{0xE4, 0, 5}, {0x194, 0, 4}, {0x1FA, 0, 8}, {0
 const CanMsg HONDA_BOSCH_TX_MSGS[] = {{0xE4, 0, 5}, {0xE5, 0, 8}, {0x296, 1, 4}, {0x33D, 0, 5}, {0x33D, 0, 8}, {0x33DA, 0, 5}, {0x33DB, 0, 8}};  // Bosch
 const CanMsg HONDA_BOSCH_LONG_TX_MSGS[] = {{0xE4, 1, 5}, {0x1DF, 1, 8}, {0x1EF, 1, 8}, {0x1FA, 1, 8}, {0x30C, 1, 8}, {0x33D, 1, 5}, {0x33D, 1, 8}, {0x33DA, 1, 5}, {0x33DB, 1, 8}, {0x39F, 1, 8}, {0x18DAB0F1, 1, 8}};  // Bosch w/ gas and brakes
 const CanMsg HONDA_RADARLESS_TX_MSGS[] = {{0xE4, 0, 5}, {0x296, 2, 4}, {0x33D, 0, 8}};  // Bosch radarless
+const CanMsg HONDA_RADARLESS_ALT_SCM_TX_MSGS[] = {{0xE4, 0, 5}, {0x1A6, 2, 8}, {0x33D, 0, 8}};  // Bosch radarless w/ the buttons in the older Nidec message
 const CanMsg HONDA_RADARLESS_LONG_TX_MSGS[] = {{0xE4, 0, 5}, {0x33D, 0, 8}, {0x1C8, 0, 8}, {0x30C, 0, 8}};  // Bosch radarless w/ gas and brakes
 const CanMsg HONDA_CANFD_TX_MSGS[] = {{0xE4, 0, 5}, {0x296, 0, 4}, {0x33D, 0, 8}};  // Bosch CAN FD
 
@@ -52,6 +53,13 @@ RxCheck honda_common_alt_brake_rx_checks[] = {
   HONDA_ALT_BRAKE_ADDR_CHECK(0)
 };
 
+// main cruise and the buttons are in 0x1A6 on these cars, and what their 0x326 holds is unknown
+RxCheck honda_alt_scm_rx_checks[] = {
+  {.msg = {{0x1A6, 0, 8, .check_checksum = true, .max_counter = 3U, .frequency = 25U}, { 0 }, { 0 }}},   // SCM_BUTTONS
+  {.msg = {{0x158, 0, 8, .check_checksum = true, .max_counter = 3U, .frequency = 100U}, { 0 }, { 0 }}},  // ENGINE_DATA
+  {.msg = {{0x17C, 0, 8, .check_checksum = true, .max_counter = 3U, .frequency = 100U}, { 0 }, { 0 }}},  // POWERTRAIN_DATA
+};
+
 RxCheck honda_no_engine_data_rx_checks[] = {
   {.msg = {{0x296, 0, 4, .check_checksum = true, .max_counter = 3U, .frequency = 25U}, { 0 }, { 0 }}},   // SCM_BUTTONS
   {.msg = {{0x1B0, 0, 7, .check_checksum = true, .max_counter = 3U, .frequency = 50U}, { 0 }, { 0 }}},   // STANDSTILL
@@ -98,6 +106,7 @@ bool honda_fwd_brake = false;
 bool honda_bosch_long = false;
 bool honda_bosch_radarless = false;
 bool honda_bosch_canfd = false;
+bool honda_bosch_alt_scm = false;
 bool honda_no_engine_data = false;
 bool honda_nidec_hybrid = false;
 uint32_t honda_wheels_moving = 0U;  // the last 12 WHEELS_MOVING bits
@@ -163,7 +172,7 @@ static void honda_rx_hook(const CANPacket_t *to_push) {
 
   // check ACC main state
   // 0x326 for all Bosch and some Nidec, 0x1A6 for some Nidec
-  if ((addr == 0x326) || (addr == 0x1A6)) {
+  if (((addr == 0x326) && !honda_bosch_alt_scm) || (addr == 0x1A6)) {
     acc_main_on = GET_BIT(to_push, ((addr == 0x326) ? 28U : 47U));
     if (!acc_main_on) {
       controls_allowed = false;
@@ -188,7 +197,7 @@ static void honda_rx_hook(const CANPacket_t *to_push) {
 
   // state machine to enter and exit controls for button enabling
   // 0x1A6 for the ILX, 0x296 for the Civic Touring
-  if (((addr == 0x1A6) || (addr == 0x296)) && (bus == pt_bus)) {
+  if (((addr == 0x1A6) || ((addr == 0x296) && !honda_bosch_alt_scm)) && (bus == pt_bus)) {
     int button = (GET_BYTE(to_push, 0) & 0xE0U) >> 5;
 
     // enter controls on the falling edge of set or resume
@@ -368,7 +377,7 @@ static bool honda_tx_hook(const CANPacket_t *to_send) {
   // FORCE CANCEL: safety check only relevant when spamming the cancel button in Bosch HW
   // ensuring that only the cancel button press is sent (VAL 2) when controls are off.
   // This avoids unintended engagements while still allowing resume spam
-  if ((addr == 0x296) && !controls_allowed && (bus == bus_buttons)) {
+  if (((addr == 0x1A6) || (addr == 0x296)) && !controls_allowed && (bus == bus_buttons)) {
     if (((GET_BYTE(to_send, 0) >> 5) & 0x7U) != 2U) {
       tx = false;
     }
@@ -393,6 +402,7 @@ static safety_config honda_nidec_init(uint16_t param) {
   honda_bosch_long = false;
   honda_bosch_radarless = false;
   honda_bosch_canfd = false;
+  honda_bosch_alt_scm = false;
   honda_no_engine_data = false;
   honda_nidec_hybrid = GET_FLAG(param, HONDA_PARAM_NIDEC_HYBRID);
 
@@ -415,6 +425,7 @@ static safety_config honda_bosch_init(uint16_t param) {
   honda_brake_switch_prev = false;
   honda_bosch_radarless = GET_FLAG(param, HONDA_PARAM_RADARLESS);
   honda_bosch_canfd = GET_FLAG(param, HONDA_PARAM_BOSCH_CANFD);
+  honda_bosch_alt_scm = GET_FLAG(param, HONDA_PARAM_NIDEC_ALT);
   honda_no_engine_data = GET_FLAG(param, HONDA_PARAM_NO_ENGINE_DATA);
   honda_wheels_moving = 0U;
   honda_nidec_hybrid = false;
@@ -427,7 +438,9 @@ static safety_config honda_bosch_init(uint16_t param) {
 #endif
 
   safety_config ret;
-  if (honda_no_engine_data) {
+  if (honda_bosch_alt_scm) {
+    SET_RX_CHECKS(honda_alt_scm_rx_checks, ret);
+  } else if (honda_no_engine_data) {
     SET_RX_CHECKS(honda_no_engine_data_rx_checks, ret);
   } else if ((honda_bosch_radarless || honda_bosch_canfd) && honda_alt_brake_msg) {
     SET_RX_CHECKS(honda_common_alt_brake_rx_checks, ret);
@@ -440,8 +453,13 @@ static safety_config honda_bosch_init(uint16_t param) {
   }
 
   if (honda_bosch_radarless) {
-    honda_bosch_long ? SET_TX_MSGS(HONDA_RADARLESS_LONG_TX_MSGS, ret) : \
-                       SET_TX_MSGS(HONDA_RADARLESS_TX_MSGS, ret);
+    if (honda_bosch_long) {
+      SET_TX_MSGS(HONDA_RADARLESS_LONG_TX_MSGS, ret);
+    } else if (honda_bosch_alt_scm) {
+      SET_TX_MSGS(HONDA_RADARLESS_ALT_SCM_TX_MSGS, ret);
+    } else {
+      SET_TX_MSGS(HONDA_RADARLESS_TX_MSGS, ret);
+    }
   } else if (honda_bosch_canfd) {
     SET_TX_MSGS(HONDA_CANFD_TX_MSGS, ret);
   } else {

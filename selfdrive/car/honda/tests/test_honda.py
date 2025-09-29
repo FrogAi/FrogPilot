@@ -11,7 +11,7 @@ from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
 from openpilot.selfdrive.car.honda.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.honda.hondacan import CanBus, create_brake_command
 from openpilot.selfdrive.car.honda.interface import CarInterface
-from openpilot.selfdrive.car.honda.values import CAR, DBC, HondaFlags, HONDA_BOSCH_RADARLESS
+from openpilot.selfdrive.car.honda.values import CAR, DBC, CruiseButtons, HondaFlags, HONDA_BOSCH_RADARLESS
 from openpilot.selfdrive.controls.lib.events import get_display_speed
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
@@ -394,8 +394,43 @@ class TestHondaNidecHybrid:
       assert CS.stockAeb == (signal == brake_signal), signal
 
 
+class TestHondaOdysseyRC5:
+  def get_interface(self, message):
+    CP = CarInterface.get_params(CAR.HONDA_ODYSSEY_RC5, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([message])])
+
+    return CI, CS
+
+  @parameterized.expand([("cancel", CruiseButtons.CANCEL), ("resume", CruiseButtons.RES_ACCEL)])
+  def test_button_press_copies_message(self, control, button):
+    data = bytes.fromhex("1fffffffffffffc7")
+    CI, CS = self.get_interface([0x1A6, 0, data, 0])
+    assert CS.cruiseState.available
+
+    CC = car.CarControl.new_message(cruiseControl={control: True})
+    _, sends = CI.apply(CC.as_reader(), 0)
+    ((sent, bus),) = ((data, bus) for address, _, data, bus in sends if address == 0x1A6)
+
+    assert bus == 2
+    assert sent[0] == button << 5 | 0x1f
+    assert sent[1:7] == data[1:7]
+    assert sent[7] & 0xc0 == 0xc0
+
+    _, CS = self.get_interface([0x1A6, 0, sent, 0])  # refused with a wrong checksum
+    assert CS.cruiseState.available
+
+  def test_parking_brake(self):
+    packer = CANPacker(DBC[CAR.HONDA_ODYSSEY_RC5]["pt"])
+
+    for message, values, parking_brake in (("SCM_BUTTONS", {"PARKING_BRAKE_ON": 1}, False), ("EPB_STATUS", {"EPB_STATE": 3}, True)):
+      _, CS = self.get_interface(packer.make_can_msg(message, 0, values))
+
+      assert CS.parkingBrake == parking_brake, message
+
+
 class TestHondaOwnCruise:
-  @parameterized.expand([(CAR.ACURA_INTEGRA,)])
+  @parameterized.expand([(CAR.ACURA_INTEGRA,), (CAR.HONDA_ODYSSEY_RC5,)])
   def test_experimental_long(self, candidate):
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=True)
 
@@ -403,7 +438,7 @@ class TestHondaOwnCruise:
 
 
 class TestHondaRadarlessBraking:
-  @parameterized.expand([(candidate, *addresses) for candidate in sorted(HONDA_BOSCH_RADARLESS - {CAR.ACURA_INTEGRA})
+  @parameterized.expand([(candidate, *addresses) for candidate in sorted(HONDA_BOSCH_RADARLESS - {CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5})
                          for addresses in (({}, False), ({0x184: 8}, True), ({0x1BE: 3}, False))])
   def test_brake_assist(self, candidate, addresses, hybrid):
     fingerprint = gen_empty_fingerprint()

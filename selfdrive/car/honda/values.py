@@ -342,6 +342,12 @@ class CAR(Platforms):
     dbc_dict('honda_bosch_radarless_generated', None),
     flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.ALLOW_MANUAL_TRANS | HondaFlags.SCM_CAR_STATE,
   )
+  HONDA_ODYSSEY_RC5 = HondaBoschPlatformConfig(
+    [HondaCarDocs("Honda Odyssey (Japan) 2023-25", "All")],
+    CarSpecs(mass=1935, wheelbase=2.9, steerRatio=17.3, centerToFrontRatio=0.44, tireStiffnessFactor=0.82),  # ratio learned on a real car
+    dbc_dict('honda_odyssey_rc5_can_generated', None),
+    flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.SCM_CAR_STATE,
+  )
 
   # Nidec Cars
   ACURA_ILX = HondaNidecPlatformConfig(

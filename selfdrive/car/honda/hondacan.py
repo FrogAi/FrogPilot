@@ -1,7 +1,7 @@
 from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import CanBusBase
 from openpilot.selfdrive.car.honda.values import HondaFlags, HONDA_BOSCH, HONDA_BOSCH_ALT_RADAR, HONDA_BOSCH_RADARLESS, HONDA_BOSCH_CANFD, CAR, \
-                                                 CarControllerParams
+                                                 HONDA_NIDEC_ALT_SCM_MESSAGES, CarControllerParams
 
 # CAN bus layout with relay
 # 0 = ACC-CAN - radar side
@@ -228,11 +228,16 @@ def create_ui_commands(packer, CAN, CP, enabled, pcm_speed, hud, is_metric, acc_
   return commands
 
 
-def spam_buttons_command(packer, CAN, button_val, car_fingerprint):
-  values = {
-    'CRUISE_BUTTONS': button_val,
-    'CRUISE_SETTING': 0,
-  }
+def spam_buttons_command(packer, CAN, button_val, car_fingerprint, scm_buttons):
+  if car_fingerprint in HONDA_NIDEC_ALT_SCM_MESSAGES:
+    # main cruise and other controls share this message, so keep what the car itself sent
+    values = {s: v for s, v in scm_buttons.items() if s != 'COUNTER'}
+    values['CRUISE_BUTTONS'] = button_val
+  else:
+    values = {
+      'CRUISE_BUTTONS': button_val,
+      'CRUISE_SETTING': 0,
+    }
   # send buttons to camera on radarless (camera does ACC) cars
   bus = CAN.camera if car_fingerprint in HONDA_BOSCH_RADARLESS else CAN.pt
   return packer.make_can_msg("SCM_BUTTONS", bus, values)
