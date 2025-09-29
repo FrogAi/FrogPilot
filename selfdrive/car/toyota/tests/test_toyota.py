@@ -1,6 +1,7 @@
 import pytest
 
 from hypothesis import given, settings, strategies as st
+from panda import Panda
 from parameterized import parameterized
 
 from cereal import car
@@ -8,12 +9,13 @@ from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
+from openpilot.selfdrive.car.secoc import add_mac
 from openpilot.selfdrive.car.toyota.carcontroller import CarController
 from openpilot.selfdrive.car.toyota.carstate import CarState
 from openpilot.selfdrive.car.toyota.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.toyota.interface import CarInterface
-from openpilot.selfdrive.car.toyota.values import CAR, DBC, TSS2_CAR, ANGLE_CONTROL_CAR, RADAR_ACC_CAR, SECOC_CAR, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
-                                                  FUZZY_EXCLUDED_PLATFORMS, ToyotaFlags, get_platform_codes
+from openpilot.selfdrive.car.toyota.values import CAR, DBC, EPS_SCALE, TSS2_CAR, ANGLE_CONTROL_CAR, RADAR_ACC_CAR, SECOC_CAR, FW_QUERY_CONFIG, \
+                                                  PLATFORM_CODE_ECUS, FUZZY_EXCLUDED_PLATFORMS, ToyotaFlags, get_platform_codes
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
@@ -273,6 +275,14 @@ class TestToyotaLongitudinal:
 
 
 class TestToyotaSecOC:
+  def test_accel(self):
+    # the car already does what's asked, and it has no GVC to say so
+    frame = {**LONG_FRAME, "a_ego": LONG_FRAME["accel"], "v_ego": 0.5}
+    sends = {message[0]: message for message in run_frames(toyota_params(CAR.TOYOTA_RAV4_PRIME), [frame] * 100)[99]}
+
+    assert decode_message(CAR.TOYOTA_RAV4_PRIME, "ACC_CONTROL", sends[ACC_CONTROL_ADDRESS])["ACCEL_CMD"] == 0.
+    assert decode_message(CAR.TOYOTA_RAV4_PRIME, "ACC_CONTROL_2", sends[0x183])["ACCEL_CMD"] == pytest.approx(LONG_FRAME["accel"], abs=0.1)
+
   def test_gas_pressed(self):
     CI = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_PRIME), CarController, CarState)
     packer = CANPacker(DBC[CI.CP.carFingerprint]["pt"])
@@ -283,3 +293,33 @@ class TestToyotaSecOC:
       CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([message])])
 
       assert CS.gasPressed == (gas > 0.)
+
+  def test_params(self):
+    # a comma pedal, and a smartDSU for a radar and for a DSU, which these cars don't support
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0].update({0x201: 6, 0x2AA: 8, 0x2FF: 8})
+
+    CP = CarInterface.get_params(CAR.TOYOTA_RAV4_PRIME, fingerprint, [], False, False)
+
+    assert CP.secOcRequired
+    assert not CP.flags & (ToyotaFlags.DISABLE_RADAR | ToyotaFlags.RADAR_CAN_FILTER | ToyotaFlags.SMART_DSU)
+    assert CP.safetyConfigs[0].safetyParam == EPS_SCALE[CAR.TOYOTA_RAV4_PRIME] | Panda.FLAG_TOYOTA_SECOC
+
+  def test_signed_messages(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_PRIME), CarController, CarState)
+    CI.CC.secoc_key = SECOC_KEY
+    packer = CANPacker(DBC[CI.CP.carFingerprint]["pt"])
+
+    # each message counts on its own, and all of them start over when the car's reset counter moves
+    CC = car.CarControl.new_message()
+    for reset_count in (5, 6):
+      CI.update(CC, [can_list_to_can_capnp([packer.make_can_msg("SECOC_SYNCHRONIZATION", 0, {"RESET_CNT": reset_count, "TRIP_CNT": 300})])])
+
+      message_counts = {0x131: 0, 0x183: 0, 0x2E4: 0}
+      for _ in range(6):
+        for message in CI.apply(CC.as_reader(), 0)[1]:
+          if message[0] in message_counts:
+            assert message == add_mac(SECOC_KEY, 300, reset_count, message_counts[message[0]], message)
+            message_counts[message[0]] += 1
+
+      assert message_counts == {0x131: 3, 0x183: 2, 0x2E4: 6}
