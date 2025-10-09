@@ -26,6 +26,9 @@ class SteeringDriver:
     self.controls = Controls(CI=CarInterface(CP, CarController, CarState))
 
     # controlsd steers by the learned values, which start at the car's own
+    self.live_delay = messaging.new_message("liveDelay")
+    self.live_delay.liveDelay.lateralDelay = CP.steerActuatorDelay + 0.2
+
     self.live_parameters = messaging.new_message("liveParameters")
     self.live_parameters.liveParameters.steerRatio = CP.steerRatio
     self.live_parameters.liveParameters.stiffnessFactor = 1.
@@ -39,7 +42,7 @@ class SteeringDriver:
 
     self.controls.active = active
     self.controls.events.clear()
-    self.controls.sm.update_msgs(0., [self.live_parameters.as_reader(), model.as_reader()])
+    self.controls.sm.update_msgs(0., [self.live_delay.as_reader(), self.live_parameters.as_reader(), model.as_reader()])
 
     CC, _ = self.controls.state_control(car.CarState(steeringAngleDeg=angle, vEgo=v_ego).as_reader())
 

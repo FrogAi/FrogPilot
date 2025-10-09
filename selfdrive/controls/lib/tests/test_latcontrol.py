@@ -31,15 +31,15 @@ class TestLatControl:
 
     # Saturate for curvature limited and controller limited
     for _ in range(1000):
-      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, True)
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, True, 0.2)
     assert lac_log.saturated
 
     for _ in range(1000):
-      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, False)
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, False, 0.2)
     assert not lac_log.saturated
 
     for _ in range(1000):
-      _, _, lac_log = controller.update(True, CS, VM, params, False, 1, False)
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 1, False, 0.2)
     assert lac_log.saturated
 
   def test_angle_saturation(self):
@@ -51,7 +51,7 @@ class TestLatControl:
     for steer_limited, curvature in ((True, 0.), (False, 0.01)):
       controller = LatControlAngle(CP, CarInterface(CP, CarController, CarState))
       for _ in range(1000):
-        _, _, lac_log = controller.update(True, CS, VM, log.LiveParametersData.new_message(), steer_limited, curvature, False)
+        _, _, lac_log = controller.update(True, CS, VM, log.LiveParametersData.new_message(), steer_limited, curvature, False, 0.2)
 
       assert lac_log.saturated == steer_limited
 
@@ -69,7 +69,7 @@ class TestLatControl:
       CS = car.CarState.new_message(steeringPressed=steering_pressed, vEgo=v_ego)
 
       for _ in range(100):
-        _, _, lac_log = controller.update(active, CS, VM, log.LiveParametersData.new_message(), steer_limited, 1e-4, False)
+        _, _, lac_log = controller.update(active, CS, VM, log.LiveParametersData.new_message(), steer_limited, 1e-4, False, 0.2)
 
       return lac_log.i
 
