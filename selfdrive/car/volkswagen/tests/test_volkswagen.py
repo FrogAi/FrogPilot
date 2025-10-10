@@ -47,6 +47,18 @@ class TestVolkswagenCarState:
 
     assert CS.gearShifter == "drive"
 
+  @pytest.mark.parametrize("value", [3])
+  def test_pq_distance_button(self, value):
+    CI, packer = self.setup_car(CAR.VOLKSWAGEN_PASSAT_NMS)
+
+    presses = []
+    for state in (0, value, value, 0):
+      can = [packer.make_can_msg("GRA_Neu", 0, {"GRA_Zeitluecke": state})]
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+      presses.append([(str(event.type), event.pressed) for event in CS.buttonEvents])
+
+    assert presses == [[], [("gapAdjustCruise", True)], [], [("gapAdjustCruise", False)]]
+
   @pytest.mark.parametrize("status, temporary, permanent", [
     (0, False, True),  # disabled
     (1, False, False),  # initializing
