@@ -124,6 +124,11 @@ class TestHondaCanfd:
 
     assert (parser.vl["LKAS_HUD"]["DASHED_LANES"], parser.vl["LKAS_HUD"]["LANE_LINES"]) == (1, 3)
 
+  def test_longitudinal_unavailable(self):
+    CP = CarInterface.get_params(CAR.HONDA_PILOT_4G, gen_empty_fingerprint(), [], docs=False, experimental_long=True)
+
+    assert not CP.openpilotLongitudinalControl
+
   # The comma 3's CAN FD kit puts the car on its second panda, which starts at bus 4
   @parameterized.expand([(0, ["hondaBosch"]), (4, ["noOutput", "hondaBosch"])])
   def test_panda(self, bus, safety_models):
