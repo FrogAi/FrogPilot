@@ -55,16 +55,26 @@ void update_leads(UIState *s, const cereal::RadarState::Reader &radar_state, con
 }
 
 void update_line_data(const UIState *s, const cereal::XYZTData::Reader &line,
-                      float y_off, float z_off, QPolygonF *pvd, int max_idx, bool allow_invert=true) {
+                      float y_off, float z_off, QPolygonF *pvd, int max_idx, float max_distance, bool allow_invert=true) {
   const auto line_x = line.getX(), line_y = line.getY(), line_z = line.getZ();
   QPointF left, right;
   pvd->clear();
-  for (int i = 0; i <= max_idx; i++) {
-    // highly negative x positions  are drawn above the frame and cause flickering, clip to zy plane of camera
-    if (line_x[i] < 0) continue;
+  bool interp = max_idx > 0 && max_idx + 1 < line_x.size();
+  for (int i = 0; i <= max_idx + interp; i++) {
+    float x = line_x[i], y = line_y[i], z = line_z[i];
 
-    bool l = calib_frame_to_full_frame(s, line_x[i], line_y[i] - y_off, line_z[i] + z_off, &left);
-    bool r = calib_frame_to_full_frame(s, line_x[i], line_y[i] + y_off, line_z[i] + z_off, &right);
+    // Interpolate around max_idx so path end is smooth (max_distance is always >= line_x[max_idx])
+    if (i > max_idx) {
+      x = max_distance;
+      y = util::map_val(max_distance, line_x[max_idx], line_x[i], line_y[max_idx], line_y[i]);
+      z = util::map_val(max_distance, line_x[max_idx], line_x[i], line_z[max_idx], line_z[i]);
+    }
+
+    // highly negative x positions  are drawn above the frame and cause flickering, clip to zy plane of camera
+    if (x < 0) continue;
+
+    bool l = calib_frame_to_full_frame(s, x, y - y_off, z + z_off, &left);
+    bool r = calib_frame_to_full_frame(s, x, y + y_off, z + z_off, &right);
     if (l && r) {
       // For wider lines the drawn polygon will "invert" when going over a hill and cause artifacts
       if (!allow_invert && pvd->size() && left.y() > pvd->back().y()) {
@@ -93,7 +103,7 @@ void update_model(UIState *s,
   int max_idx = get_path_length_idx(lane_lines[0], max_distance);
   for (int i = 0; i < std::size(scene.lane_line_vertices); i++) {
     scene.lane_line_probs[i] = lane_line_probs[i];
-    update_line_data(s, lane_lines[i], 0.025 * scene.lane_line_probs[i], 0, &scene.lane_line_vertices[i], max_idx);
+    update_line_data(s, lane_lines[i], 0.025 * scene.lane_line_probs[i], 0, &scene.lane_line_vertices[i], max_idx, max_distance);
   }
 
   // update road edges
@@ -101,7 +111,7 @@ void update_model(UIState *s,
   const auto road_edge_stds = model.getRoadEdgeStds();
   for (int i = 0; i < std::size(scene.road_edge_vertices); i++) {
     scene.road_edge_stds[i] = road_edge_stds[i];
-    update_line_data(s, road_edges[i], 0.025, 0, &scene.road_edge_vertices[i], max_idx);
+    update_line_data(s, road_edges[i], 0.025, 0, &scene.road_edge_vertices[i], max_idx, max_distance);
   }
 
   // update path
@@ -111,7 +121,7 @@ void update_model(UIState *s,
     max_distance = std::clamp((float)(lead_d - fmin(lead_d * 0.35, 10.)), 0.0f, max_distance);
   }
   max_idx = get_path_length_idx(plan_position, max_distance);
-  update_line_data(s, plan_position, 0.9, scene.path_offset_z, &scene.track_vertices, max_idx, false);
+  update_line_data(s, plan_position, 0.9, scene.path_offset_z, &scene.track_vertices, max_idx, max_distance, false);
 }
 
 void update_dmonitoring(UIState *s, const cereal::DriverStateV2::Reader &driverstate, float dm_fade_state, bool is_rhd) {

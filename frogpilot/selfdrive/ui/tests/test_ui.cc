@@ -32,7 +32,7 @@ struct Road {
     s->scene = scene;
   }
 
-  // The road is `camera_height` below the camera. The model gives its lines that height, and the path none
+  // The road drifts one meter to the side in every ten, `camera_height` below the camera. The model gives its lines that height, and the path none
   void draw(const std::vector<float> &calibrated_height, float camera_height, float lead_distance) {
     float level[] = {0, 0, 0};
 
@@ -74,11 +74,12 @@ struct Road {
 
   void set_line(cereal::XYZTData::Builder line, float height) {
     capnp::List<float>::Builder x = line.initX(11);
-    line.initY(11);
+    capnp::List<float>::Builder y = line.initY(11);
     capnp::List<float>::Builder z = line.initZ(11);
 
     for (int i = 0; i < x.size(); i++) {
       x.set(i, 10 * i);
+      y.set(i, i);
       z.set(i, height);
     }
   }
@@ -129,4 +130,18 @@ TEST_CASE("update_model: camera height") {
     REQUIRE(far_end(road.s->scene.track_vertices).y() == Approx(road_y));
     REQUIRE(road.s->scene.lead_vertices[0].y() == Approx(road_y));
   }
+}
+
+TEST_CASE("update_model: path end") {
+  Road road;
+
+  std::vector<QPointF> ends;
+  for (float lead_distance : {18, 19}) {
+    road.draw({1.22}, 1.22, lead_distance);
+
+    ends.push_back(far_end(road.s->scene.track_vertices));
+  }
+
+  REQUIRE(ends[0].y() > ends[1].y());
+  REQUIRE(ends[0].x() == Approx(ends[1].x()));
 }
