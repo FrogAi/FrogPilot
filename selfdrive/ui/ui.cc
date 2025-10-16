@@ -232,6 +232,14 @@ void ui_update_params(UIState *s) {
   auto params = Params();
   s->scene.is_metric = params.getBool("IsMetric");
   s->scene.map_on_left = params.getBool("NavSettingLeftSide");
+
+  // Get longitudinal control setting from car parameters
+  auto cp_bytes = params.get("CarParams");
+  if (!cp_bytes.empty()) {
+    AlignedBuffer aligned_buf;
+    capnp::FlatArrayMessageReader cmsg(aligned_buf.align(cp_bytes.data(), cp_bytes.size()));
+    s->scene.longitudinal_control = cmsg.getRoot<cereal::CarParams>().getOpenpilotLongitudinalControl();
+  }
 }
 
 void UIState::updateStatus() {

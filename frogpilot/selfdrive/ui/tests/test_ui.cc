@@ -1,5 +1,6 @@
 #include "catch2/catch.hpp"
 
+#include "selfdrive/ui/qt/onroad/buttons.h"
 #include "selfdrive/ui/ui.h"
 
 FirstOrderFilter Device::*brightness_member();
@@ -95,6 +96,14 @@ QPointF far_end(const QPolygonF &line) {
   return (line.first() + line.last()) / 2;
 }
 
+void save_car(const std::string &key) {
+  MessageBuilder msg;
+  msg.initRoot<cereal::CarParams>().setOpenpilotLongitudinalControl(true);
+
+  kj::ArrayPtr<capnp::byte> bytes = msg.toBytes();
+  Params().put(key, std::string(bytes.begin(), bytes.end()));
+}
+
 float settled_brightness(float light_sensor) {
   UIState *s = uiState();
   UIScene scene = s->scene;
@@ -116,6 +125,43 @@ TEST_CASE("Device: brightness") {
   REQUIRE(settled_brightness(-1) == BACKLIGHT_OFFROAD);
   REQUIRE(settled_brightness(0) == 10);
   REQUIRE(settled_brightness(100) == 100);
+}
+
+TEST_CASE("ExperimentalButton: before carParams arrives") {
+  Params params;
+  params.remove("CarParamsPersistent");
+  params.putBool("ExperimentalMode", false);
+  params.putBool("ExperimentalModeConfirmed", true);
+
+  ExperimentalButton button;
+  button.click();
+
+  REQUIRE_FALSE(params.getBool("ExperimentalMode"));
+
+  save_car("CarParamsPersistent");
+  button.click();
+
+  REQUIRE(params.getBool("ExperimentalMode"));
+
+  for (const std::string &key : {"CarParamsPersistent", "ExperimentalMode", "ExperimentalModeConfirmed"}) {
+    params.remove(key);
+  }
+}
+
+TEST_CASE("ui_update_params: before carParams arrives") {
+  UIState *s = uiState();
+  UIScene scene = s->scene;
+
+  s->scene.longitudinal_control = false;
+  save_car("CarParams");
+
+  ui_update_params(s);
+
+  REQUIRE(s->scene.longitudinal_control);
+
+  Params().remove("CarParams");
+
+  s->scene = scene;
 }
 
 TEST_CASE("update_model: camera height") {
