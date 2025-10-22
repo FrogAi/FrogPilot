@@ -9,7 +9,7 @@
     </message>
     <message>
         <source>Snooze Update</source>
-        <translation>Update pausieren</translation>
+        <translation>Update verschieben</translation>
     </message>
     <message>
         <source>Reboot and Update</source>
@@ -570,7 +570,7 @@ Die Kalibrierung der Lenkverzögerung ist abgeschlossen.</translation>
     </message>
     <message>
         <source>Click &quot;add new device&quot; and scan the QR code on the right</source>
-        <translation>Klicke auf &quot;neues Gerät hinzufügen&quot; und scanne den QR code rechts</translation>
+        <translation>Klicke auf &quot;add new device&quot; und scanne den QR code rechts</translation>
     </message>
     <message>
         <source>Bookmark connect.comma.ai to your home screen to use it like an app</source>

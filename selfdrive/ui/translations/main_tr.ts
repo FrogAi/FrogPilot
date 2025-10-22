@@ -9,7 +9,7 @@
     </message>
     <message>
         <source>Snooze Update</source>
-        <translation>Güncellemeyi sessize al</translation>
+        <translation>Güncellemeyi Ertele</translation>
     </message>
     <message>
         <source>Reboot and Update</source>
@@ -287,19 +287,19 @@
     </message>
     <message>
         <source>Are you sure you want to reboot?</source>
-        <translation>Cihazı Tekrar başlatmak istediğinizden eminmisiniz?</translation>
+        <translation>Yeniden başlatmak istediğinizden emin misiniz?</translation>
     </message>
     <message>
         <source>Disengage to Reboot</source>
-        <translation>Bağlantıyı kes ve Cihazı Yeniden başlat</translation>
+        <translation>Yeniden Başlatmak için Devreden Çıkın</translation>
     </message>
     <message>
         <source>Are you sure you want to power off?</source>
-        <translation>Cihazı kapatmak istediğizden eminmisiniz?</translation>
+        <translation>Kapatmak istediğinizden emin misiniz?</translation>
     </message>
     <message>
         <source>Disengage to Power Off</source>
-        <translation>Bağlantıyı kes ve Cihazı kapat</translation>
+        <translation>Kapatmak için Devreden Çıkın</translation>
     </message>
     <message>
         <source>Reset</source>
@@ -694,7 +694,7 @@ Direksiyon gecikmesi kalibrasyonu tamamlandı.</translation>
     </message>
     <message>
         <source>Are you sure you want to reset your device?</source>
-        <translation>Cihazı sıfırlamak istediğinizden eminmisiniz ?</translation>
+        <translation>Cihazı sıfırlamak istediğinizden emin misiniz?</translation>
     </message>
     <message>
         <source>System Reset</source>
@@ -954,7 +954,7 @@ This may take up to a minute.</source>
     </message>
     <message>
         <source>Are you sure you want to uninstall?</source>
-        <translation>Kaldırmak istediğinden eminmisin?</translation>
+        <translation>Kaldırmak istediğinizden emin misiniz?</translation>
     </message>
     <message>
         <source>CHECK</source>

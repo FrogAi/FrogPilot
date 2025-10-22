@@ -571,7 +571,7 @@ La calibration du délai de réponse de la direction est terminée.</translation
     </message>
     <message>
         <source>Click &quot;add new device&quot; and scan the QR code on the right</source>
-        <translation>Cliquez sur &quot;ajouter un nouvel appareil&quot; et scannez le code QR à droite</translation>
+        <translation>Cliquez sur &quot;add new device&quot; et scannez le code QR à droite</translation>
     </message>
     <message>
         <source>Bookmark connect.comma.ai to your home screen to use it like an app</source>
