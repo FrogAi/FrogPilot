@@ -128,7 +128,7 @@ Keyboard::Keyboard(QWidget *parent) : QFrame(parent) {
   std::vector<QVector<QString>> numbers = {
     {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
     {"-", "/", ":", ";", "(", ")", "$", "&&", "@", "\""},
-    {"#+=", ".", ",", "?", "!", "`", BACKSPACE_KEY},
+    {"#+=", "_", ",", "?", "!", "`", BACKSPACE_KEY},
     {"ABC", "  ", ".", ENTER_KEY},
   };
   main_layout->addWidget(new KeyboardLayout(this, numbers));
@@ -137,7 +137,7 @@ Keyboard::Keyboard(QWidget *parent) : QFrame(parent) {
   std::vector<QVector<QString>> specials = {
     {"[", "]", "{", "}", "#", "%", "^", "*", "+", "="},
     {"_", "\\", "|", "~", "<", ">", "€", "£", "¥", "•"},
-    {"123", ".", ",", "?", "!", "'", BACKSPACE_KEY},
+    {"123", "-", ",", "?", "!", "'", BACKSPACE_KEY},
     {"ABC", "  ", ".", ENTER_KEY},
   };
   main_layout->addWidget(new KeyboardLayout(this, specials));

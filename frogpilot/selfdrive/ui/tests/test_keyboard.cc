@@ -29,6 +29,10 @@ TEST_CASE("Keyboard: caps lock") {
   REQUIRE(type({"⇧", "⇧", "A", "-", "B", "⇪", "c"}, 0) == QStringList{"A", "-", "B", "c"});
 }
 
+TEST_CASE("Keyboard: hyphen and underscore") {
+  REQUIRE(type({"123", "_", "#+=", "-"}, 0) == QStringList{"_", "-"});
+}
+
 TEST_CASE("Keyboard: shift") {
   REQUIRE(type({"⇧", "A", "b"}, 0) == QStringList{"A", "b"});
   REQUIRE(type({"⇧", "⇧", "a"}, 600) == QStringList{"a"});
