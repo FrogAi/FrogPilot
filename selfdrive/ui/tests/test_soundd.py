@@ -31,5 +31,3 @@ class TestSoundd:
 
     assert check_controls_timeout_alert(sm)
 
-  # TODO: add test with micd for checking that soundd actually outputs sounds
-
