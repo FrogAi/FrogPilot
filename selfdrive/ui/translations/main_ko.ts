@@ -9,7 +9,7 @@
     </message>
     <message>
         <source>Snooze Update</source>
-        <translation>업데이트 일시 중지</translation>
+        <translation>업데이트 나중에 알림</translation>
     </message>
     <message>
         <source>Reboot and Update</source>
@@ -291,7 +291,7 @@
     </message>
     <message>
         <source>Disengage to Reboot</source>
-        <translation>재부팅하려면 연결을 해제하세요</translation>
+        <translation>해제 후 재시작</translation>
     </message>
     <message>
         <source>Are you sure you want to power off?</source>
@@ -299,7 +299,7 @@
     </message>
     <message>
         <source>Disengage to Power Off</source>
-        <translation>전원을 끄려면 연결을 해제하세요</translation>
+        <translation>해제 후 전원 끄기</translation>
     </message>
     <message>
         <source>Reset</source>
@@ -570,7 +570,7 @@ Steering lag calibration is complete.</source>
     </message>
     <message>
         <source>Click &quot;add new device&quot; and scan the QR code on the right</source>
-        <translation>&quot;새 장치 추가&quot;를 클릭하고 오른쪽 QR 코드를 스캔하세요</translation>
+        <translation>&quot;add new device&quot;를 눌러 오른쪽의 QR 코드를 스캔하세요</translation>
     </message>
     <message>
         <source>Bookmark connect.comma.ai to your home screen to use it like an app</source>
