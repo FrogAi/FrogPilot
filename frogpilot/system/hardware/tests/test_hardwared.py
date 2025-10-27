@@ -1,4 +1,5 @@
 import itertools
+import pytest
 import queue
 
 import cereal.messaging as messaging
@@ -6,10 +7,34 @@ import cereal.messaging as messaging
 from cereal import log
 from cereal.services import SERVICE_LIST
 from openpilot.common.params import Params
+from openpilot.common.realtime import DT_HW
 from openpilot.system.hardware import hardwared
 from openpilot.system.version import terms_version, training_version
 
 REQUEST_FRAME = 22
+
+
+class TestModemRestart:
+  @pytest.mark.parametrize("versions,expected_restarts", [
+    (["version"] * 3 + [None] * 5, [7]),
+    ([None] * 20, [4, 8, 12]),
+  ], ids=["lost during a drive", "never there"])
+  def test_modem_restart(self, mocker, versions, expected_restarts):
+    hardware = mocker.patch.object(hardwared, "HARDWARE")
+    hardware.get_modem_data_usage.return_value = (0, 0)
+    hardware.get_modem_version.side_effect = lambda: versions[hardware.get_network_type.call_count - 1]
+
+    mocker.patch.object(hardwared, "AGNOS", True)
+    mocker.patch.object(hardwared, "time")
+
+    restarts = []
+    mocker.patch.object(hardwared.os, "system", side_effect=lambda command: restarts.append(hardware.get_network_type.call_count))
+
+    end_event = mocker.Mock()
+    end_event.is_set.side_effect = [False] * int(10 / DT_HW) * len(versions) + [True]
+    hardwared.hw_state_thread(end_event, queue.Queue(maxsize=1))
+
+    assert restarts == expected_restarts
 
 
 class TestOnroadCycle:
