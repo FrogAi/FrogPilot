@@ -1,6 +1,24 @@
+import itertools
+import re
+
 import raylib_nb as rl
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.application import font_fallback
+
+# Chinese and Japanese have no spaces between words, so a line can break after nearly any character
+CJK = re.compile(r"[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]")
+NO_LINE_START = set("、。，．・：；？！…—～％）〕］｝〉》」』】’”,.:;?!%)]}々ーゝゞヽヾぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ")
+NO_LINE_END = set("（〔［｛〈《「『【‘“([{")
+
+
+def _split_word(word: str) -> list[str]:
+  parts = [word[0]]
+  for last, char in itertools.pairwise(word):
+    if (CJK.match(last) or CJK.match(char)) and last not in NO_LINE_END and char not in NO_LINE_START:
+      parts.append(char)
+    else:
+      parts[-1] += char
+  return parts
 
 
 def _break_long_word(font: rl.Font, word: str, font_size: int, max_width: float, spacing: float = 0) -> list[str]:
@@ -61,44 +79,49 @@ def wrap_text(font: rl.Font, text: str, font_size: int, max_width: float, spacin
       continue
 
     # Process each paragraph separately
-    words = paragraph.split()
+    words: list[tuple[str, str]] = []
+    for word in paragraph.split():
+      space = " "
+      for part in _split_word(word):
+        words.append((space, part))
+        space = ""
     if not words:
       all_lines.append("")
       continue
 
     lines: list[str] = []
-    current_line: list[str] = []
+    current_line = ""
 
-    for word in words:
+    for space, word in words:
       word_width = measure_text_cached(font, word, font_size, spacing).x
 
       # Check if word alone exceeds max width (need to break the word)
       if word_width > max_width:
         # Finish current line if it has content
         if current_line:
-          lines.append(" ".join(current_line))
-          current_line = []
+          lines.append(current_line)
+          current_line = ""
 
         # Break the long word into parts
         lines.extend(_break_long_word(font, word, font_size, max_width, spacing))
         continue
 
       # Measure the actual joined string to get accurate width (accounts for kerning, etc.)
-      test_line = " ".join(current_line + [word]) if current_line else word
+      test_line = current_line + space + word if current_line else word
       test_width = measure_text_cached(font, test_line, font_size, spacing).x
 
       # Check if word fits on current line
       if test_width <= max_width:
-        current_line.append(word)
+        current_line = test_line
       else:
         # Start new line with this word
         if current_line:
-          lines.append(" ".join(current_line))
-        current_line = [word]
+          lines.append(current_line)
+        current_line = word
 
     # Add remaining words
     if current_line:
-      lines.append(" ".join(current_line))
+      lines.append(current_line)
 
     # Add all lines from this paragraph
     all_lines.extend(lines)
