@@ -14,6 +14,14 @@ def zmq_sleep(t=1):
     time.sleep(t)
 
 
+def create_server(num_buffers):
+  server = VisionIpcServer("camerad")
+  server.create_buffers(VisionStreamType.VISION_STREAM_ROAD, num_buffers, False, 100, 100)
+  server.start_listener()
+
+  return server
+
+
 def get_ipc_path():
   path = "/tmp/"
   if "OPENPILOT_PREFIX" in os.environ:
@@ -40,6 +48,27 @@ def request_buffers():
 
 def request_streams():
   assert VisionIpcClient.available_streams("camerad", False) == set()
+
+
+def restart_with_more_buffers():
+  server = create_server(1)
+  client = VisionIpcClient("camerad", VisionStreamType.VISION_STREAM_ROAD, False)
+  assert client.connect(True)
+
+  buf = np.zeros(client.buffer_len, dtype=np.uint8)
+
+  del server
+  server = create_server(2)
+  zmq_sleep()
+  assert client.recv() is None
+
+  for _ in range(2):
+    server.send(VisionStreamType.VISION_STREAM_ROAD, buf)
+    assert client.recv() is None
+    assert not client.is_connected()
+
+  assert client.connect(True)
+  assert client.num_buffers == 2
 
 
 class TestVisionIpc(unittest.TestCase):
@@ -147,6 +176,9 @@ class TestVisionIpc(unittest.TestCase):
         connection.close()
 
         self.assert_exits_cleanly(process)
+
+  def test_server_restarts_with_more_buffers(self):
+    self.assert_exits_cleanly(self.start_process(restart_with_more_buffers))
 
 
 if __name__ == "__main__":
