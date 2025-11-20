@@ -519,7 +519,11 @@ void peripheral_control_thread(Panda *panda, bool no_fan_control) {
   uint16_t ir_pwr = 0;
   uint16_t prev_ir_pwr = 999;
 
+  Params params;
+
+  // TODO: can we merge these?
   FirstOrderFilter integ_lines_filter(0, 30.0, 0.05);
+  FirstOrderFilter integ_lines_filter_driver_view(0, 5.0, 0.05);
 
   while (!do_exit && panda->connected()) {
     sm.update(1000);
@@ -537,7 +541,12 @@ void peripheral_control_thread(Panda *panda, bool no_fan_control) {
       auto event = sm["driverCameraState"];
       int cur_integ_lines = event.getDriverCameraState().getIntegLines();
 
+      // ramp up IR faster for driver view
+      int driver_view_integ_lines = integ_lines_filter_driver_view.update(cur_integ_lines);
       cur_integ_lines = integ_lines_filter.update(cur_integ_lines);
+      if (params.getBool("IsDriverViewEnabled")) {
+        cur_integ_lines = driver_view_integ_lines;
+      }
       last_driver_camera_t = event.getLogMonoTime();
 
       if (cur_integ_lines <= CUTOFF_IL) {
