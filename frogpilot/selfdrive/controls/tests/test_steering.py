@@ -1,4 +1,5 @@
 import math
+import numpy as np
 import pytest
 
 import cereal.messaging as messaging
@@ -44,7 +45,7 @@ class SteeringDriver:
     self.controls.events.clear()
     self.controls.sm.update_msgs(0., [self.live_delay.as_reader(), self.live_parameters.as_reader(), model.as_reader()])
 
-    CC, _ = self.controls.state_control(car.CarState(steeringAngleDeg=angle, vEgo=v_ego).as_reader())
+    CC, self.lac_log = self.controls.state_control(car.CarState(steeringAngleDeg=angle, vEgo=v_ego).as_reader())
 
     return CC.actuators.curvature * v_ego**2, EventName.steerSaturated in self.controls.events.names
 
@@ -63,6 +64,18 @@ class TestSteering:
 
   def test_curvature_rate(self):
     assert clip_curvature(20., 0., 1., 0.) == (pytest.approx(5. / 400 * DT_CTRL), False)
+
+  def test_learned_delay(self):
+    steering = SteeringDriver(TOYOTA.TOYOTA_RAV4)
+    steering.live_delay.liveDelay.lateralDelay = 0.5
+
+    steering.step(True, 0., 20.)
+    expected = []
+    for _ in range(int(1 / DT_CTRL)):
+      steering.step(True, 1., 20.)
+      expected.append(steering.lac_log.desiredLateralAccel)
+
+    assert np.flatnonzero(expected)[0] == round(0.5 / DT_CTRL)
 
   @parameterized.expand([(HONDA.HONDA_CIVIC,), (NISSAN.NISSAN_LEAF,), (TOYOTA.TOYOTA_RAV4,)])
   def test_limit_warning(self, candidate):
