@@ -21,7 +21,7 @@ ButtonType = car.CarState.ButtonEvent.Type
 EventName = car.CarEvent.EventName
 AngleRateLimit = namedtuple('AngleRateLimit', ['speed_bp', 'angle_v'])
 
-FRICTION_THRESHOLD = 0.3
+FRICTION_THRESHOLD = 0.2
 
 
 def apply_hysteresis(val: float, val_steady: float, hyst_gap: float) -> float:
