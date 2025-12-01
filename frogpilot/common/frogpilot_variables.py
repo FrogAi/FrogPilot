@@ -107,7 +107,7 @@ UPDATER_PROCESS = "system.updated.updated"
 ACTION_DELAY_MODELS = {"cd210-model", "cheddar-model", "crumbly-cheddar-model", "pop-model", "smoked-cheddar-model"}
 COMBINED_MODEL_FILES = ("driving_metadata.pkl", "driving_tinygrad.pkl")
 CURRENT_SPEED_STOP_MODELS = {"cd210-model", "pop-model"}
-DEFAULT_MODEL = {"id": "dark-souls", "lat_smooth_seconds": 0.1, "name": "Dark Souls"}
+DEFAULT_MODEL = {"id": "crumbly-cheddar-model", "lat_smooth_seconds": 0.0, "name": "Crumbly Cheddar Model"}
 LEAD_TRAJECTORY_OUTPUT_SIZE = 144
 MIN_STABLE_DELAY_MODELS = {"cd210-model"}
 PRE_TOMB_RAIDER_MODELS = {"alabama", "certified-herbalist", "dragon-rider", "duck-amigo", "filet-o-fish", "kerrygold", "last-horizon", "liquid-crystal",
@@ -1237,6 +1237,18 @@ ZERO_ALLOWED_TUNING_KEYS = ("LongitudinalActuatorDelay", "StartAccel", "StopAcce
 def get_mock_car_params():
   return interfaces[MOCK.MOCK].get_params(MOCK.MOCK, gen_empty_fingerprint(), [], False, False, False).as_reader()
 
+def get_models():
+  return json.loads(frogpilot_paths.MODELS_LIST_PATH.read_text()) if frogpilot_paths.MODELS_LIST_PATH.is_file() else []
+
+def is_model_complete(model_path):
+  if (model_path / "supercombo_metadata.pkl").is_file():
+    return (model_path / "supercombo.thneed").is_file() or (model_path / "supercombo_tinygrad.pkl").is_file()
+
+  if (model_path / "driving_metadata.pkl").is_file():
+    return all((model_path / file_name).is_file() for file_name in COMBINED_MODEL_FILES)
+
+  return all((model_path / file_name).is_file() for file_name in SPLIT_MODEL_FILES)
+
 def get_frogpilot_toggles(sm=None):
   if sm is None:
     process_frogpilot_toggles.cache_clear()
@@ -1669,8 +1681,23 @@ class FrogPilotVariables:
 
     toggle.long_pitch = self.get_value("LongPitch", condition=toggle.openpilot_longitudinal and toggle.car_make == "gm" and not toggle.is_gm_cc_only)
 
+    models = {model["id"]: model for model in get_models()}
+
     toggle.automatically_download_models = self.get_value("AutomaticallyDownloadModels")
+    toggle.available_models = {model_id: model["name"] for model_id, model in models.items()}
     toggle.model_randomizer = self.get_value("ModelRandomizer")
+
+    if not started:
+      model_id = self.get_value("DrivingModel", cast=None)
+
+      model = models.get(model_id) if is_model_complete(frogpilot_paths.MODELS_PATH / model_id) else None
+
+      if model is None:
+        model = DEFAULT_MODEL
+
+      toggle.model = model["id"]
+      toggle.model_name = model["name"]
+      toggle.model_path = str(frogpilot_paths.STOCK_MODEL_PATH if model is DEFAULT_MODEL else frogpilot_paths.MODELS_PATH / model["id"])
 
     toggle.model_ui = self.get_value("ModelUI")
     toggle.dynamic_path_width = self.get_value("DynamicPathWidth", condition=toggle.model_ui and not toggle.debug_mode)
