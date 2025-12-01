@@ -199,6 +199,12 @@ class CarState(CarStateBase):
         buttonEvents += create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
 
     # FrogPilot variables
+    if self.CP.carFingerprint in (SECOC_CAR - RADAR_ACC_CAR):
+      prev_distance_button = self.distance_button
+      self.distance_button = cp.vl["PCM_CRUISE_4"]["DISTANCE"]
+
+      buttonEvents += create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
+
     if self.CP.carFingerprint != CAR.TOYOTA_PRIUS_V:
       prev_lkas_button = self.lkas_button
       prev_lkas_status = self.lkas_status
@@ -235,6 +241,10 @@ class CarState(CarStateBase):
 
       # FrogPilot variables
     ]
+
+    # FrogPilot variables
+    if CP.carFingerprint in (SECOC_CAR - RADAR_ACC_CAR):
+      pt_messages.append(("PCM_CRUISE_4", 1))
 
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, 0),
