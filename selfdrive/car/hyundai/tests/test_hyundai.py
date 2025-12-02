@@ -440,7 +440,8 @@ class TestHyundaiFingerprint:
   def test_platform_code_ecus_available(self, subtests):
     # TODO: add queries for these non-CAN FD cars to get EPS
     no_eps_platforms = CANFD_CAR | {CAR.KIA_SORENTO, CAR.KIA_OPTIMA_G4, CAR.KIA_OPTIMA_G4_FL, CAR.KIA_OPTIMA_H, CAR.KIA_K7_2017,
-                                    CAR.KIA_OPTIMA_H_G4_FL, CAR.HYUNDAI_SONATA_LF, CAR.HYUNDAI_TUCSON, CAR.GENESIS_G90, CAR.GENESIS_G80, CAR.HYUNDAI_ELANTRA}
+                                    CAR.KIA_OPTIMA_H_G4_FL, CAR.HYUNDAI_SONATA_LF, CAR.HYUNDAI_TUCSON, CAR.GENESIS_G90, CAR.GENESIS_G80, CAR.HYUNDAI_ELANTRA,
+                                    CAR.HYUNDAI_SONATA_LF_HYBRID}
 
     # Asserts ECU keys essential for fuzzy fingerprinting are available on all platforms
     for car_model, ecus in FW_VERSIONS.items():
@@ -702,7 +703,7 @@ class TestHyundaiLongitudinal:
     assert {address for address, *_ in sends} & {0x38D, 0x483} == addresses
     assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
 
-  @pytest.mark.parametrize("candidate", [CAR.KIA_CEED_PHEV, CAR.KIA_CEED_SPORTSWAGON])
+  @pytest.mark.parametrize("candidate", [CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.KIA_CEED_PHEV, CAR.KIA_CEED_SPORTSWAGON])
   def test_held_out(self, candidate):
     assert not CarInterface.get_params(candidate, gen_empty_fingerprint(), [], True, False).openpilotLongitudinalControl
 
@@ -750,9 +751,9 @@ class TestHyundaiRelease:
       assert CP.experimentalLongitudinalAvailable == CP.openpilotLongitudinalControl == (not release)
 
   @parameterized.expand([(CAR.HYUNDAI_KONA_2ND_GEN,), (CAR.HYUNDAI_KONA_HEV_2ND_GEN,), (CAR.HYUNDAI_PALISADE_2023,), (CAR.HYUNDAI_SANTA_CRUZ_2025,),
-                         (CAR.HYUNDAI_SONATA_2024,), (CAR.HYUNDAI_SONATA_HEV_2024,), (CAR.HYUNDAI_TUCSON_2025,), (CAR.HYUNDAI_TUCSON_HEV_2025,),
-                         (CAR.HYUNDAI_TUCSON_PHEV_2025,), (CAR.KIA_CEED_SPORTSWAGON,), (CAR.KIA_K4_2025,), (CAR.KIA_K5_2025,), (CAR.KIA_K5_HEV_2024,),
-                         (CAR.KIA_SORENTO_2024,)])
+                         (CAR.HYUNDAI_SONATA_2024,), (CAR.HYUNDAI_SONATA_HEV_2024,), (CAR.HYUNDAI_SONATA_LF_HYBRID,), (CAR.HYUNDAI_TUCSON_2025,),
+                         (CAR.HYUNDAI_TUCSON_HEV_2025,), (CAR.HYUNDAI_TUCSON_PHEV_2025,), (CAR.KIA_CEED_SPORTSWAGON,), (CAR.KIA_K4_2025,), (CAR.KIA_K5_2025,),
+                         (CAR.KIA_K5_HEV_2024,), (CAR.KIA_SORENTO_2024,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)
