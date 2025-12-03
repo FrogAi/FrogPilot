@@ -4,7 +4,7 @@ import numpy as np
 
 from parameterized import parameterized_class
 from cereal import log
-from openpilot.selfdrive.controls.lib.drive_helpers import VCruiseHelper, V_CRUISE_MIN, V_CRUISE_MAX, V_CRUISE_INITIAL, IMPERIAL_INCREMENT
+from openpilot.selfdrive.controls.lib.drive_helpers import VCruiseHelper, V_CRUISE_MIN, V_CRUISE_MAX, V_CRUISE_INITIAL, IMPERIAL_INCREMENT, V_CRUISE_UNSET
 from cereal import car
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
@@ -174,3 +174,44 @@ class TestVCruiseHelper:
       self.enable(float(v_ego))
       assert V_CRUISE_INITIAL <= self.v_cruise_helper.v_cruise_kph <= V_CRUISE_MAX
       assert self.v_cruise_helper.v_cruise_initialized
+
+
+class TestCruiseWhileOff:
+  def helper(self, brand, mph=45):
+    helper = VCruiseHelper(car.CarParams(pcmCruise=False, carName=brand))
+    if mph:
+      helper.initialize_v_cruise(car.CarState(vEgo=mph * CV.MPH_TO_MS), V_CRUISE_INITIAL)
+    return helper
+
+  def press(self, helper, button, enabled=False, frames=5, **state):
+    for frame in range(frames + 1):
+      CS = car.CarState(cruiseState={"available": True}, **state)
+      if frame in (0, frames):
+        CS.buttonEvents = [ButtonEvent(type=button, pressed=frame == 0)]
+      helper.update_v_cruise(CS, enabled=enabled, is_metric=False)
+
+  def test_volkswagen(self):
+    helper = self.helper("volkswagen")
+    start = helper.v_cruise_kph
+    self.press(helper, ButtonType.accelCruise)
+    assert helper.v_cruise_kph == round(start + 1.6, 1)
+    for _ in range(2):
+      self.press(helper, ButtonType.decelCruise)
+    assert helper.v_cruise_kph == round(start - 1.6, 1)
+
+  def test_gas_never_raises_it_while_off(self):
+    helper = self.helper("volkswagen")
+    start = helper.v_cruise_kph
+    self.press(helper, ButtonType.decelCruise, gasPressed=True, vEgo=65 * CV.MPH_TO_MS)
+    assert helper.v_cruise_kph == round(start - 1.6, 1)
+
+  def test_nothing_set(self):
+    helper = self.helper("volkswagen", mph=None)
+    self.press(helper, ButtonType.accelCruise)
+    assert helper.v_cruise_kph == V_CRUISE_UNSET
+
+  def test_other_brands(self):
+    helper = self.helper("toyota")
+    start = helper.v_cruise_kph
+    self.press(helper, ButtonType.accelCruise)
+    assert helper.v_cruise_kph == start
