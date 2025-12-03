@@ -20,6 +20,8 @@ from openpilot.common.swaglog import cloudlog
 WATCHDOG_FN = "/dev/shm/wd_"
 ENABLE_WATCHDOG = os.getenv("NO_WATCHDOG") is None
 
+MIN_RESTART_INTERVAL = 30  # s
+
 
 def launcher(proc: str, name: str) -> None:
   try:
@@ -75,6 +77,8 @@ class ManagerProcess(ABC):
   watchdog_max_dt: int | None = None
   watchdog_seen = False
   shutting_down = False
+  restart_if_crash = False
+  start_time = 0.0
 
   @abstractmethod
   def prepare(self) -> None:
@@ -198,7 +202,7 @@ class NativeProcess(ManagerProcess):
 
 
 class PythonProcess(ManagerProcess):
-  def __init__(self, name, module, should_run, enabled=True, sigkill=False, watchdog_max_dt=None):
+  def __init__(self, name, module, should_run, enabled=True, sigkill=False, watchdog_max_dt=None, restart_if_crash=False):
     self.name = name
     self.module = module
     self.should_run = should_run
@@ -206,6 +210,7 @@ class PythonProcess(ManagerProcess):
     self.sigkill = sigkill
     self.watchdog_max_dt = watchdog_max_dt
     self.launcher = launcher
+    self.restart_if_crash = restart_if_crash
 
   def prepare(self) -> None:
     if self.enabled:
@@ -223,6 +228,7 @@ class PythonProcess(ManagerProcess):
     cloudlog.info(f"starting python {self.module}")
     self.proc = Process(name=self.name, target=self.launcher, args=(self.module, self.name))
     self.proc.start()
+    self.start_time = time.monotonic()
     self.watchdog_seen = False
     self.shutting_down = False
 
@@ -281,6 +287,10 @@ def ensure_running(procs: ValuesView[ManagerProcess], started: bool, params=None
   running = []
   for p in procs:
     if p.enabled and p.name not in not_run and p.should_run(started, params, CP):
+      # one that keeps crashing has to show up as not running, so openpilot turns off
+      if p.restart_if_crash and p.proc is not None and not p.proc.is_alive() and time.monotonic() - p.start_time > MIN_RESTART_INTERVAL:
+        cloudlog.error(f'Restarting {p.name} (exitcode {p.proc.exitcode})')
+        p.restart()
       running.append(p)
     else:
       p.stop(block=False)

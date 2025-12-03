@@ -8,6 +8,7 @@ from parameterized import parameterized
 from cereal import car
 from openpilot.common.params import Params
 import openpilot.system.manager.manager as manager
+import openpilot.system.manager.process as process
 from openpilot.system.manager.process import ensure_running
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.system.hardware import HARDWARE
@@ -74,3 +75,31 @@ class TestManager:
         if p.sigkill:
           exit_codes = [-signal.SIGKILL]
         assert exit_code in exit_codes, f"{p.name} died with {exit_code}"
+
+
+class TestProcess:
+  def test_restarts_after_crash(self, mocker):
+    python = process.PythonProcess("python", "python", lambda *_: True, restart_if_crash=True)
+    mocker.patch.object(python, "launcher", lambda *_: signal.pause())
+
+    def crash(ran_for):
+      python.start_time -= ran_for
+      python.proc.kill()
+      python.proc.join()
+      ensure_running([python], False)
+
+    try:
+      ensure_running([python], False)
+      crash(ran_for=process.MIN_RESTART_INTERVAL)
+      assert python.get_process_state_msg().running
+
+      # crashing right after a restart
+      crash(ran_for=0)
+      state = python.get_process_state_msg()
+      assert not state.running and state.shouldBeRunning
+
+      python.start_time -= process.MIN_RESTART_INTERVAL
+      ensure_running([python], False)
+      assert python.get_process_state_msg().running
+    finally:
+      python.stop(sig=signal.SIGKILL)
