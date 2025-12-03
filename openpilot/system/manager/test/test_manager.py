@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 
 import os
+import signal
 import unittest
 
+from opendbc.car.structs import car
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.common.params import Params
 import openpilot.system.manager.manager as manager
+from openpilot.system.manager import process
 from openpilot.system.manager.process_config import managed_processes, procs
 from openpilot.common.hardware import HARDWARE
 
@@ -38,6 +41,33 @@ class TestManager(OpenpilotTestCase):
         assert params.get(k) == default_value
     assert params.get("OpenpilotEnabledToggle")
     assert params.get("RouteCount") == 0
+
+  def test_ui_restarts_after_crash(self, mocker):
+    ui = managed_processes["ui"]
+    mocker.patch.object(ui, "launcher", lambda *_: signal.pause())
+
+    def ensure_running():
+      manager.ensure_running({"ui": ui}.values(), False, Params(), car.CarParams.new_message())
+
+    def crash(ran_for):
+      assert ui.proc is not None
+      ui.start_time -= ran_for
+      ui.proc.kill()
+      ui.proc.join()
+      ensure_running()
+
+    ensure_running()
+    crash(ran_for=process.MIN_RESTART_INTERVAL)
+    assert ui.get_process_state_msg().running
+
+    # crashing right after a restart
+    crash(ran_for=0)
+    state = ui.get_process_state_msg()
+    assert not state.running and state.shouldBeRunning
+
+    ui.start_time -= process.MIN_RESTART_INTERVAL
+    ensure_running()
+    assert ui.get_process_state_msg().running
 
 
 if __name__ == "__main__":

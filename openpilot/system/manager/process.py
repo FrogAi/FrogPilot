@@ -15,6 +15,8 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 
+MIN_RESTART_INTERVAL = 30  # s
+
 
 def launcher(proc: str, name: str) -> None:
   try:
@@ -61,10 +63,16 @@ class ManagerProcess(ABC):
   enabled = True
   name = ""
   shutting_down = False
+  restart_if_crash = False
+  start_time = 0.0
 
   @abstractmethod
   def start(self) -> None:
     pass
+
+  def restart(self) -> None:
+    self.stop(sig=signal.SIGKILL)
+    self.start()
 
   def stop(self, retry: bool = True, block: bool = True, sig: signal.Signals | None = None) -> int | None:
     if self.proc is None:
@@ -156,12 +164,13 @@ class NativeProcess(ManagerProcess):
 class PythonProcess(ManagerProcess):
   launcher: Callable[..., None]
 
-  def __init__(self, name, module, should_run, enabled=True):
+  def __init__(self, name, module, should_run, enabled=True, restart_if_crash=False):
     self.name = name
     self.module = module
     self.should_run = should_run
     self.enabled = enabled
     self.launcher = launcher
+    self.restart_if_crash = restart_if_crash
 
   def start(self) -> None:
     # In case we only tried a non blocking stop we need to stop it before restarting
@@ -174,6 +183,7 @@ class PythonProcess(ManagerProcess):
     cloudlog.info(f"starting python {self.module}")
     self.proc = Process(name=self.name, target=self.launcher, args=(self.module, self.name))
     self.proc.start()
+    self.start_time = time.monotonic()
     self.shutting_down = False
 
 
@@ -225,6 +235,10 @@ def ensure_running(procs: ValuesView[ManagerProcess], started: bool, params: Par
   running = []
   for p in procs:
     if p.enabled and p.name not in not_run and p.should_run(started, params, CP):
+      # one that keeps crashing has to show up as not running, so openpilot turns off
+      if p.restart_if_crash and p.proc is not None and not p.proc.is_alive() and time.monotonic() - p.start_time > MIN_RESTART_INTERVAL:
+        cloudlog.error(f'Restarting {p.name} (exitcode {p.proc.exitcode})')
+        p.restart()
       running.append(p)
     else:
       p.stop(block=False)
