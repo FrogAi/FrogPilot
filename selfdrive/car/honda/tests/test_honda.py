@@ -5,6 +5,7 @@ from cereal import car
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.common.conversions import Conversions as CV
+from openpilot.common.params import Params
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.honda.carcontroller import CarController
 from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
@@ -214,6 +215,18 @@ class TestHondaDistanceBars:
 
 
 class TestHondaGear:
+  @parameterized.expand([(CAR.ACURA_RDX,), (CAR.HONDA_CRV_SA,)])
+  def test_gearbox_message(self, candidate):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = {0x17C: 8, 0x188: 6}
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    address, _, _, _ = CANPacker(DBC[candidate]["pt"]).make_can_msg(CI.CS.gearbox_msg, 0, {})
+
+    assert address == 0x188
+    assert CP.transmissionType != "manual"
+
   @parameterized.expand([(CAR.HONDA_CIVIC_2022, "SCM_FEEDBACK"), (CAR.HONDA_FIT, "SCM_BUTTONS")])
   def test_manual(self, candidate, reverse_light_message):
     fingerprint = gen_empty_fingerprint()
@@ -461,6 +474,15 @@ class TestHondaRadarlessBraking:
       parser.update_strings([can_list_to_can_capnp(sends)])
 
       assert parser.vl["ACC_CONTROL"]["COMPUTER_BRAKE_ASSIST"] == brake_assist, (accel, state, stopping_counter)
+
+
+class TestHondaRelease:
+  @parameterized.expand([(CAR.HONDA_CRV_SA,)])
+  def test_records(self, candidate):
+    for release in (False, True):
+      Params().put_bool("IsReleaseBranch", release)
+
+      assert CarInterface.get_params(candidate, gen_empty_fingerprint(), [], False, False).dashcamOnly == release
 
 
 class TestHondaScmCarState:
