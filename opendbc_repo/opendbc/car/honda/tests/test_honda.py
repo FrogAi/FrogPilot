@@ -132,6 +132,14 @@ class TestHondaInterface(unittest.TestCase):
                    self.get_params(CAR.HONDA_CIVIC_2022, docs=True)):
       self.assertEqual(params.minEnableSpeed, -1)
 
+  def test_gearbox_message(self):
+    for car in (CAR.ACURA_RDX, CAR.HONDA_CRV_SA):
+      with self.subTest(car=car):
+        self.assertEqual(self.get_params(car, 0x188).transmissionType, "automatic")
+        self.assertEqual(self.get_params(car).transmissionType, "manual")
+
+    self.assertEqual(self.get_params(CAR.HONDA_CIVIC_2022, 0x188).transmissionType, "manual")
+
   def test_nidec_hybrid(self):
     cases = (
       # car, messages, hybrid brake, alternate brake hold
