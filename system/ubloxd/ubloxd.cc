@@ -3,6 +3,7 @@
 #include <kaitai/kaitaistream.h>
 
 #include "cereal/messaging/messaging.h"
+#include "cereal/services.h"
 #include "common/swaglog.h"
 #include "common/util.h"
 #include "system/ubloxd/ublox_msg.h"
@@ -18,7 +19,7 @@ int main() {
   PubMaster pm({"ubloxGnss", "gpsLocationExternal"});
 
   std::unique_ptr<Context> context(Context::create());
-  std::unique_ptr<SubSocket> subscriber(SubSocket::create(context.get(), "ubloxRaw"));
+  std::unique_ptr<SubSocket> subscriber(SubSocket::create(context.get(), "ubloxRaw", "127.0.0.1", false, true, services.at("ubloxRaw").queue_size));
   assert(subscriber != NULL);
   subscriber->setTimeout(100);
 
