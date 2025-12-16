@@ -188,7 +188,8 @@ class CarInterface(CarInterfaceBase):
       events.add(EventName.vehicleSensorsInvalid)
 
     if self.CP.openpilotLongitudinalControl:
-      if ret.cruiseState.standstill and not ret.brakePressed:
+      # Only can leave standstill when planner wants to move
+      if ret.cruiseState.standstill and not ret.brakePressed and c.cruiseControl.resume:
         events.add(EventName.resumeRequired)
       if self.CS.low_speed_lockout:
         events.add(EventName.lowSpeedLockout)
