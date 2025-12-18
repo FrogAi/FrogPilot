@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field
 from enum import Enum, IntFlag
 from opendbc.car import Bus, CarSpecs, DbcDict, PlatformConfig, Platforms
@@ -65,15 +66,52 @@ class CAR(Platforms):
   )
 
 
+# e.g. TeMYG4_Main_0.0.0 (92),E4H015.09.2 is a build, the model's letter, then the variant and its version
+FW_PATTERN = re.compile(br"(?P<build>.+),(?P<model>[EYX])\d?[A-Z]*\d{3}\.\d+(?:\.\d+)?")
+
+MODEL_TO_CAR = {
+  b"E": CAR.TESLA_MODEL_3,
+  b"X": CAR.TESLA_MODEL_X,
+  b"Y": CAR.TESLA_MODEL_Y,
+}
+
+
+def get_platform_codes(fw_versions: list[bytes] | set[bytes]) -> set[tuple[bytes, bytes]]:
+  codes = set()
+  for fw in fw_versions:
+    match = FW_PATTERN.fullmatch(fw)
+    if match is not None:
+      codes.add((match.group("build"), match.group("model")))
+
+  return codes
+
+
+def match_fw_to_car_fuzzy(live_fw_versions, vin, offline_fw_versions) -> set[str]:
+  # An update can change what the messages mean, so its build has to be one that's already listed
+  listed_builds = set()
+  for ecus in offline_fw_versions.values():
+    for fw_versions in ecus.values():
+      listed_builds |= {build for build, _ in get_platform_codes(fw_versions)}
+
+  candidates = set()
+  for fw_versions in live_fw_versions.values():
+    for build, model in get_platform_codes(fw_versions):
+      if build in listed_builds:
+        candidates.add(MODEL_TO_CAR[model])
+
+  return {str(c) for c in candidates}
+
+
 FW_QUERY_CONFIG = FwQueryConfig(
-  fw_version_regex=br".+,[EYX]\d?[A-Z]*\d{3}\.\d+(?:\.\d+)?",
+  fw_version_regex=FW_PATTERN.pattern,
   requests=[
     Request(
       [StdQueries.TESTER_PRESENT_REQUEST, StdQueries.SUPPLIER_SOFTWARE_VERSION_REQUEST],
       [StdQueries.TESTER_PRESENT_RESPONSE, StdQueries.SUPPLIER_SOFTWARE_VERSION_RESPONSE],
       bus=0,
     )
-  ]
+  ],
+  match_fw_to_car_fuzzy=match_fw_to_car_fuzzy,
 )
 
 

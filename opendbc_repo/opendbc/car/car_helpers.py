@@ -184,6 +184,10 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
     if len(known_fw) < len(car_fw) and match_fw_to_car(known_fw, "", allow_exact=False, log=False)[1] != {candidate}:
       CP.dashcamOnly = True
 
+  # An update can change what a Tesla's steering message means, so a release only steers one whose version is listed, or that was picked by hand
+  if CP.brand == "tesla" and not exact_match and source == CarParams.FingerprintSource.fw and is_release:
+    CP.dashcamOnly = True
+
   return interfaces[CP.carFingerprint](CP)
 
 

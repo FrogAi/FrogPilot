@@ -1,14 +1,18 @@
 import re
 import unittest
+from unittest.mock import patch
 
 from opendbc.can import CANPacker
-from opendbc.car import Bus, gen_empty_fingerprint
+from opendbc.car import Bus, car_helpers, gen_empty_fingerprint
 from opendbc.car.common.conversions import Conversions as CV
+from opendbc.car.fw_versions import match_fw_to_car
+from opendbc.car.rivian.values import CAR as RIVIAN
 from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.tesla.interface import CarInterface
 from opendbc.car.tesla.fingerprints import FW_VERSIONS
 from opendbc.car.tesla.radar_interface import RADAR_START_ADDR
-from opendbc.car.tesla.values import CAR, DBC
+from opendbc.car.tesla.values import CANBUS, CAR, DBC, match_fw_to_car_fuzzy
+from opendbc.car.vin import VIN_UNKNOWN
 from opendbc.safety.tests.libsafety import libsafety_py
 from opendbc.testing import parameterized
 
@@ -62,6 +66,28 @@ class TestTeslaFingerprint(unittest.TestCase):
         assert m is not None, f"Unparsable FW: {fw}"
         assert PLATFORM_TO_CAR[m['platform']] == car_model, f"Platform letter {m['platform']!r} != {car_model.value}: {fw}"
 
+  @parameterized("fw, expected", [
+    (b"TeMYG4_Main_0.0.0 (92),E4H015.99.9", {CAR.TESLA_MODEL_3}),
+    (b"TeM3_SP_XP002p2_0.0.0 (36),XPR003.99.0", {CAR.TESLA_MODEL_X}),
+    (b"TeMYG4_Main_0.0.0 (92),Y4003.99.9", {CAR.TESLA_MODEL_Y}),
+    (b"TeMYG4_Main_0.0.0 (999),Y4003.10.2", set()),  # a new build
+    (b"TeMYG4_Main_0.0.0 (92),S4003.10.2", set()),  # another model
+    (b"TeMYG4_Main_0.0.0 (92),Y4003", set()),  # not in the format
+  ])
+  def test_unlisted_fw(self, fw, expected):
+    _, matches = match_fw_to_car([CarParams.CarFw(ecu=Ecu.eps, address=0x730, brand="tesla", fwVersion=fw)], VIN_UNKNOWN)
+    assert matches == expected
+
+  def test_each_fw_unlisted(self):
+    # with any one version taken out of the list, the rest name its car or none
+    for car_model, ecus in FW_VERSIONS.items():
+      for fw in ecus[(Ecu.eps, 0x730, None)]:
+        others = {}
+        for other_car, other_ecus in FW_VERSIONS.items():
+          others[other_car] = {ecu: [version for version in versions if version != fw] for ecu, versions in other_ecus.items()}
+
+        assert match_fw_to_car_fuzzy({(0x730, None): {fw}}, VIN_UNKNOWN, others) <= {car_model}, fw
+
   def test_radar_detection(self):
     # Test radar availability detection for cars with radar DBC defined
     for radar in (True, False):
@@ -79,6 +105,50 @@ class TestTeslaFingerprint(unittest.TestCase):
         fingerprint[1][RADAR_START_ADDR] = 8
       CP = CarInterface.get_params(CAR.TESLA_MODEL_X, fingerprint, [], False, False, False)
       assert CP.radarUnavailable  # Always unavailable since no radar DBC
+
+
+class TestTeslaUpdate(unittest.TestCase):
+  LISTED_FW = b"TeMYG4_Main_0.0.0 (92),Y4003.10.2"
+  UPDATED_FW = b"TeMYG4_Main_0.0.0 (92),Y4003.99.9"
+
+  def get_car(self, fw=UPDATED_FW, brand="tesla", vin="1" * 17, is_release=True, cached=False, steering_3_bit=True):
+    """cached is a start that uses the versions saved by the last one"""
+    fingerprint = gen_empty_fingerprint()
+    if steering_3_bit:
+      fingerprint[CANBUS.autopilot_party][0x489] = 8
+
+    car_fw = [CarParams.CarFw(ecu=Ecu.eps, address=0x730, brand=brand, fwVersion=fw)]
+    cached_params = None
+    if cached:
+      cached_params = CarParams(brand=brand, carFw=car_fw, carVin=vin).as_reader()
+      car_fw = []
+
+    with patch.multiple(car_helpers, can_fingerprint=lambda *a: (None, fingerprint), get_fw_versions_ordered=lambda *a: car_fw,
+                        get_present_ecus=lambda *a: set(), get_vin=lambda *a: (-1, -1, vin)):
+      return car_helpers.get_car(lambda wait_for_one=False: [], lambda _: None, lambda _: None, False, is_release, cached_params).CP
+
+  @parameterized("car, brand, vin, fw, fuzzy, held", [
+    (CAR.TESLA_MODEL_Y, "tesla", "1" * 17, LISTED_FW, False, False),
+    (CAR.TESLA_MODEL_Y, "tesla", "1" * 17, UPDATED_FW, True, True),
+    (RIVIAN.RIVIAN_R1, "rivian", "7FCT00000N0000000", b"", True, False),  # another brand, matched by the VIN's format
+  ])
+  def test_release(self, car, brand, vin, fw, fuzzy, held):
+    for cached in (False, True):
+      for is_release in (False, True):
+        CP = self.get_car(fw, brand, vin, is_release, cached)
+        assert CP.carFingerprint == car
+        assert CP.fuzzyFingerprint == fuzzy
+        assert CP.dashcamOnly == (held and is_release), (cached, is_release)
+
+  def test_picked_by_hand(self):
+    with patch.dict("os.environ", {"FINGERPRINT": CAR.TESLA_MODEL_Y}):
+      assert not self.get_car().dashcamOnly
+
+  def test_old_steering_control(self):
+    # a listed build can be on a car that still has the 2-bit DAS_steeringControlType
+    CP = self.get_car(is_release=False, steering_3_bit=False)
+    assert CP.carFingerprint == CAR.TESLA_MODEL_Y
+    assert CP.dashcamOnly
 
 
 class TestTeslaSteeringStart(unittest.TestCase):
