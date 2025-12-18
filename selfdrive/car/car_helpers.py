@@ -222,6 +222,10 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
     if not by_messages and (untested_camera or any(part in fw.fwVersion for fw in car_fw for part in HYUNDAI_UNTESTED_PARTS)):
       CP.dashcamOnly = True
 
+  # An update can change what a Tesla's steering message means, so a release only steers one whose version is listed, or that was picked by hand
+  if CP.carName == "tesla" and not exact_match and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
+    CP.dashcamOnly = True
+
   # The untested parts don't count toward knowing a Grand Cherokee
   known_fw = car_fw
   if candidate == CHRYSLER_CAR.JEEP_GRAND_CHEROKEE:

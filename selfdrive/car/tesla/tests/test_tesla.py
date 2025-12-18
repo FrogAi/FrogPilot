@@ -3,7 +3,9 @@ import re
 
 from cereal import car
 from opendbc.can.packer import CANPacker
-from openpilot.selfdrive.car import gen_empty_fingerprint
+from openpilot.common.params import Params
+from openpilot.selfdrive.car import car_helpers, gen_empty_fingerprint
+from openpilot.selfdrive.car.fw_versions import match_fw_to_car
 from openpilot.selfdrive.car.tesla.carcontroller import CarController
 from openpilot.selfdrive.car.tesla.carstate import CarState
 from openpilot.selfdrive.car.tesla.fingerprints import FW_VERSIONS
@@ -62,6 +64,17 @@ class TestTeslaFingerprint:
         assert m is not None, f"Unparsable FW: {fw}"
         assert PLATFORM_TO_CAR[m['platform']] == car_model, f"Platform letter {m['platform']!r} != {car_model}: {fw}"
 
+  @pytest.mark.parametrize("fw, expected", [
+    (b"TeMYG4_Legacy3Y_0.0.0 (5),E4015.99.9", {CAR.TESLA_MODEL_3}),
+    (b"TeMYG4_Legacy3Y_0.0.0 (5),Y4003.99.9", {CAR.TESLA_MODEL_Y}),
+    (b"TeMYG4_Legacy3Y_0.0.0 (999),Y4003.03.2", set()),  # a new build
+    (b"TeMYG4_Legacy3Y_0.0.0 (5),S4003.03.2", set()),  # another model
+    (b"TeMYG4_Legacy3Y_0.0.0 (5),Y4003", set()),  # not in the format
+  ])
+  def test_unlisted_fw(self, fw, expected):
+    _, matches = match_fw_to_car([car.CarParams.CarFw(ecu=Ecu.eps, address=0x730, brand="tesla", fwVersion=fw)], "")
+    assert matches == expected
+
   def test_radar_detection(self):
     # Test radar availability detection for cars with radar DBC defined
     for radar in (True, False):
@@ -80,6 +93,36 @@ class TestTeslaFingerprint:
     fingerprint[bus][address] = 8
 
     assert not CarInterface.get_params(CAR.TESLA_MODEL_3, fingerprint, [], False, False).dashcamOnly
+
+
+class TestTeslaUpdate:
+  LISTED_FW = b"TeMYG4_Legacy3Y_0.0.0 (5),Y4003.03.2"
+  UPDATED_FW = b"TeMYG4_Legacy3Y_0.0.0 (5),Y4003.99.9"
+
+  def get_car(self, mocker, fw, release):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[CANBUS.autopilot_party][0x489] = 8
+    car_fw = [{"ecu": Ecu.eps, "address": 0x730, "brand": "tesla", "fwVersion": fw}]
+    params = Params()
+    params.put("CarParamsCache", car.CarParams.new_message(carFw=car_fw, carVin="1" * 17).to_bytes())
+    params.put_bool("IsReleaseBranch", release)
+
+    mocker.patch.object(car_helpers, "can_fingerprint", return_value=(None, fingerprint))
+    mocker.patch.object(car_helpers.messaging, "drain_sock_raw")
+
+    return car_helpers.get_car(None, None, False)[1]
+
+  def test_picked_by_hand(self, mocker, monkeypatch):
+    monkeypatch.setenv("FINGERPRINT", CAR.TESLA_MODEL_Y)
+
+    assert not self.get_car(mocker, self.UPDATED_FW, True).dashcamOnly
+
+  @pytest.mark.parametrize("fw, release, held", [(LISTED_FW, True, False), (UPDATED_FW, False, False), (UPDATED_FW, True, True)])
+  def test_release(self, mocker, fw, release, held):
+    CP = self.get_car(mocker, fw, release)
+
+    assert CP.carFingerprint == CAR.TESLA_MODEL_Y
+    assert CP.dashcamOnly == held
 
 
 class TestTeslaEvents:
