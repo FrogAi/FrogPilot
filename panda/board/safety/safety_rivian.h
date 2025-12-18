@@ -1,27 +1,13 @@
 static bool rivian_longitudinal = false;
 
 static uint8_t rivian_get_counter(const CANPacket_t *to_push) {
-  int addr = GET_ADDR(to_push);
-
-  uint8_t cnt = 0U;
-  if ((addr == 0x208) || (addr == 0x150)) {
-    // Signal: ESP_Status_Counter, VDM_PropStatus_Counter
-    cnt = GET_BYTE(to_push, 1) & 0xFU;
-  } else {
-  }
-  return cnt;
+  // Signal: ESP_Status_Counter, VDM_PropStatus_Counter
+  return GET_BYTE(to_push, 1) & 0xFU;
 }
 
 static uint32_t rivian_get_checksum(const CANPacket_t *to_push) {
-  int addr = GET_ADDR(to_push);
-
-  uint8_t chksum = 0U;
-  if ((addr == 0x208) || (addr == 0x150)) {
-    // Signal: ESP_Status_Checksum, VDM_PropStatus_Checksum
-    chksum = GET_BYTE(to_push, 0);
-  } else {
-  }
-  return chksum;
+  // Signal: ESP_Status_Checksum, VDM_PropStatus_Checksum
+  return GET_BYTE(to_push, 0);
 }
 
 static uint8_t rivian_checksum(const CANPacket_t *to_push, uint8_t poly, uint8_t xor_output) {
