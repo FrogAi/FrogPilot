@@ -276,6 +276,8 @@ class CarInterfaceBase(ABC):
       events.add(EventName.stockFcw)
     if cs_out.stockAeb:
       events.add(EventName.stockAeb)
+    if cs_out.stockLkas:
+      events.add(EventName.stockLkas)
     if cs_out.vEgo > MAX_CTRL_SPEED:
       events.add(EventName.speedTooHigh)
     if cs_out.cruiseState.nonAdaptive:

@@ -33,3 +33,9 @@ class TestTeslaEvents:
 
     assert (EventName.steerDisengage in first) == disengages
     assert EventName.steerDisengage not in second
+
+  @pytest.mark.parametrize("control_type, active", [(1, False), (2, True)])
+  def test_stock_lkas(self, control_type, active):
+    first, second = self.get_events("DAS_steeringControl", CANBUS.autopilot_party, {"DAS_steeringControlType": control_type})
+
+    assert (EventName.stockLkas in first) == (EventName.stockLkas in second) == active
