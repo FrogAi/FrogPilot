@@ -87,6 +87,12 @@ class TestToyotaInterfaces:
     assert len(ANGLE_CONTROL_CAR - TSS2_CAR) == 0
     assert len(RADAR_ACC_CAR - TSS2_CAR) == 0
 
+  def test_ls_without_dsu_reply(self):
+    # a DSU that missed the firmware request still sends its own commands
+    CP = CarInterface.get_params(CAR.LEXUS_LS, gen_empty_fingerprint(), [car.CarParams.CarFw(ecu=Ecu.engine)], False, False)
+
+    assert not CP.openpilotLongitudinalControl
+
   def test_lta_platforms(self):
     # At this time, only RAV4 2023 is expected to use LTA/angle control
     assert ANGLE_CONTROL_CAR == {CAR.TOYOTA_RAV4_TSS2_2023}
