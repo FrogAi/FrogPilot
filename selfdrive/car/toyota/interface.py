@@ -189,7 +189,7 @@ class CarInterface(CarInterfaceBase):
 
     if self.CP.openpilotLongitudinalControl:
       # Only can leave standstill when planner wants to move
-      if ret.cruiseState.standstill and not ret.brakePressed and c.cruiseControl.resume:
+      if ret.cruiseState.standstill and not ret.brakePressed and (c.cruiseControl.resume or self.CP.flags & ToyotaFlags.HYBRID.value):
         events.add(EventName.resumeRequired)
       if self.CS.low_speed_lockout:
         events.add(EventName.lowSpeedLockout)

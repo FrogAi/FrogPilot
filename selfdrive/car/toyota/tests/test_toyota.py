@@ -124,6 +124,20 @@ class TestToyotaInterfaces:
           assert Ecu.eps in present_ecus
 
 
+class TestToyotaResumePrompt:
+  @pytest.mark.parametrize("hybrid", [False, True])
+  def test_standstill(self, hybrid):
+    CP = CarInterface.get_params(CAR.TOYOTA_COROLLA_TSS2, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+    if hybrid:
+      CP.flags |= ToyotaFlags.HYBRID.value
+
+    CI = CarInterface(CP, CarController, CarState)
+    message = CANPacker(DBC[CP.carFingerprint]["pt"]).make_can_msg("PCM_CRUISE", 0, {"CRUISE_STATE": 7})
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([message])])
+
+    assert ("resumeRequired" in [str(event.name) for event in CS.events]) == hybrid
+
+
 class TestToyotaFingerprint:
   def test_non_essential_ecus(self, subtests):
     # Ensures only the cars that have multiple engine ECUs are in the engine non-essential ECU list
