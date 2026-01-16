@@ -41,7 +41,7 @@ class CarState(CarStateBase):
 
     # Brake pedal
     ret.brake = 0
-    ret.brakePressed = cp.vl["IBST_status"]["IBST_driverBrakeApply"] == 2
+    ret.brakePressed = cp.vl["ESP_status"]["ESP_driverBrakeApply"] == 2
 
     # Steering wheel
     epas_status = cp.vl["EPAS3S_sysStatus"]
@@ -121,7 +121,7 @@ class CarState(CarStateBase):
       ("DI_speed", 50),
       ("ESP_B", 50),
       ("DI_systemStatus", 100),
-      ("IBST_status", 25),
+      ("ESP_status", 50),
       ("DI_state", 10),
       ("EPAS3S_sysStatus", 100),
       ("UI_warning", 10)
