@@ -74,6 +74,15 @@ class TestLatControlTorque:
 
       assert torque == pytest.approx(math.copysign(1., -requested), abs=1e-3), requested
 
+  def test_request_buffer(self):
+    steering = TorqueDriver(TOYOTA.TOYOTA_COROLLA_TSS2)
+
+    for active, requested in ((True, 1.), (False, 0.)):
+      for _ in range(int(LAT_ACCEL_REQUEST_BUFFER_SECONDS / DT_CTRL)):
+        steering.step(active, requested)
+
+      assert all(lateral_accel == pytest.approx(requested) for lateral_accel in steering.controller.lat_accel_request_buffer), active
+
   def test_steady_turn(self):
     steering = TorqueDriver(TOYOTA.TOYOTA_RAV4)
     tune = steering.CP.lateralTuning.torque
