@@ -49,11 +49,10 @@ class CarControllerParams:
     self.STEER_LOOKUP_BP = [v * -1 for v in CP.lateralParams.torqueBP][1:][::-1] + list(CP.lateralParams.torqueBP)
     self.STEER_LOOKUP_V = [v * -1 for v in CP.lateralParams.torqueV][1:][::-1] + list(CP.lateralParams.torqueV)
 
-    if CP.carFingerprint == CAR.HONDA_CIVIC_BOSCH:
-      self.BOSCH_GAS_LOOKUP_V = [0, 750]
-
     if CP.carFingerprint == CAR.HONDA_ODYSSEY_5G_MMR:
       self.BOSCH_GAS_LOOKUP_V = [0, 2000]
+    elif CP.carFingerprint == CAR.HONDA_CIVIC_BOSCH:
+      self.BOSCH_GAS_LOOKUP_V = [0, 750]
 
 
 class HondaFlags(IntFlag):
@@ -286,6 +285,11 @@ class CAR(Platforms):
     CarSpecs(mass=3982 * CV.LB_TO_KG, wheelbase=2.87, steerRatio=14.0, centerToFrontRatio=0.43),
     dbc_dict('acura_tlx_2021_can_generated', None),
     flags=HondaFlags.BOSCH_ALT_RADAR | HondaFlags.SCM_CAR_STATE,
+  )
+  # mid-model refresh
+  ACURA_TLX_2G_MMR = HondaBoschCANFDPlatformConfig(
+    [HondaCarDocs("Acura TLX 2025", "All")],
+    CarSpecs(mass=3990 * CV.LB_TO_KG, wheelbase=2.87, centerToFrontRatio=0.43, steerRatio=13.7),
   )
 
   # Nidec Cars
