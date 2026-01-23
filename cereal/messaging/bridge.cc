@@ -67,8 +67,9 @@ int main(int argc, char** argv) {
       pub_sock = new ZMQPubSocket();
       sub_sock = new MSGQSubSocket();
     }
-    pub_sock->connect(pub_context, endpoint);
-    sub_sock->connect(sub_context, endpoint, ip, false);
+    size_t queue_size = services.at(endpoint).queue_size;
+    pub_sock->connect(pub_context, endpoint, true, queue_size);
+    sub_sock->connect(sub_context, endpoint, ip, false, true, queue_size);
 
     poller->registerSocket(sub_sock);
     sub2pub[sub_sock] = pub_sock;
