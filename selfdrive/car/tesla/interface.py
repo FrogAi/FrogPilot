@@ -2,6 +2,7 @@ from cereal import car
 from panda import Panda
 from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
+from openpilot.selfdrive.car.tesla.radar_interface import RADAR_START_ADDR
 
 
 class CarInterface(CarInterfaceBase):
@@ -17,7 +18,15 @@ class CarInterface(CarInterfaceBase):
     ret.steerAtStandstill = True
 
     ret.steerControlType = car.CarParams.SteerControlType.angle
-    ret.radarUnavailable = True
+
+    # Radar support is intended to work for:
+    # - Tesla Model 3 vehicles built approximately mid-2017 through early-2021
+    # - Tesla Model Y vehicles built approximately mid-2020 through early-2021
+    # - Vehicles equipped with the Continental ARS4-B radar (used on HW2 / HW2.5 / early HW3)
+    # - Radar CAN lines must be tapped and connected to CAN bus 1 (normally not used for tesla vehicles)
+    ret.radarUnavailable = RADAR_START_ADDR not in fingerprint[1]
+    if not ret.radarUnavailable:
+      ret.radarTimeStep = 0.0625  # 16 Hz
 
     ret.experimentalLongitudinalAvailable = True
     if experimental_long:

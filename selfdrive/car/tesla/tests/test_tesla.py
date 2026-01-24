@@ -6,10 +6,22 @@ from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.tesla.carcontroller import CarController
 from openpilot.selfdrive.car.tesla.carstate import CarState
 from openpilot.selfdrive.car.tesla.interface import CarInterface
+from openpilot.selfdrive.car.tesla.radar_interface import RADAR_MSG_COUNT, RADAR_START_ADDR, RadarInterface
 from openpilot.selfdrive.car.tesla.values import CANBUS, CAR, DBC
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 EventName = car.CarEvent.EventName
+
+
+class TestTeslaFingerprint:
+  def test_radar_detection(self):
+    # Test radar availability detection for cars with radar DBC defined
+    for radar in (True, False):
+      fingerprint = gen_empty_fingerprint()
+      if radar:
+        fingerprint[1][RADAR_START_ADDR] = 8
+      CP = CarInterface.get_params(CAR.TESLA_MODEL_3, fingerprint, [], False, False)
+      assert CP.radarUnavailable != radar
 
 
 class TestTeslaEvents:
@@ -39,3 +51,24 @@ class TestTeslaEvents:
     first, second = self.get_events("DAS_steeringControl", CANBUS.autopilot_party, {"DAS_steeringControlType": control_type})
 
     assert (EventName.stockLkas in first) == (EventName.stockLkas in second) == active
+
+
+class TestTeslaRadar:
+  @pytest.mark.parametrize("signal, error", [
+    ("sensorBlocked", "fault"),
+    ("shortTermUnavailable", "radarUnavailableTemporary"),
+    ("vehDynamicsError", "fault"),
+  ])
+  def test_errors(self, signal, error):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1][RADAR_START_ADDR] = 8
+    CP = CarInterface.get_params(CAR.TESLA_MODEL_3, fingerprint, [], False, False)
+    packer = CANPacker(DBC[CP.carFingerprint]["radar"])
+
+    messages = [packer.make_can_msg("RadarStatus", 1, {signal: 1})]
+    for i in range(RADAR_MSG_COUNT // 2):
+      messages += [packer.make_can_msg(f"RadarPoint{i}_A", 1, {}), packer.make_can_msg(f"RadarPoint{i}_B", 1, {})]
+
+    radar = RadarInterface(CP).update([can_list_to_can_capnp(messages)])
+
+    assert [str(e) for e in radar.errors] == [error]

@@ -39,7 +39,7 @@ class TeslaCarDocsHW4(CarDocs):
 
 @dataclass
 class TeslaPlatformConfig(PlatformConfig):
-  dbc_dict: DbcDict = field(default_factory=lambda: dbc_dict('tesla_model3_party', None))
+  dbc_dict: DbcDict = field(default_factory=lambda: dbc_dict('tesla_model3_party', 'tesla_radar_continental_generated'))
 
 
 class CAR(Platforms):
