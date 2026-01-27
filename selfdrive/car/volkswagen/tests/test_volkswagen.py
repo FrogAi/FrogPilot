@@ -54,13 +54,16 @@ class TestVolkswagenCarState:
 
     assert CS.gearShifter == "drive"
 
-  @pytest.mark.parametrize("value", [3])
-  def test_pq_distance_button(self, value):
-    CI, packer = self.setup_car(CAR.VOLKSWAGEN_PASSAT_NMS)
+  @pytest.mark.parametrize("candidate, message, signal", [
+    (CAR.VOLKSWAGEN_GOLF_MK7, "GRA_ACC_01", "GRA_Verstellung_Zeitluecke"),
+  ])
+  @pytest.mark.parametrize("value", [1, 2, 3])
+  def test_distance_button(self, candidate, message, signal, value):
+    CI, packer = self.setup_car(candidate)
 
     presses = []
     for state in (0, value, value, 0):
-      can = [packer.make_can_msg("GRA_Neu", 0, {"GRA_Zeitluecke": state})]
+      can = [packer.make_can_msg(message, 0, {signal: state})]
       CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
       presses.append([(str(event.type), event.pressed) for event in CS.buttonEvents])
 
