@@ -3,7 +3,7 @@ import re
 import unittest
 
 from opendbc.can import CANPacker
-from opendbc.car import Bus, DT_CTRL, gen_empty_fingerprint
+from opendbc.car import Bus, DT_CTRL, gen_empty_fingerprint, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarParams
 from opendbc.car.volkswagen.carcontroller import HCAMitigation
@@ -12,6 +12,7 @@ from opendbc.car.volkswagen.values import CAR, CarControllerParams as CCP, DBC, 
 from opendbc.car.volkswagen.fingerprints import FW_VERSIONS
 from opendbc.testing import parameterized
 
+ButtonType = structs.CarState.ButtonEvent.Type
 Ecu = CarParams.Ecu
 
 CHASSIS_CODE_PATTERN = re.compile('[A-Z0-9]{2}')
@@ -80,6 +81,22 @@ class TestVolkswagenPlatformConfigs(unittest.TestCase):
 
               expected_matches = {platform} if should_match else set()
               assert expected_matches == matches, "Bad match"
+
+
+class TestVolkswagenButtons(unittest.TestCase):
+  @parameterized("platform, message, signal", [(CAR.VOLKSWAGEN_GOLF_MK7, "GRA_ACC_01", "GRA_Verstellung_Zeitluecke"),
+                                               (CAR.VOLKSWAGEN_PASSAT_NMS, "GRA_Neu", "GRA_Zeitluecke")])
+  def test_distance_button(self, platform, message, signal):
+    for value in (1, 2, 3):
+      with self.subTest(value=value):
+        CI = CarInterface(CarInterface.get_non_essential_params(platform))
+        packer = CANPacker(DBC[platform][Bus.pt])
+
+        presses = []
+        for sent in (0, value, 0):
+          CS = CI.update([(0, [packer.make_can_msg(message, 0, {signal: sent})])])
+          presses += [event.pressed for event in CS.buttonEvents if event.type == ButtonType.gapAdjustCruise]
+        self.assertEqual(presses, [True, False])
 
 
 class TestVolkswagenMqbEvo(unittest.TestCase):
