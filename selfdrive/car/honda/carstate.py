@@ -22,10 +22,12 @@ def get_can_messages(CP, gearbox_msg):
     ("STEERING_SENSORS", 100),
     ("SEATBELT_STATUS", 10),
     ("POWERTRAIN_DATA", 100),
-    ("CAR_SPEED", 10),
     ("VSA_STATUS", 50),
     ("STEER_STATUS", 100),
   ]
+
+  if CP.carFingerprint != CAR.HONDA_ODYSSEY_TWN:
+    messages.append(("CAR_SPEED", 10))
 
   # These aren't known to be on the others
   if CP.carFingerprint not in HONDA_SCM_CAR_STATE:
@@ -69,6 +71,8 @@ def get_can_messages(CP, gearbox_msg):
   else:  # Nidec signals
     if CP.carFingerprint == CAR.HONDA_ODYSSEY_CHN:
       messages.append(("CRUISE_PARAMS", 10))
+    elif CP.carFingerprint in HONDA_SCM_CAR_STATE:
+      messages.append(("CRUISE", 10))
     else:
       messages.append(("CRUISE_PARAMS", 50))
 
@@ -128,7 +132,8 @@ class CarState(CarStateBase):
     self.cruise_buttons = cp.vl["SCM_BUTTONS"]["CRUISE_BUTTONS"]
 
     # used for car hud message
-    self.is_metric = not cp.vl["CAR_SPEED"]["IMPERIAL_UNIT"]
+    # TODO: find CAR_SPEED for HONDA_ODYSSEY_TWN or use ACC_HUD w/ detection
+    self.is_metric = self.CP.carFingerprint in (CAR.HONDA_ODYSSEY_TWN,) or not cp.vl["CAR_SPEED"]["IMPERIAL_UNIT"]
 
     # ******************* parse out can *******************
 
@@ -182,10 +187,11 @@ class CarState(CarStateBase):
 
     ret.espDisabled = cp.vl["VSA_STATUS"]["ESP_DISABLED"] != 0
 
-    self.dash_speed_seen = self.dash_speed_seen or cp.vl["CAR_SPEED"]["ROUGH_CAR_SPEED_2"] > 1e-3
-    if self.dash_speed_seen:
-      conversion = CV.KPH_TO_MS if self.is_metric else CV.MPH_TO_MS
-      ret.vEgoCluster = cp.vl["CAR_SPEED"]["ROUGH_CAR_SPEED_2"] * conversion
+    if self.CP.carFingerprint not in (CAR.HONDA_ODYSSEY_TWN,):
+      self.dash_speed_seen = self.dash_speed_seen or cp.vl["CAR_SPEED"]["ROUGH_CAR_SPEED_2"] > 1e-3
+      if self.dash_speed_seen:
+        conversion = CV.KPH_TO_MS if self.is_metric else CV.MPH_TO_MS
+        ret.vEgoCluster = cp.vl["CAR_SPEED"]["ROUGH_CAR_SPEED_2"] * conversion
 
     ret.steeringAngleDeg = cp.vl["STEERING_SENSORS"]["STEER_ANGLE"]
     ret.steeringRateDeg = cp.vl["STEERING_SENSORS"]["STEER_ANGLE_RATE"]

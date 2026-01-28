@@ -641,6 +641,14 @@ FW_VERSIONS = {
       b'77959-T6A-P110\x00\x00',
     ],
   },
+  CAR.HONDA_ODYSSEY_TWN: {
+    (Ecu.eps, 0x18da30f1, None): [
+      b'39990-T6A-J210\x00\x00',
+    ],
+    (Ecu.fwdRadar, 0x18dab0f1, None): [
+      b'36161-T6A-P040\x00\x00',
+    ],
+  },
   CAR.HONDA_PILOT: {
     (Ecu.shiftByWire, 0x18da0bf1, None): [
       b'54008-TG7-A520\x00\x00',

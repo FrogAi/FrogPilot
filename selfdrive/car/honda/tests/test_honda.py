@@ -224,7 +224,7 @@ class TestHondaGear:
 
 
 class TestHondaMinEnableSpeed:
-  @parameterized.expand([(CAR.HONDA_ODYSSEY, "26 mph")])
+  @parameterized.expand([(CAR.HONDA_ODYSSEY, "26 mph"), (CAR.HONDA_ODYSSEY_TWN, "19 mph")])
   def test_alert(self, candidate, min_enable_speed):
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
 
@@ -248,6 +248,7 @@ class TestHondaScmCarState:
   # The camera and powertrain messages newer openpilot reads on these cars. Waiting for any other could keep openpilot from turning on
   @parameterized.expand([
     (CAR.HONDA_CRV_6G, (), ("ACC_CONTROL", "ACC_HUD", "CAR_SPEED")),
+    (CAR.HONDA_ODYSSEY_TWN, ("ACC_HUD", "BRAKE_COMMAND", "LKAS_HUD"), ("CRUISE", "STANDSTILL")),
   ])
   def test_can_valid(self, candidate, camera_messages, powertrain_messages):
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
@@ -262,7 +263,7 @@ class TestHondaScmCarState:
 
     assert CS.canValid
 
-  @parameterized.expand([(CAR.HONDA_CRV_6G, "SCM_FEEDBACK")])
+  @parameterized.expand([(CAR.HONDA_CRV_6G, "SCM_FEEDBACK"), (CAR.HONDA_ODYSSEY_TWN, "SCM_BUTTONS")])
   def test_door_and_parking_brake(self, candidate, scm_message):
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
     CI = CarInterface(CP, CarController, CarState)
