@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import Enum, IntFlag
 
 from cereal import car
 from openpilot.selfdrive.car import CarSpecs, DbcDict, PlatformConfig, Platforms, dbc_dict
@@ -113,6 +113,10 @@ class CarControllerParams:
 
   def __init__(self, CP):
     pass
+
+
+class TeslaFlags(IntFlag):
+  MISSING_DAS_SETTINGS = 4
 
 
 DBC = CAR.create_dbc_map()

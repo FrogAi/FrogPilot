@@ -4,7 +4,7 @@ from openpilot.common.conversions import Conversions as CV
 from opendbc.can.can_define import CANDefine
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car.interfaces import CarStateBase
-from openpilot.selfdrive.car.tesla.values import DBC, CANBUS, GEAR_MAP, STEER_THRESHOLD
+from openpilot.selfdrive.car.tesla.values import DBC, CANBUS, GEAR_MAP, STEER_THRESHOLD, TeslaFlags
 
 
 class CarState(CarStateBase):
@@ -105,7 +105,9 @@ class CarState(CarStateBase):
     ret.stockLkas = cp_cam.vl["DAS_steeringControl"]["DAS_steeringControlType"] == 2  # LANE_KEEP_ASSIST
 
     # Stock Autosteer should be off (includes FSD)
-    ret.invalidLkasSetting = cp_cam.vl["DAS_settings"]["DAS_autosteerEnabled"] != 0
+    # TODO: find for HW2.5 vehicles
+    if not (self.CP.flags & TeslaFlags.MISSING_DAS_SETTINGS):
+      ret.invalidLkasSetting = cp_cam.vl["DAS_settings"]["DAS_autosteerEnabled"] != 0
 
     # Buttons # ToDo: add Gap adjust button
 
@@ -135,8 +137,10 @@ class CarState(CarStateBase):
       ("DAS_control", 25),
       ("DAS_steeringControl", 50),
       ("DAS_status", 2),
-      ("DAS_settings", 2),
       ("SCCM_steeringAngleSensor", 100),
     ]
+
+    if not (CP.flags & TeslaFlags.MISSING_DAS_SETTINGS):
+      messages.append(("DAS_settings", 2))
 
     return CANParser(DBC[CP.carFingerprint]['pt'], messages, CANBUS.autopilot_party)

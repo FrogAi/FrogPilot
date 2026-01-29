@@ -25,14 +25,23 @@ class TestTeslaFingerprint:
 
 
 class TestTeslaEvents:
-  def get_events(self, message, bus, values):
-    CP = CarInterface.get_params(CAR.TESLA_MODEL_3, gen_empty_fingerprint(), [], False, False)
+  def get_events(self, message, bus, values, has_setting=True):
+    fingerprint = gen_empty_fingerprint()
+    if has_setting:
+      fingerprint[CANBUS.autopilot_party][0x293] = 8
+    CP = CarInterface.get_params(CAR.TESLA_MODEL_3, fingerprint, [], False, False)
 
     CI = CarInterface(CP, CarController, CarState)
     packer = CANPacker(DBC[CP.carFingerprint]["pt"])
 
     updates = [CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([packer.make_can_msg(message, bus, values)])]) for _ in range(2)]
     return [[event.name for event in CS.events] for CS in updates]
+
+  @pytest.mark.parametrize("has_setting, enabled, refused", [(True, 0, False), (True, 1, True), (False, 1, False)])
+  def test_autosteer(self, has_setting, enabled, refused):
+    first, second = self.get_events("DAS_settings", CANBUS.autopilot_party, {"DAS_autosteerEnabled": enabled}, has_setting)
+
+    assert (EventName.invalidAutosteerSetting in first) == (EventName.invalidAutosteerSetting in second) == refused
 
   @pytest.mark.parametrize("values, disengages", [
     ({"EPAS3S_handsOnLevel": 2}, False),

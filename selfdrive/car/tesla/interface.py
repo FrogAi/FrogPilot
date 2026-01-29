@@ -3,6 +3,7 @@ from panda import Panda
 from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 from openpilot.selfdrive.car.tesla.radar_interface import RADAR_START_ADDR
+from openpilot.selfdrive.car.tesla.values import CANBUS, TeslaFlags
 
 
 class CarInterface(CarInterfaceBase):
@@ -18,6 +19,10 @@ class CarInterface(CarInterfaceBase):
     ret.steerAtStandstill = True
 
     ret.steerControlType = car.CarParams.SteerControlType.angle
+
+    # HW 2.5 vehicles are missing DAS_settings
+    if 0x293 not in fingerprint[CANBUS.autopilot_party]:
+      ret.flags |= TeslaFlags.MISSING_DAS_SETTINGS.value
 
     # Radar support is intended to work for:
     # - Tesla Model 3 vehicles built approximately mid-2017 through early-2021
