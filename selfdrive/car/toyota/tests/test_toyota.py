@@ -323,6 +323,7 @@ class TestToyotaSecOC:
     CP = CarInterface.get_params(CAR.TOYOTA_RAV4_PRIME, fingerprint, [], False, False)
 
     assert CP.secOcRequired
+    assert CP.lateralTuning.which() == "torque"
     assert not CP.flags & (ToyotaFlags.DISABLE_RADAR | ToyotaFlags.RADAR_CAN_FILTER | ToyotaFlags.SMART_DSU)
     assert CP.safetyConfigs[0].safetyParam == EPS_SCALE[CAR.TOYOTA_RAV4_PRIME] | Panda.FLAG_TOYOTA_SECOC
 
