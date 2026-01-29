@@ -7,6 +7,7 @@ from parameterized import parameterized
 from cereal import car
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
+from openpilot.common.params import Params
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
 from openpilot.selfdrive.car.secoc import add_mac
@@ -293,6 +294,14 @@ class TestToyotaLongitudinal:
     long_control = LongControl(toyota_params(platform))
 
     assert long_control.update(True, car.CarState.new_message(vEgo=10.), 0.5, False, (-3.5, 2.)) == 0.5
+
+
+class TestToyotaRav4Steering:
+  @pytest.mark.parametrize("candidate", [CAR.TOYOTA_RAV4_TSS2, CAR.TOYOTA_RAV4_TSS2_2022])
+  def test_release(self, candidate):
+    Params().put_bool("IsReleaseBranch", True)
+
+    assert toyota_params(candidate).lateralTuning.which() == "pid"
 
 
 class TestToyotaSecOC:

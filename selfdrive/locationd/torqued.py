@@ -100,7 +100,9 @@ class TorqueEstimator(ParameterEstimator):
           cache_ltp = log_evt.liveTorqueParameters
         with car.CarParams.from_bytes(params_cache) as msg:
           cache_CP = msg
-        if self.get_restore_key(cache_CP, cache_ltp.version) == self.get_restore_key(CP, VERSION):
+        # a start that ends before anything is saved leaves the values of the drive before it, which may have steered another way
+        if self.get_restore_key(cache_CP, cache_ltp.version) == self.get_restore_key(CP, VERSION) and \
+           cache_ltp.useParams == self.use_params:
           if cache_ltp.liveValid:
             initial_params = {
               'latAccelFactor': cache_ltp.latAccelFactorFiltered,

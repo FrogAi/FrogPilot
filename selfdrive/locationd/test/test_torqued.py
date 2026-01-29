@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from cereal import car, log
+from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.car.toyota.interface import CarInterface
 from openpilot.selfdrive.car.toyota.values import CAR
@@ -52,6 +53,21 @@ class TestTorqued:
 
   def test_learned_delay(self):
     assert points_after(delay=0.6)[0][0] == pytest.approx(0.015 * (END - 0.6), abs=1e-4)
+
+  def test_release_drive_starts_fresh(self):
+    params = Params()
+
+    params.put_bool("IsReleaseBranch", True)
+    msg = TorqueEstimator(CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2022)).get_msg()
+    msg.liveTorqueParameters.liveValid = True
+    params.put("LiveTorqueParameters", msg.to_bytes())
+
+    # the first start on a test build ended before it saved anything of its own
+    params.put_bool("IsReleaseBranch", False)
+    CP = CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2022)
+    params.put("CarParamsPrevRoute", CP.to_bytes())
+
+    assert TorqueEstimator(CP).filtered_params['latAccelFactor'].x == pytest.approx(CP.lateralTuning.torque.latAccelFactor)
 
   def test_taking_the_wheel(self):
     assert len(points_after(hands_off_until=END - 0.1)) == 0
