@@ -92,6 +92,7 @@ class TestToyotaInterfaces:
     CP = CarInterface.get_params(CAR.LEXUS_LS, gen_empty_fingerprint(), [car.CarParams.CarFw(ecu=Ecu.engine)], False, False)
 
     assert not CP.openpilotLongitudinalControl
+    assert CP.minEnableSpeed == -1.
 
   def test_lta_platforms(self):
     # At this time, only RAV4 2023 is expected to use LTA/angle control
