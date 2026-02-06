@@ -37,7 +37,7 @@ class CarInterface(CarInterfaceBase):
     ret.carName = "honda"
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.ACURA_INTEGRA, CAR.HONDA_CRV_SA, CAR.HONDA_ODYSSEY_RC5):
+    if candidate in (CAR.ACURA_INTEGRA, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_ODYSSEY_RC5):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     CAN = CanBus(ret, fingerprint)
@@ -241,7 +241,7 @@ class CarInterface(CarInterfaceBase):
         # When using stock ACC, the radar intercepts and filters steering commands the EPS would otherwise accept
         ret.minSteerSpeed = 70. * CV.KPH_TO_MS
 
-    elif candidate in (CAR.ACURA_TLX_2G_MMR, CAR.ACURA_MDX_4G, CAR.ACURA_ADX):
+    elif candidate in (CAR.ACURA_TLX_2G_MMR, CAR.ACURA_MDX_4G, CAR.ACURA_ADX, CAR.HONDA_FIT_4G):
       ret.steerActuatorDelay = 0.15
       ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 3840], [0, 3840]]
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
@@ -278,7 +278,7 @@ class CarInterface(CarInterfaceBase):
     # min speed to enable ACC. if car can do stop and go, then set enabling speed
     # to a negative value, so it won't matter. Otherwise, add 0.5 mph margin to not
     # conflict with PCM acc
-    if ret.transmissionType == TransmissionType.manual and not ret.openpilotLongitudinalControl:
+    if (candidate == CAR.HONDA_FIT_4G or ret.transmissionType == TransmissionType.manual) and not ret.openpilotLongitudinalControl:
       ret.autoResumeSng = False
     else:
       ret.autoResumeSng = candidate in (HONDA_BOSCH | {CAR.HONDA_CIVIC})
@@ -286,6 +286,8 @@ class CarInterface(CarInterfaceBase):
       ret.minEnableSpeed = -1.
     elif candidate == CAR.HONDA_ODYSSEY_TWN:
       ret.minEnableSpeed = 19. * CV.MPH_TO_MS
+    elif candidate == CAR.HONDA_FIT_4G:
+      ret.minEnableSpeed = 30. * CV.KPH_TO_MS
     else:
       ret.minEnableSpeed = 25.51 * CV.MPH_TO_MS
 

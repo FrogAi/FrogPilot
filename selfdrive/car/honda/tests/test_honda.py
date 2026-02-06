@@ -306,6 +306,11 @@ class TestHondaMinEnableSpeed:
 
     assert CP.minEnableSpeed == pytest.approx(min_enable_speed)
 
+  def test_fit(self):
+    CP = CarInterface.get_params(CAR.HONDA_FIT_4G, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+
+    assert CP.minEnableSpeed == pytest.approx(30 * CV.KPH_TO_MS)
+
 
 class TestHondaMinSteerSpeed:
   def test_alert(self):
@@ -477,7 +482,7 @@ class TestHondaRadarlessBraking:
 
 
 class TestHondaRelease:
-  @parameterized.expand([(CAR.HONDA_CRV_SA,)])
+  @parameterized.expand([(CAR.HONDA_CRV_SA,), (CAR.HONDA_FIT_4G,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)

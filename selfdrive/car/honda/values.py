@@ -336,6 +336,16 @@ class CAR(Platforms):
     dbc_dict('honda_bosch_radarless_generated', None),
     flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.SCM_CAR_STATE,
   )
+  HONDA_FIT_4G = HondaBoschPlatformConfig(
+    [
+      HondaCarDocs("Honda Fit (Taiwan) 2021", "All"),
+      # TODO: add 2022-2023 fingerprints
+      HondaCarDocs("Honda Fit (Taiwan) 2024-25", "All"),
+    ],
+    CarSpecs(mass=1229, wheelbase=2.53, steerRatio=19.7, centerToFrontRatio=0.39, minSteerSpeed=23. * CV.KPH_TO_MS),
+    dbc_dict('honda_bosch_radarless_generated', None),
+    flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.SCM_CAR_STATE,
+  )
   ACURA_INTEGRA = HondaBoschPlatformConfig(
     [HondaCarDocs("Acura Integra 2023-26", "All", footnotes=[Footnote.MANUAL_MINSPEED])],
     CarSpecs(mass=3146 * CV.LB_TO_KG, wheelbase=2.74, steerRatio=14.3, centerToFrontRatio=0.39),
