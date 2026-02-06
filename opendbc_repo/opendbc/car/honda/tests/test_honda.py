@@ -140,6 +140,10 @@ class TestHondaInterface(unittest.TestCase):
 
     self.assertEqual(self.get_params(CAR.HONDA_CIVIC_2022, 0x188).transmissionType, "manual")
 
+  def test_min_enable_speed_fit(self):
+    self.assertAlmostEqual(self.get_params(CAR.HONDA_FIT_4G, 0x191).minEnableSpeed, 30 * CV.KPH_TO_MS, places=4)
+    self.assertEqual(self.get_params(CAR.HONDA_FIT_4G, 0x191, alpha_long=True).minEnableSpeed, -1)
+
   def test_nidec_hybrid(self):
     cases = (
       # car, messages, hybrid brake, alternate brake hold
