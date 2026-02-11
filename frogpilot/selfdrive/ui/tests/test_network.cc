@@ -2,6 +2,77 @@
 
 #include "selfdrive/ui/qt/network/networking.h"
 
+const QString NM_DEVICE_PATH = NM_DBUS_PATH + "/Devices/1";
+
+// Answers for NetworkManager, with `objects` holding what each path says by the property's or the method's name
+struct NetworkManager : public QDBusVirtualObject {
+  NetworkManager() {
+    objects[NM_DBUS_PATH]["GetDevices"] = QVariant::fromValue(QList<QDBusObjectPath>{QDBusObjectPath(NM_DEVICE_PATH)});
+    objects[NM_DEVICE_PATH]["ActiveAccessPoint"] = QVariant::fromValue(QDBusObjectPath("/"));
+    objects[NM_DEVICE_PATH]["DeviceType"] = NM_DEVICE_TYPE_WIFI;
+
+    REQUIRE(QDBusConnection::systemBus().registerVirtualObject(NM_DBUS_PATH, this, QDBusConnection::SubPath));
+    REQUIRE(QDBusConnection::systemBus().registerService(NM_DBUS_SERVICE));
+  }
+
+  ~NetworkManager() {
+    QDBusConnection::systemBus().unregisterService(NM_DBUS_SERVICE);
+    QDBusConnection::systemBus().unregisterObject(NM_DBUS_PATH);
+  }
+
+  bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override {
+    QVariantMap answers = objects.value(message.path());
+
+    if (message.member() == "GetAll") {
+      return connection.send(message.createReply(answers));
+    }
+
+    if (message.member() == "Get") {
+      QVariant property = answers.value(message.arguments().at(1).toString());
+      return property.isValid() && connection.send(message.createReply(QVariant::fromValue(QDBusVariant(property))));
+    }
+
+    QVariant answer = answers.value(message.member());
+    return answer.isValid() && connection.send(message.createReply(answer));
+  }
+
+  QString introspect(const QString &path) const override {
+    return "";
+  }
+
+  // The strongest signal is 100
+  void scan(const QMap<QString, uint> &strengths) {
+    QList<QDBusObjectPath> access_points;
+    for (const QString &ssid : strengths.keys()) {
+      QDBusObjectPath path(NM_DBUS_PATH + "/AccessPoint/" + ssid);
+      objects[path.path()] = {{"Ssid", ssid.toUtf8()}, {"Strength", strengths[ssid]}};
+      access_points << path;
+    }
+
+    objects[NM_DEVICE_PATH]["GetAllAccessPoints"] = QVariant::fromValue(access_points);
+  }
+
+  QMap<QString, QVariantMap> objects;
+};
+
+struct Wifi {
+  Wifi() {
+    for (const QString &ssid : {"Home", "Phone"}) {
+      manager.knownConnections[QDBusObjectPath("/" + ssid)] = ssid;
+    }
+  }
+
+  void refresh() {
+    QEventLoop loop;
+    QObject::connect(&manager, &WifiManager::refreshSignal, &loop, &QEventLoop::quit);
+
+    manager.start();
+    loop.exec();
+  }
+
+  WifiManager manager{nullptr};
+};
+
 TEST_CASE("AdvancedNetworking: metered Wi-Fi") {
   WifiManager wifi(nullptr);
   AdvancedNetworking page(nullptr, &wifi);
@@ -19,4 +90,14 @@ TEST_CASE("AdvancedNetworking: metered Wi-Fi") {
   REQUIRE(connected);
   REQUIRE_FALSE(choices->button(1)->isEnabled());
   REQUIRE(choices->checkedId() == 0);
+}
+
+TEST_CASE("WifiManager: saved networks first") {
+  NetworkManager network_manager;
+  network_manager.scan({{"Cafe", 100}, {"Home", 20}});
+
+  Wifi wifi;
+  wifi.refresh();
+
+  REQUIRE(compare_by_strength(wifi.manager.seenNetworks["Home"], wifi.manager.seenNetworks["Cafe"]));
 }

@@ -36,6 +36,7 @@ struct Network {
   unsigned int strength;
   ConnectedType connected;
   SecurityType security_type;
+  bool saved = false;
 };
 bool compare_by_strength(const Network &a, const Network &b);
 inline int strengthLevel(unsigned int strength) { return std::clamp((int)round(strength / 33.), 0, 3); }

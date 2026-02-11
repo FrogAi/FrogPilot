@@ -10,8 +10,8 @@
 #include "selfdrive/ui/qt/util.h"
 
 bool compare_by_strength(const Network &a, const Network &b) {
-  return std::tuple(a.connected, strengthLevel(a.strength), b.ssid) >
-         std::tuple(b.connected, strengthLevel(b.strength), a.ssid);
+  return std::tuple(a.connected, a.saved, strengthLevel(a.strength), b.ssid) >
+         std::tuple(b.connected, b.saved, strengthLevel(b.strength), a.ssid);
 }
 
 template <typename T = QDBusMessage, typename... Args>
@@ -127,7 +127,7 @@ void WifiManager::refreshFinished(QDBusPendingCallWatcher *watcher) {
     // May be multiple access points for each SSID.
     // Use first for ssid and security type, then update connected status and strength using all
     if (!seenNetworks.contains(ssid)) {
-      seenNetworks[ssid] = {ssid, 0U, ConnectedType::DISCONNECTED, getSecurityType(properties)};
+      seenNetworks[ssid] = {ssid, 0U, ConnectedType::DISCONNECTED, getSecurityType(properties), isKnownConnection(ssid)};
     }
 
     if (path.path() == activeAp) {
