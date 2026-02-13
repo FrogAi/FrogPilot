@@ -163,3 +163,24 @@ class TestGMVolt2019:
 
     assert CP.safetyConfigs[0].safetyParam == GMSafetyFlags.EV.value | Panda.FLAG_GM_HW_CAM
     assert CS.regenBraking
+
+
+class TestGMYukon:
+  def test_car_state(self):
+    # it sends no ASCMActiveCruiseControlStatus
+    CP = CarInterface.get_non_essential_params(CAR.GMC_YUKON)
+    CI = CarInterface(CP, CarController, CarState)
+
+    can = [(address, 0, bytes(length), src) for address, length in FINGERPRINTS[CAR.GMC_YUKON][0].items() for src in (CanBus.POWERTRAIN, CanBus.CAMERA)]
+    for _ in range(5):
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.canValid
+
+  @parameterized.expand([(False,), (True,)])
+  def test_dashcam(self, release):
+    Params().put_bool("IsReleaseBranch", release)
+    CP = CarInterface.get_params(CAR.GMC_YUKON, gen_empty_fingerprint(), [], experimental_long=True, docs=False)
+
+    assert CP.dashcamOnly == release
+    assert not CP.openpilotLongitudinalControl

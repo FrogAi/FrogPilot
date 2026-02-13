@@ -8,7 +8,8 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import create_button_events, get_safety_config
 from openpilot.selfdrive.car.gm.radar_interface import RADAR_HEADER_MSG, CAMERA_DATA_HEADER_MSG
-from openpilot.selfdrive.car.gm.values import CAR, CruiseButtons, CarControllerParams, GMSafetyFlags, EV_CAR, CAMERA_ACC_CAR, SDGM_CAR, ASCM_INT, CanBus
+from openpilot.selfdrive.car.gm.values import CAR, CruiseButtons, CarControllerParams, GMSafetyFlags, EV_CAR, CAMERA_ACC_CAR, SDGM_CAR, \
+                                              ALT_ACCS, ASCM_INT, CanBus
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase, TorqueFromLateralAccelCallbackType, LateralAccelFromTorqueCallbackType
 
 ButtonType = car.CarState.ButtonEvent.Type
@@ -105,12 +106,12 @@ class CarInterface(CarInterfaceBase):
     ret.longitudinalTuning.kiBP = [5., 35.]
 
     if candidate in (CAMERA_ACC_CAR | SDGM_CAR | ASCM_INT):
-      ret.experimentalLongitudinalAvailable = candidate not in (SDGM_CAR | ASCM_INT)
+      ret.experimentalLongitudinalAvailable = candidate not in (SDGM_CAR | ALT_ACCS | ASCM_INT)
       ret.networkLocation = NetworkLocation.fwdCamera
       ret.radarUnavailable = True  # no radar
       ret.pcmCruise = True
       ret.safetyConfigs[0].safetyParam |= Panda.FLAG_GM_HW_CAM
-      ret.minEnableSpeed = -1 if candidate in SDGM_CAR else 5 * CV.KPH_TO_MS
+      ret.minEnableSpeed = -1. if candidate in (SDGM_CAR | ALT_ACCS) else 5 * CV.KPH_TO_MS
       ret.minSteerSpeed = 10 * CV.KPH_TO_MS
       if candidate in ASCM_INT:
         ret.minSteerSpeed = 7 * CV.MPH_TO_MS
@@ -144,7 +145,7 @@ class CarInterface(CarInterfaceBase):
                       (ret.networkLocation == NetworkLocation.gateway and ret.radarUnavailable)
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CHEVROLET_VOLT_ASCM) and (docs or Params().get_bool("IsReleaseBranch")):
+    if candidate in (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CHEVROLET_VOLT_ASCM, CAR.GMC_YUKON) and (docs or Params().get_bool("IsReleaseBranch")):
       ret.dashcamOnly = True
 
     # Start with a baseline tuning for all GM vehicles. Override tuning as needed in each model section below.
@@ -217,6 +218,10 @@ class CarInterface(CarInterfaceBase):
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
     elif candidate == CAR.CHEVROLET_TRAVERSE:
+      ret.steerActuatorDelay = 0.2
+      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+
+    elif candidate == CAR.GMC_YUKON:
       ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
