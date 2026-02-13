@@ -222,12 +222,11 @@ class CarInterface(CarInterfaceBase):
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
     elif candidate == CAR.GMC_YUKON:
-      ret.steerActuatorDelay = 0.5
+      ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
-      ret.dashcamOnly = True  # Needs steerRatio, tireStiffness, and lat accel factor tuning
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CHEVROLET_VOLT_ASCM) and is_release:
+    if candidate in (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CHEVROLET_VOLT_ASCM, CAR.GMC_YUKON) and is_release:
       ret.dashcamOnly = True
 
     return ret

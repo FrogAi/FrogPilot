@@ -201,7 +201,7 @@ class CAR(Platforms):
   )
   GMC_YUKON = GMPlatformConfig(
     [GMCarDocs("GMC Yukon 2019-20", "Adaptive Cruise Control (ACC) & LKAS")],
-    GMCarSpecs(wheelbase=2.94, steerRatio=17.3, centerToFrontRatio=0.5, tireStiffnessFactor=1.0),
+    GMCarSpecs(wheelbase=2.946, steerRatio=17.3, centerToFrontRatio=0.5),
   )
   CHEVROLET_VOLT_ASCM = GMASCMPlatformConfig(
     [GMCarDocs("Chevrolet Volt 2017-18")],
