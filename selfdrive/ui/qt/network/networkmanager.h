@@ -33,10 +33,12 @@ const QString NM_DBUS_INTERFACE_IP4_CONFIG          = "org.freedesktop.NetworkMa
 const QString NM_DBUS_SERVICE                        = "org.freedesktop.NetworkManager";
 
 const int NM_DEVICE_STATE_UNKNOWN = 0;
-const int NM_DEVICE_STATE_ACTIVATED = 100;
 const int NM_DEVICE_STATE_NEED_AUTH = 60;
+const int NM_DEVICE_STATE_ACTIVATED = 100;
+const int NM_DEVICE_STATE_FAILED = 120;
 const int NM_DEVICE_TYPE_WIFI = 2;
 const int NM_DEVICE_TYPE_MODEM = 8;
+const int NM_DEVICE_STATE_REASON_NO_SECRETS = 7;
 const int NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT = 8;
 const int DBUS_TIMEOUT = 100;
 

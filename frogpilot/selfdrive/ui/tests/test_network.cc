@@ -1,5 +1,9 @@
 #include "catch2/catch.hpp"
 
+#include <functional>
+
+#include <QApplication>
+
 #include "selfdrive/ui/qt/network/networking.h"
 
 const QString NM_DEVICE_PATH = NM_DBUS_PATH + "/Devices/1";
@@ -73,6 +77,23 @@ struct Wifi {
   WifiManager manager{nullptr};
 };
 
+// A text box holds up the call that opens it, so a timer uses it and closes it
+void use_text_box(const std::function<void()> &open, const std::function<void(InputDialog *)> &use) {
+  QTimer::singleShot(0, [&]() {
+    for (QWidget *widget : QApplication::topLevelWidgets()) {
+      InputDialog *text_box = qobject_cast<InputDialog *>(widget);
+
+      if (text_box != nullptr && text_box->isVisible()) {
+        use(text_box);
+        text_box->reject();
+      }
+    }
+  });
+
+  open();
+  QApplication::processEvents();
+}
+
 TEST_CASE("AdvancedNetworking: metered Wi-Fi") {
   WifiManager wifi(nullptr);
   AdvancedNetworking page(nullptr, &wifi);
@@ -90,6 +111,24 @@ TEST_CASE("AdvancedNetworking: metered Wi-Fi") {
   REQUIRE(connected);
   REQUIRE_FALSE(choices->button(1)->isEnabled());
   REQUIRE(choices->checkedId() == 0);
+}
+
+TEST_CASE("Networking: wrong password") {
+  Networking page(nullptr, false);
+  page.wifi->seenNetworks["Home"] = {"Home", 0, ConnectedType::DISCONNECTED, SecurityType::WPA};
+
+  int asked = 0;
+  std::function<void(InputDialog *)> count = [&](InputDialog *text_box) {
+    asked++;
+  };
+  std::function<void()> refuse = [&]() {
+    emit page.wifi->wrongPassword("Home");
+  };
+
+  page.show();
+  use_text_box(refuse, count);
+
+  REQUIRE(asked == 1);
 }
 
 TEST_CASE("WifiManager: saved networks first") {

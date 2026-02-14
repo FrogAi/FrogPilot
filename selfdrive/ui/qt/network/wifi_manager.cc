@@ -277,9 +277,16 @@ QString WifiManager::getAdapter(const uint adapter_type) {
 
 void WifiManager::stateChange(unsigned int new_state, unsigned int previous_state, unsigned int change_reason) {
   raw_adapter_state = new_state;
-  if (new_state == NM_DEVICE_STATE_NEED_AUTH && change_reason == NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT && !connecting_to_network.isEmpty()) {
-    forgetConnection(connecting_to_network);
-    emit wrongPassword(connecting_to_network);
+  if ((new_state == NM_DEVICE_STATE_NEED_AUTH && change_reason == NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT) ||
+      (new_state == NM_DEVICE_STATE_FAILED && change_reason == NM_DEVICE_STATE_REASON_NO_SECRETS)) {
+    // - strong network rejects with NEED_AUTH+SUPPLICANT_DISCONNECT
+    // - weak/gone network fails with FAILED+NO_SECRETS
+    if (!connecting_to_network.isEmpty()) {
+      const QString ssid = connecting_to_network;
+      forgetConnection(ssid);
+      connecting_to_network = "";
+      emit wrongPassword(ssid);
+    }
   } else if (new_state == NM_DEVICE_STATE_ACTIVATED) {
     connecting_to_network = "";
     refreshNetworks();
