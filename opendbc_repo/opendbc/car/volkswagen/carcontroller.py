@@ -172,8 +172,8 @@ class CarController(CarControllerBase):
       self.distance_bar_frame = self.frame
 
     if self.frame % self.CCP.ACC_HUD_STEP == 0 and self.CP.openpilotLongitudinalControl:
+      fcw_alert = hud_control.visualAlert == VisualAlert.fcw
       if self.CP.flags & VolkswagenFlags.MEB:
-        fcw_alert = hud_control.visualAlert == VisualAlert.fcw
         show_distance_bars = self.frame - self.distance_bar_frame < 400
         lead_distance = 0
         if hud_control.leadVisible and self.frame * DT_CTRL > 1.0:
@@ -191,7 +191,7 @@ class CarController(CarControllerBase):
         # FIXME: Detect clusters with vEgoCluster offsets and apply an identical vCruiseCluster offset
         set_speed = hud_control.setSpeed * CV.MS_TO_KPH
         can_sends.append(self.CCS.create_acc_hud_control(self.packer_pt, self.CAN.pt, acc_hud_status, set_speed,
-                                                         lead_distance, hud_control.leadDistanceBars))
+                                                         lead_distance, hud_control.leadDistanceBars, fcw_alert))
 
     # **** Stock ACC Button Controls **************************************** #
 

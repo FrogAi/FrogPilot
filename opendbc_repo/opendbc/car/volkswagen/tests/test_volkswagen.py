@@ -2,10 +2,10 @@ import random
 import re
 import unittest
 
-from opendbc.can import CANPacker
+from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, DT_CTRL, gen_empty_fingerprint, structs
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.structs import CarParams
+from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.volkswagen.carcontroller import HCAMitigation
 from opendbc.car.volkswagen.interface import CarInterface
 from opendbc.car.volkswagen.values import CAR, CarControllerParams as CCP, DBC, WMI, match_fw_to_car_fuzzy
@@ -138,3 +138,19 @@ class TestVolkswagenMqbEvo(unittest.TestCase):
     for side in ("Driver", "Passenger"):
       CS = update("MEB_Side_Assist_01", 0, {f"Blind_Spot_Info_{side}": 1})
       self.assertEqual((CS.leftBlindspot, CS.rightBlindspot), (side == "Driver", side == "Passenger"))
+
+
+class TestVolkswagenCollisionWarning(unittest.TestCase):
+  @parameterized("platform, gateway_message, message, signal", [(CAR.VOLKSWAGEN_GOLF_MK7, 0xFD, "ACC_02", "ACC_Akustik_02"),
+                                                                (CAR.VOLKSWAGEN_PASSAT_NMS, 0x1A0, "ACC_GRA_Anzeige", "ACA_Akustik2")])
+  def test_chime(self, platform, gateway_message, message, signal):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1][gateway_message] = 8
+    CP = CarInterface.get_params(platform, fingerprint, [], alpha_long=True, is_release=False, docs=False)
+
+    for alert, chime in (("none", 0), ("steerRequired", 0), ("fcw", 1)):
+      with self.subTest(alert=alert):
+        CI, parser = CarInterface(CP), CANParser(DBC[platform][Bus.pt], [(message, 0)], 0)
+        CI.update([])
+        parser.update([(1, CI.apply(CarControl(hudControl={"visualAlert": alert}).as_reader(), 1)[1])])
+        self.assertEqual(parser.vl[message][signal], chime)
