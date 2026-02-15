@@ -86,6 +86,25 @@ class TestVolkswagenCarState:
     assert CS.steerFaultPermanent == permanent
 
 
+class TestVolkswagenCollisionWarning:
+  @pytest.mark.parametrize("candidate, gateway_message, hud_message, chime_bits", [
+    (CAR.VOLKSWAGEN_GOLF_MK7, 0xFD, 0x30C, 0x3),
+    (CAR.VOLKSWAGEN_PASSAT_NMS, 0x1A0, 0x56A, 0x1),
+  ])
+  def test_chime(self, candidate, gateway_message, hud_message, chime_bits):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1][gateway_message] = 8
+    CP = CarInterface.get_params(candidate, fingerprint, [], experimental_long=True, docs=False)
+
+    for alert, chime in (("none", 0), ("steerRequired", 0), ("fcw", 1)):
+      CI = CarInterface(CP, CarController, CarState)
+      CI.update(car.CarControl.new_message(), [])
+      CC = car.CarControl.new_message(hudControl={"visualAlert": alert})
+      sent = {address: dat for address, _, dat, _ in CI.apply(CC.as_reader(), 0)[1]}
+
+      assert sent[hud_message][4] >> 2 & chime_bits == chime, alert
+
+
 class MebCar:
   def __init__(self, candidate, alt_gear=False, bsm=True, gateway=True, offset=0):
     fingerprint = gen_empty_fingerprint()
