@@ -70,6 +70,14 @@ struct Wifi {
     for (const QString &ssid : {"Home", "Phone"}) {
       manager.knownConnections[QDBusObjectPath("/" + ssid)] = ssid;
     }
+
+    QObject::connect(&manager, &WifiManager::wrongPassword, [this](const QString &ssid) {
+      refused << ssid;
+    });
+  }
+
+  void change_state(uint previous_state, uint new_state, uint reason = 0) {
+    QMetaObject::invokeMethod(&manager, "stateChange", Q_ARG(uint, new_state), Q_ARG(uint, previous_state), Q_ARG(uint, reason));
   }
 
   void refresh() {
@@ -79,6 +87,14 @@ struct Wifi {
     manager.start();
     loop.exec();
   }
+
+  void refuse() {
+    change_state(NM_DEVICE_STATE_CONFIG, NM_DEVICE_STATE_NEED_AUTH, NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT);
+    change_state(NM_DEVICE_STATE_NEED_AUTH, NM_DEVICE_STATE_FAILED, NM_DEVICE_STATE_REASON_NO_SECRETS);
+    change_state(NM_DEVICE_STATE_FAILED, NM_DEVICE_STATE_DISCONNECTED);
+  }
+
+  QStringList refused;
 
   WifiManager manager{nullptr};
 };
@@ -135,6 +151,36 @@ TEST_CASE("Networking: wrong password") {
   use_text_box(refuse, count);
 
   REQUIRE(asked == 1);
+}
+
+TEST_CASE("WifiManager: joins a network by itself") {
+  NetworkManager network_manager;
+  network_manager.activate("Home");
+  network_manager.scan({{"Home", 100}, {"Phone", 100}});
+
+  Wifi wifi;
+  wifi.change_state(NM_DEVICE_STATE_DISCONNECTED, NM_DEVICE_STATE_PREPARE);
+  wifi.refresh();
+  ConnectedType joining = wifi.manager.seenNetworks["Home"].connected;
+
+  wifi.change_state(NM_DEVICE_STATE_CONFIG, NM_DEVICE_STATE_ACTIVATED);
+  wifi.refresh();
+
+  REQUIRE(joining == ConnectedType::CONNECTING);
+  REQUIRE(wifi.manager.seenNetworks["Home"].connected == ConnectedType::CONNECTED);
+  REQUIRE(wifi.manager.seenNetworks["Phone"].connected == ConnectedType::DISCONNECTED);
+}
+
+TEST_CASE("WifiManager: joins the tapped network") {
+  NetworkManager network_manager;
+  network_manager.activate("Home");
+
+  Wifi wifi;
+  wifi.manager.activateWifiConnection("Phone");
+  wifi.change_state(NM_DEVICE_STATE_DISCONNECTED, NM_DEVICE_STATE_PREPARE);
+  wifi.refuse();
+
+  REQUIRE(wifi.refused == QStringList{"Phone"});
 }
 
 TEST_CASE("WifiManager: saved networks first") {

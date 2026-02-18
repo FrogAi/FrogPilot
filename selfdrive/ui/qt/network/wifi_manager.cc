@@ -301,6 +301,12 @@ void WifiManager::stateChange(unsigned int new_state, unsigned int previous_stat
       connecting_to_network = "";
       emit wrongPassword(ssid);
     }
+  } else if ((new_state == NM_DEVICE_STATE_PREPARE || new_state == NM_DEVICE_STATE_CONFIG) && connecting_to_network.isEmpty()) {
+    // Set connecting status when NetworkManager connects to known networks on its own
+    const QString ssid = knownConnections.value(getActiveWifiConnection());
+    if (!ssid.isEmpty()) {
+      setCurrentConnecting(ssid);
+    }
   } else if (new_state == NM_DEVICE_STATE_ACTIVATED) {
     connecting_to_network = "";
     refreshNetworks();
