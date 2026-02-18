@@ -84,6 +84,7 @@ private:
   void deactivateConnectionBySsid(const QString &ssid);
   void deactivateConnection(const QDBusObjectPath &path);
   QVector<QDBusObjectPath> getActiveConnections();
+  QDBusObjectPath getActiveWifiConnection();
   QByteArray get_property(const QString &network_path, const QString &property);
   SecurityType getSecurityType(const QVariantMap &properties);
   QDBusObjectPath getConnectionPath(const QString &ssid);

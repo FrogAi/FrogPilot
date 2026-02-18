@@ -113,6 +113,7 @@ void WifiManager::refreshFinished(QDBusPendingCallWatcher *watcher) {
     return;
   }
 
+  const QDBusObjectPath active_wifi_connection = getActiveWifiConnection();
   for (const QDBusObjectPath &path : watcher_reply.value()) {
     QDBusReply<QVariantMap> reply = call(path.path(), NM_DBUS_INTERFACE_PROPERTIES, "GetAll", NM_DBUS_INTERFACE_ACCESS_POINT);
     if (!reply.isValid()) {
@@ -130,7 +131,9 @@ void WifiManager::refreshFinished(QDBusPendingCallWatcher *watcher) {
       seenNetworks[ssid] = {ssid, 0U, ConnectedType::DISCONNECTED, getSecurityType(properties), isKnownConnection(ssid)};
     }
 
-    if (path.path() == activeAp) {
+    // fall back to ActiveConnection during momentary AP roaming or low strength networks. matches GNOME shell behavior
+    // https://github.com/GNOME/gnome-shell/blob/3f8b174274fac7d69477523d4873ef8253e1ed49/js/ui/status/network.js#L810-L819
+    if (path.path() == activeAp || getConnectionPath(ssid) == active_wifi_connection) {
       seenNetworks[ssid].connected = (ssid == connecting_to_network) ? ConnectedType::CONNECTING : ConnectedType::CONNECTED;
     }
 
@@ -230,6 +233,17 @@ void WifiManager::deactivateConnection(const QDBusObjectPath &path) {
 QVector<QDBusObjectPath> WifiManager::getActiveConnections() {
   auto result = call<QDBusArgument>(NM_DBUS_PATH, NM_DBUS_INTERFACE_PROPERTIES, "Get", NM_DBUS_INTERFACE, "ActiveConnections");
   return qdbus_cast<QVector<QDBusObjectPath>>(result);
+}
+
+QDBusObjectPath WifiManager::getActiveWifiConnection() {
+  // Returns first Connection settings path from ActiveConnections with Type 802-11-wireless
+  for (const auto &active_conn : getActiveConnections()) {
+    QString type = call<QString>(active_conn.path(), NM_DBUS_INTERFACE_PROPERTIES, "Get", NM_DBUS_INTERFACE_ACTIVE_CONNECTION, "Type");
+    if (type == "802-11-wireless") {
+      return call<QDBusObjectPath>(active_conn.path(), NM_DBUS_INTERFACE_PROPERTIES, "Get", NM_DBUS_INTERFACE_ACTIVE_CONNECTION, "Connection");
+    }
+  }
+  return QDBusObjectPath();
 }
 
 bool WifiManager::isKnownConnection(const QString &ssid) {

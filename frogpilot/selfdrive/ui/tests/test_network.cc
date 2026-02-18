@@ -24,6 +24,12 @@ struct NetworkManager : public QDBusVirtualObject {
     QDBusConnection::systemBus().unregisterObject(NM_DBUS_PATH);
   }
 
+  void activate(const QString &ssid) {
+    QDBusObjectPath path(NM_DBUS_PATH + "/ActiveConnection/1");
+    objects[path.path()] = {{"Connection", QVariant::fromValue(QDBusObjectPath("/" + ssid))}, {"Type", "802-11-wireless"}};
+    objects[NM_DBUS_PATH]["ActiveConnections"] = QVariant::fromValue(QList<QDBusObjectPath>{path});
+  }
+
   bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override {
     QVariantMap answers = objects.value(message.path());
 
