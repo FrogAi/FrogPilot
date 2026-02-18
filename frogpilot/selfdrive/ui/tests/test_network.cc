@@ -183,6 +183,16 @@ TEST_CASE("WifiManager: joins the tapped network") {
   REQUIRE(wifi.refused == QStringList{"Phone"});
 }
 
+TEST_CASE("WifiManager: no active connection") {
+  NetworkManager network_manager;
+  network_manager.scan({{"Cafe", 100}});
+
+  Wifi wifi;
+  wifi.refresh();
+
+  REQUIRE(wifi.manager.seenNetworks["Cafe"].connected == ConnectedType::DISCONNECTED);
+}
+
 TEST_CASE("WifiManager: saved networks first") {
   NetworkManager network_manager;
   network_manager.scan({{"Cafe", 100}, {"Home", 20}});

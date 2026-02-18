@@ -133,7 +133,7 @@ void WifiManager::refreshFinished(QDBusPendingCallWatcher *watcher) {
 
     // fall back to ActiveConnection during momentary AP roaming or low strength networks. matches GNOME shell behavior
     // https://github.com/GNOME/gnome-shell/blob/3f8b174274fac7d69477523d4873ef8253e1ed49/js/ui/status/network.js#L810-L819
-    if (path.path() == activeAp || getConnectionPath(ssid) == active_wifi_connection) {
+    if (path.path() == activeAp || (!active_wifi_connection.path().isEmpty() && getConnectionPath(ssid) == active_wifi_connection)) {
       seenNetworks[ssid].connected = (ssid == connecting_to_network) ? ConnectedType::CONNECTING : ConnectedType::CONNECTED;
     }
 
