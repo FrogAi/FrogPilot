@@ -190,6 +190,7 @@ SecurityType WifiManager::getSecurityType(const QVariantMap &properties) {
 void WifiManager::connect(const Network &n, const bool is_hidden, const QString &password, const QString &username) {
   setCurrentConnecting(n.ssid);
   forgetConnection(n.ssid);  // Clear all connections that may already exist to the network we are connecting
+  new_network = n.ssid;
   Connection connection;
   connection["connection"]["type"] = "802-11-wireless";
   connection["connection"]["uuid"] = QUuid::createUuid().toString().remove('{').remove('}');
@@ -260,6 +261,13 @@ void WifiManager::forgetConnection(const QString &ssid) {
   }
 }
 
+void WifiManager::forgetNewNetwork() {
+  if (!new_network.isEmpty() && new_network == connecting_to_network) {
+    forgetConnection(new_network);
+    new_network = "";
+  }
+}
+
 void WifiManager::setCurrentConnecting(const QString &ssid) {
   connecting_to_network = ssid;
   for (auto &network : seenNetworks) {
@@ -294,13 +302,17 @@ QString WifiManager::getAdapter(const uint adapter_type) {
 
 void WifiManager::stateChange(unsigned int new_state, unsigned int previous_state, unsigned int change_reason) {
   raw_adapter_state = new_state;
-  if ((new_state == NM_DEVICE_STATE_NEED_AUTH && change_reason == NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT) ||
-      (new_state == NM_DEVICE_STATE_FAILED && change_reason == NM_DEVICE_STATE_REASON_NO_SECRETS)) {
+  if (new_state == NM_DEVICE_STATE_DISCONNECTED) {
+    if (change_reason != NM_DEVICE_STATE_REASON_NEW_ACTIVATION) {
+      connecting_to_network = "";
+    }
+  } else if ((new_state == NM_DEVICE_STATE_NEED_AUTH && change_reason == NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT) ||
+             (new_state == NM_DEVICE_STATE_FAILED && change_reason == NM_DEVICE_STATE_REASON_NO_SECRETS)) {
     // - strong network rejects with NEED_AUTH+SUPPLICANT_DISCONNECT
     // - weak/gone network fails with FAILED+NO_SECRETS
     if (!connecting_to_network.isEmpty()) {
       const QString ssid = connecting_to_network;
-      forgetConnection(ssid);
+      forgetNewNetwork();
       connecting_to_network = "";
       emit wrongPassword(ssid);
     }
@@ -312,6 +324,7 @@ void WifiManager::stateChange(unsigned int new_state, unsigned int previous_stat
     }
   } else if (new_state == NM_DEVICE_STATE_ACTIVATED) {
     connecting_to_network = "";
+    new_network = "";
     refreshNetworks();
   }
 }

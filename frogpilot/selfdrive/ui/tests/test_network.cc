@@ -65,8 +65,17 @@ struct NetworkManager : public QDBusVirtualObject {
   QMap<QString, QVariantMap> objects;
 };
 
+// Nothing answers for these networks, so each try to delete one logs an error
 struct Wifi {
+  static void count_deletes(QtMsgType type, const QMessageLogContext &context, const QString &message) {
+    if (message.startsWith("DBus call error:")) {
+      deletes++;
+    }
+  }
+
   Wifi() {
+    deletes = 0;
+
     for (const QString &ssid : {"Home", "Phone"}) {
       manager.knownConnections[QDBusObjectPath("/" + ssid)] = ssid;
     }
@@ -77,7 +86,9 @@ struct Wifi {
   }
 
   void change_state(uint previous_state, uint new_state, uint reason = 0) {
+    QtMessageHandler handler = qInstallMessageHandler(count_deletes);
     QMetaObject::invokeMethod(&manager, "stateChange", Q_ARG(uint, new_state), Q_ARG(uint, previous_state), Q_ARG(uint, reason));
+    qInstallMessageHandler(handler);
   }
 
   void refresh() {
@@ -93,6 +104,14 @@ struct Wifi {
     change_state(NM_DEVICE_STATE_NEED_AUTH, NM_DEVICE_STATE_FAILED, NM_DEVICE_STATE_REASON_NO_SECRETS);
     change_state(NM_DEVICE_STATE_FAILED, NM_DEVICE_STATE_DISCONNECTED);
   }
+
+  // The password is too short for NetworkManager to save, so the network isn't added to the computer this runs on
+  void type_password(const QString &ssid) {
+    manager.connect({ssid.toUtf8(), 0, ConnectedType::DISCONNECTED, SecurityType::WPA}, false, "short");
+    manager.activateWifiConnection(ssid);
+  }
+
+  static inline int deletes = 0;
 
   QStringList refused;
 
@@ -183,6 +202,33 @@ TEST_CASE("WifiManager: joins the tapped network") {
   REQUIRE(wifi.refused == QStringList{"Phone"});
 }
 
+TEST_CASE("WifiManager: network goes away") {
+  Wifi wifi;
+
+  wifi.manager.activateWifiConnection("Home");
+  wifi.change_state(NM_DEVICE_STATE_NEED_AUTH, NM_DEVICE_STATE_FAILED, NM_DEVICE_STATE_REASON_NO_SECRETS);
+  int saved_deletes = wifi.deletes;
+
+  wifi.type_password("Phone");
+  wifi.change_state(NM_DEVICE_STATE_NEED_AUTH, NM_DEVICE_STATE_FAILED, NM_DEVICE_STATE_REASON_NO_SECRETS);
+
+  REQUIRE(saved_deletes == 0);
+  REQUIRE(wifi.deletes == 1);
+  REQUIRE(wifi.refused == QStringList{"Home", "Phone"});
+}
+
+TEST_CASE("WifiManager: new network connected before") {
+  Wifi wifi;
+  wifi.type_password("Phone");
+  wifi.change_state(NM_DEVICE_STATE_CONFIG, NM_DEVICE_STATE_ACTIVATED);
+
+  wifi.manager.activateWifiConnection("Phone");
+  wifi.refuse();
+
+  REQUIRE(wifi.deletes == 0);
+  REQUIRE(wifi.refused == QStringList{"Phone"});
+}
+
 TEST_CASE("WifiManager: no active connection") {
   NetworkManager network_manager;
   network_manager.scan({{"Cafe", 100}});
@@ -191,6 +237,16 @@ TEST_CASE("WifiManager: no active connection") {
   wifi.refresh();
 
   REQUIRE(wifi.manager.seenNetworks["Cafe"].connected == ConnectedType::DISCONNECTED);
+}
+
+TEST_CASE("WifiManager: refusal after the tap failed") {
+  Wifi wifi;
+  wifi.manager.activateWifiConnection("Home");
+  wifi.change_state(NM_DEVICE_STATE_FAILED, NM_DEVICE_STATE_DISCONNECTED);
+
+  wifi.refuse();
+
+  REQUIRE(wifi.refused.isEmpty());
 }
 
 TEST_CASE("WifiManager: saved networks first") {

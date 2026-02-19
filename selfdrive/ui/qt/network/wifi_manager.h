@@ -73,6 +73,7 @@ private:
   QTimer timer;
   unsigned int raw_adapter_state = NM_DEVICE_STATE_UNKNOWN;  // Connection status https://developer.gnome.org/NetworkManager/1.26/nm-dbus-types.html#NMDeviceState
   QString connecting_to_network;
+  QString new_network;  // password just typed in, and nothing has connected since
   QString tethering_ssid;
   const QString defaultTetheringPassword = "swagswagcomma";
   QString activeAp;
@@ -95,6 +96,7 @@ private:
   void activateModemConnection(const QDBusObjectPath &path);
   void addTetheringConnection();
   void setCurrentConnecting(const QString &ssid);
+  void forgetNewNetwork();
 
 signals:
   void wrongPassword(const QString &ssid);

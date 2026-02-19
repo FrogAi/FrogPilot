@@ -43,6 +43,8 @@ const int NM_DEVICE_TYPE_WIFI = 2;
 const int NM_DEVICE_TYPE_MODEM = 8;
 const int NM_DEVICE_STATE_REASON_NO_SECRETS = 7;
 const int NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT = 8;
+const int NM_DEVICE_STATE_REASON_CONNECTION_REMOVED = 38;
+const int NM_DEVICE_STATE_REASON_NEW_ACTIVATION = 60;
 const int DBUS_TIMEOUT = 100;
 
 // https://developer-old.gnome.org/NetworkManager/1.26/nm-dbus-types.html#NMMetered
