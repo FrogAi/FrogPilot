@@ -21,7 +21,8 @@ class CarController(CarControllerBase):
 
     apply_steer = 0
 
-    if CC.latActive:
+    # without a minimum steering speed, the EPS blocking steering after a stop isn't a fault
+    if CC.latActive and (self.CP.minSteerSpeed > 0 or not CS.lkas_blocked):
       # calculate steer and also set limits due to driver torque
       new_steer = int(round(CC.actuators.steer * CarControllerParams.STEER_MAX))
       apply_steer = apply_driver_steer_torque_limits(new_steer, self.apply_steer_last,
