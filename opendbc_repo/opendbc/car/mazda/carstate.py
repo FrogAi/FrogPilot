@@ -17,6 +17,8 @@ class CarState(CarStateBase):
     self.crz_btns_counter = 0
     self.acc_active_last = False
     self.lkas_allowed_speed = False
+    self.lkas_blocked = False
+    self.stop_block_frames = 0
 
     self.distance_button = 0
     self.accel_button = 0
@@ -77,6 +79,16 @@ class CarState(CarStateBase):
     else:
       self.lkas_allowed_speed = True
 
+      # The EPS blocks steering at every stop, until about 3 seconds after the car moves off
+      if ret.standstill and (not self.lkas_blocked or self.stop_block_frames > 0):
+        self.stop_block_frames = LKAS_LIMITS.STOP_BLOCK_FRAMES
+      elif lkas_blocked:
+        self.stop_block_frames = max(self.stop_block_frames - 1, 0)
+      else:
+        self.stop_block_frames = 0
+
+    self.lkas_blocked = lkas_blocked
+
     # TODO: the signal used for available seems to be the adaptive cruise signal, instead of the main on
     #       it should be used for carState.cruiseState.nonAdaptive instead
     ret.cruiseState.available = cp.vl["CRZ_CTRL"]["CRZ_AVAILABLE"] == 1
@@ -98,7 +110,7 @@ class CarState(CarStateBase):
     # Check if LKAS is disabled due to lack of driver torque when all other states indicate
     # it should be enabled (steer lockout). Don't warn until we actually get lkas active
     # and lose it again, i.e, after initial lkas activation
-    ret.steerFaultTemporary = self.lkas_allowed_speed and lkas_blocked
+    ret.steerFaultTemporary = self.lkas_allowed_speed and lkas_blocked and self.stop_block_frames == 0
 
     self.acc_active_last = ret.cruiseState.enabled
 
