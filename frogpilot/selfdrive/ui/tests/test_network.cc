@@ -6,6 +6,8 @@
 
 #include "selfdrive/ui/qt/network/networking.h"
 
+const int NM_DEVICE_STATE_DEACTIVATING = 110;
+
 const QString NM_DEVICE_PATH = NM_DBUS_PATH + "/Devices/1";
 
 // Answers for NetworkManager, with `objects` holding what each path says by the property's or the method's name
@@ -257,4 +259,17 @@ TEST_CASE("WifiManager: saved networks first") {
   wifi.refresh();
 
   REQUIRE(compare_by_strength(wifi.manager.seenNetworks["Home"], wifi.manager.seenNetworks["Cafe"]));
+}
+
+TEST_CASE("WifiManager: switch networks") {
+  Wifi wifi;
+  wifi.manager.activateWifiConnection("Phone");
+
+  wifi.change_state(NM_DEVICE_STATE_DEACTIVATING, NM_DEVICE_STATE_DISCONNECTED, NM_DEVICE_STATE_REASON_NEW_ACTIVATION);
+  wifi.change_state(NM_DEVICE_STATE_DISCONNECTED, NM_DEVICE_STATE_NEED_AUTH, NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT);
+  QStringList late_refusal = wifi.refused;
+  wifi.refuse();
+
+  REQUIRE(late_refusal.isEmpty());
+  REQUIRE(wifi.refused == QStringList{"Phone"});
 }

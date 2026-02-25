@@ -306,10 +306,14 @@ void WifiManager::stateChange(unsigned int new_state, unsigned int previous_stat
     if (change_reason != NM_DEVICE_STATE_REASON_NEW_ACTIVATION) {
       connecting_to_network = "";
     }
-  } else if ((new_state == NM_DEVICE_STATE_NEED_AUTH && change_reason == NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT) ||
+  } else if ((new_state == NM_DEVICE_STATE_NEED_AUTH && change_reason == NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT &&
+              previous_state == NM_DEVICE_STATE_CONFIG) ||
              (new_state == NM_DEVICE_STATE_FAILED && change_reason == NM_DEVICE_STATE_REASON_NO_SECRETS)) {
     // - strong network rejects with NEED_AUTH+SUPPLICANT_DISCONNECT
     // - weak/gone network fails with FAILED+NO_SECRETS
+    // previous_state guard: real auth failures come from CONFIG (supplicant handshake).
+    // Stale NEED_AUTH from a prior connection during network switching arrives with
+    // previous_state=DISCONNECTED and must be ignored to avoid a false wrong password dialog.
     if (!connecting_to_network.isEmpty()) {
       const QString ssid = connecting_to_network;
       forgetNewNetwork();
