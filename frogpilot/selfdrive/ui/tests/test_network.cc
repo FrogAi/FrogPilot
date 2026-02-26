@@ -174,6 +174,16 @@ TEST_CASE("Networking: wrong password") {
   REQUIRE(asked == 1);
 }
 
+TEST_CASE("WifiManager: forget one network and connect to another") {
+  Wifi wifi;
+  wifi.manager.activateWifiConnection("Phone");
+
+  wifi.change_state(NM_DEVICE_STATE_DEACTIVATING, NM_DEVICE_STATE_DISCONNECTED, NM_DEVICE_STATE_REASON_CONNECTION_REMOVED);
+  wifi.refuse();
+
+  REQUIRE(wifi.refused == QStringList{"Phone"});
+}
+
 TEST_CASE("WifiManager: joins a network by itself") {
   NetworkManager network_manager;
   network_manager.activate("Home");

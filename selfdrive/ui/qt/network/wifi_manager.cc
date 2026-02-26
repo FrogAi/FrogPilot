@@ -303,7 +303,10 @@ QString WifiManager::getAdapter(const uint adapter_type) {
 void WifiManager::stateChange(unsigned int new_state, unsigned int previous_state, unsigned int change_reason) {
   raw_adapter_state = new_state;
   if (new_state == NM_DEVICE_STATE_DISCONNECTED) {
-    if (change_reason != NM_DEVICE_STATE_REASON_NEW_ACTIVATION) {
+    // Guard: forget A while connecting to B fires CONNECTION_REMOVED. Don't clear B's state
+    // if B is still a known connection.
+    if (change_reason != NM_DEVICE_STATE_REASON_NEW_ACTIVATION &&
+        !(change_reason == NM_DEVICE_STATE_REASON_CONNECTION_REMOVED && isKnownConnection(connecting_to_network))) {
       connecting_to_network = "";
     }
   } else if ((new_state == NM_DEVICE_STATE_NEED_AUTH && change_reason == NM_DEVICE_STATE_REASON_SUPPLICANT_DISCONNECT &&
