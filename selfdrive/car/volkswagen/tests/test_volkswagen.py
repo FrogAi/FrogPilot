@@ -54,6 +54,15 @@ class TestVolkswagenCarState:
 
     assert CS.gearShifter == "drive"
 
+  def test_electric_parking_brake(self):
+    CI, packer = self.setup_car(CAR.VOLKSWAGEN_GOLF_MK7)
+
+    for light in (0, 1):
+      for status, closed in enumerate((False, True, False, False)):  # open, closed, moving, fault
+        can = [packer.make_can_msg("Kombi_01", 0, {"KBI_Handbremse": light}), packer.make_can_msg("EPB_01", 0, {"EPB_Status": status})]
+        CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+        assert CS.parkingBrake == (bool(light) or closed), (light, status)
+
   @pytest.mark.parametrize("candidate, message, signal", [
     (CAR.VOLKSWAGEN_GOLF_MK7, "GRA_ACC_01", "GRA_Verstellung_Zeitluecke"),
   ])
