@@ -154,3 +154,18 @@ class TestVolkswagenCollisionWarning(unittest.TestCase):
         CI.update([])
         parser.update([(1, CI.apply(CarControl(hudControl={"visualAlert": alert}).as_reader(), 1)[1])])
         self.assertEqual(parser.vl[message][signal], chime)
+
+
+class TestVolkswagenParkingBrake(unittest.TestCase):
+  def test_electric_parking_brake(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.VOLKSWAGEN_GOLF_MK7))
+    packer = CANPacker(DBC[CI.CP.carFingerprint][Bus.pt])
+    CI.update([])
+
+    for light in (0, 1):
+      for status, closed in enumerate((False, True, False, False)):  # open, closed, moving, fault
+        CS = CI.update([(1, [packer.make_can_msg("Kombi_01", 0, {"KBI_Handbremse": light}), packer.make_can_msg("EPB_01", 0, {"EPB_Status": status})])])
+        self.assertEqual(CS.parkingBrake, bool(light) or closed, (light, status))
+
+    # a car with a hand lever never sends it, and CAN has to stay valid there
+    self.assertTrue(CI.can_parsers[Bus.pt].message_states[0x104].ignore_alive)
