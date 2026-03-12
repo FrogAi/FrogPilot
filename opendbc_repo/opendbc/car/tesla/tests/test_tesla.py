@@ -7,7 +7,7 @@ from opendbc.car import Bus, car_helpers, gen_empty_fingerprint
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.fw_versions import match_fw_to_car
 from opendbc.car.rivian.values import CAR as RIVIAN
-from opendbc.car.structs import CarControl, CarParams
+from opendbc.car.structs import CarControl, CarParams, CarState
 from opendbc.car.tesla.interface import CarInterface
 from opendbc.car.tesla.fingerprints import FW_VERSIONS
 from opendbc.car.tesla.radar_interface import RADAR_START_ADDR
@@ -16,6 +16,7 @@ from opendbc.car.vin import VIN_UNKNOWN
 from opendbc.safety.tests.libsafety import libsafety_py
 from opendbc.testing import parameterized
 
+ButtonType = CarState.ButtonEvent.Type
 Ecu = CarParams.Ecu
 
 # Fields prefixed unknown_* we observe structurally but don't know the meaning of.
@@ -149,6 +150,37 @@ class TestTeslaUpdate(unittest.TestCase):
     CP = self.get_car(is_release=False, steering_3_bit=False)
     assert CP.carFingerprint == CAR.TESLA_MODEL_Y
     assert CP.dashcamOnly
+
+
+class TestTeslaCancel(unittest.TestCase):
+  def cancels(self, *steps, alpha_long=True):
+    """Each step is (frames, cruise on, scroll wheel pressed, stock cruise state). Returns the frames a cancel was pressed on."""
+    CP = CarInterface.get_params(CAR.TESLA_MODEL_Y, gen_empty_fingerprint(), [], alpha_long, False, docs=False)
+    CP.openpilotLongitudinalControl = alpha_long
+    CI, packer = CarInterface(CP), CANPacker(DBC[CAR.TESLA_MODEL_Y][Bus.party])
+    pressed, frame = [], 0
+    for frames, cruise, scroll, state in steps:
+      for _ in range(frames):
+        messages = [packer.make_can_msg("DI_state", 0, {"DI_cruiseState": 2 if cruise else 1}),
+                    packer.make_can_msg("UI_warning", 0, {"scrollWheelPressed": scroll}),
+                    packer.make_can_msg("DAS_control", 2, {"DAS_accState": state})]
+        CS = CI.update([(frame * 10_000_000, messages)])
+        pressed += [frame for event in CS.buttonEvents if event.type == ButtonType.cancel and event.pressed]
+        frame += 1
+    return pressed
+
+  def test_press(self):
+    assert self.cancels((100, False, 0, 4), (200, True, 0, 4), (10, True, 1, 4), (5, True, 0, 4), (50, True, 0, 13)) == [315]
+
+  def test_not_a_press(self):
+    assert not self.cancels((100, True, 0, 4), (50, True, 0, 13)), "no scroll wheel"
+    assert not self.cancels((100, True, 0, 4), (10, True, 1, 4), (100, True, 0, 4), (50, True, 0, 13)), "scroll wheel over a second ago"
+    assert not self.cancels((100, True, 0, 4), (10, True, 1, 4), (100, True, 0, 4)), "scroll wheel alone"
+    assert not self.cancels((100, False, 0, 13), (10, True, 1, 13), (200, True, 0, 13)), "held since before it was on"
+    assert not self.cancels((100, False, 0, 4), (10, True, 1, 4), (30, True, 0, 13), (10, True, 0, 4)), "while turning on"
+
+  def test_stock_cruise(self):
+    assert not self.cancels((200, True, 0, 4), (10, True, 1, 4), (50, True, 0, 13), alpha_long=False)
 
 
 class TestTeslaSteeringStart(unittest.TestCase):

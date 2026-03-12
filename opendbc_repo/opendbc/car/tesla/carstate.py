@@ -1,9 +1,11 @@
 import copy
 from opendbc.can import CANDefine, CANParser
-from opendbc.car import Bus, structs
+from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
 from opendbc.car.tesla.values import DBC, CANBUS, GEAR_MAP, STEER_THRESHOLD, TeslaFlags
+
+ButtonType = structs.CarState.ButtonEvent.Type
 
 class CarState(CarStateBase):
   def __init__(self, CP):
@@ -17,6 +19,11 @@ class CarState(CarStateBase):
 
     self.hands_on_level = 0
     self.das_control = None
+
+    self.acc_cancel_prev = False
+    self.cancel_prev = False
+    self.cruise_frames = 0
+    self.scroll_frames = 0
 
   def update_autopark_state(self, autopark_state: str, cruise_enabled: bool):
     autopark_now = autopark_state in ("ACTIVE", "COMPLETE", "SELFPARK_STARTED")
@@ -109,6 +116,15 @@ class CarState(CarStateBase):
       ret.invalidLkasSetting = cp_ap_party.vl["DAS_settings"]["DAS_autosteerEnabled"] != 0
 
     # Buttons # ToDo: add Gap adjust button
+    # Cars with no stalk cancel with the scroll wheel, which only shows as the stock cruise asking to cancel. It asks at other times too, so
+    # count it only within 1 s of a press and not in the first 0.5 s after turning on, both from comma's logs in opendbc#3203
+    self.cruise_frames = self.cruise_frames + 1 if cruise_enabled else 0
+    self.scroll_frames = 100 if cp_party.vl["UI_warning"]["scrollWheelPressed"] else max(self.scroll_frames - 1, 0)
+    acc_cancel = cp_ap_party.vl["DAS_control"]["DAS_accState"] == 13  # ACC_CANCEL_GENERIC_SILENT
+    cancel = self.CP.openpilotLongitudinalControl and acc_cancel and not self.acc_cancel_prev and self.scroll_frames > 0 and self.cruise_frames > 50
+    ret.buttonEvents = create_button_events(cancel, self.cancel_prev, {1: ButtonType.cancel})
+    self.acc_cancel_prev = acc_cancel
+    self.cancel_prev = cancel
 
     # Messages needed by carcontroller
     self.das_control = copy.copy(cp_ap_party.vl["DAS_control"])
