@@ -14,6 +14,7 @@ from openpilot.selfdrive.car.tesla.radar_interface import RADAR_MSG_COUNT, RADAR
 from openpilot.selfdrive.car.tesla.values import CANBUS, CAR, DBC
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
+ButtonType = car.CarState.ButtonEvent.Type
 Ecu = car.CarParams.Ecu
 EventName = car.CarEvent.EventName
 
@@ -182,3 +183,35 @@ class TestTeslaRadar:
     radar = RadarInterface(CP).update([can_list_to_can_capnp(messages)])
 
     assert [str(e) for e in radar.errors] == [error]
+
+
+class TestTeslaCancel:
+  def cancels(self, *steps, experimental_long=True):
+    """Each step is (frames, cruise on, scroll wheel pressed, stock cruise state). Returns the frames a cancel was pressed on."""
+    CP = CarInterface.get_params(CAR.TESLA_MODEL_Y, gen_empty_fingerprint(), [], experimental_long, False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+
+    pressed, frame = [], 0
+    for frames, cruise, scroll, state in steps:
+      for _ in range(frames):
+        messages = [packer.make_can_msg("DI_state", CANBUS.party, {"DI_cruiseState": 2 if cruise else 1}),
+                    packer.make_can_msg("UI_warning", CANBUS.party, {"scrollWheelPressed": scroll}),
+                    packer.make_can_msg("DAS_control", CANBUS.autopilot_party, {"DAS_accState": state})]
+        CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(messages)])
+        pressed += [frame for event in CS.buttonEvents if event.type == ButtonType.cancel and event.pressed]
+        frame += 1
+    return pressed
+
+  def test_press(self):
+    assert self.cancels((100, False, 0, 4), (200, True, 0, 4), (10, True, 1, 4), (5, True, 0, 4), (50, True, 0, 13)) == [315]
+
+  def test_not_a_press(self):
+    assert not self.cancels((100, True, 0, 4), (50, True, 0, 13)), "no scroll wheel"
+    assert not self.cancels((100, True, 0, 4), (10, True, 1, 4), (100, True, 0, 4), (50, True, 0, 13)), "scroll wheel over a second ago"
+    assert not self.cancels((100, True, 0, 4), (10, True, 1, 4), (100, True, 0, 4)), "scroll wheel alone"
+    assert not self.cancels((100, False, 0, 13), (10, True, 1, 13), (200, True, 0, 13)), "held since before it was on"
+    assert not self.cancels((100, False, 0, 4), (10, True, 1, 4), (30, True, 0, 13), (10, True, 0, 4)), "while turning on"
+
+  def test_stock_cruise(self):
+    assert not self.cancels((200, True, 0, 4), (10, True, 1, 4), (50, True, 0, 13), experimental_long=False)
