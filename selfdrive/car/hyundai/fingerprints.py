@@ -707,6 +707,7 @@ FW_VERSIONS = {
     (Ecu.abs, 0x7d1, None): [
       b'\xf1\x00CD ESC \x03 102\x18\x08\x05 58920-J7350',
       b'\xf1\x00CD ESC \x0b 101 \x10\x03 58910-J7AC0',
+      b'\xf1\x00CD ESC \r 102\x18\x08\x05 58920-J7350',
     ],
   },
   CAR.KIA_CEED_PHEV: {
