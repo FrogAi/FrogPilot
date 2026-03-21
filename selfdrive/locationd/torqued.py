@@ -172,7 +172,8 @@ class TorqueEstimator(ParameterEstimator):
     elif which == "liveDelay":
       self.lag = msg.lateralDelay
     elif which == "liveLocationKalman":
-      if len(self.raw_points['steer_torque']) == self.hist_len:
+      is_valid = msg.angularVelocityCalibrated.valid and msg.inputsOK and msg.sensorsOK and msg.posenetOK
+      if len(self.raw_points['steer_torque']) == self.hist_len and is_valid:
         yaw_rate = msg.angularVelocityCalibrated.value[2]
         roll = msg.orientationNED.value[0]
         # check lat active up to now (without lag compensation)

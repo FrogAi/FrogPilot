@@ -29,6 +29,10 @@ def points_after(active_until=END, calibrated=True, delay=0.3, hands_off_until=E
 
 
 class TestTorqued:
+  @pytest.mark.parametrize("flag", ["calibrated", "inputsOK", "posenetOK", "sensorsOK"])
+  def test_bad_reading(self, flag):
+    assert len(points_after(**{flag: False})) == 0
+
   def test_cal_percent(self):
     est = TorqueEstimator(car.CarParams())
     msg = est.get_msg()
@@ -53,6 +57,9 @@ class TestTorqued:
 
   def test_learned_delay(self):
     assert points_after(delay=0.6)[0][0] == pytest.approx(0.015 * (END - 0.6), abs=1e-4)
+
+  def test_no_gps(self):
+    assert len(points_after()) == 1
 
   def test_release_drive_starts_fresh(self):
     params = Params()
