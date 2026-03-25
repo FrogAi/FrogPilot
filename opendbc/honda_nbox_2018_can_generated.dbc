@@ -63,6 +63,7 @@ BO_ 420 VSA_STATUS: 8 VSA
  SG_ CHECKSUM : 59|4@0+ (1,0) [0|15] "" EON
 
 BO_ 427 STEER_MOTOR_TORQUE: 3 EPS
+ SG_ UNKNOWN_TORQUE_STATE_BIT : 3|1@0+ (1,0) [0|1] "" XXX
  SG_ CONFIG_VALID : 7|1@0+ (1,0) [0|1] "" EON
  SG_ MOTOR_TORQUE : 1|10@0+ (1,0) [0|256] "" EON
  SG_ OUTPUT_DISABLED : 22|1@0+ (1,0) [0|1] "" EON
@@ -210,6 +211,7 @@ BO_ 1302 ODOMETER: 8 XXX
 CM_ SG_ 304 "Seems to be platform-agnostic";
 CM_ SG_ 316 "Should exist on Nidec";
 CM_ SG_ 420 BRAKE_HOLD_RELATED "On when Brake Hold engaged";
+CM_ SG_ 427 UNKNOWN_TORQUE_STATE_BIT "Might signal driver input above threshold, for driver inactivity detection";
 CM_ SG_ 490 LONG_ACCEL "wheel speed derivative, noisy and zero snapping";
 CM_ SG_ 773 PASS_AIRBAG_ON "Might just be indicator light";
 CM_ SG_ 773 PASS_AIRBAG_OFF "Might just be indicator light";
@@ -454,16 +456,19 @@ VAL_ 862 ROAD_SIGN 0 "NO_SIGN" 89 "STOP_SIGN";
 
 CM_ "Imported file _bosch_radar_acc.dbc starts here";
 BO_ 479 ACC_CONTROL: 8 EON
- SG_ SET_TO_0 : 20|5@0+ (1,0) [0|1] "" XXX
  SG_ GAS_COMMAND : 7|16@0- (1,0) [0|0] "" XXX
+ SG_ ACC_ENABLED : 16|1@0+ (1,0) [0|1] "" XXX
+ SG_ ACC_FAULTED : 20|1@0+ (1,0) [0|1] "" XXX
  SG_ CONTROL_ON : 23|3@0+ (1,0) [0|5] "" XXX
  SG_ ACCEL_COMMAND : 31|11@0- (0.01,0) [0|0] "m/s2" XXX
  SG_ AEB_STATUS : 33|1@0+ (1,0) [0|1] "" XXX
  SG_ BRAKE_REQUEST : 34|1@0+ (1,0) [0|1] "" XXX
  SG_ STANDSTILL : 35|1@0+ (1,0) [0|1] "" XXX
  SG_ STANDSTILL_RELEASE : 36|1@0+ (1,0) [0|1] "" XXX
+ SG_ MAYBE_DISENGAGE_COMMAND : 41|2@0+ (1,0) [0|3] "" XXX
  SG_ AEB_PREPARE : 43|1@0+ (1,0) [0|1] "" XXX
  SG_ AEB_BRAKING : 47|1@0+ (1,0) [0|1] "" XXX
+ SG_ MAYBE_DISENGAGE_ALERT : 54|1@0+ (1,0) [0|1] "" XXX
  SG_ CHECKSUM : 59|4@0+ (1,0) [0|15] "" XXX
  SG_ COUNTER : 61|2@0+ (1,0) [0|3] "" XXX
  SG_ BRAKE_LIGHTS : 62|1@0+ (1,0) [0|1] "" XXX
@@ -483,6 +488,10 @@ CM_ SG_ 479 CONTROL_ON "Set to 5 when car is being controlled";
 CM_ SG_ 479 AEB_STATUS "set for the duration of AEB event";
 CM_ SG_ 479 AEB_BRAKING "set when braking is commanded during AEB event";
 CM_ SG_ 479 AEB_PREPARE "set 1s before AEB";
+CM_ SG_ 479 MAYBE_DISENGAGE_COMMAND "Might signal the powertrain to disengage or prevent engagement on radar-side ACC faults";
+CM_ SG_ 479 MAYBE_DISENGAGE_ALERT "Signals the instrument cluster to display an ACC fault";
+
+
 CM_ "Imported file _lkas_hud_5byte.dbc starts here";
 BO_ 829 LKAS_HUD: 5 ADAS
  SG_ SET_ME_X41 : 6|7@0+ (1,0) [0|127] "" BDY
