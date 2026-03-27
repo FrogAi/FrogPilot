@@ -66,6 +66,15 @@ class TestRivianController:
 
     assert statuses == [1, 1, 1, 1, 1, 0, 2, 1]
 
+  def test_late_cruise_status(self):
+    CI, packer = setup_car()
+    CC = car.CarControl.new_message()
+
+    update(CI, CC, [packer.make_can_msg("VDM_AdasSts", 0, {"VDM_AdasStatus_Counter": counter}) for counter in (3, 4)])
+    _, sends = CI.apply(CC.as_reader(), 0)
+
+    assert decode(sends, "VDM_AdasSts", 2)["VDM_AdasStatus_Counter"] == [3, 4]
+
   @pytest.mark.parametrize("speed, steer_max", [(9., 350), (17., 250)])
   def test_steer_max(self, speed, steer_max):
     CI, packer = setup_car()
