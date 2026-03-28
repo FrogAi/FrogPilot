@@ -106,6 +106,7 @@ whitelist = [
   "opendbc/honda_civic_ex_2022_can_generated.dbc",
   "opendbc/honda_nbox_2018_can_generated.dbc",
   "opendbc/honda_bosch_radarless_generated.dbc",
+  "opendbc/honda_e_advance_2020_can_generated.dbc",
   "opendbc/honda_common_canfd_generated.dbc",
   "opendbc/honda_odyssey_twn_2018_generated.dbc",
   "opendbc/hyundai_canfd.dbc",
