@@ -17,18 +17,31 @@ from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 GearShifter = car.CarState.GearShifter
 
+WHEEL_TOUCH_ADDRESS = 0x321
+
 DOORS_CLOSED = {"DriverDoor": 2, "FrontPassengerDoor": 2, "RearDriverDoor": 2, "RearPassengerDoor": 2}
+
+# What the car sends, by bus
+MESSAGES = {
+  0: ["EPAS_AdasStatus", "EPAS_SystemStatus", "ESP_Status", "ESPiB3", "RCM_Status", "SCCM_WheelTouch", "VDM_AdasSts", "VDM_PropStatus", "iBESP2"],
+  1: ["ACM_tsrCmd", "Cluster", "IndicatorLights"],
+  2: ["ACM_AebRequest", "ACM_Status", "ACM_lkaHbaCmd"],
+}
 
 
 def decode(sends, message, bus):
-  parser = CANParser(DBC[CAR.RIVIAN_R1_GEN1]["pt"], [(message, 0)], bus)
+  parser = CANParser(DBC[CAR.RIVIAN_R1]["pt"], [(message, 0)], bus)
   parser.update_strings([can_list_to_can_capnp(sends)])
 
   return parser.vl_all[message]
 
 
-def get_params(experimental_long=False):
-  return CarInterface.get_params(CAR.RIVIAN_R1_GEN1, gen_empty_fingerprint(), [], experimental_long=experimental_long, docs=False)
+def get_params(experimental_long=False, gen2=False):
+  fingerprint = gen_empty_fingerprint()
+  if not gen2:
+    fingerprint[0][WHEEL_TOUCH_ADDRESS] = 7
+
+  return CarInterface.get_params(CAR.RIVIAN_R1, fingerprint, [], experimental_long=experimental_long, docs=False)
 
 
 def setup_car(**kwargs):
@@ -119,16 +132,26 @@ class TestRivianFingerprint:
                 vin = "".join(vin)
 
                 matches = FW_QUERY_CONFIG.match_fw_to_car_fuzzy({}, vin, FW_VERSIONS)
-                should_match = year != ModelYear.S_2025 and not bad
+                should_match = year in platform.config.years and not bad
                 assert (matches == {platform}) == should_match, "Bad match"
 
   def test_vin_without_known_firmware(self):
     car_fw = [car.CarParams.CarFw(ecu="eps", fwVersion=b"R1TS_v9.9.9(99),9.9.9\x00", address=0x733, brand="rivian")]
 
-    assert match_fw_to_car(car_fw, "7FCT00000P0000000") == (False, {CAR.RIVIAN_R1_GEN1})
+    assert match_fw_to_car(car_fw, "7FCT00000P0000000") == (False, {CAR.RIVIAN_R1})
 
 
 class TestRivianState:
+  def test_can_valid(self):
+    CI, packer = setup_car()
+    CC = car.CarControl.new_message()
+
+    can = [packer.make_can_msg(message, bus, {}) for bus, messages in MESSAGES.items() for message in messages]
+    for _ in range(10):
+      CS = update(CI, CC, can)
+
+    assert CS.canValid
+
   @pytest.mark.parametrize("message, bus, values, field, value", [
     ("ACM_AebRequest", 2, {"ACM_EnableRequest": 1}, "stockAeb", True),
     ("ACM_Status", 2, {"ACM_FaultStatus": 1}, "accFaulted", True),

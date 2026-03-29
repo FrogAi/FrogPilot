@@ -1,7 +1,7 @@
 from cereal import car
 from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
-from openpilot.selfdrive.car.rivian.values import RivianSafetyFlags
+from openpilot.selfdrive.car.rivian.values import RivianFlags, RivianSafetyFlags
 
 
 class CarInterface(CarInterfaceBase):
@@ -11,6 +11,10 @@ class CarInterface(CarInterfaceBase):
     ret.carName = "rivian"
 
     ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.rivian)]
+
+    # GEN2 (2025+) doesn't have SCCM_WheelTouch on the bus
+    if 0x321 not in fingerprint[0]:
+      ret.flags |= RivianFlags.GEN2.value
 
     ret.steerActuatorDelay = 0.15
     ret.steerLimitTimer = 0.4

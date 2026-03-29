@@ -81,7 +81,7 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 "KIA_K7_2017" = [2.2, 2.2, 0.1]
 "LEXUS_LS" = [1.35, 1.7, 0.17]
 # Note that some Rivians achieve significantly less lateral acceleration than this
-"RIVIAN_R1_GEN1" = [2.8, 2.5, 0.07]
+"RIVIAN_R1" = [2.8, 2.5, 0.07]
 "HONDA_ACCORD_11G" = [1.35, 1.35, 0.17]
 "HONDA_PILOT_4G" = [1.25, 1.25, 0.21]
 "HONDA_CITY_7G" = [1.2, 1.2, 0.23]
