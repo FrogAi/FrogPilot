@@ -33,29 +33,6 @@ class TestHondaFingerprint:
 
 
 class TestHondaAltRadar:
-  @parameterized.expand([
-    (False, 90, False, 0, 0),
-    (True, 30, False, 0, 0),
-    (True, 90, False, 1, 0),
-    (True, 90, True, 1, 1),
-  ])
-  def test_lane_lines(self, main_on, speed, lat_active, dashed_lanes, solid_lanes):
-    CP = CarInterface.get_params(CAR.HONDA_ODYSSEY_5G_MMR, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
-    CI = CarInterface(CP, CarController, CarState)
-    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
-    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("LKAS_HUD", 0)], CanBus(CP).radar)
-
-    CI.update(car.CarControl.new_message(), [])
-    wheel_speeds = {f"WHEEL_SPEED_{wheel}": speed for wheel in ("FL", "FR", "RL", "RR")}
-    can = [packer.make_can_msg("SCM_FEEDBACK", CanBus(CP).pt, {"COUNTER": 1, "MAIN_ON": main_on}),
-           packer.make_can_msg("WHEEL_SPEEDS", CanBus(CP).pt, wheel_speeds)]
-    CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
-
-    _, sends = CI.apply(car.CarControl.new_message(latActive=lat_active).as_reader(), 0)
-    parser.update_strings([can_list_to_can_capnp(sends)])
-
-    assert (parser.vl["LKAS_HUD"]["DASHED_LANES"], parser.vl["LKAS_HUD"]["SOLID_LANES"]) == (dashed_lanes, solid_lanes)
-
   @parameterized.expand([(CAR.ACURA_RDX_3G, CV.KPH_TO_MS), (CAR.HONDA_CRV_6G, CV.MPH_TO_MS), (CAR.HONDA_ODYSSEY_5G_MMR, CV.MPH_TO_MS)])
   def test_set_speed(self, candidate, unit):
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
@@ -284,6 +261,31 @@ class TestHondaIntegra:
       assert CS.standstill == standstill, i
 
     assert CS.vEgoRaw == pytest.approx(1., abs=0.01)
+
+
+class TestHondaLaneLines:
+  @parameterized.expand([
+    (CAR.HONDA_CIVIC_2022, True, True, "NORMAL", 1, 1),
+    (CAR.HONDA_INSIGHT, False, False, "NORMAL", 0, 0),
+    (CAR.HONDA_INSIGHT, True, False, "NORMAL", 1, 0),
+    (CAR.HONDA_INSIGHT, True, True, "LOW_SPEED_LOCKOUT", 1, 0),
+    (CAR.HONDA_INSIGHT, True, True, "NORMAL", 0, 1),
+  ])
+  def test_shown(self, candidate, lanes_visible, lat_active, steer_status, dashed_lanes, solid_lanes):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+    parser = CANParser(DBC[candidate]["pt"], [("LKAS_HUD", 0)], 0)
+
+    can = [packer.make_can_msg("STEER_STATUS", CanBus(CP).pt, {"STEER_STATUS": STEER_STATUSES[steer_status]})]
+    CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    CC = car.CarControl.new_message(latActive=lat_active)
+    CC.hudControl.lanesVisible = lanes_visible
+    _, sends = CI.apply(CC.as_reader(), 0)
+    parser.update_strings([can_list_to_can_capnp(sends)])
+
+    assert (parser.vl["LKAS_HUD"]["DASHED_LANES"], parser.vl["LKAS_HUD"]["SOLID_LANES"]) == (dashed_lanes, solid_lanes)
 
 
 class TestHondaMinEnableSpeed:
