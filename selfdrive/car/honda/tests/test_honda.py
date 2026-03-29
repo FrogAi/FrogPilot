@@ -19,7 +19,7 @@ from parameterized import parameterized
 
 HONDA_FW_VERSION_RE = br"[A-Z0-9]{5}-[A-Z0-9]{3}(-|,)[A-Z0-9]{4}(\x00){2}$"
 
-STEER_STATUSES = {"NORMAL": 0, "LOW_SPEED_LOCKOUT": 3, "NO_TORQUE_ALERT_2": 4}
+STEER_STATUSES = {"NORMAL": 0, "TJA_LOW_SPEED_LOCKOUT": 1, "LOW_SPEED_LOCKOUT": 3, "NO_TORQUE_ALERT_2": 4}
 
 
 class TestHondaFingerprint:
@@ -68,6 +68,8 @@ class TestHondaAltRadar:
     assert CS.cruiseState.speed == pytest.approx(60 * unit)
 
   @parameterized.expand([
+    (CAR.ACURA_MDX_4G, False, "NO_TORQUE_ALERT_2", 90, True),
+    (CAR.ACURA_MDX_4G, False, "TJA_LOW_SPEED_LOCKOUT", 90, False),
     (CAR.HONDA_ODYSSEY_5G_MMR, False, "LOW_SPEED_LOCKOUT", 30, False),
     (CAR.HONDA_ODYSSEY_5G_MMR, False, "LOW_SPEED_LOCKOUT", 90, True),
     (CAR.HONDA_ODYSSEY_5G_MMR, False, "NORMAL", 90, False),
@@ -89,7 +91,23 @@ class TestHondaAltRadar:
 
 
 class TestHondaBrakeFault:
+  def test_brake_module(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1] = {0x1BE: 3}
+
+    CP = CarInterface.get_params(CAR.ACURA_MDX_4G, fingerprint, [], docs=False, experimental_long=True)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CAR.ACURA_MDX_4G]["pt"])
+
+    assert "STANDSTILL" not in dict(get_can_messages(CP, CI.CS.gearbox_msg))
+
+    can = [packer.make_can_msg("BRAKE_MODULE", CanBus(CP).pt, {"CRUISE_FAULT": 1})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.accFaulted
+
   @parameterized.expand([
+    (CAR.ACURA_MDX_4G, {}, "STANDSTILL"),
     (CAR.HONDA_ACCORD, {}, "STANDSTILL"),
     (CAR.HONDA_ACCORD, {0x184: 8}, "HYBRID_BRAKE_ERROR"),
   ])
@@ -108,6 +126,17 @@ class TestHondaBrakeFault:
         CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([packer.make_can_msg(message, 1, {signal: 1})])])
 
         assert CS.accFaulted == (message == fault_message), (message, signal)
+
+
+class TestHondaBrakeMessage:
+  @parameterized.expand([(CAR.ACURA_MDX_4G, 1)])
+  def test_detected(self, candidate, bus):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[bus] = {0x1BE: 3}
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=False)
+
+    assert CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HONDA_ALT_BRAKE
 
 
 class TestHondaCanfd:
