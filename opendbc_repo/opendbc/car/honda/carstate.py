@@ -40,6 +40,7 @@ class CarState(CarStateBase):
     self.brake_switch_prev = False
     self.brake_switch_active = False
     self.low_speed_alert = False
+    self.low_speed_lockout = False
 
     # WHEELS_MOVING drops out for up to 11 messages at a crawl, must match the safety model
     self.wheels_moving = deque(maxlen=12)
@@ -110,11 +111,12 @@ class CarState(CarStateBase):
     ret.seatbeltUnlatched = bool(cp.vl["SEATBELT_STATUS"]["SEATBELT_DRIVER_LAMP"] or not cp.vl["SEATBELT_STATUS"]["SEATBELT_DRIVER_LATCHED"])
 
     steer_status = self.steer_status_values[cp.vl["STEER_STATUS"]["STEER_STATUS"]]
+    self.low_speed_lockout = steer_status == "LOW_SPEED_LOCKOUT"
     ret.steerFaultPermanent = steer_status not in ("NORMAL", "NO_TORQUE_ALERT_1", "NO_TORQUE_ALERT_2", "LOW_SPEED_LOCKOUT", "TMP_FAULT")
     if self.CP.flags & HondaFlags.BOSCH_ALT_RADAR:
       # TODO: See if this logic works for all other Honda
       min_steer_speed = max(CarControllerParams.STEER_GLOBAL_MIN_SPEED, self.CP.minSteerSpeed)
-      expected_low_speed_lockout = steer_status == "LOW_SPEED_LOCKOUT" and ret.vEgo < min_steer_speed
+      expected_low_speed_lockout = self.low_speed_lockout and ret.vEgo < min_steer_speed
       ret.steerFaultTemporary = steer_status != "NORMAL" and not expected_low_speed_lockout
     else:
       # LOW_SPEED_LOCKOUT is not worth a warning

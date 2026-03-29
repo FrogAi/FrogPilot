@@ -172,6 +172,35 @@ class TestHondaInterface(unittest.TestCase):
         self.assertEqual(bool(self.get_params(car).safetyConfigs[0].safetyParam & HondaSafetyFlags.NO_ENGINE_DATA), no_engine_data)
 
 
+class TestHondaHud(unittest.TestCase):
+  def test_lane_lines(self):
+    states = (
+      # engaged, steering, too slow for the car, dashed, solid
+      (False, False, False, False, False),
+      (False, True, False, False, True),
+      (True, False, False, True, False),
+      (True, True, False, False, True),
+      (True, True, True, True, False),
+    )
+    for car in (CAR.HONDA_CIVIC, CAR.HONDA_INSIGHT, CAR.ACURA_RDX_3G_MMR, CAR.HONDA_CIVIC_2022):
+      for enabled, lat_active, too_slow, dashed, solid in states:
+        with self.subTest(car=car, enabled=enabled, lat_active=lat_active, too_slow=too_slow):
+          CI = CarInterface(CarInterface.get_params(car, gen_empty_fingerprint(), [], True, False, False))
+          CI.update([])
+          packer, bus = CANPacker(DBC[car][Bus.pt]), CanBus(CI.CP).pt
+          CI.update([(1, [CanData(*packer.make_can_msg("SCM_FEEDBACK", bus, {"MAIN_ON": 1})),
+                          CanData(*packer.make_can_msg("STEER_STATUS", bus, {"STEER_STATUS": 3 * too_slow}))])])
+          CC = structs.CarControl(enabled=enabled, latActive=lat_active, hudControl={"lanesVisible": enabled})
+
+          parser = CANParser(DBC[car][Bus.pt], [("LKAS_HUD", 0)], CanBus(CI.CP).lkas)
+          parser.update([(1, CI.apply(CC.as_reader(), 0)[1])])
+          if CI.CP.flags & HondaFlags.BOSCH_RADARLESS:
+            # these draw the lanes with LANE_LINES
+            dashed = solid = enabled
+          self.assertEqual(parser.vl["LKAS_HUD"]["DASHED_LANES"], dashed)
+          self.assertEqual(parser.vl["LKAS_HUD"]["SOLID_LANES"], solid)
+
+
 class TestHondaCarState(unittest.TestCase):
   def test_no_engine_data(self):
     CI = CarInterface(CarInterface.get_params(CAR.ACURA_INTEGRA, gen_empty_fingerprint(), [], False, False, False))
