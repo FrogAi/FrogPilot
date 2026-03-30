@@ -73,6 +73,11 @@ class CAR(Platforms):
     JEEP_GRAND_CHEROKEE.specs,
   )
 
+  JEEP_GRAND_CHEROKEE_SRT_2016 = ChryslerPlatformConfig(
+    [ChryslerCarDocs("Jeep Grand Cherokee SRT 2016")],
+    JEEP_GRAND_CHEROKEE.specs,
+  )
+
   # Ram
   RAM_1500_5TH_GEN = ChryslerPlatformConfig(
     [ChryslerCarDocs("Ram 1500 2019-24", car_parts=CarParts.common([CarHarness.ram]))],
