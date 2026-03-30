@@ -19,7 +19,8 @@ class CarInterface(CarInterfaceBase):
     ret.brand = "chrysler"
 
     # TODO: Chrysler CUSW in dashcam pending comma safety validation and a fix for LKAS fault on disengage
-    ret.dashcamOnly = candidate in (RAM_HD | CUSW_CARS)
+    # The Grand Cherokee SRT has no steering ratio or torque params of its own, and no drive shows that its EPS doesn't fault
+    ret.dashcamOnly = candidate in (RAM_HD | CUSW_CARS) or candidate == CAR.JEEP_GRAND_CHEROKEE_SRT_2016
 
     # radar parsing needs some work, see https://github.com/commaai/openpilot/issues/26842
     ret.radarUnavailable = True # Bus.radar not in DBC[candidate][Bus.radar]
@@ -55,7 +56,7 @@ class CarInterface(CarInterfaceBase):
     elif candidate == CAR.JEEP_CHEROKEE_5TH_GEN:
       ret.steerActuatorDelay = 0.15
 
-    elif candidate in (CAR.JEEP_GRAND_CHEROKEE, CAR.JEEP_GRAND_CHEROKEE_2019):
+    elif candidate in (CAR.JEEP_GRAND_CHEROKEE, CAR.JEEP_GRAND_CHEROKEE_2019, CAR.JEEP_GRAND_CHEROKEE_SRT_2016):
       ret.steerActuatorDelay = 0.2
 
       ret.lateralTuning.init('pid')
