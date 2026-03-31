@@ -35,6 +35,34 @@ class TestVolkswagenHCAMitigation(unittest.TestCase):
         assert hca_mitigation.update(actuator_value, actuator_value) == expected_torque, f"{frame=}"
 
 
+class TestVolkswagenSteeringFault(unittest.TestCase):
+  def faults(self, first_message, *statuses):
+    """Each status is (name, frames). openpilot sends from the frame `first_message`"""
+    CP = CarInterface.get_non_essential_params(CAR.VOLKSWAGEN_GOLF_MK7)
+    CI, packer = CarInterface(CP), CANPacker(DBC[CP.carFingerprint][Bus.pt])
+    values = {name: value for value, name in CCP(CP).hca_status_values.items()}
+
+    result = []
+    for status, frames in statuses:
+      for _ in range(frames):
+        CS = CI.update([(0, [packer.make_can_msg("LH_EPS_03", 0, {"EPS_HCA_Status": values[status]})])])
+        if len(result) >= first_message:
+          CI.apply(CarControl().as_reader(), 0)
+        result.append((CS.steerFaultTemporary, CS.steerFaultPermanent))
+    return result
+
+  def test_slow_start(self):
+    # the status reads as DISABLED until the first message arrives
+    for first_message in (0, 1000):
+      faults = self.faults(first_message, ("DISABLED", 1), ("FAULT", first_message + 300), ("INITIALIZING", 100), ("READY", 100))
+      assert faults[1:-100] == [(True, False)] * (first_message + 400)
+      assert faults[-100:] == [(False, False)] * 100
+
+  def test_lasting_fault(self):
+    assert self.faults(1000, ("DISABLED", 1), ("FAULT", 1700))[-1] == (False, True)
+    assert self.faults(0, ("READY", 2000), ("FAULT", 1))[-1] == (False, True)
+
+
 class TestVolkswagenPlatformConfigs(unittest.TestCase):
   def test_spare_part_fw_pattern(self):
     # Relied on for determining if a FW is likely VW

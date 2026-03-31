@@ -65,6 +65,8 @@ class CarController(CarControllerBase):
     hud_control = CC.hudControl
     can_sends = []
 
+    CS.steer_frame = self.frame
+
     # **** Steering Controls ************************************************ #
 
     if self.frame % self.CCP.STEER_STEP == 0:
