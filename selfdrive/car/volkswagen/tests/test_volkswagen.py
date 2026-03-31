@@ -509,6 +509,25 @@ class TestVolkswagenMeb:
       assert CS.steeringTorque == -torque
 
 
+class TestVolkswagenInterface:
+  def test_radar_counters(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1][0xFD] = 8  # gateway harness
+    CP = CarInterface.get_params(CAR.VOLKSWAGEN_GOLF_MK7, fingerprint, [], experimental_long=True, docs=False)
+    CI, packer = CarInterface(CP, CarController, CarState), CANPacker(DBC[CP.carFingerprint]["pt"])
+
+    can = [packer.make_can_msg(message, 2, {"COUNTER": counter}) for message, counter in (("ACC_02", 3), ("ACC_06", 15), ("ACC_07", 9))]
+    CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    counters = {0x30C: [], 0x122: [], 0x12E: []}
+    for _ in range(7):
+      for address, _, dat, _ in CI.apply(car.CarControl.new_message().as_reader(), 0)[1]:
+        if address in counters:
+          counters[address].append(dat[1] & 0xF)
+
+    assert counters == {0x30C: [4, 5], 0x122: [0, 1, 2, 3], 0x12E: [10, 11, 12, 13]}
+
+
 class TestVolkswagenMqbEvo:
   def get_params(self, candidate=CAR.VOLKSWAGEN_GOLF_MK8, gateway=True, offset=0):
     fingerprint = gen_empty_fingerprint()
