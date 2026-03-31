@@ -99,6 +99,32 @@ class TestVolkswagenButtons(unittest.TestCase):
         self.assertEqual(presses, [True, False])
 
 
+class TestVolkswagenMqbLongitudinal(unittest.TestCase):
+  def control(self, v_ego, hold, radar_counters=None, **control):
+    """What the car gets while openpilot is on with its own gas and brake"""
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1][0xFD] = 8  # gateway harness
+    CP = CarInterface.get_params(CAR.VOLKSWAGEN_GOLF_MK7, fingerprint, [], alpha_long=True, is_release=False, docs=False)
+    CI, packer = CarInterface(CP), CANPacker(DBC[CP.carFingerprint][Bus.pt])
+    parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("ACC_02", 0), ("ACC_06", 0), ("ACC_07", 0)], 0)
+
+    CI.update([])
+    CI.update([(1, [packer.make_can_msg("ESP_19", 0, {f"ESP_{wheel}_Radgeschw_02": v_ego * CV.MS_TO_KPH for wheel in ("VL", "VR", "HL", "HR")}),
+                    packer.make_can_msg("ESP_21", 0, {"ESP_Haltebestaetigung": hold}),
+                    packer.make_can_msg("TSK_06", 0, {"TSK_Status": 3}),
+                    *[packer.make_can_msg(message, 2, {"COUNTER": counter}) for message, counter in (radar_counters or {}).items()]])])
+    parser.update([(1, CI.apply(CarControl(enabled=True, **control).as_reader(), 1)[1])])
+    return parser.vl
+
+  def test_radar_counters(self):
+    radar_counters = {"ACC_02": 3, "ACC_06": 15, "ACC_07": 9}
+
+    sent = self.control(0., False, radar_counters)
+
+    for message, counter in radar_counters.items():
+      assert sent[message]["COUNTER"] == (counter + 1) % 16, message
+
+
 class TestVolkswagenMqbEvo(unittest.TestCase):
   def get_params(self, platform=CAR.VOLKSWAGEN_GOLF_MK8, gateway=True, is_release=False):
     fingerprint = gen_empty_fingerprint()

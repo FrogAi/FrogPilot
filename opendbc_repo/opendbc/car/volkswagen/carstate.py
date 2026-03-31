@@ -21,6 +21,7 @@ class CarState(CarStateBase):
     self.upscale_lead_car_signal = False
     self.eps_stock_values = False
     self.acc_type = 0
+    self.acc_stock_counters = {}
     self.travel_assist_available = False
     self.curvature_meas = 0.
 
@@ -138,6 +139,8 @@ class CarState(CarStateBase):
     self.eps_stock_values = pt_cp.vl["LH_EPS_03"]
     self.ldw_stock_values = cam_cp.vl["LDW_02"] if self.CP.networkLocation == NetworkLocation.fwdCamera else {}
     self.gra_stock_values = pt_cp.vl["GRA_ACC_01"]
+    if self.CP.openpilotLongitudinalControl:
+      self.acc_stock_counters = {msg: ext_cp.vl[msg]["COUNTER"] for msg in ("ACC_02", "ACC_06", "ACC_07")}
 
     ret.buttonEvents = self.create_button_events(pt_cp, self.CCP.BUTTONS)
 
@@ -444,6 +447,10 @@ class CarState(CarStateBase):
     if CP.flags & VolkswagenFlags.STOCK_HCA_PRESENT:
       cam_messages += [
         ("HCA_01", 1),  # From R242 Driver assistance camera, 50Hz if steering/1Hz if not
+      ]
+    if CP.openpilotLongitudinalControl and not CP.flags & VolkswagenFlags.MLB:
+      cam_messages += [
+        ("ACC_07", float('nan')),  # From J428 ACC radar, only its counter is read, so a car without it stays valid
       ]
 
     return {
