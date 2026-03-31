@@ -86,13 +86,29 @@ class TestVolkswagenCarState:
   def test_steer_faults(self, status, temporary, permanent):
     CI, packer = self.setup_car(CAR.VOLKSWAGEN_GOLF_MK7)
 
-    # The steering unit has started once
+    # The steering unit has had time to start
     for value in (3, status):
       can = [packer.make_can_msg("LH_EPS_03", 0, {"EPS_HCA_Status": value})]
       CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+      for _ in range(602):
+        CI.apply(car.CarControl.new_message().as_reader(), 0)
 
     assert CS.steerFaultTemporary == temporary
     assert CS.steerFaultPermanent == permanent
+
+  def test_slow_steering_start(self):
+    CI, packer = self.setup_car(CAR.VOLKSWAGEN_GOLF_MK7)
+
+    # A fault only lasts once the steering unit has had openpilot's messages for 6 s, and they start at frame 1000
+    faults = []
+    for frame, status in enumerate([3] + [2] * 1700):
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([packer.make_can_msg("LH_EPS_03", 0, {"EPS_HCA_Status": status})])])
+      if frame >= 1000:
+        CI.apply(car.CarControl.new_message().as_reader(), 0)
+
+      faults.append((CS.steerFaultTemporary, CS.steerFaultPermanent))
+
+    assert faults == [(False, False)] + [(True, False)] * 1601 + [(False, True)] * 99
 
 
 class TestVolkswagenCollisionWarning:
