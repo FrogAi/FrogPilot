@@ -460,7 +460,7 @@ class CAR(Platforms):
     flags=HyundaiFlags.CANFD_NO_RADAR_DISABLE,
   )
   HYUNDAI_CUSTIN_1ST_GEN = HyundaiPlatformConfig(
-    [HyundaiCarDocs("Hyundai Custin 2023", "All", car_parts=CarParts.common([CarHarness.hyundai_k]))],
+    [HyundaiCarDocs("Hyundai Custin 2023, 2025", "All", car_parts=CarParts.common([CarHarness.hyundai_k]))],
     CarSpecs(mass=1690, wheelbase=3.055, steerRatio=17),  # mass: from https://www.hyundai-motor.com.tw/clicktobuy/custin#spec_0, steerRatio: from learner
     flags=HyundaiFlags.CHECKSUM_CRC8,
   )
