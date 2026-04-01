@@ -141,7 +141,7 @@
 |Hyundai|Azera 2022|All|[Upstream](#upstream)|
 |Hyundai|Azera Hybrid 2019|All|[Upstream](#upstream)|
 |Hyundai|Azera Hybrid 2020|All|[Upstream](#upstream)|
-|Hyundai|Custin 2023|All|[Upstream](#upstream)|
+|Hyundai|Custin 2023, 2025|All|[Upstream](#upstream)|
 |Hyundai|Elantra 2017-18|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Hyundai|Elantra 2019|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Hyundai|Elantra 2021-23|Smart Cruise Control (SCC)|[Upstream](#upstream)|
