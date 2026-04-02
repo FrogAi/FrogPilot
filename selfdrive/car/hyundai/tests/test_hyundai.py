@@ -15,10 +15,10 @@ from openpilot.selfdrive.car.hyundai.carcontroller import CarController, get_saf
 from openpilot.selfdrive.car.hyundai.carstate import CarState
 from openpilot.selfdrive.car.hyundai.hyundaicanfd import CanBus
 from openpilot.selfdrive.car.hyundai.interface import CarInterface
-from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CCNC_CAR, CHECKSUM, DATE_FW_ECUS, DBC, HYBRID_CAR, EV_CAR, \
-                                                   FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, UNSUPPORTED_LONGITUDINAL_CAR, \
-                                                   PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, get_platform_codes, Buttons, \
-                                                   CarControllerParams
+from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CCNC_CAR, CHECKSUM, DATE_FW_ECUS, DBC, \
+                                                   HYBRID_CAR, EV_CAR, FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, \
+                                                   UNSUPPORTED_LONGITUDINAL_CAR, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, \
+                                                   get_platform_codes, Buttons, CarControllerParams
 from openpilot.selfdrive.car.hyundai.fingerprints import FINGERPRINTS, FW_VERSIONS
 from openpilot.selfdrive.car.lateral import get_max_angle_vm
 from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
@@ -703,7 +703,7 @@ class TestHyundaiLongitudinal:
     assert {address for address, *_ in sends} & {0x38D, 0x483} == addresses
     assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
 
-  @pytest.mark.parametrize("candidate", [CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.KIA_CEED_PHEV, CAR.KIA_CEED_SPORTSWAGON])
+  @pytest.mark.parametrize("candidate", [CAR.GENESIS_G80_2ND_GEN, CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.KIA_CEED_PHEV, CAR.KIA_CEED_SPORTSWAGON])
   def test_held_out(self, candidate):
     assert not CarInterface.get_params(candidate, gen_empty_fingerprint(), [], True, False).openpilotLongitudinalControl
 
@@ -750,10 +750,10 @@ class TestHyundaiRelease:
       assert not CP.dashcamOnly
       assert CP.experimentalLongitudinalAvailable == CP.openpilotLongitudinalControl == (not release)
 
-  @parameterized.expand([(CAR.HYUNDAI_KONA_2ND_GEN,), (CAR.HYUNDAI_KONA_HEV_2ND_GEN,), (CAR.HYUNDAI_PALISADE_2023,), (CAR.HYUNDAI_SANTA_CRUZ_2025,),
-                         (CAR.HYUNDAI_SONATA_2024,), (CAR.HYUNDAI_SONATA_HEV_2024,), (CAR.HYUNDAI_SONATA_LF_HYBRID,), (CAR.HYUNDAI_TUCSON_2025,),
-                         (CAR.HYUNDAI_TUCSON_HEV_2025,), (CAR.HYUNDAI_TUCSON_PHEV_2025,), (CAR.KIA_CEED_SPORTSWAGON,), (CAR.KIA_K4_2025,), (CAR.KIA_K5_2025,),
-                         (CAR.KIA_K5_HEV_2024,), (CAR.KIA_SORENTO_2024,)])
+  @parameterized.expand([(CAR.GENESIS_G80_2ND_GEN,), (CAR.HYUNDAI_KONA_2ND_GEN,), (CAR.HYUNDAI_KONA_HEV_2ND_GEN,), (CAR.HYUNDAI_PALISADE_2023,),
+                         (CAR.HYUNDAI_SANTA_CRUZ_2025,), (CAR.HYUNDAI_SONATA_2024,), (CAR.HYUNDAI_SONATA_HEV_2024,), (CAR.HYUNDAI_SONATA_LF_HYBRID,),
+                         (CAR.HYUNDAI_TUCSON_2025,), (CAR.HYUNDAI_TUCSON_HEV_2025,), (CAR.HYUNDAI_TUCSON_PHEV_2025,), (CAR.KIA_CEED_SPORTSWAGON,),
+                         (CAR.KIA_K4_2025,), (CAR.KIA_K5_2025,), (CAR.KIA_K5_HEV_2024,), (CAR.KIA_SORENTO_2024,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)
