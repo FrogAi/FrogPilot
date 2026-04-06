@@ -355,3 +355,16 @@ class TestHyundaiLongitudinal:
     assert CP.openpilotLongitudinalControl
     assert {address for address, *_ in sends} & {0x38D, 0x483} == addresses
     assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
+
+
+class TestHyundaiCanfdBlindspots:
+  @pytest.mark.parametrize("candidate, frame, expected", [(CAR.HYUNDAI_IONIQ_5, "a0e3110312005a0a32000000020000000000000000000000", (False, True)),
+                                                          (CAR.HYUNDAI_IONIQ_6, "1d9021830400008803000000000000000200000000000000", (True, False))])
+  def test_logged(self, candidate, frame, expected):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0][0x1BA] = 24
+
+    CI = CarInterface(CarInterface.get_params(candidate, fingerprint, [], False, False), CarController, CarState)
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([[0x1BA, 0, bytes.fromhex(frame), 0]])])
+
+    assert (CS.leftBlindspot, CS.rightBlindspot) == expected
