@@ -44,6 +44,16 @@ class CarState(CarStateBase):
     ret.vEgoRaw = cp.vl["DI_speed"]["DI_vehicleSpeed"] * CV.KPH_TO_MS
     ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
 
+    # Speed on the car's own screen, 255 when it has none to show
+    ui_speed = cp.vl["DI_speed"]["DI_uiSpeed"]
+    ui_speed_units = self.can_define.dv["DI_speed"]["DI_uiSpeedUnits"].get(int(cp.vl["DI_speed"]["DI_uiSpeedUnits"]), None)
+    if ui_speed == 255:
+      ret.vEgoCluster = ret.vEgo
+    elif ui_speed_units == "DI_SPEED_KPH":
+      ret.vEgoCluster = ui_speed * CV.KPH_TO_MS
+    elif ui_speed_units == "DI_SPEED_MPH":
+      ret.vEgoCluster = ui_speed * CV.MPH_TO_MS
+
     # Gas pedal
     ret.gasPressed = cp.vl["DI_systemStatus"]["DI_accelPedalPos"] > 0
 

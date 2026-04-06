@@ -3,6 +3,7 @@ import re
 
 from cereal import car
 from opendbc.can.packer import CANPacker
+from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import car_helpers, gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import match_fw_to_car
@@ -183,6 +184,23 @@ class TestTeslaRadar:
     radar = RadarInterface(CP).update([can_list_to_can_capnp(messages)])
 
     assert [str(e) for e in radar.errors] == [error]
+
+
+class TestTeslaShownSpeed:
+  @pytest.mark.parametrize("frames, shown", [
+    (("d1d06b3d00000000",), 61 * CV.MPH_TO_MS),
+    (("f9d06b6302000000",), 99 * CV.KPH_TO_MS),
+    (("f9d06b6302000000", "96d16bff02000000"), 98 * CV.KPH_TO_MS),  # shows 99 km/h, then nothing
+  ])
+  def test_shown_speed(self, frames, shown):
+    """The car measures 98 km/h in every frame. They're raw, since a packed one matches the DBC even where the DBC is wrong"""
+    CP = CarInterface.get_params(CAR.TESLA_MODEL_Y, gen_empty_fingerprint(), [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+
+    for frame in frames:
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([[0x257, 0, bytes.fromhex(frame), CANBUS.party]])])
+
+    assert CS.vEgoCluster == pytest.approx(shown, abs=1e-3)
 
 
 class TestTeslaCancel:
