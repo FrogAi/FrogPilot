@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from opendbc.can import CANPacker
 from opendbc.car import Bus, car_helpers, gen_empty_fingerprint
+from opendbc.car.can_definitions import CanData
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.fw_versions import match_fw_to_car
 from opendbc.car.rivian.values import CAR as RIVIAN
@@ -181,6 +182,25 @@ class TestTeslaCancel(unittest.TestCase):
 
   def test_stock_cruise(self):
     assert not self.cancels((200, True, 0, 4), (10, True, 1, 4), (50, True, 0, 13), alpha_long=False)
+
+
+class TestTeslaShownSpeed(unittest.TestCase):
+  @parameterized("car, frames, shown", [
+    (CAR.TESLA_MODEL_Y, ("d1d06b3d00000000",), 61 * CV.MPH_TO_MS),
+    (CAR.TESLA_MODEL_Y, ("f9d06b6302000000",), 99 * CV.KPH_TO_MS),
+    (CAR.TESLA_MODEL_Y, ("f9d06b6302000000", "96d16bff02000000"), 98 * CV.KPH_TO_MS),  # shows 99 km/h, then nothing
+    (CAR.TESLA_MODEL_X, ("f9d06b6302000000",), 98 * CV.KPH_TO_MS),
+  ])
+  def test_shown_speed(self, car, frames, shown):
+    """The car measures 98 km/h in every frame. They're raw, since a packed one matches the DBC even where the DBC is wrong"""
+    CP = CarInterface.get_params(car, gen_empty_fingerprint(), [], False, False, docs=False)
+    CI = CarInterface(CP)
+    CI.update([])  # registers the messages to parse
+
+    for frame, dat in enumerate(frames):
+      CS = CI.update([(frame * 10_000_000, [CanData(0x257, bytes.fromhex(dat), 0)])])
+
+    self.assertAlmostEqual(CS.vEgoCluster, shown, places=3)
 
 
 class TestTeslaSteeringStart(unittest.TestCase):
