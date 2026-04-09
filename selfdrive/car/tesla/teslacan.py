@@ -1,5 +1,4 @@
 from openpilot.common.conversions import Conversions as CV
-from openpilot.selfdrive.car.interfaces import V_CRUISE_MAX
 from openpilot.selfdrive.car.tesla.values import CANBUS, CarControllerParams
 
 
@@ -17,10 +16,7 @@ class TeslaCAN:
     return self.packer.make_can_msg("DAS_steeringControl", CANBUS.party, values)
 
   def create_longitudinal_command(self, acc_state, accel, counter, v_ego, active):
-    set_speed = v_ego * CV.MS_TO_KPH
-    if active:
-      # TODO: this causes jerking after gas override when above set speed
-      set_speed = 0 if accel < 0 else V_CRUISE_MAX
+    set_speed = min(max(v_ego + accel, 0) * CV.MS_TO_KPH, 400)
 
     values = {
       "DAS_setSpeed": set_speed,
