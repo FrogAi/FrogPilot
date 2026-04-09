@@ -7,12 +7,14 @@ from opendbc.can.parser import CANParser
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import gen_empty_fingerprint
+from openpilot.selfdrive.car.car_helpers import get_car
 from openpilot.selfdrive.car.honda.carcontroller import CarController
 from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
 from openpilot.selfdrive.car.honda.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.honda.hondacan import CanBus, create_brake_command
 from openpilot.selfdrive.car.honda.interface import CarInterface
 from openpilot.selfdrive.car.honda.values import CAR, DBC, CruiseButtons, HondaFlags, HONDA_BOSCH_RADARLESS
+from openpilot.selfdrive.car.vin import VIN_UNKNOWN
 from openpilot.selfdrive.controls.lib.events import get_display_speed
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
@@ -481,6 +483,28 @@ class TestHondaRadarlessBraking:
       parser.update_strings([can_list_to_can_capnp(sends)])
 
       assert parser.vl["ACC_CONTROL"]["COMPUTER_BRAKE_ASSIST"] == brake_assist, (accel, state, stopping_counter)
+
+
+class TestHondaRdx:
+  def test_model_year(self, mocker):
+    fingerprint = mocker.patch("openpilot.selfdrive.car.car_helpers.fingerprint")
+
+    # 2024 to 2026, a VIN that couldn't be read, then another 2025
+    for candidate, year_code, records in (
+      (CAR.ACURA_RDX_3G_MMR, "R", False),
+      (CAR.ACURA_RDX_3G_MMR, "S", True),
+      (CAR.ACURA_RDX_3G_MMR, "T", False),
+      (CAR.ACURA_RDX_3G_MMR, "0", False),
+      (CAR.HONDA_CRV_6G, "S", False),
+    ):
+      vin = VIN_UNKNOWN[:9] + year_code + VIN_UNKNOWN[10:]
+      fingerprint.return_value = (candidate, gen_empty_fingerprint(), vin, [], car.CarParams.FingerprintSource.fw, True)
+
+      for release in (False, True):
+        Params().put_bool("IsReleaseBranch", release)
+        _, CP = get_car(None, None, False)
+
+        assert CP.dashcamOnly == (records and release), (candidate, year_code, release)
 
 
 class TestHondaRelease:

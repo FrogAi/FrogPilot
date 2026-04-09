@@ -9,6 +9,7 @@ from openpilot.selfdrive.car.fingerprints import eliminate_incompatible_cars, al
 from openpilot.selfdrive.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
 from openpilot.selfdrive.car.fw_versions import get_fw_versions_ordered, get_present_ecus, match_fw_to_car, set_obd_multiplexing
 from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER_CAR, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
+from openpilot.selfdrive.car.honda.values import CAR as HONDA_CAR
 from openpilot.selfdrive.car.hyundai.values import UNTESTED_CAMERAS_AFTER as HYUNDAI_UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, \
                                                    get_platform_codes
 from openpilot.selfdrive.car.mock.values import CAR as MOCK
@@ -224,6 +225,10 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
 
   # An update can change what a Tesla's steering message means, so a release only steers one whose version is listed, or that was picked by hand
   if CP.carName == "tesla" and not exact_match and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
+    CP.dashcamOnly = True
+
+  # openpilot can't see whether a 2025's steering recall (NHTSA 25V582) was done
+  if candidate == HONDA_CAR.ACURA_RDX_3G_MMR and vin[9] == "S" and Params().get_bool("IsReleaseBranch"):  # model year 2025
     CP.dashcamOnly = True
 
   # The untested parts don't count toward knowing a Grand Cherokee
