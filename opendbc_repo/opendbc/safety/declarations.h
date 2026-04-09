@@ -372,6 +372,7 @@ typedef struct {
   bool hyundai_alt_limits;
   bool hyundai_fcev_gas_signal;
   bool hyundai_alt_limits_2;
+  bool hyundai_can_refresh_msgs;
   bool hyundai_can_canfd_blended;
   bool hyundai_legacy;
   bool hyundai_canfd_alt_buttons;

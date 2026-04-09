@@ -53,7 +53,7 @@ def create_lkas11(packer, frame, CP, apply_torque, steer_req,
                            CAR.HYUNDAI_SANTA_FE_2022, CAR.KIA_K5_2021, CAR.HYUNDAI_IONIQ_HEV_2022, CAR.HYUNDAI_SANTA_FE_HEV_2022,
                            CAR.HYUNDAI_SANTA_FE_PHEV_2022, CAR.KIA_STINGER_2022, CAR.KIA_K5_HEV_2020, CAR.KIA_CEED, CAR.KIA_CEED_PHEV,
                            CAR.HYUNDAI_AZERA_6TH_GEN, CAR.HYUNDAI_AZERA_HEV_6TH_GEN, CAR.HYUNDAI_CUSTIN_1ST_GEN, CAR.HYUNDAI_KONA_2022,
-                           CAR.KIA_CEED_SPORTSWAGON, CAR.HYUNDAI_SONATA_LF_HYBRID):
+                           CAR.HYUNDAI_ELANTRA_2024, CAR.HYUNDAI_ELANTRA_HEV_2024, CAR.KIA_CEED_SPORTSWAGON, CAR.HYUNDAI_SONATA_LF_HYBRID):
     values["CF_Lkas_LdwsActivemode"] = int(left_lane) + (int(right_lane) << 1)
     values["CF_Lkas_LdwsOpt_USM"] = 2
 
@@ -132,11 +132,14 @@ def create_clu11(packer, frame, clu11, button, CP, CAN):
   return packer.make_can_msg("CLU11", bus, values)
 
 
-def create_lfahda_mfc(packer, enabled):
+def create_lfahda_mfc(packer, enabled, CP):
   values = {
     "LFA_Icon_State": 2 if enabled else 0,
   }
-  return packer.make_can_msg("LFAHDA_MFC", 0, values)
+  addr, dat, bus = packer.make_can_msg("LFAHDA_MFC", 0, values)
+  if CP.flags & HyundaiFlags.CAN_REFRESH_MSGS:
+    dat = dat.ljust(8, b"\x00")
+  return addr, dat, bus
 
 
 def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, set_speed, stopping, long_override, use_fca, CP):

@@ -76,6 +76,7 @@ class HyundaiSafetyFlags(IntFlag):
   CANFD_LKA_STEER_MSG_ALT = 128
   FCEV_GAS = 256
   ALT_LIMITS_2 = 512
+  CAN_REFRESH_MSGS = 1024
   CANFD_CCNC = 2048
   CAN_CANFD_BLENDED = 4096
   CANFD_ANGLE_STEERING = 8192
@@ -162,6 +163,9 @@ class HyundaiFlags(IntFlag):
 
   HAS_BSM = 2 ** 27  # blind spot monitoring
 
+  # these cars take LFAHDA_MFC at 8 bytes
+  CAN_REFRESH_MSGS = 2 ** 28
+
   # ccNC (connected car Navigation Cockpit) cars with LFA steering: the camera sends the cluster's HUD in
   # CCNC_0x161/CCNC_0x162, and faults if it sees the MDPS torque interface active for another controller
   CCNC = 2 ** 29
@@ -238,11 +242,24 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.72, steerRatio=12.9, tireStiffnessFactor=0.65),
     flags=HyundaiFlags.CHECKSUM_CRC8,
   )
+  HYUNDAI_ELANTRA_2024 = HyundaiPlatformConfig(
+    [HyundaiCarDocs("Hyundai Elantra 2024-25", car_parts=CarParts.common([CarHarness.hyundai_k]))],
+    CarSpecs(wheelbase=2.72, steerRatio=14.9, tireStiffnessFactor=0.65),
+    flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.CAMERA_SCC | HyundaiFlags.CAN_REFRESH_MSGS | HyundaiFlags.UNSUPPORTED_LONGITUDINAL,
+  )
   HYUNDAI_ELANTRA_HEV_2021 = HyundaiPlatformConfig(
     [HyundaiCarDocs("Hyundai Elantra Hybrid 2021-23", video="https://youtu.be/_EdYQtV52-c",
                     car_parts=CarParts.common([CarHarness.hyundai_k]))],
     CarSpecs(wheelbase=2.72, steerRatio=12.9, tireStiffnessFactor=0.65),
     flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.HYBRID,
+  )
+  HYUNDAI_ELANTRA_HEV_2024 = HyundaiPlatformConfig(
+    [
+      HyundaiCarDocs("Hyundai Elantra Hybrid 2024-25", car_parts=CarParts.common([CarHarness.hyundai_k])),
+      HyundaiCarDocs("Hyundai i30 Hybrid 2024", car_parts=CarParts.common([CarHarness.hyundai_k])),
+    ],
+    CarSpecs(wheelbase=2.72, steerRatio=14.9, tireStiffnessFactor=0.65),
+    flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.CAMERA_SCC | HyundaiFlags.HYBRID | HyundaiFlags.CAN_REFRESH_MSGS | HyundaiFlags.UNSUPPORTED_LONGITUDINAL,
   )
   HYUNDAI_GENESIS = HyundaiPlatformConfig(
     [

@@ -279,11 +279,18 @@ static safety_config hyundai_init(uint16_t param) {
     HYUNDAI_COMMON_TX_MSGS(2)
   };
 
+  // LFAHDA_MFC is 8 bytes on these
+  static const CanMsg HYUNDAI_CAMERA_SCC_REFRESH_TX_MSGS[] = {
+    {0x340, 0, 8, .check_relay = true},   // LKAS11 Bus 0
+    {0x4F1, 2, 4, .check_relay = false},  // CLU11 Bus 2
+    {0x485, 0, 8, .check_relay = true},   // LFAHDA_MFC Bus 0
+  };
+
   static const CanMsg HYUNDAI_CAMERA_SCC_LONG_TX_MSGS[] = {
     HYUNDAI_LONG_COMMON_TX_MSGS(2)
   };
 
-  // LFAHDA_MFC is 8 bytes on these
+  // LFAHDA_MFC is 8 bytes on these too
   static const CanMsg HYUNDAI_CAN_CANFD_BLENDED_TX_MSGS[] = {
     {0x340, 0, 8, .check_relay = true},   // LKAS11 Bus 0
     {0x4F1, 0, 4, .check_relay = false},  // CLU11 Bus 0
@@ -352,7 +359,12 @@ static safety_config hyundai_init(uint16_t param) {
       HYUNDAI_SCC12_ADDR_CHECK(2)
     };
 
-    ret = BUILD_SAFETY_CFG(hyundai_cam_scc_rx_checks, HYUNDAI_CAMERA_SCC_TX_MSGS);
+    SET_RX_CHECKS(hyundai_cam_scc_rx_checks, ret);
+    if (safety_setup.hyundai_can_refresh_msgs) {
+      SET_TX_MSGS(HYUNDAI_CAMERA_SCC_REFRESH_TX_MSGS, ret);
+    } else {
+      SET_TX_MSGS(HYUNDAI_CAMERA_SCC_TX_MSGS, ret);
+    }
   } else {
     static const RxCheck hyundai_rx_checks[] = {
        HYUNDAI_COMMON_RX_CHECKS(0)

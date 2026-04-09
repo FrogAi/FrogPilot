@@ -29,6 +29,8 @@ class TestHyundaiSafety(hyundai_common.HyundaiButtonBase, common.CarSafetyTest, 
   MIN_VALID_STEERING_FRAMES = 89
   MAX_INVALID_STEERING_FRAMES = 2
 
+  LFAHDA_MFC_LEN = 4
+
   PT_BUS = 0
 
   def _button_msg(self, buttons, main_button=0, bus=None):
@@ -62,6 +64,10 @@ class TestHyundaiSafety(hyundai_common.HyundaiButtonBase, common.CarSafetyTest, 
     values = {"CR_Lkas_StrToqReq": torque, "CF_Lkas_ActToi": steer_req}
     return self.packer.make_can_msg_safety("LKAS11", 0, values)
 
+  def test_lfahda_mfc_tx_length(self):
+    for length in (4, 8):
+      self.assertEqual(length == self.LFAHDA_MFC_LEN, self._tx(common.make_msg(0, 0x485, length)))
+
   def test_other_gas_msgs_ignored(self):
     # E_EMS11 shares the gas RX slot, but is only parsed with the EV or hybrid gas flags
     if self.SAFETY_PARAM & (HyundaiSafetyFlags.EV_GAS | HyundaiSafetyFlags.HYBRID_GAS):
@@ -89,6 +95,11 @@ class TestHyundaiSafetyCameraSCC(TestHyundaiSafety):
 
   BUTTONS_TX_BUS = 2  # tx on 2, rx on 0
   SCC_BUS = 2  # rx on 2
+
+class TestHyundaiSafetyCameraSCCRefresh(TestHyundaiSafetyCameraSCC):
+  SAFETY_PARAM = HyundaiSafetyFlags.CAMERA_SCC | HyundaiSafetyFlags.CAN_REFRESH_MSGS
+
+  LFAHDA_MFC_LEN = 8
 
 class TestHyundaiSafetyCanCanfdBlended(TestHyundaiSafetyAltLimits):
   DBC = "hyundai_palisade_2023_generated"

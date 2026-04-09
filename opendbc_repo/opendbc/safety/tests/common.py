@@ -1164,7 +1164,7 @@ class SafetyTest(SafetyTestBase):
               tx = list(filter(lambda m: m[0] not in [0x1FA, 0x30C, 0x33D, 0x33DB], tx))
 
             # the same LFAHDA_MFC, which other Hyundais send at 4 bytes
-            if current_test == 'TestHyundaiSafetyCanCanfdBlended' and attr.startswith('TestHyundai'):
+            if current_test in ('TestHyundaiSafetyCameraSCCRefresh', 'TestHyundaiSafetyCanCanfdBlended') and attr.startswith('TestHyundai'):
               tx = list(filter(lambda m: m[0] != 0x485, tx))
 
             if attr.startswith('TestHyundaiLongitudinal'):

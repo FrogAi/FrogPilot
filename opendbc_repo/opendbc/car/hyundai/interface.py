@@ -128,6 +128,9 @@ class CarInterface(CarInterfaceBase):
       if 0x391 in fingerprint[pt_bus]:
         ret.flags |= HyundaiFlags.HAS_LDA_BUTTON.value
 
+      if ret.flags & HyundaiFlags.CAN_REFRESH_MSGS:
+        ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CAN_REFRESH_MSGS.value
+
       if ret.flags & HyundaiFlags.CAN_CANFD_BLENDED:
         ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CAN_CANFD_BLENDED.value
         if ret.flags & HyundaiFlags.CANFD_LKA_STEER_MSG:
