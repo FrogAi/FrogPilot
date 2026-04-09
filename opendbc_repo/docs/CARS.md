@@ -15,8 +15,8 @@
 |Acura|MDX Hybrid 2017-20|All|[Community](#community)|
 |Acura|RDX 2016-18|AcuraWatch Plus or Advance Package|[Upstream](#upstream)|
 |Acura|RDX 2019-21|All|[Upstream](#upstream)|
-|Acura|RDX 2022-24|All|[Dashcam mode](#dashcam)|
-|Acura|RDX 2025-26|All|[Community](#community)|
+|Acura|RDX 2022-24, 2026|All|[Upstream](#upstream)|
+|Acura|RDX 2025|All|[Community](#community)|
 |Acura|RLX 2017|Advance Package or Technology Package|[Community](#community)|
 |Acura|TLX 2015-17|Advance Package|[Community](#community)|
 |Acura|TLX 2018-20|All|[Community](#community)|

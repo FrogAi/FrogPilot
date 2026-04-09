@@ -1,12 +1,14 @@
 import unittest
+from unittest.mock import Mock, patch
 
 from opendbc.can import CANPacker, CANParser
-from opendbc.car import Bus, gen_empty_fingerprint, structs
+from opendbc.car import Bus, car_helpers, gen_empty_fingerprint, structs
 from opendbc.car.can_definitions import CanData
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.honda.hondacan import CanBus, create_acc_commands, create_brake_command, honda_checksum
 from opendbc.car.honda.interface import CarInterface
 from opendbc.car.honda.values import CAR, DBC, CruiseButtons, HondaFlags, HondaSafetyFlags
+from opendbc.car.vin import VIN_UNKNOWN
 
 
 class TestHondaFingerprint(unittest.TestCase):
@@ -121,10 +123,15 @@ class TestHondaNidecHybrid(unittest.TestCase):
 
 
 class TestHondaInterface(unittest.TestCase):
-  def get_params(self, car, *messages, alpha_long=False, docs=False):
+  def get_params(self, car, *messages, alpha_long=False, docs=False, is_release=False):
     fingerprint = gen_empty_fingerprint()
     fingerprint[0] = dict.fromkeys(messages, 8)
-    return CarInterface.get_params(car, fingerprint, [], alpha_long, False, docs)
+    return CarInterface.get_params(car, fingerprint, [], alpha_long, is_release, docs)
+
+  def get_car_params(self, car, vin, car_fw=(), is_release=False):
+    fingerprinted = (car, gen_empty_fingerprint(), vin, list(car_fw), structs.CarParams.FingerprintSource.fw, True)
+    with patch.object(car_helpers, "fingerprint", return_value=fingerprinted):
+      return car_helpers.get_car(Mock(), Mock(), Mock(), False, is_release).CP
 
   def test_min_enable_speed_manual(self):
     self.assertAlmostEqual(self.get_params(CAR.HONDA_CIVIC_2022).minEnableSpeed, 25.51 * CV.MPH_TO_MS, places=4)
@@ -170,6 +177,23 @@ class TestHondaInterface(unittest.TestCase):
     for car, no_engine_data in ((CAR.ACURA_INTEGRA, True), (CAR.HONDA_CIVIC_2022, False)):
       with self.subTest(car=car):
         self.assertEqual(bool(self.get_params(car).safetyConfigs[0].safetyParam & HondaSafetyFlags.NO_ENGINE_DATA), no_engine_data)
+
+  def test_rdx_model_year(self):
+    # 2022 to 2026, then a VIN that couldn't be read
+    for year_code, steers_on_release in (("N", True), ("P", True), ("R", True), ("S", False), ("T", True), ("0", True)):
+      with self.subTest(year_code=year_code):
+        vin = VIN_UNKNOWN[:9] + year_code + VIN_UNKNOWN[10:]
+        self.assertEqual(self.get_car_params(CAR.ACURA_RDX_3G_MMR, vin, is_release=True).dashcamOnly, not steers_on_release)
+        self.assertFalse(self.get_car_params(CAR.ACURA_RDX_3G_MMR, vin).dashcamOnly)
+
+        modified_eps = [structs.CarParams.CarFw(ecu="eps", fwVersion=b"39990-TJB,A030\x00\x00")]
+        for is_release in (True, False):
+          self.assertTrue(self.get_car_params(CAR.ACURA_RDX_3G_MMR, vin, car_fw=modified_eps, is_release=is_release).dashcamOnly)
+
+    for car in CAR:
+      if car != CAR.ACURA_RDX_3G_MMR:
+        with self.subTest(car=car):
+          self.assertEqual(self.get_car_params(car, VIN_UNKNOWN, is_release=True).dashcamOnly, self.get_params(car, is_release=True).dashcamOnly)
 
 
 class TestHondaHud(unittest.TestCase):

@@ -8,6 +8,7 @@ from opendbc.car.chrysler.values import UNTESTED_PARTS as CHRYSLER_UNTESTED_PART
 from opendbc.car.structs import CarParams, CarParamsT
 from opendbc.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
 from opendbc.car.fw_versions import ObdCallback, get_fw_versions_ordered, get_present_ecus, match_fw_to_car
+from opendbc.car.honda.values import CAR as HONDA_CAR
 from opendbc.car.hyundai.values import UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
 from opendbc.car.mock.values import CAR as MOCK
 from opendbc.car.values import BRANDS
@@ -186,6 +187,10 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
 
   # An update can change what a Tesla's steering message means, so a release only steers one whose version is listed, or that was picked by hand
   if CP.brand == "tesla" and not exact_match and source == CarParams.FingerprintSource.fw and is_release:
+    CP.dashcamOnly = True
+
+  # openpilot can't see whether a 2025's steering recall (NHTSA 25V582) was done
+  if candidate == HONDA_CAR.ACURA_RDX_3G_MMR and is_release and vin[9] == "S":  # model year 2025
     CP.dashcamOnly = True
 
   return interfaces[CP.carFingerprint](CP)
