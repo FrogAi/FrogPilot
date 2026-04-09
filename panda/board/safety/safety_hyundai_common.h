@@ -8,6 +8,7 @@ const int HYUNDAI_PARAM_CAMERA_SCC = 8;
 const int HYUNDAI_PARAM_CANFD_HDA2 = 16;
 const int HYUNDAI_PARAM_ALT_LIMITS = 64; // TODO: shift this down with the rest of the common flags
 const int HYUNDAI_PARAM_FCEV_GAS = 256;
+const int HYUNDAI_PARAM_CAN_REFRESH_MSGS = 1024;
 const int HYUNDAI_PARAM_CAN_CANFD_BLENDED = 4096;
 
 const uint8_t HYUNDAI_PREV_BUTTON_SAMPLES = 8;  // roughly 160 ms
@@ -28,6 +29,7 @@ bool hyundai_longitudinal = false;
 bool hyundai_camera_scc = false;
 bool hyundai_canfd_hda2 = false;
 bool hyundai_alt_limits = false;
+bool hyundai_can_refresh_msgs = false;
 bool hyundai_can_canfd_blended = false;
 uint8_t hyundai_last_button_interaction;  // button messages since the user pressed an enable button
 
@@ -40,6 +42,7 @@ void hyundai_common_init(uint16_t param) {
   hyundai_camera_scc = GET_FLAG(param, HYUNDAI_PARAM_CAMERA_SCC);
   hyundai_canfd_hda2 = GET_FLAG(param, HYUNDAI_PARAM_CANFD_HDA2);
   hyundai_alt_limits = GET_FLAG(param, HYUNDAI_PARAM_ALT_LIMITS);
+  hyundai_can_refresh_msgs = GET_FLAG(param, HYUNDAI_PARAM_CAN_REFRESH_MSGS);
   hyundai_can_canfd_blended = GET_FLAG(param, HYUNDAI_PARAM_CAN_CANFD_BLENDED);
 
   hyundai_last_button_interaction = HYUNDAI_PREV_BUTTON_SAMPLES;

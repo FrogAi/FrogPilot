@@ -53,6 +53,13 @@ const CanMsg HYUNDAI_CAMERA_SCC_TX_MSGS[] = {
   HYUNDAI_COMMON_TX_MSGS(2)
 };
 
+// LFAHDA_MFC is 8 bytes on these
+const CanMsg HYUNDAI_CAMERA_SCC_REFRESH_TX_MSGS[] = {
+  {0x340, 0, 8},  // LKAS11 Bus 0
+  {0x4F1, 2, 4},  // CLU11 Bus 2
+  {0x485, 0, 8},  // LFAHDA_MFC Bus 0
+};
+
 const CanMsg HYUNDAI_CAMERA_SCC_LONG_TX_MSGS[] = {
   HYUNDAI_LONG_COMMON_TX_MSGS(2)
 };
@@ -282,7 +289,7 @@ static void hyundai_rx_hook(const CANPacket_t *to_push) {
     }
 
     // HDA2 cars have the car's own LKAS11 and LFAHDA_MFC on this bus
-    bool stock_ecu_detected = !hyundai_canfd_hda2 && ((addr == 0x340) || (hyundai_can_canfd_blended && (addr == 0x485)));
+    bool stock_ecu_detected = !hyundai_canfd_hda2 && ((addr == 0x340) || ((hyundai_can_refresh_msgs || hyundai_can_canfd_blended) && (addr == 0x485)));
 
     // If openpilot is controlling longitudinal we need to ensure the radar is turned off
     // Enforce by checking we don't see SCC12
@@ -418,7 +425,12 @@ static safety_config hyundai_init(uint16_t param) {
       SET_RX_CHECKS(hyundai_long_rx_checks, ret);
     }
   } else if (hyundai_camera_scc) {
-    ret = BUILD_SAFETY_CFG(hyundai_cam_scc_rx_checks, HYUNDAI_CAMERA_SCC_TX_MSGS);
+    SET_RX_CHECKS(hyundai_cam_scc_rx_checks, ret);
+    if (hyundai_can_refresh_msgs) {
+      SET_TX_MSGS(HYUNDAI_CAMERA_SCC_REFRESH_TX_MSGS, ret);
+    } else {
+      SET_TX_MSGS(HYUNDAI_CAMERA_SCC_TX_MSGS, ret);
+    }
   } else {
     SET_TX_MSGS(HYUNDAI_TX_MSGS, ret);
     if (hyundai_fcev_gas_signal) {
