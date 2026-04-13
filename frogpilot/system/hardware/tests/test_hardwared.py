@@ -1,6 +1,7 @@
 import itertools
 import pytest
 import queue
+import time
 
 import cereal.messaging as messaging
 
@@ -12,6 +13,25 @@ from openpilot.system.hardware import hardwared
 from openpilot.system.version import terms_version, training_version
 
 REQUEST_FRAME = 22
+
+
+class TestFanSpeed:
+  @pytest.mark.parametrize("ignition,expected_fan_speed", [(True, 100), (False, 0)])
+  def test_too_hot(self, mocker, ignition, expected_fan_speed):
+    panda_states = messaging.new_message("pandaStates", 1, valid=True)
+    panda_states.pandaStates[0].ignitionLine = ignition
+    panda_states.pandaStates[0].pandaType = "dos"
+
+    mocker.patch.object(hardwared, "read_tz", return_value=90)
+    mocker.patch.object(messaging.SubMaster, "update", autospec=True,
+                        side_effect=lambda sm, timeout: sm.update_msgs(time.monotonic(), [panda_states.as_reader()]))
+    send = mocker.patch.object(messaging.PubMaster, "send")
+
+    end_event = mocker.Mock()
+    end_event.is_set.side_effect = [False, True]
+    hardwared.hardware_thread(end_event, queue.Queue())
+
+    assert send.call_args.args[1].deviceState.fanSpeedPercentDesired == expected_fan_speed
 
 
 class TestModemRestart:
