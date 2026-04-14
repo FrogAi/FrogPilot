@@ -490,6 +490,7 @@ FW_VERSIONS = {
       b'\xa1  \x08\x02',
       b'\xa1 "\t\x00',
       b'\xa1 "\t\x01',
+      b'\xa1 "\t\x02',
     ],
     (Ecu.eps, 0x746, None): [
       b'\x1b\xc0\x10\x00',
@@ -518,6 +519,7 @@ FW_VERSIONS = {
       b'\xe2,\xa0p\x07',
       b'\xe2,\xa0@\x07',
       b'\xe3,\xa0@\x07',
+      b'\xe3,\xa0p\x07',
     ],
     (Ecu.transmission, 0x7e1, None): [
       b'\xa5\xf6D@\x00',
@@ -525,6 +527,7 @@ FW_VERSIONS = {
       b'\xa5\xfe\xf7@\x00',
       b'\xa5\xfe\xf8@\x00',
       b'\xa7\x8e\xf40\x00',
+      b'\xa7\x8e\xf70\x00',
       b'\xa7\xf6D@\x00',
       b'\xa7\xfe\xf4@\x00',
       b'\xa7\xfe\xf6@\x00',
