@@ -252,6 +252,41 @@ class TestHyundaiFingerprint:
     assert platforms_with_shared_codes == excluded_platforms
 
 
+class TestHyundaiCancelButton:
+  def setup_car(self, candidate, addresses):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = addresses
+
+    CI = CarInterface(CarInterface.get_params(candidate, fingerprint, [], False, False), CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+
+    return CI
+
+  def cancel(self, CI, cancel, frames, message):
+    CC = car.CarControl.new_message()
+    CC.cruiseControl.cancel = cancel
+
+    return [frame for frame in range(frames) if message in [address for address, *_ in CI.apply(CC.as_reader(), 0)[1]]]
+
+  @pytest.mark.parametrize("candidate, addresses, message, sent", [
+    (CAR.HYUNDAI_IONIQ_5, {}, 0x1A0, [0, 26]),  # CANFD_ALT_BUTTONS, canceled with the ACC message
+    (CAR.HYUNDAI_IONIQ_5, {0x1CF: 8}, 0x1CF, [10]),
+    (CAR.HYUNDAI_SONATA, {}, 0x4F1, list(range(10, 30))),
+  ])
+  def test_delay(self, candidate, addresses, message, sent):
+    CI = self.setup_car(candidate, addresses)
+
+    assert self.cancel(CI, False, 50, message) == []
+    assert self.cancel(CI, True, 30, message) == sent
+
+  def test_released(self):
+    CI = self.setup_car(CAR.HYUNDAI_SONATA, {})
+
+    for _ in range(2):
+      assert self.cancel(CI, True, 10, 0x4F1) == []
+      assert self.cancel(CI, False, 1, 0x4F1) == []
+
+
 class TestHyundaiCanfdButtons:
   def test_paused_message(self):
     fingerprint = gen_empty_fingerprint()
