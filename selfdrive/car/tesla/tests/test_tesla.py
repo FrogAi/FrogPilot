@@ -1,19 +1,64 @@
 import pytest
+import re
 
 from cereal import car
 from opendbc.can.packer import CANPacker
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.tesla.carcontroller import CarController
 from openpilot.selfdrive.car.tesla.carstate import CarState
+from openpilot.selfdrive.car.tesla.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.tesla.interface import CarInterface
 from openpilot.selfdrive.car.tesla.radar_interface import RADAR_MSG_COUNT, RADAR_START_ADDR, RadarInterface
 from openpilot.selfdrive.car.tesla.values import CANBUS, CAR, DBC
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
+Ecu = car.CarParams.Ecu
 EventName = car.CarEvent.EventName
+
+# Fields prefixed unknown_* we observe structurally but don't know the meaning of.
+# Only `platform` has evidence-backed semantic meaning (matches car_model in FW_VERSIONS).
+#
+# unknown_prefix is everything before the comma; we don't split it because we don't know what its
+# parts mean, but observed shape is: <family>_<package>_<triplet> (<build>), e.g.
+#   TeMYG4 _ Main     _ 0.0.0 (78)     or     TeM3 _ SP_XP002p2 _ 0.0.0 (23)
+#   family   package    triplet build           family  package    triplet build
+#
+# After the comma, the version string decomposes into:
+#   platform             : E/Y = car model (Model 3 / Y). The only field with known meaning.
+#   variant_code         : differentiator WITHIN a platform — hardware/trim/calibration bits packed
+#                          into <digit?><letters?><3-digit series>, e.g. '4HP015', '4003', 'L014',
+#                          'PR003'. We don't fully know what the parts mean individually, but the
+#                          whole string identifies a specific variant within the car model.
+#   software_major/minor : numeric components after the first '.' — conventional release numbers.
+#                          minor is optional (e.g. 'E4S014.27' has no minor).
+#
+# Example full parse of 'TeMYG4_Main_0.0.0 (78),E4HP015.05.0':
+#   unknown_prefix='TeMYG4_Main_0.0.0 (78)'
+#   platform=E  variant_code=4HP015  software_major=05  software_minor=0
+FW_RE = re.compile(
+  rb'^(?P<unknown_prefix>.+),' +
+  rb'(?P<platform>[EY])' +
+  rb'(?P<variant_code>\d?[A-Z]*\d{3})' +
+  rb'\.(?P<software_major>\d+)' +
+  rb'(?:\.(?P<software_minor>\d+))?$'
+)
+
+PLATFORM_TO_CAR = {
+  b'E': CAR.TESLA_MODEL_3,
+  b'Y': CAR.TESLA_MODEL_Y,
+}
 
 
 class TestTeslaFingerprint:
+  def test_fw_platform_code(self):
+    # Every EPS FW must parse and its platform letter must match the car it's filed under.
+    for car_model, ecus in FW_VERSIONS.items():
+      for fw in ecus.get((Ecu.eps, 0x730, None), []):
+        m = FW_RE.match(fw)
+
+        assert m is not None, f"Unparsable FW: {fw}"
+        assert PLATFORM_TO_CAR[m['platform']] == car_model, f"Platform letter {m['platform']!r} != {car_model}: {fw}"
+
   def test_radar_detection(self):
     # Test radar availability detection for cars with radar DBC defined
     for radar in (True, False):
