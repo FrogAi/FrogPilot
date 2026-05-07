@@ -49,6 +49,7 @@ class CarState(CarStateBase):
     self.is_metric = False
     self.buttons_counter = 0
 
+    self.buttons_alt_msg = {}
     self.cruise_info = {}
 
     # On some cars, CLU15->CF_Clu_VehicleSpeed can oscillate faster than the dash updates. Sample at 5 Hz
@@ -256,6 +257,9 @@ class CarState(CarStateBase):
     self.main_buttons.extend(cp.vl_all[self.cruise_btns_msg_canfd]["ADAPTIVE_CRUISE_MAIN_BTN"])
     self.buttons_counter = cp.vl[self.cruise_btns_msg_canfd]["COUNTER"]
     ret.accFaulted = cp.vl["TCS"]["ACCEnable"] != 0  # 0 ACC CONTROL ENABLED, 1-3 ACC CONTROL DISABLED
+
+    if self.CP.flags & HyundaiFlags.CANFD_ALT_BUTTONS:
+      self.buttons_alt_msg = copy.copy(cp.vl["CRUISE_BUTTONS_ALT"])
 
     if self.CP.flags & HyundaiFlags.CCNC:
       self.ccnc_161 = copy.copy(cp_cam.vl["CCNC_0x161"])

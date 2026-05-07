@@ -204,14 +204,14 @@ class TestHyundaiFingerprint:
       assert bool(CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_CANFD_CCNC) == ccnc
       assert not (ccnc and (CP.openpilotLongitudinalControl or CP.dashcamOnly))
 
-    # with HDA II only the Kona Electric and the cars steered by angle are supported
+    # with HDA II only the Kona Electric, the 2025 Carnival, and the cars steered by angle are supported
     for car_model in CCNC_CAR:
       for lka_msg in (0x50, 0x110):
         fingerprint = gen_empty_fingerprint()
         fingerprint[CanBus(None, fingerprint).CAM][lka_msg] = 32
         CP = CarInterface.get_params(car_model, fingerprint, [car.CarParams.CarFw(ecu=Ecu.adas)], True, False)
         angle = CP.flags & HyundaiFlags.CANFD_ANGLE_STEERING
-        assert CP.dashcamOnly != (lka_msg == 0x110 if angle else car_model == CAR.HYUNDAI_KONA_EV_2ND_GEN)
+        assert CP.dashcamOnly != (lka_msg == 0x110 if angle else car_model in (CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.KIA_CARNIVAL_2025))
         assert not CP.experimentalLongitudinalAvailable
         assert not CP.flags & HyundaiFlags.CCNC
         assert not CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_CANFD_CCNC
@@ -229,7 +229,7 @@ class TestHyundaiFingerprint:
         CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([blinkers])])
         assert CS.leftBlinker and not CS.rightBlinker, car_model
 
-  @pytest.mark.parametrize("car_model, steer_addr, mdps_status", [(CAR.HYUNDAI_SANTA_FE_5TH_GEN, 0xCB, (1, 1, 0)), (CAR.KIA_K5_2025, 0x12A, (2, 0, 1))])
+  @pytest.mark.parametrize("car_model, steer_addr, mdps_status", [(CAR.HYUNDAI_SANTA_FE_5TH_GEN, 0xCB, (1, 1, 0)), (CAR.KIA_CARNIVAL_2025, 0x12A, (2, 0, 1))])
   def test_ccnc_messages(self, car_model, steer_addr, mdps_status):
     CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], False, False)
     CAN = CanBus(CP)
@@ -599,6 +599,36 @@ class TestHyundaiCancelButton:
 
 
 class TestHyundaiCanfdButtons:
+  # only the 2025 Carnival is known to lack CRUISE_BUTTONS, which can be quiet while fingerprinting on the others
+  @pytest.mark.parametrize("car_model, messages, alt_buttons", [
+    (CAR.HYUNDAI_IONIQ_5, {}, False),
+    (CAR.KIA_CARNIVAL_2025, {}, True),
+    (CAR.KIA_CARNIVAL_2025, {0x1CF: 8}, False),
+  ])
+  def test_hda2_alt_buttons(self, car_model, messages, alt_buttons):
+    CP = CarInterface.get_params(car_model, gen_empty_fingerprint() | {1: messages, 2: {0x50: 16}}, [], False, False)
+
+    assert bool(CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_CANFD_ALT_BUTTONS) == alt_buttons
+
+  @pytest.mark.parametrize("control, button", [("cancel", Buttons.CANCEL), ("resume", Buttons.RES_ACCEL)])
+  def test_hda2_alt_buttons_messages(self, control, button):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x110] = 32
+    CP = CarInterface.get_params(CAR.KIA_CARNIVAL_2025, fingerprint, [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("CRUISE_BUTTONS_ALT", 0)], 1)
+
+    car_values = {sig: 1 for sig in parser.vl["CRUISE_BUTTONS_ALT"] if sig != "CHECKSUM"} | {"COUNTER": 255, "CRUISE_BUTTONS": 0}
+    CC = car.CarControl.new_message(cruiseControl={control: True})
+    CI.update(CC, [can_list_to_can_capnp([packer.make_can_msg("CRUISE_BUTTONS_ALT", 1, car_values)])])
+    sends = [send for _ in range(30) for send in CI.apply(CC.as_reader(), 1)[1]]
+
+    # everything but the button and the counter is as the car sent it
+    parser.update_strings([can_list_to_can_capnp(sends)])
+    sent_values = car_values | {"COUNTER": 0, "CRUISE_BUTTONS": button}
+    assert {sig: parser.vl["CRUISE_BUTTONS_ALT"][sig] for sig in sent_values} == sent_values
+
   def test_paused_message(self):
     fingerprint = gen_empty_fingerprint()
     fingerprint[0][0x1CF] = 8
@@ -768,8 +798,8 @@ class TestHyundaiRelease:
   @parameterized.expand([(CAR.GENESIS_G80_2ND_GEN,), (CAR.HYUNDAI_ELANTRA_2024,), (CAR.HYUNDAI_ELANTRA_HEV_2024,), (CAR.HYUNDAI_KONA_2ND_GEN,),
                          (CAR.HYUNDAI_KONA_HEV_2ND_GEN,), (CAR.HYUNDAI_PALISADE_2023,), (CAR.HYUNDAI_SANTA_CRUZ_2025,), (CAR.HYUNDAI_SONATA_2024,),
                          (CAR.HYUNDAI_SONATA_HEV_2024,), (CAR.HYUNDAI_SONATA_LF_HYBRID,), (CAR.HYUNDAI_TUCSON_2025,), (CAR.HYUNDAI_TUCSON_HEV_2025,),
-                         (CAR.HYUNDAI_TUCSON_PHEV_2025,), (CAR.KIA_CEED_SPORTSWAGON,), (CAR.KIA_K4_2025,), (CAR.KIA_K5_2025,), (CAR.KIA_K5_HEV_2024,),
-                         (CAR.KIA_SORENTO_2024,)])
+                         (CAR.HYUNDAI_TUCSON_PHEV_2025,), (CAR.KIA_CARNIVAL_2025,), (CAR.KIA_CEED_SPORTSWAGON,), (CAR.KIA_K4_2025,), (CAR.KIA_K5_2025,),
+                         (CAR.KIA_K5_HEV_2024,), (CAR.KIA_SORENTO_2024,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)

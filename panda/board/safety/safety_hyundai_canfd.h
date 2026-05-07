@@ -30,6 +30,18 @@ const CanMsg HYUNDAI_CANFD_HDA2_ALT_STEERING_TX_MSGS[] = {
   {0x362, 0, 32}, // CAM_0x362
 };
 
+const CanMsg HYUNDAI_CANFD_HDA2_ALT_BUTTONS_TX_MSGS[] = {
+  {0x50, 0, 16},  // LKAS
+  {0x1AA, 1, 16}, // CRUISE_BUTTONS_ALT
+  {0x2A4, 0, 24}, // CAM_0x2A4
+};
+
+const CanMsg HYUNDAI_CANFD_HDA2_ALT_BUTTONS_ALT_STEERING_TX_MSGS[] = {
+  {0x110, 0, 32}, // LKAS_ALT
+  {0x1AA, 1, 16}, // CRUISE_BUTTONS_ALT
+  {0x362, 0, 32}, // CAM_0x362
+};
+
 const CanMsg HYUNDAI_CANFD_HDA2_LONG_TX_MSGS[] = {
   {0x50, 0, 16},  // LKAS
   {0x1CF, 1, 8},  // CRUISE_BUTTON
@@ -144,10 +156,14 @@ RxCheck hyundai_canfd_radar_scc_alt_buttons_rx_checks[] = {
 
 // *** HDA2 checks ***
 // E-CAN is on bus 1, ADAS unit sends SCC messages on HDA2.
-// Does not use the alt buttons message
 RxCheck hyundai_canfd_hda2_rx_checks[] = {
   HYUNDAI_CANFD_COMMON_RX_CHECKS(1)
   HYUNDAI_CANFD_BUTTONS_ADDR_CHECK(1)
+  HYUNDAI_CANFD_SCC_ADDR_CHECK(1)
+};
+RxCheck hyundai_canfd_hda2_alt_buttons_rx_checks[] = {
+  HYUNDAI_CANFD_COMMON_RX_CHECKS(1)
+  HYUNDAI_CANFD_ALT_BUTTONS_ADDR_CHECK(1)
   HYUNDAI_CANFD_SCC_ADDR_CHECK(1)
 };
 RxCheck hyundai_canfd_hda2_long_rx_checks[] = {
@@ -374,8 +390,13 @@ static bool hyundai_canfd_tx_hook(const CANPacket_t *to_send) {
   }
 
   // cruise buttons check
-  if (addr == 0x1cf) {
-    int button = GET_BYTE(to_send, 2) & 0x7U;
+  if ((addr == 0x1cf) || (addr == 0x1aa)) {
+    int button = 0;
+    if (addr == 0x1cf) {
+      button = GET_BYTE(to_send, 2) & 0x7U;
+    } else {
+      button = (GET_BYTE(to_send, 4) >> 4) & 0x7U;
+    }
     bool is_cancel = (button == HYUNDAI_BTN_CANCEL);
     bool is_resume = (button == HYUNDAI_BTN_RESUME);
 
@@ -481,7 +502,14 @@ static safety_config hyundai_canfd_init(uint16_t param) {
       }
     }
   } else {
-    if (hyundai_canfd_hda2) {
+    if (hyundai_canfd_hda2 && hyundai_canfd_alt_buttons) {
+      SET_RX_CHECKS(hyundai_canfd_hda2_alt_buttons_rx_checks, ret);
+      if (hyundai_canfd_hda2_alt_steering) {
+        SET_TX_MSGS(HYUNDAI_CANFD_HDA2_ALT_BUTTONS_ALT_STEERING_TX_MSGS, ret);
+      } else {
+        SET_TX_MSGS(HYUNDAI_CANFD_HDA2_ALT_BUTTONS_TX_MSGS, ret);
+      }
+    } else if (hyundai_canfd_hda2) {
       ret = hyundai_canfd_hda2_alt_steering ? BUILD_SAFETY_CFG(hyundai_canfd_hda2_rx_checks, HYUNDAI_CANFD_HDA2_ALT_STEERING_TX_MSGS) : \
                                               BUILD_SAFETY_CFG(hyundai_canfd_hda2_rx_checks, HYUNDAI_CANFD_HDA2_TX_MSGS);
     } else if (!hyundai_camera_scc) {
