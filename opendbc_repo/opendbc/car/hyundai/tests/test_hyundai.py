@@ -214,14 +214,14 @@ class TestHyundaiFingerprint(unittest.TestCase):
       assert bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_CCNC) == ccnc
       assert not (ccnc and (CP.openpilotLongitudinalControl or CP.dashcamOnly))
 
-    # with HDA II (LKA steering) only the Kona Electric and the cars steered by angle are supported
+    # with HDA II (LKA steering) only the Kona Electric, the 2025 Carnival, and the cars steered by angle are supported
     for car_model in CCNC_CAR:
       for lka_msg in (0x50, 0x110):
         fingerprint = gen_empty_fingerprint()
         fingerprint[CanBus(None, fingerprint).CAM][lka_msg] = 32
         CP = CarInterface.get_params(car_model, fingerprint, [CarParams.CarFw(ecu=Ecu.adas)], True, False, False)
         angle = car_model.config.flags & HyundaiFlags.CANFD_ANGLE_STEERING
-        assert CP.dashcamOnly != (lka_msg == 0x110 if angle else car_model == CAR.HYUNDAI_KONA_EV_2ND_GEN)
+        assert CP.dashcamOnly != (lka_msg == 0x110 if angle else car_model in (CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.KIA_CARNIVAL_2025))
         assert not CP.alphaLongitudinalAvailable
         assert not CP.flags & HyundaiFlags.CCNC
         assert not CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_CCNC
@@ -240,7 +240,7 @@ class TestHyundaiFingerprint(unittest.TestCase):
         CS = CI.update([(1, [CanData(*packer.make_can_msg("BLINKERS", CanBus(CP).ECAN, {"LEFT_LAMP_ALT": 1}))])])
         assert CS.leftBlinker and not CS.rightBlinker, car_model
 
-  @parameterized("car_model, steer_addr, mdps_status", [(CAR.HYUNDAI_SANTA_FE_5TH_GEN, 0xCB, (1, 1, 0)), (CAR.KIA_K5_2025, 0x12A, (2, 0, 1))])
+  @parameterized("car_model, steer_addr, mdps_status", [(CAR.HYUNDAI_SANTA_FE_5TH_GEN, 0xCB, (1, 1, 0)), (CAR.KIA_CARNIVAL_2025, 0x12A, (2, 0, 1))])
   def test_ccnc_messages(self, car_model, steer_addr, mdps_status):
     CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], False, False, False)
     CAN = CanBus(CP)
@@ -367,6 +367,62 @@ class TestHyundaiFingerprint(unittest.TestCase):
     assert (0x4F1, 4, 1) in {(addr, len(dat), bus) for addr, dat, bus in sendcan}
     parser_pt.update([(1, sendcan)])
     assert parser_pt.vl["CLU11"]["CF_Clu_CruiseSwState"] == Buttons.CANCEL
+
+  def test_lka_steering_alt_buttons(self):
+    # only the 2025 Carnival is known to lack CRUISE_BUTTONS, which can be quiet while fingerprinting on the others
+    for car_model in cars_with(HyundaiFlags.CANFD):
+      for lka_msg in (0x50, 0x110):
+        for has_buttons in (True, False):
+          fingerprint = gen_empty_fingerprint()
+          fingerprint[2][lka_msg] = 32
+          if has_buttons:
+            fingerprint[1][0x1cf] = 8
+          CP = CarInterface.get_params(car_model, fingerprint, [], False, False, False)
+          alt_buttons = car_model == CAR.KIA_CARNIVAL_2025 and not has_buttons
+          assert bool(CP.flags & HyundaiFlags.CANFD_ALT_BUTTONS) == alt_buttons
+          assert bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_ALT_BUTTONS) == alt_buttons
+
+  def test_lka_steering_alt_buttons_messages(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x110] = 32
+    CP = CarInterface.get_params(CAR.KIA_CARNIVAL_2025, fingerprint, [], False, False, False)
+    packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+
+    # the cancel button is a pause/resume toggle, so it waits for the car to cancel by itself
+    for control, button, delay in (("cancel", Buttons.CANCEL, CANCEL_BUTTON_DELAY_FRAMES), ("resume", Buttons.RES_ACCEL, 0)):
+      parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("CRUISE_BUTTONS_ALT", 0)], 1)
+      car_values = {sig: 1 for sig in parser.vl["CRUISE_BUTTONS_ALT"] if sig != "CHECKSUM"} | {"COUNTER": 255, "CRUISE_BUTTONS": 0}
+      CI = CarInterface(CP)
+      CI.update([])
+      CI.update([(1, [CanData(*packer.make_can_msg("CRUISE_BUTTONS_ALT", 1, car_values))])])
+      for _ in range(30):
+        CI.apply(CarControl().as_reader(), 1)
+
+      CC = CarControl()
+      setattr(CC.cruiseControl, control, True)
+      for frame in range(delay + 1):
+        _, sendcan = CI.apply(CC.as_reader(), 1)
+        # not SCC_CONTROL (0x1A0) or CRUISE_BUTTONS (0x1CF)
+        sent = {(addr, len(dat), bus) for addr, dat, bus in sendcan if addr in (0x1A0, 0x1AA, 0x1CF)}
+        assert sent == ({(0x1AA, 16, 1)} if frame == delay else set())
+
+      # everything but the button and the counter is as the car sent it
+      parser.update([(1, sendcan)])
+      sent_values = car_values | {"COUNTER": 0, "CRUISE_BUTTONS": button}
+      assert {sig: parser.vl["CRUISE_BUTTONS_ALT"][sig] for sig in sent_values} == sent_values
+
+  def test_carnival_2025_dashcam(self):
+    # gas and hybrid, with and without HDA II (LKA steering)
+    for hybrid in (True, False):
+      for lka_steering in (True, False):
+        fingerprint = gen_empty_fingerprint()
+        if hybrid:
+          fingerprint[1 if lka_steering else 0][0xFA] = 16
+        if lka_steering:
+          fingerprint[2][0x110] = 32
+        for is_release in (True, False):
+          CP = CarInterface.get_params(CAR.KIA_CARNIVAL_2025, fingerprint, [], False, is_release, False)
+          assert CP.dashcamOnly == is_release
 
   def test_untested_parts(self):
     # only cars recognized by a new version are held back, and only on release branches

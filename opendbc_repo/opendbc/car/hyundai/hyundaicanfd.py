@@ -93,7 +93,12 @@ def create_suppress_lfa(packer, CAN, lfa_block_msg, lka_steering_alt):
   return packer.make_can_msg(suppress_msg, CAN.ACAN, values)
 
 
-def create_buttons(packer, CP, CAN, cnt, btn):
+def create_buttons(packer, CP, CAN, cnt, btn, buttons_alt_msg):
+  if CP.flags & HyundaiFlags.CANFD_ALT_BUTTONS:
+    # The alt message also has settings such as the distance unit, so everything else in it is kept
+    values = buttons_alt_msg | {"COUNTER": cnt, "CRUISE_BUTTONS": btn}
+    return packer.make_can_msg("CRUISE_BUTTONS_ALT", CAN.ECAN, values)
+
   values = {
     "COUNTER": cnt,
     "SET_ME_1": 1,

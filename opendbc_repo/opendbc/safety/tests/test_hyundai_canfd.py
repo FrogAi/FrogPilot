@@ -28,6 +28,9 @@ ALL_GAS_EV_HYBRID_COMBOS = [
   {"GAS_MSG": ("ACCELERATOR_ALT", "ACCELERATOR_PEDAL"), "SCC_BUS": 2, "EXTRA_SAFETY_PARAM": HyundaiSafetyFlags.HYBRID_GAS | HyundaiSafetyFlags.CAMERA_SCC},
 ]
 
+# LKA steering cars have SCC_CONTROL with the rest of the car's messages, on bus 1
+LKA_GAS_EV_HYBRID_COMBOS = [c | {"SCC_BUS": 1} for c in ALL_GAS_EV_HYBRID_COMBOS if c["SCC_BUS"] == 0]
+
 
 # the parts that don't depend on how the car is steered
 class TestHyundaiCanfdCommonBase(hyundai_common.HyundaiButtonBase, common.CarSafetyTest):
@@ -83,6 +86,13 @@ class TestHyundaiCanfdCommonBase(hyundai_common.HyundaiButtonBase, common.CarSaf
     # driver override is engaged
     self._rx(self.packer.make_can_msg_safety("SCC_CONTROL", self.SCC_BUS, {"ACCMode": 2}))
     self.assertTrue(self.safety.get_cruise_engaged_prev())
+
+  def test_buttons_tx_msg(self):
+    # only LKA steering cars without CRUISE_BUTTONS send the alt buttons message
+    alt_buttons = bool(self.SAFETY_PARAM & HyundaiSafetyFlags.CANFD_LKA_STEER_MSG and self.SAFETY_PARAM & HyundaiSafetyFlags.CANFD_ALT_BUTTONS)
+    self.safety.set_controls_allowed(True)
+    for msg, allowed in (("CRUISE_BUTTONS", not alt_buttons), ("CRUISE_BUTTONS_ALT", alt_buttons)):
+      self.assertEqual(allowed, self._tx(self.packer.make_can_msg_safety(msg, self.BUTTONS_TX_BUS, {"CRUISE_BUTTONS": hyundai_common.Buttons.RESUME})))
 
   def test_ccnc_tx(self):
     # the ccNC messages are only allowed with CANFD_CCNC, also without controls allowed
@@ -257,6 +267,61 @@ class TestHyundaiCanfdLKASteeringAltEV(TestHyundaiCanfdBase):
   SCC_BUS = 1
   STEER_MSG = "LKAS_ALT"
   GAS_MSG = ("ACCELERATOR", "ACCELERATOR_PEDAL")
+
+
+# LKA steering without CRUISE_BUTTONS, e.g. the 2025 Kia Carnival with HDA II
+class TestHyundaiCanfdLKASteeringAltButtonsBase(TestHyundaiCanfdBase):
+
+  EXTRA_SAFETY_PARAM: int
+
+  @classmethod
+  def setUpClass(cls):
+    super().setUpClass()
+    if cls.__name__ in ("TestHyundaiCanfdLKASteeringAltButtons", "TestHyundaiCanfdLKASteeringAltAltButtons"):
+      raise unittest.SkipTest
+
+  @property
+  def SAFETY_PARAM(self):
+    return HyundaiSafetyFlags.CANFD_LKA_STEER_MSG | HyundaiSafetyFlags.CANFD_ALT_BUTTONS | self.EXTRA_SAFETY_PARAM
+
+  def _button_msg(self, buttons, main_button=0, bus=None):
+    if bus is None:
+      bus = self.PT_BUS
+    values = {
+      "CRUISE_BUTTONS": buttons,
+      "ADAPTIVE_CRUISE_MAIN_BTN": main_button,
+    }
+    return self.packer.make_can_msg_safety("CRUISE_BUTTONS_ALT", bus, values)
+
+  def test_button_send_values(self):
+    # cancel only while cruise is engaged, resume only while controls are allowed, and no other value
+    for cruise_engaged in (True, False):
+      self._rx(self._pcm_status_msg(cruise_engaged))
+      for controls_allowed in (True, False):
+        self.safety.set_controls_allowed(controls_allowed)
+        allowed = {btn for btn in range(8) if self._tx(self._button_msg(btn, bus=self.BUTTONS_TX_BUS))}
+        expected = set()
+        if cruise_engaged:
+          expected.add(hyundai_common.Buttons.CANCEL)
+        if controls_allowed:
+          expected.add(hyundai_common.Buttons.RESUME)
+        self.assertEqual(expected, allowed)
+
+
+@parameterized_class(LKA_GAS_EV_HYBRID_COMBOS)
+class TestHyundaiCanfdLKASteeringAltButtons(TestHyundaiCanfdLKASteeringAltButtonsBase, TestHyundaiCanfdLKASteeringEV):
+
+  TX_MSGS = [[0x50, 0], [0x1AA, 1], [0x2A4, 0]]
+
+
+@parameterized_class(LKA_GAS_EV_HYBRID_COMBOS)
+class TestHyundaiCanfdLKASteeringAltAltButtons(TestHyundaiCanfdLKASteeringAltButtonsBase, TestHyundaiCanfdLKASteeringAltEV):
+
+  TX_MSGS = [[0x110, 0], [0x1AA, 1], [0x362, 0]]
+
+  @property
+  def SAFETY_PARAM(self):
+    return super().SAFETY_PARAM | HyundaiSafetyFlags.CANFD_LKA_STEER_MSG_ALT
 
 
 # steering with an angle instead of a torque

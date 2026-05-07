@@ -720,6 +720,14 @@ class CAR(Platforms):
     CarSpecs(wheelbase=3.09, steerRatio=14.23),
     flags=HyundaiFlags.CANFD_RADAR_SCC,
   )
+  KIA_CARNIVAL_2025 = HyundaiCanFDPlatformConfig(
+    [
+      HyundaiCarDocs("Kia Carnival Hybrid (with HDA II) 2026", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_q])),
+    ],
+    CarSpecs(wheelbase=3.09, steerRatio=17.5),
+    # openpilot longitudinal isn't offered, since the cruise HUD in the ccNC messages doesn't follow openpilot
+    flags=HyundaiFlags.CANFD_NO_RADAR_DISABLE,
+  )
 
   # Genesis
   GENESIS_GV60_EV_1ST_GEN = HyundaiCanFDPlatformConfig(
@@ -903,9 +911,10 @@ CANFD_FUZZY_WHITELIST = {CAR.KIA_SORENTO_4TH_GEN, CAR.KIA_SORENTO_HEV_4TH_GEN, C
                          CAR.KIA_CARNIVAL_4TH_GEN}
 
 # Cars with ccNC, with either steering type
-CCNC_CAR = {CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_SANTA_CRUZ_2025, CAR.HYUNDAI_SANTA_FE_5TH_GEN,
-            CAR.HYUNDAI_SANTA_FE_HEV_5TH_GEN, CAR.HYUNDAI_SONATA_2024, CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025,
-            CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_K4_2025, CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024}
+CCNC_CAR = {CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN, CAR.HYUNDAI_SANTA_CRUZ_2025,
+            CAR.HYUNDAI_SANTA_FE_5TH_GEN, CAR.HYUNDAI_SANTA_FE_HEV_5TH_GEN, CAR.HYUNDAI_SONATA_2024, CAR.HYUNDAI_SONATA_HEV_2024,
+            CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025, CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_CARNIVAL_2025, CAR.KIA_K4_2025,
+            CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024}
 
 # List of ECUs expected to have platform codes, camera and radar should exist on all cars
 # TODO: use abs, it has the platform code and part number on many platforms

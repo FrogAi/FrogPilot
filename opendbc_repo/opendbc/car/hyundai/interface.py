@@ -55,6 +55,9 @@ class CarInterface(CarInterfaceBase):
         ret.flags |= HyundaiFlags.CANFD_LKA_STEER_MSG.value
         if 0x110 in fingerprint[CAN.CAM]:
           ret.flags |= HyundaiFlags.CANFD_LKA_STEER_MSG_ALT.value
+        # Not checked on other LKA steering cars, since the ECU sending 0x1cf can go quiet during fingerprinting
+        if candidate == CAR.KIA_CARNIVAL_2025 and 0x1cf not in fingerprint[CAN.ECAN]:
+          ret.flags |= HyundaiFlags.CANFD_ALT_BUTTONS.value
       else:
         # no LKA steering
         if 0x1cf not in fingerprint[CAN.ECAN]:
@@ -183,12 +186,12 @@ class CarInterface(CarInterfaceBase):
     if candidate in (CAR.GENESIS_GV80_2025, CAR.HYUNDAI_IONIQ_5_PE, CAR.HYUNDAI_IONIQ_9, CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_HEV_2ND_GEN,
                      CAR.HYUNDAI_PALISADE_2023, CAR.HYUNDAI_SANTA_CRUZ_2025, CAR.HYUNDAI_SANTA_FE_5TH_GEN, CAR.HYUNDAI_SANTA_FE_HEV_5TH_GEN,
                      CAR.HYUNDAI_SONATA_2024, CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025,
-                     CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_EV6_2025, CAR.KIA_EV9, CAR.KIA_K4_2025, CAR.KIA_K5_2025,
-                     CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024) and is_release:
+                     CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_CARNIVAL_2025, CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_EV6_2025, CAR.KIA_EV9, CAR.KIA_K4_2025,
+                     CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024) and is_release:
       ret.dashcamOnly = True
 
-    # TODO: of the ccNC cars steered by torque, only the Kona Electric is supported with HDA II (LKA steering)
-    if candidate in CCNC_CAR - {CAR.HYUNDAI_KONA_EV_2ND_GEN} and ret.flags & HyundaiFlags.CANFD_LKA_STEER_MSG and \
+    # Of the ccNC cars steered by torque, only the Kona Electric and the 2025 Carnival are supported with HDA II (LKA steering)
+    if candidate in CCNC_CAR - {CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.KIA_CARNIVAL_2025} and ret.flags & HyundaiFlags.CANFD_LKA_STEER_MSG and \
        not ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING:
       ret.dashcamOnly = True
 
