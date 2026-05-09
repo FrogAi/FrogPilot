@@ -208,6 +208,7 @@ struct CarState {
   stockFcw @31 :Bool;
   espDisabled @32 :Bool;
   espActive @51 :Bool;
+  vehicleSensorsInvalid @52 :Bool;  # invalid steering angle readings, etc.
   accFaulted @42 :Bool;
   carFaultedNonCritical @47 :Bool;  # some ECU is faulted, but car remains controllable
 
@@ -300,7 +301,6 @@ struct CarState {
   canRcvTimeoutDEPRECATED @49 :Bool;
 
   # Where newer openpilot has fields 0.9.7 doesn't fill, so the ones after them stay in the same place in a log
-  reserved52 @52 :Bool;
   reserved53 @53 :Float32;
   reserved54 @54 :Float32;
   reserved56 @56 :Bool;

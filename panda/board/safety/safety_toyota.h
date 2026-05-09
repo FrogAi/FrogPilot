@@ -77,7 +77,7 @@ const CanMsg TOYOTA_SECOC_LONG_TX_MSGS[] = {
 };
 
 #define TOYOTA_COMMON_RX_CHECKS(lta)                                                                        \
-  {.msg = {{ 0xaa, 0, 8, .check_checksum = false, .frequency = 83U}, { 0 }, { 0 }}},                        \
+  {.msg = {{ 0xaa, 0, 8, .check_checksum = false, .quality_flag = true, .frequency = 83U}, { 0 }, { 0 }}},  \
   {.msg = {{0x260, 0, 8, .check_checksum = true, .quality_flag = (lta), .frequency = 50U}, { 0 }, { 0 }}},  \
 
 #define TOYOTA_RX_CHECKS(lta)                                                                               \
@@ -150,6 +150,16 @@ static bool toyota_get_quality_flag_valid(const CANPacket_t *to_push) {
   if (addr == 0x260) {
     valid = !GET_BIT(to_push, 3U);  // STEER_ANGLE_INITIALIZING
   }
+  if (addr == 0xaa) {  // WHEEL_SPEEDS
+    // each wheel speed is 1-bit fault + 15-bit speed
+    valid = true;
+    for (uint8_t i = 0U; i < 4U; i += 1U) {
+      if (GET_BIT(to_push, (i * 16U) + 7U)) {  // WHEEL_SPEED_xx_FAULT
+        valid = false;
+        break;
+      }
+    }
+  }
   return valid;
 }
 
@@ -220,7 +230,7 @@ static void toyota_rx_hook(const CANPacket_t *to_push) {
       int speed = 0;
       // sum 4 wheel speeds. conversion: raw * 0.01 - 67.67
       for (uint8_t i = 0U; i < 8U; i += 2U) {
-        int wheel_speed = (GET_BYTE(to_push, i) << 8U) | GET_BYTE(to_push, (i + 1U));
+        int wheel_speed = ((GET_BYTE(to_push, i) & 0x7FU) << 8U) | GET_BYTE(to_push, (i + 1U));
         speed += wheel_speed - 6767;
       }
       // check that all wheel speeds are at zero value

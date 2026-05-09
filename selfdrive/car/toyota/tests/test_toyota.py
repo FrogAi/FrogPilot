@@ -83,6 +83,19 @@ def toyota_params(candidate, smart_dsu=False):
   return CarInterface.get_params(candidate, fingerprint, [], False, False)
 
 
+def update_wheel_speeds(CI, wheel_speeds, fault_bytes=()):
+  values = {f"WHEEL_SPEED_{wheel}": wheel_speeds.get(wheel, 0.) for wheel in ("FL", "FR", "RL", "RR")}
+  address, t, dat, bus = CANPacker(DBC[CI.CP.carFingerprint]["pt"]).make_can_msg("WHEEL_SPEEDS", 0, values)
+
+  dat = bytearray(dat)
+  for byte in fault_bytes:
+    dat[byte] |= 0x80
+
+  CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([(address, t, bytes(dat), bus)])])
+
+  return CS, [event.name for event in CS.events]
+
+
 class TestToyotaInterfaces:
   def test_car_sets(self):
     assert len(ANGLE_CONTROL_CAR - TSS2_CAR) == 0
@@ -354,3 +367,23 @@ class TestToyotaSecOC:
             message_counts[message[0]] += 1
 
       assert message_counts == {0x131: 3, 0x183: 2, 0x2E4: 6}
+
+
+class TestToyotaWheelSpeeds:
+  @parameterized.expand(sorted({DBC[platform]["pt"] for platform in CAR}))
+  def test_fault(self, dbc):
+    platform = min(platform for platform in CAR if DBC[platform]["pt"] == dbc)
+    CI = CarInterface(CarInterface.get_non_essential_params(platform), CarController, CarState)
+
+    for fault_bytes in ((0,), (2,), (4,), (6,), ()):
+      CS, events = update_wheel_speeds(CI, {"FL": 100., "FR": 100., "RL": 100., "RR": 100.}, fault_bytes)
+
+      assert ("vehicleSensorsInvalid" in events) == (len(fault_bytes) > 0)
+      assert CS.vEgoRaw == pytest.approx(100. / 3.6, abs=1e-3)
+
+  def test_fault_angle_control(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2023), CarController, CarState)
+
+    _, events = update_wheel_speeds(CI, {})
+
+    assert "vehicleSensorsInvalid" in events
