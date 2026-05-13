@@ -25,6 +25,7 @@ typedef struct {
 """, packed=True)
 
 ffi.cdef("""
+void ignition_can_hook(CANPacket_t *to_push);
 bool safety_rx_hook(CANPacket_t *to_send);
 bool safety_tx_hook(CANPacket_t *to_push);
 int safety_fwd_hook(int bus_num, int addr);
@@ -97,6 +98,7 @@ class Panda(PandaSafety, Protocol):
   current_board: Any
   def can_init_all(self) -> None: ...
   def can_set_checksum(self, p: CANPacket) -> None: ...
+  def ignition_can_hook(self, to_push: CANPacket) -> None: ...
 
   # safety
   def safety_rx_hook(self, to_send: CANPacket) -> int: ...

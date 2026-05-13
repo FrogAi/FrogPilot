@@ -158,6 +158,18 @@ int get_angle_meas_max(void){
   return angle_meas.max;
 }
 
+bool get_ignition_can(void){
+  return ignition_can;
+}
+
+uint32_t get_ignition_can_cnt(void){
+  return ignition_can_cnt;
+}
+
+void set_ignition_can_cnt(uint32_t cnt){
+  ignition_can_cnt = cnt;
+}
+
 
 // ***** car specific helpers *****
 
