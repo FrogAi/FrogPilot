@@ -71,6 +71,17 @@ def restart_with_more_buffers():
   assert client.num_buffers == 2
 
 
+def serve_after_empty_connection():
+  server = create_server(1)
+
+  with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
+    while client.connect_ex(get_ipc_path()) != 0:
+      time.sleep(0.01)
+
+  assert VisionIpcClient.available_streams("camerad", True) == {VisionStreamType.VISION_STREAM_ROAD}
+  del server
+
+
 class TestVisionIpc(unittest.TestCase):
 
   def setup_vipc(self, name, *stream_types, num_buffers=1, rgb=False, width=100, height=100, conflate=False):
@@ -164,6 +175,9 @@ class TestVisionIpc(unittest.TestCase):
   def assert_exits_cleanly(self, process):
     process.join(10)
     self.assertEqual(process.exitcode, 0)
+
+  def test_client_leaves_before_request(self):
+    self.assert_exits_cleanly(self.start_process(serve_after_empty_connection))
 
   def test_server_closes_before_answer(self):
     for request in (request_buffers, request_streams):
