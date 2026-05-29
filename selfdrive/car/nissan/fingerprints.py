@@ -39,6 +39,7 @@ FW_VERSIONS = {
     ],
     (Ecu.engine, 0x7e0, None): [
       b'237106GU3B',
+      b'237106GV3A',
       b'237109HE2B',
     ],
     (Ecu.gateway, 0x18dad0f1, None): [

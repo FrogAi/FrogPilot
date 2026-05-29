@@ -4,11 +4,42 @@ from cereal import car
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.selfdrive.car import gen_empty_fingerprint
+from openpilot.selfdrive.car.fw_query_definitions import StdQueries
+from openpilot.selfdrive.car.fw_versions import get_fw_versions, match_fw_to_car
+from openpilot.selfdrive.car.isotp_parallel_query import IsoTpParallelQuery
 from openpilot.selfdrive.car.nissan.carcontroller import CarController
 from openpilot.selfdrive.car.nissan.carstate import TORQUE_SAMPLES, CarState
+from openpilot.selfdrive.car.nissan.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.nissan.interface import CarInterface
 from openpilot.selfdrive.car.nissan.values import CAR, DBC
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
+
+ENGINE_ADDRESS = (0x7e0, None)
+ENGINE_RESPONSE_ADDRESS = 0x7e8
+
+
+class TestNissanFirmware:
+  def test_newer_altima_engine(self, mocker):
+    set_obd_multiplexing = mocker.patch("openpilot.selfdrive.car.fw_versions.set_obd_multiplexing")
+    versions = {(address, sub_address): fw_versions[-1] for (_, address, sub_address), fw_versions in FW_VERSIONS[CAR.NISSAN_ALTIMA].items()}
+
+    def get_data(query, timeout):
+      # Without comma power nothing answers at the OBD port
+      if query.bus != 1 or set_obd_multiplexing.call_args.args[1]:
+        return {}
+
+      answers = dict(versions)
+      if query.request != [StdQueries.MANUFACTURER_SOFTWARE_VERSION_REQUEST] or query.msg_addrs[ENGINE_ADDRESS] != ENGINE_RESPONSE_ADDRESS:
+        del answers[ENGINE_ADDRESS]
+
+      return {address: answers[address] for address in query.msg_addrs.keys() & answers.keys()}
+
+    mocker.patch.object(IsoTpParallelQuery, "get_data", get_data)
+
+    exact_match, candidates = match_fw_to_car(get_fw_versions(None, None, "nissan"), "")
+
+    assert exact_match
+    assert candidates == {CAR.NISSAN_ALTIMA}
 
 
 @pytest.mark.parametrize("candidate", [CAR.NISSAN_ALTIMA, CAR.NISSAN_LEAF])
