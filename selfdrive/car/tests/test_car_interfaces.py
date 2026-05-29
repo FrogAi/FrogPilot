@@ -16,6 +16,7 @@ from openpilot.selfdrive.car.fw_versions import FW_VERSIONS, FW_QUERY_CONFIGS
 from openpilot.selfdrive.car.honda.values import CAR as HONDA
 from openpilot.selfdrive.car.hyundai.values import CAR as HYUNDAI
 from openpilot.selfdrive.car.interfaces import get_interface_attr
+from openpilot.selfdrive.car.nissan.values import CAR as NISSAN
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
 from openpilot.selfdrive.car.volkswagen.values import CAR as VOLKSWAGEN
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle
@@ -168,6 +169,7 @@ class TestCarInterfaces:
     (FORD.FORD_BRONCO_SPORT_MK1, "PowertrainData_10", "TrnRng_D_Rq", {3, 5}),  # Drive, Low
     (HONDA.HONDA_CIVIC, "GEARBOX", "GEAR_SHIFTER", {8, 16}),  # D, S
     (HYUNDAI.HYUNDAI_SONATA, "LVR12", "CF_Lvr_Gear", {5, 8, 12}),  # D, S, T
+    (NISSAN.NISSAN_ROGUE, "GEARBOX", "GEAR_SHIFTER", {4, 6}),  # D, L
     (TOYOTA.TOYOTA_COROLLA, "GEAR_PACKET", "GEAR", {0, 1}),  # D, S
     (TOYOTA.TOYOTA_RAV4_PRIME, "GEAR_PACKET_HYBRID", "GEAR", {3}),  # D
   ])
