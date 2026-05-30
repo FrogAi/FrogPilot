@@ -31,7 +31,6 @@ class CarState(CarStateBase):
     ret.gasPressed = cp.vl["VDM_PropStatus"]["VDM_AcceleratorPedalPosition"] > 0
 
     # Brake pedal
-    ret.brake = cp.vl["ESPiB3"]["ESPiB3_pMC1"] / 250.0  # pressure in Bar
     ret.brakePressed = cp.vl["iBESP2"]["iBESP2_BrakePedalApplied"] == 1
 
     # Steering wheel
@@ -103,7 +102,6 @@ class CarState(CarStateBase):
       ("ESP_Status", 50),
       ("VDM_PropStatus", 50),
       ("iBESP2", 50),
-      ("ESPiB3", 50),
       ("EPAS_AdasStatus", 100),
       ("EPAS_SystemStatus", 100),
       ("VDM_AdasSts", 100),
