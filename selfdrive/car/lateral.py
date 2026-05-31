@@ -2,20 +2,27 @@ import math
 import numpy as np
 from dataclasses import dataclass
 from openpilot.common.realtime import DT_CTRL
+from openpilot.selfdrive.car import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.selfdrive.controls.lib.drive_helpers import rate_limit
 from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
 
-# ISO 11270
+# - ISO 11270
 ISO_LATERAL_ACCEL = 3.0  # m/s^2
+
+# - Common angle safety limits
+AVERAGE_ROAD_ROLL = 0.06  # ~3.4 degrees, 6% superelevation. higher actual roll lowers lateral acceleration
 
 
 @dataclass
-class AngleSteeringLimits:
+class AngleSteeringLimitsVM:
+  # uses apply_steer_angle_limits_vm
+  # Max accepted by the EPS
   STEER_ANGLE_MAX: float
-
-  # v2 vehicle model limits (using apply_steer_angle_limits_vm)
-  MAX_LATERAL_ACCEL: float = 0
-  MAX_LATERAL_JERK: float = 0
+  # Add extra tolerance for average banked road since safety doesn't have the roll
+  MAX_LATERAL_ACCEL: float = ISO_LATERAL_ACCEL + (ACCELERATION_DUE_TO_GRAVITY * AVERAGE_ROAD_ROLL)  # ~3.6 m/s^2
+  # Lower than ISO 11270 lateral jerk limit (5.0 m/s^3) with bank tolerance, matches safety MAX_LATERAL_JERK
+  MAX_LATERAL_JERK: float = 3.0 + (ACCELERATION_DUE_TO_GRAVITY * AVERAGE_ROAD_ROLL)  # ~3.6 m/s^3
+  # Used for comfort or to prevent faults at low speed
   MAX_ANGLE_RATE: float = math.inf
 
 
