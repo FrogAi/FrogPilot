@@ -175,28 +175,26 @@ static bool ford_lkas_msg_check(int addr) {
 }
 
 // Curvature rate limits
-#define FORD_LIMITS(limit_lateral_acceleration) {                                               \
-  .max_steer = 1000,                                                                            \
-  .angle_deg_to_can = 50000,        /* 1 / (2e-5) rad to can */                                 \
-  .max_angle_error = 100,           /* 0.002 * FORD_STEERING_LIMITS.angle_deg_to_can */         \
-  .angle_rate_up_lookup = {                                                                     \
-    {5., 25., 25.},                                                                             \
-    {0.0002, 0.0001, 0.0001}                                                                    \
-  },                                                                                            \
-  .angle_rate_down_lookup = {                                                                   \
-    {5., 25., 25.},                                                                             \
-    {0.000225, 0.00015, 0.00015}                                                                \
-  },                                                                                            \
-                                                                                                \
-  /* no blending at low speed due to lack of torque wind-up and inaccurate current curvature */ \
-  .angle_error_min_speed = 10.0,    /* m/s */                                                   \
-                                                                                                \
-  .angle_is_curvature = (limit_lateral_acceleration),                                           \
-  .enforce_angle_error = true,                                                                  \
-  .inactive_angle_is_zero = true,                                                               \
-}
+const SteeringLimits FORD_STEERING_LIMITS = {
+  .max_steer = 1000,
+  .angle_deg_to_can = 50000,        // 1 / (2e-5) rad to can
+  .max_angle_error = 100,           // 0.002 * FORD_STEERING_LIMITS.angle_deg_to_can
+  .angle_rate_up_lookup = {
+    {5., 25., 25.},
+    {0.0002, 0.0001, 0.0001}
+  },
+  .angle_rate_down_lookup = {
+    {5., 25., 25.},
+    {0.000225, 0.00015, 0.00015}
+  },
 
-const SteeringLimits FORD_STEERING_LIMITS = FORD_LIMITS(false);
+  // no blending at low speed due to lack of torque wind-up and inaccurate current curvature
+  .angle_error_min_speed = 10.0,    // m/s
+
+  .angle_is_curvature = true,
+  .enforce_angle_error = true,
+  .inactive_angle_is_zero = true,
+};
 
 static void ford_rx_hook(const CANPacket_t *to_push) {
   if (GET_BUS(to_push) == FORD_MAIN_BUS) {
@@ -348,8 +346,6 @@ static bool ford_tx_hook(const CANPacket_t *to_send) {
 
   // Safety check for LateralMotionControl2 action
   if (addr == FORD_LateralMotionControl2) {
-    static const SteeringLimits FORD_CANFD_STEERING_LIMITS = FORD_LIMITS(true);
-
     // Signal: LatCtl_D2_Rq
     bool steer_control_enabled = ((GET_BYTE(to_send, 0) >> 4) & 0x7U) != 0U;
     unsigned int raw_curvature = (GET_BYTE(to_send, 2) << 3) | (GET_BYTE(to_send, 3) >> 5);
@@ -362,7 +358,7 @@ static bool ford_tx_hook(const CANPacket_t *to_send) {
 
     // Check angle error and steer_control_enabled
     int desired_curvature = raw_curvature - FORD_INACTIVE_CURVATURE;  // /FORD_STEERING_LIMITS.angle_deg_to_can to get real curvature
-    violation |= steer_angle_cmd_checks(desired_curvature, steer_control_enabled, FORD_CANFD_STEERING_LIMITS);
+    violation |= steer_angle_cmd_checks(desired_curvature, steer_control_enabled, FORD_STEERING_LIMITS);
 
     if (violation) {
       tx = false;

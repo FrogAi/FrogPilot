@@ -102,6 +102,13 @@ typedef struct {
 } AngleSteeringParams;
 
 typedef struct {
+  // curvature cmd limits
+  const int max_curvature;               // rad/m * curvature_to_can
+  const float curvature_to_can;          // CAN units per rad/m
+  const uint32_t frequency;              // Hz
+} CurvatureSteeringLimits;
+
+typedef struct {
   // acceleration cmd limits
   const int max_accel;
   const int min_accel;
@@ -213,6 +220,8 @@ void relay_malfunction_reset(void);
 bool steer_torque_cmd_checks(int desired_torque, int steer_req, const SteeringLimits limits);
 bool steer_angle_cmd_checks(int desired_angle, bool steer_control_enabled, const SteeringLimits limits);
 bool steer_angle_cmd_checks_vm(int desired_angle, bool steer_control_enabled, const SteeringLimits limits, const AngleSteeringParams params);
+bool rt_curvature_rate_limit_check(const CurvatureSteeringLimits limits);
+bool steer_curvature_cmd_checks(int desired_curvature, bool steer_control_enabled, const CurvatureSteeringLimits limits);
 bool longitudinal_accel_checks(int desired_accel, const LongitudinalLimits limits);
 bool longitudinal_speed_checks(int desired_speed, const LongitudinalLimits limits);
 bool longitudinal_gas_checks(int desired_gas, const LongitudinalLimits limits);
@@ -260,6 +269,17 @@ uint32_t rt_angle_msgs = 0;
 uint32_t ts_angle_check_last = 0;
 int desired_angle_last = 0;
 struct sample_t angle_meas;         // last 6 steer angles/curvatures
+
+// for safety modes with curvature steering control
+typedef struct {
+  int desired_last;
+  uint32_t rt_msgs;
+  uint32_t rt_msgs_prev;
+  uint32_t ts_check_last;
+  struct sample_t meas;          // last 6 steer curvatures
+} CurvatureSteeringState;
+
+CurvatureSteeringState curvature_state;
 
 // This can be set with a USB command
 // It enables features that allow alternative experiences, like not disengaging on gas press

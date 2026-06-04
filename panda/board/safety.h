@@ -354,6 +354,10 @@ int set_safety_hooks(uint16_t mode, uint16_t param) {
   rt_angle_msgs = 0;
   ts_angle_check_last = 0;
   desired_angle_last = 0;
+  curvature_state.desired_last = 0;
+  curvature_state.rt_msgs = 0;
+  curvature_state.rt_msgs_prev = 0;
+  curvature_state.ts_check_last = 0;
   ts_torque_check_last = 0;
   ts_steer_req_mismatch_last = 0;
   valid_steer_req_count = 0;
@@ -684,15 +688,15 @@ bool steer_angle_cmd_checks(int desired_angle, bool steer_control_enabled, const
       highest_desired_angle = CLAMP(highest_desired_angle, -limits.max_steer, limits.max_steer);
     }
 
-    // check not above ISO 11270 lateral accel assuming worst case road roll
+    // check not above ISO 11270 lateral accel
     if (limits.angle_is_curvature) {
       // ISO 11270
       static const float ISO_LATERAL_ACCEL = 3.0;  // m/s^2
 
-      // Limit to average banked road since safety doesn't have the roll
+      // Highway curves are rolled in the direction of the turn, add tolerance to compensate
       static const float EARTH_G = 9.81;
       static const float AVERAGE_ROAD_ROLL = 0.06;  // ~3.4 degrees, 6% superelevation
-      static const float MAX_LATERAL_ACCEL = ISO_LATERAL_ACCEL - (EARTH_G * AVERAGE_ROAD_ROLL);  // ~2.4 m/s^2
+      static const float MAX_LATERAL_ACCEL = ISO_LATERAL_ACCEL + (EARTH_G * AVERAGE_ROAD_ROLL);  // ~3.6 m/s^2
 
       // Allow small tolerance by using minimum speed and rounding curvature up
       const float speed_lower = MAX(vehicle_speed.min / VEHICLE_SPEED_FACTOR, 1.0);
@@ -826,6 +830,86 @@ bool steer_angle_cmd_checks_vm(int desired_angle, bool steer_control_enabled, co
   // reset to current angle if either controls is not allowed or there's a violation
   if (violation || !controls_allowed) {
     desired_angle_last = CLAMP(angle_meas.values[0], -limits.max_angle, limits.max_angle);
+  }
+
+  return violation;
+}
+
+bool rt_curvature_rate_limit_check(const CurvatureSteeringLimits limits) {
+  bool violation = false;
+  uint32_t ts = microsecond_timer_get();
+
+  // *** curvature real time rate limit check ***
+  int max_rt_msgs = ((float)limits.frequency * MAX_RT_INTERVAL / 1e6 * 1.2) + 1;  // 1.2x buffer
+  uint32_t rt_msgs = curvature_state.rt_msgs + curvature_state.rt_msgs_prev;
+  if ((int)rt_msgs > max_rt_msgs) {
+    violation = true;
+  }
+  curvature_state.rt_msgs += 1U;
+
+  //roll the window every half interval
+  if (get_ts_elapsed(ts, curvature_state.ts_check_last) >= (MAX_RT_INTERVAL / 2U)) {
+    curvature_state.rt_msgs_prev = curvature_state.rt_msgs;
+    curvature_state.rt_msgs = 0U;
+    curvature_state.ts_check_last = ts;
+  }
+
+  return violation;
+}
+
+// Safety checks for curvature-based steering commands
+bool steer_curvature_cmd_checks(int desired_curvature, bool steer_control_enabled, const CurvatureSteeringLimits limits) {
+  // ISO 11270
+  static const float ISO_LATERAL_ACCEL = 3.0;  // m/s^2
+
+  static const float EARTH_G = 9.81;
+  static const float AVERAGE_ROAD_ROLL = 0.06;  // ~3.4 degrees, 6% superelevation
+
+  // Highway curves are rolled in the direction of the turn, add tolerance to compensate
+  const float MAX_LATERAL_ACCEL = ISO_LATERAL_ACCEL + (EARTH_G * AVERAGE_ROAD_ROLL);  // ~3.6 m/s^2
+  // Lower than ISO 11270 lateral jerk limit, which is 5.0 m/s^3
+  const float MAX_LATERAL_JERK = 3.0 + (EARTH_G * AVERAGE_ROAD_ROLL);  // ~3.6 m/s^3
+
+  // fudge the speed by just under 1 m/s, so the rounding of vehicle_speed never allows more than a fudge of 1 m/s
+  const float fudged_speed = MAX((vehicle_speed.min / VEHICLE_SPEED_FACTOR) - 0.99, 1.);
+  bool violation = false;
+
+  if (controls_allowed && steer_control_enabled) {
+    // *** absolute curvature cap ***
+    violation |= max_limit_check(desired_curvature, limits.max_curvature, -limits.max_curvature);
+
+    // *** ISO lateral accel limit ***
+    const float max_curvature = MAX_LATERAL_ACCEL / (fudged_speed * fudged_speed);
+    const int max_curvature_can = (max_curvature * limits.curvature_to_can) + 1.;
+    violation |= max_limit_check(desired_curvature, max_curvature_can, -max_curvature_can);
+
+    // *** ISO lateral jerk limit ***
+    const float max_curvature_rate_sec = MAX_LATERAL_JERK / (fudged_speed * fudged_speed);
+    const float max_curvature_delta = max_curvature_rate_sec / (float)limits.frequency;
+    const int max_curvature_delta_can = (max_curvature_delta * limits.curvature_to_can) + 1.;
+
+    const int highest_desired_curvature = curvature_state.desired_last + max_curvature_delta_can;
+    const int lowest_desired_curvature = curvature_state.desired_last - max_curvature_delta_can;
+    violation |= max_limit_check(desired_curvature, highest_desired_curvature, lowest_desired_curvature);
+
+    // *** real time rate limit check ***
+    violation |= rt_curvature_rate_limit_check(limits);
+  }
+  curvature_state.desired_last = desired_curvature;
+
+  // Curvature must be 0 while not steering
+  if (!steer_control_enabled) {
+    violation |= desired_curvature != 0;
+  }
+
+  // No curvature control allowed when controls are not allowed
+  if (!controls_allowed) {
+    violation |= steer_control_enabled;
+  }
+
+  // reset to zero if either controls is not allowed or there's a violation
+  if (violation || !controls_allowed) {
+    curvature_state.desired_last = 0;
   }
 
   return violation;

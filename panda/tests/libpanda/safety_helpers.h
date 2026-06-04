@@ -170,6 +170,22 @@ void set_ignition_can_cnt(uint32_t cnt){
   ignition_can_cnt = cnt;
 }
 
+void set_desired_curvature_last(int t){
+  curvature_state.desired_last = t;
+}
+
+int get_desired_curvature_last(void){
+  return curvature_state.desired_last;
+}
+
+int get_curvature_meas_min(void){
+  return curvature_state.meas.min;
+}
+
+int get_curvature_meas_max(void){
+  return curvature_state.meas.max;
+}
+
 
 // ***** car specific helpers *****
 
