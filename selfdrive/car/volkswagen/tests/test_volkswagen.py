@@ -2,7 +2,7 @@ import pytest
 import random
 import re
 
-from cereal import car
+from cereal import car, log
 from opendbc.can.packer import CANPacker
 from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import gen_empty_fingerprint
@@ -11,9 +11,13 @@ from openpilot.selfdrive.car.volkswagen.carstate import CarState
 from openpilot.selfdrive.car.volkswagen.interface import CarInterface
 from openpilot.selfdrive.car.volkswagen.values import CAR, DBC, FW_QUERY_CONFIG, WMI
 from openpilot.selfdrive.car.volkswagen.fingerprints import FW_VERSIONS
+from openpilot.selfdrive.controls.controlsd import Controls
+from openpilot.selfdrive.monitoring.helpers import DriverMonitoring
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
+EventName = car.CarEvent.EventName
+State = log.ControlsState.OpenpilotState
 
 CHASSIS_CODE_PATTERN = re.compile('[A-Z0-9]{2}')
 # TODO: determine the unknown groups
@@ -170,6 +174,73 @@ class TestVolkswagenMeb:
 
     # The rack faults past 0.195
     assert get_curvature(1., 0., ESC_51={f"{wheel}_Radgeschw": 0 for wheel in ("HL", "HR", "VL", "VR")}) == pytest.approx(0.195, abs=1e-5)
+
+  def test_driver_monitoring(self):
+    meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+    meb.step()
+
+    controls = Controls(CI=meb.CI)
+
+    sent = {}
+    controls.pm.send = lambda name, message: sent.update({name: message.as_reader()})
+
+    distracted = log.DriverStateV2.new_message()
+    distracted.leftDriverData = {
+      "faceOrientation": [0., 0., 0.],
+      "faceOrientationStd": [0., 0., 0.],
+      "facePosition": [0., 0.],
+      "facePositionStd": [0., 0.],
+      "faceProb": 1.,
+      "leftBlinkProb": 1.,
+      "leftEyeProb": 1.,
+      "notReadyProb": [0., 0.],
+      "readyProb": [0., 0., 0., 0.],
+      "rightBlinkProb": 1.,
+      "rightEyeProb": 1.,
+    }
+
+    attentive = distracted.copy()
+    attentive.leftDriverData.leftBlinkProb = 0.
+    attentive.leftDriverData.rightBlinkProb = 0.
+
+    monitoring = DriverMonitoring()
+
+    def hands_on(driver, state):
+      controls.active = controls.enabled = state != State.disabled
+      controls.state = state
+
+      monitoring._update_states(driver, [0., 0., 0.], 20., controls.enabled)
+      monitoring._update_events(False, controls.enabled, False, False, 20.)
+      controls.sm.update_msgs(0., [monitoring.get_state_packet().as_reader()])
+
+      CS = meb.CI.CS.out
+      CC, lac_log = controls.state_control(CS)
+      controls.publish_logs(CS, 0., CC, lac_log)
+
+      messages = meb.send(sent["carControl"].carControl)
+      touch = [(messages[0x25D, bus][2:5], messages[0x25D, bus][5] & 0xF) for bus in (0, 2)]
+      assert touch in ([(b"\x00\x00\x00", 1)] * 2, [(bytes([80, 200, 10]), 10)] * 2)
+
+      return touch[0][1] == 10
+
+    assert not hands_on(attentive, State.disabled)
+    assert hands_on(attentive, State.enabled)
+    assert not hands_on(attentive, State.softDisabling)
+    assert hands_on(attentive, State.enabled)
+
+    red_alert = []
+    touching = []
+    for _ in range(int(20. / monitoring.settings._DT_DMON)):
+      touching.append(hands_on(distracted, State.enabled))
+      red_alert.append(EventName.driverDistracted in monitoring.current_events.names)
+
+    assert touching.index(False) - red_alert.index(True) in (0, 1)
+    assert not any(touching[touching.index(False):])
+
+    # Looking back at the road isn't enough once it's this late, openpilot has to be turned off first
+    assert not hands_on(attentive, State.enabled)
+    assert not hands_on(attentive, State.disabled)
+    assert hands_on(attentive, State.enabled)
 
   @pytest.mark.parametrize("gear, status, temporary, permanent", [
     (5, 0, False, False),

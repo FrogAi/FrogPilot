@@ -769,6 +769,9 @@ class Controls:
     controlsState.experimentalMode = self.experimental_mode
     controlsState.personality = self.personality
 
+    # trigger the car's stock driver monitoring escalation
+    CC.driverMonitoringEscalation = controlsState.forceDecel
+
     lat_tuning = self.CP.lateralTuning.which()
     if self.joystick_mode:
       controlsState.lateralControlState.debugState = lac_log
