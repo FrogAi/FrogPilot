@@ -9,16 +9,29 @@ const CurvatureSteeringLimits VOLKSWAGEN_MEB_STEERING_LIMITS = {
   .inactive_curvature_is_zero = false, // MEB winds down with measured curvature
 };
 
+// longitudinal limits
+// acceleration in m/s2 * 1000 to avoid floating point math
+const LongitudinalLimits VOLKSWAGEN_MEB_LONG_LIMITS = {
+  .max_accel = 2000,
+  .min_accel = -3500,
+  .inactive_accel = 3010,  // VW sends one increment above the max range when inactive
+};
+
 #define MSG_ESC_51      0x0FC   // RX, for wheel speeds
 #define MSG_ESP_21      0x0FD   // RX, redundant vehicle speed source
 #define MSG_Motor_51    0x10B   // RX for TSK state and accel pedal
 #define MSG_QFK_01      0x13D   // RX, for measured curvature
+#define MSG_ACC_18      0x14D   // TX by OP, ACC control instructions to the drivetrain coordinator
 #define MSG_KLR_01      0x25D   // TX by OP, for capacitive steering wheel
+#define MSG_TA_01       0x26B   // TX by OP, Travel Assist status
+#define MSG_MEB_ACC_01  0x300   // TX by OP, ACC HUD data to the instrument cluster
 #define MSG_HCA_03      0x303   // TX by OP, curvature steering
 
 // Transmit of GRA_ACC_01 is allowed on bus 0 and 2 to keep compatibility with gateway and camera integration
-const CanMsg VOLKSWAGEN_MEB_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_GRA_ACC_01, 0, 8}, {MSG_GRA_ACC_01, 2, 8}, {MSG_LDW_02, 0, 8},
-                                         {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8}};
+const CanMsg VOLKSWAGEN_MEB_STOCK_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_GRA_ACC_01, 0, 8}, {MSG_GRA_ACC_01, 2, 8}, {MSG_LDW_02, 0, 8},
+                                               {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8}};
+const CanMsg VOLKSWAGEN_MEB_LONG_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_LDW_02, 0, 8}, {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8},
+                                              {MSG_MEB_ACC_01, 0, 48}, {MSG_ACC_18, 0, 32}, {MSG_TA_01, 0, 8}};
 
 RxCheck volkswagen_meb_rx_checks[] = {
   {.msg = {{MSG_LH_EPS_03, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 100U}, { 0 }, { 0 }}},
@@ -67,8 +80,13 @@ static safety_config volkswagen_meb_init(uint16_t param) {
 
   volkswagen_set_button_prev = false;
   volkswagen_resume_button_prev = false;
+#ifdef ALLOW_DEBUG
+  volkswagen_longitudinal = GET_FLAG(param, FLAG_VOLKSWAGEN_LONG_CONTROL);
+#endif
+
   gen_crc_lookup_table_8(0x2F, volkswagen_crc8_lut_8h2f);
-  return BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_TX_MSGS);
+  return volkswagen_longitudinal ? BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_LONG_TX_MSGS) : \
+                                   BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_STOCK_TX_MSGS);
 }
 
 static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
@@ -115,17 +133,38 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
     }
 
     if (addr == MSG_Motor_51) {
+      // Always exit controls on main switch off
       // Signal: Motor_51.TSK_Status
       int acc_status = GET_BYTE(to_push, 11) & 0x7U;
       bool cruise_engaged = (acc_status == 3) || (acc_status == 4) || (acc_status == 5);
+      acc_main_on = cruise_engaged || (acc_status == 2);
 
-      pcm_cruise_check(cruise_engaged);
+      if (!volkswagen_longitudinal) {
+        pcm_cruise_check(cruise_engaged);
+      }
+
+      if (!acc_main_on) {
+        controls_allowed = false;
+      }
 
       // Signal: Motor_51.Accel_Pedal_Pressure
       gas_pressed = ((GET_BYTES(to_push, 1, 2) >> 4) & 0x1FFU) != 0U;
     }
 
     if (addr == MSG_GRA_ACC_01) {
+      // If using openpilot longitudinal, enter controls on falling edge of Set or Resume with main switch on
+      // Signal: GRA_ACC_01.GRA_Tip_Setzen
+      // Signal: GRA_ACC_01.GRA_Tip_Wiederaufnahme
+      if (volkswagen_longitudinal) {
+        bool set_button = GET_BIT(to_push, 16U);
+        bool resume_button = GET_BIT(to_push, 19U);
+        if ((volkswagen_set_button_prev && !set_button) || (volkswagen_resume_button_prev && !resume_button)) {
+          controls_allowed = acc_main_on;
+        }
+        volkswagen_set_button_prev = set_button;
+        volkswagen_resume_button_prev = resume_button;
+      }
+
       // Always exit controls on rising edge of Cancel
       // Signal: GRA_ACC_01.GRA_Abbrechen
       if (GET_BIT(to_push, 13U)) {
@@ -140,14 +179,26 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
   }
 
   bool stock_ecu_detected = (bus == 0) && ((addr == MSG_HCA_03) || (addr == MSG_LDW_02));
+  stock_ecu_detected |= volkswagen_longitudinal && (bus == 0) && ((addr == MSG_MEB_ACC_01) || (addr == MSG_ACC_18) || (addr == MSG_TA_01));
   stock_ecu_detected |= (bus == 2) && (addr == MSG_KLR_01);
   generic_rx_checks(stock_ecu_detected);
 }
 
 static bool volkswagen_meb_tx_hook(const CANPacket_t *to_send) {
-  // MEB is lateral-only; no openpilot longitudinal TX messages are allowed.
   int addr = GET_ADDR(to_send);
   bool tx = true;
+
+  // Safety check for ACC_18 acceleration requests
+  // To avoid floating point math, scale upward and compare to pre-scaled safety m/s2 boundaries
+  if (addr == MSG_ACC_18) {
+    // Signal: ACC_18.ACC_Sollbeschleunigung_02 (acceleration in m/s2, scale 0.005, offset -7.22)
+    int desired_accel = ((GET_BYTES(to_send, 3, 2) & 0x7FFU) * 5U) - 7220U;
+    // allow ACCEL_OVERRIDE (0) while controls are allowed even when the driver is on the gas
+    bool accel_override = controls_allowed && (desired_accel == 0);
+    if (!accel_override && longitudinal_accel_checks(desired_accel, VOLKSWAGEN_MEB_LONG_LIMITS)) {
+      tx = false;
+    }
+  }
 
   // Safety check for HCA_03 curvature and steering power
   if (addr == MSG_HCA_03) {
@@ -192,6 +243,9 @@ static int volkswagen_meb_fwd_hook(int bus_num, int addr) {
     case 2:
       if ((addr == MSG_HCA_03) || (addr == MSG_LDW_02)) {
         // openpilot takes over LKAS steering control and related HUD messages from the camera
+        bus_fwd = -1;
+      } else if (volkswagen_longitudinal && ((addr == MSG_MEB_ACC_01) || (addr == MSG_ACC_18) || (addr == MSG_TA_01))) {
+        // openpilot takes over acceleration/braking control and related HUD messages from the camera and radar
         bus_fwd = -1;
       } else {
         // Forward all remaining traffic from Extended CAN devices to J533 gateway
