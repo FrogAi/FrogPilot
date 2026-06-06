@@ -2,7 +2,7 @@ from cereal import car
 from panda import Panda
 from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
-from openpilot.selfdrive.car.volkswagen.values import CAR, CarControllerParams, NetworkLocation, TransmissionType, GearShifter, VolkswagenFlags
+from openpilot.selfdrive.car.volkswagen.values import CAR, CanBus, CarControllerParams, NetworkLocation, TransmissionType, GearShifter, VolkswagenFlags
 
 ButtonType = car.CarState.ButtonEvent.Type
 EventName = car.CarEvent.EventName
@@ -45,6 +45,37 @@ class CarInterface(CarInterfaceBase):
       # Panda ALLOW_DEBUG firmware required.
       ret.dashcamOnly = True
 
+    elif ret.flags & VolkswagenFlags.MEB:
+      # Set global MEB parameters
+      safety_configs = [get_safety_config(car.CarParams.SafetyModel.volkswagenMeb)]
+      ret.transmissionType = TransmissionType.direct
+      ret.steerControlType = car.CarParams.SteerControlType.curvature
+      ret.steerAtStandstill = True
+
+      ret.lateralTuning.init('pid')
+      ret.lateralTuning.pid.kpBP = [10., 40.]
+      ret.lateralTuning.pid.kpV = [0., 1.45]
+      ret.lateralTuning.pid.kiBP = [10., 40.]
+      ret.lateralTuning.pid.kiV = [0., 0.12]
+      ret.lateralTuning.pid.kf = 1.
+
+      if any(msg in fingerprint[1] for msg in (0x520, 0x86, 0xFD, 0x13D)):  # Airbag_02, LWI_01, ESP_21, QFK_01
+        ret.networkLocation = NetworkLocation.gateway
+      else:
+        ret.networkLocation = NetworkLocation.fwdCamera
+
+      ret.enableBsm = 0x24C in fingerprint[0]  # MEB_Side_Assist_01
+
+      if 0x25D in fingerprint[0]:  # KLR_01
+        ret.flags |= VolkswagenFlags.STOCK_KLR_PRESENT.value
+      if 0x3DC in fingerprint[0]:  # Gateway_73
+        ret.flags |= VolkswagenFlags.ALT_GEAR.value
+
+      ret.radarUnavailable = True
+
+      # only allow gateway harness for now
+      ret.dashcamOnly = ret.networkLocation == NetworkLocation.fwdCamera
+
     else:
       # Set global MQB parameters
       safety_configs = [get_safety_config(car.CarParams.SafetyModel.volkswagen)]
@@ -71,6 +102,9 @@ class CarInterface(CarInterfaceBase):
     if ret.flags & VolkswagenFlags.PQ:
       ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+    elif ret.flags & VolkswagenFlags.MEB:
+      ret.steerActuatorDelay = 0.3
+      ret.steerLimitTimer = 0.1
     else:
       ret.steerActuatorDelay = 0.1
       ret.lateralTuning.pid.kpBP = [0.]
@@ -81,8 +115,9 @@ class CarInterface(CarInterfaceBase):
 
     # Global longitudinal tuning defaults, can be overridden per-vehicle
 
-    ret.experimentalLongitudinalAvailable = ret.networkLocation == NetworkLocation.gateway or docs
-    if experimental_long:
+    ret.experimentalLongitudinalAvailable = not (ret.flags & VolkswagenFlags.MEB) and \
+                                            (ret.networkLocation == NetworkLocation.gateway or docs)
+    if experimental_long and not (ret.flags & VolkswagenFlags.MEB):
       # Proof-of-concept, prep for E2E only. No radar points available. Panda ALLOW_DEBUG firmware required.
       ret.openpilotLongitudinalControl = True
       safety_configs[0].safetyParam |= Panda.FLAG_VOLKSWAGEN_LONG_CONTROL
@@ -90,11 +125,15 @@ class CarInterface(CarInterfaceBase):
         ret.minEnableSpeed = 4.5
 
     ret.pcmCruise = not ret.openpilotLongitudinalControl
-    ret.stopAccel = -0.55
-    ret.vEgoStarting = 0.1
-    ret.vEgoStopping = 0.5
+    if not (ret.flags & VolkswagenFlags.MEB):
+      ret.stopAccel = -0.55
+      ret.vEgoStopping = 0.5
+      ret.vEgoStarting = 0.1
     ret.autoResumeSng = ret.minEnableSpeed == -1
 
+    CAN = CanBus(fingerprint=fingerprint)
+    if CAN.pt >= 4 and ret.flags & VolkswagenFlags.MEB:
+      safety_configs.insert(0, get_safety_config(car.CarParams.SafetyModel.noOutput))
     ret.safetyConfigs = safety_configs
 
     return ret

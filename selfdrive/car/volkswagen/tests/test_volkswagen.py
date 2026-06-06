@@ -76,6 +76,152 @@ class TestVolkswagenCarState:
     assert CS.steerFaultPermanent == permanent
 
 
+class MebCar:
+  def __init__(self, candidate, alt_gear=False, bsm=True, gateway=True, offset=0):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[offset][0x25D] = 8
+
+    if alt_gear:
+      fingerprint[offset][0x3DC] = 8
+
+    if bsm:
+      fingerprint[offset][0x24C] = 16
+
+    if gateway:
+      fingerprint[offset + 1][0x13D] = 32
+
+    self.offset = offset
+
+    self.camera = {
+      "ACC_18": {},
+      "AWV_03": {},
+      "EA_01": {"EA_Funktionsstatus": 2},
+      "TA_01": {"Travel_Assist_Available": 1},
+    }
+    self.gateway = {
+      "Airbag_02": {"AB_Gurtschloss_FA": 3},
+      "ESC_50": {},
+      "ESC_51": {f"{wheel}_Radgeschw": 72 for wheel in ("HL", "HR", "VL", "VR")},
+      "ESP_21": {},
+      "Gateway_72": {},
+      "GRA_ACC_01": {},
+      "KLR_01": {"KLR_Touchauswertung": 1},
+      "LH_EPS_03": {},
+      "LWI_01": {},
+      "Motor_14": {},
+      "Motor_51": {"TSK_Status": 2},
+      "QFK_01": {"LatCon_HCA_Status": 2},
+      "SMLS_01": {},
+      "ZV_02": {},
+    }
+
+    self.CP = CarInterface.get_params(candidate, fingerprint, [], experimental_long=False, docs=False)
+    self.CI = CarInterface(self.CP, CarController, CarState)
+
+    self.packer = CANPacker(DBC[candidate]["pt"])
+
+    if alt_gear:
+      self.gateway["Gateway_73"] = {"GE_Fahrstufe": 8}
+    else:
+      self.gateway["Getriebe_11"] = {"GE_Fahrstufe": 8}
+
+    self.camera["MEB_Side_Assist_01"] = {}
+
+  def get_can(self, skip=None, **signals):
+    can = []
+    for bus, messages in ((self.offset, self.gateway), (self.offset + 2, self.camera)):
+      for name, values in messages.items():
+        if name != skip:
+          can.append(self.packer.make_can_msg(name, bus, values | signals.get(name, {})))
+
+    return [can_list_to_can_capnp(can)]
+
+  def send(self, CC):
+    messages = {}
+    for _ in range(6):
+      for address, _, dat, bus in self.CI.apply(CC, 0)[1]:
+        messages[address, bus] = dat
+
+    return messages
+
+  def step(self, skip=None, **signals):
+    return self.CI.update(car.CarControl.new_message(), self.get_can(skip, **signals))
+
+
+class TestVolkswagenMeb:
+  def test_curvature_command(self):
+    meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+
+    def get_curvature(curvature, current_curvature, lat_active=True, updates=100, **signals):
+      CC = car.CarControl.new_message(latActive=lat_active, currentCurvature=current_curvature, actuators={"curvature": curvature})
+      for _ in range(updates):
+        meb.step(**signals)
+        dat = meb.send(CC.as_reader())[0x303, 0]
+
+      return ((dat[4] & 0x7F) << 8 | dat[3]) * 6.7e-6 * (-1, 1)[dat[4] >> 7]
+
+    # The rack measures more curvature than openpilot does, so it's asked for that much more
+    assert get_curvature(-0.002, -0.0005, QFK_01={"Curvature": 0.001}) == pytest.approx(-0.0025, abs=1e-5)
+
+    assert get_curvature(1., 0.) == pytest.approx(3.5886 / 20**2, abs=1e-5)
+
+    # While it lets go, the rack is asked for the curve it's already in
+    assert get_curvature(1., 0., lat_active=False, updates=8, QFK_01={"Curvature": 0.007, "Curvature_VZ": 1}) == pytest.approx(0.007, abs=1e-5)
+
+    # The rack faults past 0.195
+    assert get_curvature(1., 0., ESC_51={f"{wheel}_Radgeschw": 0 for wheel in ("HL", "HR", "VL", "VR")}) == pytest.approx(0.195, abs=1e-5)
+
+  @pytest.mark.parametrize("gear, status, temporary, permanent", [
+    (5, 0, False, False),
+    (5, 3, False, True),
+    (5, 7, False, False),
+    (8, 1, False, False),
+    (8, 5, True, False),
+    (8, 7, True, False),
+  ])
+  def test_steer_faults(self, gear, status, temporary, permanent):
+    meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+    meb.step()
+
+    # The steering unit has had time to start
+    for _ in range(101):
+      meb.send(car.CarControl.new_message().as_reader())
+
+    CS = meb.step(Getriebe_11={"GE_Fahrstufe": gear}, QFK_01={"LatCon_HCA_Status": status})
+
+    assert CS.steerFaultTemporary == temporary
+    assert CS.steerFaultPermanent == permanent
+
+  def test_steering_power(self):
+    meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+    CC = car.CarControl.new_message(latActive=True)
+
+    def get_power(**signals):
+      meb.step(**signals)
+      dat = meb.send(CC.as_reader())[0x303, 0]
+      return dat[1] >> 4, dat[2] * 0.4
+
+    ramp = [get_power() for _ in range(10)]
+    assert [power for _, power in ramp] == pytest.approx([6., 12., 18., 24., 30., 36., 42., 48., 50., 50.])
+
+    # The driver takes over
+    ramp = [get_power(LH_EPS_03={"EPS_Lenkmoment": 300}) for _ in range(10)]
+    assert [power for _, power in ramp] == pytest.approx([44., 38., 32., 26., 20., 14., 8., 4., 4., 4.])
+
+    CC.latActive = False
+    assert get_power() == (2, 0.)
+
+  def test_steering_pressed(self):
+    meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+
+    for torque, pressed in ((99, False), (101, True)):
+      for _ in range(10):
+        CS = meb.step(LH_EPS_03={"EPS_Lenkmoment": torque, "EPS_VZ_Lenkmoment": 1})
+
+      assert CS.steeringPressed == pressed
+      assert CS.steeringTorque == -torque
+
+
 class TestVolkswagenPlatformConfigs:
   def test_spare_part_fw_pattern(self, subtests):
     # Relied on for determining if a FW is likely VW

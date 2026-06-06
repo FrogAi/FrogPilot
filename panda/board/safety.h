@@ -23,6 +23,7 @@
 // CAN-FD only safety modes
 #ifdef CANFD
 #include "safety/safety_hyundai_canfd.h"
+#include "safety/safety_volkswagen_meb.h"
 #endif
 
 // from cereal.car.CarParams.SafetyModel
@@ -328,6 +329,9 @@ const safety_hook_config safety_hook_registry[] = {
 #endif
 #ifdef ALLOW_DEBUG
   {SAFETY_SUBARU_PREGLOBAL, &subaru_preglobal_hooks},
+#ifdef CANFD
+  {SAFETY_VOLKSWAGEN_MEB, &volkswagen_meb_hooks},
+#endif
   {SAFETY_VOLKSWAGEN_PQ, &volkswagen_pq_hooks},
   {SAFETY_ALLOUTPUT, &alloutput_hooks},
 #endif
@@ -358,6 +362,7 @@ int set_safety_hooks(uint16_t mode, uint16_t param) {
   curvature_state.rt_msgs = 0;
   curvature_state.rt_msgs_prev = 0;
   curvature_state.ts_check_last = 0;
+  curvature_state.steer_power_last = 0;
   ts_torque_check_last = 0;
   ts_steer_req_mismatch_last = 0;
   valid_steer_req_count = 0;
@@ -365,6 +370,7 @@ int set_safety_hooks(uint16_t mode, uint16_t param) {
 
   // reset samples
   reset_sample(&vehicle_speed);
+  reset_sample(&vehicle_speed_2);
   reset_sample(&torque_meas);
   reset_sample(&torque_driver);
   reset_sample(&angle_meas);
@@ -858,7 +864,7 @@ bool rt_curvature_rate_limit_check(const CurvatureSteeringLimits limits) {
 }
 
 // Safety checks for curvature-based steering commands
-bool steer_curvature_cmd_checks(int desired_curvature, bool steer_control_enabled, const CurvatureSteeringLimits limits) {
+bool steer_curvature_cmd_checks(int desired_curvature, int steer_power, bool steer_control_enabled, const CurvatureSteeringLimits limits) {
   // ISO 11270
   static const float ISO_LATERAL_ACCEL = 3.0;  // m/s^2
 
@@ -873,6 +879,8 @@ bool steer_curvature_cmd_checks(int desired_curvature, bool steer_control_enable
   // fudge the speed by just under 1 m/s, so the rounding of vehicle_speed never allows more than a fudge of 1 m/s
   const float fudged_speed = MAX((vehicle_speed.min / VEHICLE_SPEED_FACTOR) - 0.99, 1.);
   bool violation = false;
+
+  speed_mismatch_check(vehicle_speed_2.values[0] / VEHICLE_SPEED_FACTOR);
 
   if (controls_allowed && steer_control_enabled) {
     // *** absolute curvature cap ***
@@ -902,14 +910,16 @@ bool steer_curvature_cmd_checks(int desired_curvature, bool steer_control_enable
     violation |= desired_curvature != 0;
   }
 
-  // No curvature control allowed when controls are not allowed
-  if (!controls_allowed) {
-    violation |= steer_control_enabled;
-  }
+  // *** steer power check ***
+  // allow power winddown after disengage to prevent EPS fault
+  violation |= max_limit_check(steer_power, limits.max_steer_power, 0);
+  violation |= (steer_power != 0) && !steer_control_enabled;
+  violation |= !controls_allowed && (steer_power != 0) && (steer_power >= curvature_state.steer_power_last);
+  curvature_state.steer_power_last = steer_power;
 
-  // reset to zero if either controls is not allowed or there's a violation
+  // reset to zero or measured curvature depending on EPS expectation
   if (violation || !controls_allowed) {
-    curvature_state.desired_last = 0;
+    curvature_state.desired_last = limits.inactive_curvature_is_zero ? 0 : curvature_state.meas.values[0];
   }
 
   return violation;
