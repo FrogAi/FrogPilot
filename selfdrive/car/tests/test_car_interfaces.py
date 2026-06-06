@@ -20,6 +20,7 @@ from openpilot.selfdrive.car.nissan.values import CAR as NISSAN
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
 from openpilot.selfdrive.car.volkswagen.values import CAR as VOLKSWAGEN
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle
+from openpilot.selfdrive.controls.lib.latcontrol_curvature import LatControlCurvature
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
@@ -118,6 +119,8 @@ class TestCarInterfaces:
     LongControl(car_params)
     if car_params.steerControlType == car.CarParams.SteerControlType.angle:
       LatControlAngle(car_params, car_interface)
+    elif car_params.steerControlType == car.CarParams.SteerControlType.curvature:
+      LatControlCurvature(car_params, car_interface)
     elif car_params.lateralTuning.which() == 'pid':
       LatControlPID(car_params, car_interface)
     elif car_params.lateralTuning.which() == 'torque':

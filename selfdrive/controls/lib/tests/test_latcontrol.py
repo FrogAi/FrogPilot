@@ -6,9 +6,11 @@ from openpilot.selfdrive.car.honda.values import CAR as HONDA
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
 from openpilot.selfdrive.car.nissan.values import CAR as NISSAN
 from openpilot.selfdrive.car.tesla.values import CAR as TESLA
+from openpilot.selfdrive.controls.lib.drive_helpers import MAX_CURVATURE
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle
+from openpilot.selfdrive.controls.lib.latcontrol_curvature import LatControlCurvature
 from openpilot.selfdrive.controls.lib.vehicle_model import VehicleModel
 
 
@@ -83,3 +85,31 @@ class TestLatControl:
     update(False, False)
 
     assert update(True, True) == learned
+
+  def test_curvature_correction(self):
+    CarInterface, CarController, CarState = interfaces[HONDA.HONDA_CIVIC]
+    CP = CarInterface.get_non_essential_params(HONDA.HONDA_CIVIC)
+    CP.lateralTuning.pid.kf = 1.
+    VM = VehicleModel(CP)
+
+    controller = LatControlCurvature(CP, CarInterface(CP, CarController, CarState))
+
+    def update(active, steering_pressed, desired_curvature=1e-3):
+      CS = car.CarState.new_message(steeringPressed=steering_pressed, vEgo=20.)
+
+      for _ in range(100):
+        _, output_curvature, lac_log = controller.update(active, CS, VM, log.LiveParametersData.new_message(), False, desired_curvature, False, 0.2)
+
+      return output_curvature, lac_log.i
+
+    # The wheel stays straight, so openpilot keeps asking for more, but not against the driver
+    corrected, learned = update(True, False)
+
+    assert corrected > 1e-3
+    assert learned > 0.
+    assert update(True, True) == (1e-3, 0.)
+    assert update(True, False) == (corrected, learned)
+    assert update(False, False) == (0., 0.)
+
+    # Never past what openpilot may ask of any car
+    assert update(True, False, desired_curvature=1.)[0] == MAX_CURVATURE

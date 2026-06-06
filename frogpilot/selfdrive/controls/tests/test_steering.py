@@ -20,9 +20,11 @@ EventName = car.CarEvent.EventName
 
 
 class SteeringDriver:
-  def __init__(self, candidate):
+  def __init__(self, candidate, **car_params):
     CarInterface, CarController, CarState = interfaces[candidate]
     CP = CarInterface.get_non_essential_params(candidate)
+    for name, value in car_params.items():
+      setattr(CP, name, value)
 
     self.controls = Controls(CI=CarInterface(CP, CarController, CarState))
 
@@ -57,6 +59,30 @@ class SteeringDriver:
 
 
 class TestSteering:
+  def test_curvature_control(self):
+    CS = car.CarState(steeringAngleDeg=10., vEgo=20.).as_reader()
+
+    for steer_control_type in ("curvature", "torque"):
+      steering = SteeringDriver(HONDA.HONDA_CIVIC, steerControlType=steer_control_type)
+      controls = steering.controls
+      controls.active = True
+      controls.sm.update_msgs(0., [steering.live_parameters.as_reader()])
+
+      sent = {}
+      controls.pm.send = lambda name, message, sent=sent: sent.update({name: message.as_reader()})
+
+      CC, lac_log = controls.state_control(CS)
+      controls.publish_logs(CS, 0., CC, lac_log)
+
+      actuators = sent["carControl"].carControl.actuators
+      controls_state = sent["controlsState"].controlsState
+
+      assert sent["carControl"].carControl.currentCurvature == controls_state.curvature != 0.
+
+      # The wheel is turned and the driving model asks for straight, so only a curvature car gets a corrected curvature
+      assert (actuators.curvature != controls_state.desiredCurvature) == (steer_control_type == "curvature")
+      assert (actuators.steer != 0.) == (steer_control_type == "torque")
+
   def test_curvature_limits(self):
     for v_ego, roll, left, right in ((1., 0., 0.2, 0.2), (30., 0.06, 3.588 / 900, 2.412 / 900)):
       assert clip_curvature(v_ego, 1., 1., roll) == (pytest.approx(left), True), (v_ego, roll)
