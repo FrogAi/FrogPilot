@@ -326,12 +326,10 @@ const safety_hook_config safety_hook_registry[] = {
   {SAFETY_TESLA, &tesla_hooks},
 #ifdef CANFD
   {SAFETY_HYUNDAI_CANFD, &hyundai_canfd_hooks},
+  {SAFETY_VOLKSWAGEN_MEB, &volkswagen_meb_hooks},
 #endif
 #ifdef ALLOW_DEBUG
   {SAFETY_SUBARU_PREGLOBAL, &subaru_preglobal_hooks},
-#ifdef CANFD
-  {SAFETY_VOLKSWAGEN_MEB, &volkswagen_meb_hooks},
-#endif
   {SAFETY_VOLKSWAGEN_PQ, &volkswagen_pq_hooks},
   {SAFETY_ALLOUTPUT, &alloutput_hooks},
 #endif
