@@ -76,6 +76,25 @@ class TestStateMachine:
       self.controlsd.state_transition(self.CS)
       assert self.controlsd.state == State.enabled
 
+  def test_radar_errors(self):
+    self.set_healthy()
+    self.controlsd.sm.data["liveParameters"] = log.LiveParametersData.new_message(valid=True).as_reader()
+
+    cases = (
+      ("canError", False, [EventName.radarFault]),
+      ("fault", False, []),
+      ("fault", True, [EventName.radarFault]),
+      ("radarUnavailableTemporary", False, []),
+      ("radarUnavailableTemporary", True, [EventName.radarTempUnavailable]),
+    )
+
+    for error, openpilot_long, events in cases:
+      self.controlsd.CP.openpilotLongitudinalControl = openpilot_long
+      self.controlsd.sm.data["radarState"] = log.RadarState.new_message(radarErrors=[error]).as_reader()
+      self.controlsd.update_events(self.CS)
+
+      assert self.controlsd.events.names == events, (error, openpilot_long)
+
   def test_ldw_switch(self, mocker):
     one_pass = mocker.Mock()
     one_pass.is_set.side_effect = [False, True]

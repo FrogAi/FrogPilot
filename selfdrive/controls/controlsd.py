@@ -315,13 +315,14 @@ class Controls:
           self.events.add(EventName.cameraFrameRate)
     if not REPLAY and self.rk.lagging:
       self.events.add(EventName.controlsdLagging)
+    # the car's own cruise doesn't need openpilot's radar data, so then only a radar that stopped talking counts
     radar_errors = self.sm['radarState'].radarErrors
     radar_silent = (not self.rk.lagging or REPLAY) and not self.sm.all_alive(['radarState']) and 'radard' not in not_running
     if car.RadarData.Error.canError in radar_errors or radar_silent:
       self.events.add(EventName.radarFault)
-    elif car.RadarData.Error.radarUnavailableTemporary in radar_errors:
+    elif self.CP.openpilotLongitudinalControl and car.RadarData.Error.radarUnavailableTemporary in radar_errors:
       self.events.add(EventName.radarTempUnavailable)
-    elif len(radar_errors):
+    elif self.CP.openpilotLongitudinalControl and len(radar_errors):
       self.events.add(EventName.radarFault)
     if not self.sm.valid['pandaStates']:
       self.events.add(EventName.usbError)
