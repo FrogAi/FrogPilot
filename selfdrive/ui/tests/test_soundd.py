@@ -1,7 +1,9 @@
+import numpy as np
+
 from cereal import car
 from cereal import messaging
 from cereal.messaging import SubMaster, PubMaster
-from openpilot.selfdrive.ui.soundd import CONTROLS_TIMEOUT, check_controls_timeout_alert
+from openpilot.selfdrive.ui.soundd import CONTROLS_TIMEOUT, SAMPLE_BUFFER, Soundd, check_controls_timeout_alert
 
 import time
 
@@ -30,4 +32,26 @@ class TestSoundd:
       time.sleep(0.01)
 
     assert check_controls_timeout_alert(sm)
+
+  def test_play_count(self):
+    soundd = Soundd()
+    soundd.current_volume = 1.
+
+    for alert, repeats in ((AudibleAlert.engage, False), (AudibleAlert.warningImmediate, True)):
+      soundd.update_alert(alert)
+
+      sound = soundd.loaded_sounds[alert]
+      played = np.concatenate([soundd.get_sound_data(SAMPLE_BUFFER) for _ in range(3 * len(sound) // SAMPLE_BUFFER)])
+
+      expected = np.resize(sound, len(played))
+      if not repeats:
+        expected[len(sound):] = 0.
+
+      assert np.array_equal(played, expected), alert
+
+      soundd.update_alert(AudibleAlert.none)
+
+      assert soundd.current_alert == AudibleAlert.none, alert
+
+  # TODO: add test with micd for checking that soundd actually outputs sounds
 
