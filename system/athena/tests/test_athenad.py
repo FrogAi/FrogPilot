@@ -397,11 +397,11 @@ class TestAthenadMethods:
     try:
       # with params
       athenad.recv_queue.put_nowait(json.dumps({"method": "echo", "params": ["hello"], "jsonrpc": "2.0", "id": 0}))
-      resp = athenad.send_queue.get(timeout=3)
+      _, _, resp = athenad.send_queue.get(timeout=3)
       assert json.loads(resp) == {'result': 'hello', 'id': 0, 'jsonrpc': '2.0'}
       # without params
       athenad.recv_queue.put_nowait(json.dumps({"method": "getNetworkType", "jsonrpc": "2.0", "id": 0}))
-      resp = athenad.send_queue.get(timeout=3)
+      _, _, resp = athenad.send_queue.get(timeout=3)
       assert json.loads(resp) == {'result': 1, 'id': 0, 'jsonrpc': '2.0'}
       # log forwarding
       athenad.recv_queue.put_nowait(json.dumps({'result': {'success': 1}, 'id': 0, 'jsonrpc': '2.0'}))
@@ -410,6 +410,33 @@ class TestAthenadMethods:
     finally:
       end_event.set()
       thread.join()
+
+  def test_send_order(self, mocker):
+    athenad.send_queue_push("log", athenad.SEND_PRIORITY_LOW)
+    athenad.send_queue_push("second in the alphabet", athenad.SEND_PRIORITY_HIGH)
+    athenad.send_queue_push("first in the alphabet", athenad.SEND_PRIORITY_HIGH)
+
+    sent = []
+    end_event = threading.Event()
+
+    def send_frame(frame):
+      sent.append(frame.data)
+      if len(sent) == 3:
+        end_event.set()
+
+    athenad.ws_send(mocker.Mock(send_frame=send_frame), end_event)
+
+    assert sent == [b"second in the alphabet", b"first in the alphabet", b"log"]
+
+  def test_send_while_waiting(self, mocker):
+    end_event = threading.Event()
+    threading.Timer(0.1, athenad.send_queue_push, ("answer", athenad.SEND_PRIORITY_HIGH)).start()
+    threading.Timer(1., end_event.set).start()
+
+    start_time = time.monotonic()
+    athenad.ws_send(mocker.Mock(send_frame=lambda frame: end_event.set()), end_event)
+
+    assert time.monotonic() - start_time < 0.5
 
   def test_get_logs_to_send_sorted(self):
     fl = list()
