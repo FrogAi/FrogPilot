@@ -59,6 +59,12 @@ class TestStateMachine:
         assert State.disabled == self.controlsd.state
         self.controlsd.events.clear()
 
+  def test_immediate_disable_with_user_disable(self):
+    self.controlsd.events.add(make_event([ET.IMMEDIATE_DISABLE, ET.USER_DISABLE]))
+    self.controlsd.state = State.enabled
+    self.controlsd.state_transition(self.CS)
+    assert ET.IMMEDIATE_DISABLE in self.controlsd.current_alert_types
+
   def test_bookmark(self):
     self.set_healthy()
     self.controlsd.CP.passive = True
