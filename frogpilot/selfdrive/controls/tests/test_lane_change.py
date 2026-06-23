@@ -45,7 +45,24 @@ class TestLaneChange:
       assert driver.step(**press) == LaneChangeState.laneChangeStarting, press
       assert driver.helper.desire == desire, press
 
+  def test_finish(self):
+    for blinker, state in ((LEFT, LaneChangeState.preLaneChange), ({}, LaneChangeState.off)):
+      driver = LaneChangeDriver()
+      driver.step(**LEFT)
+      driver.step(**LEFT_PRESS)
+
+      assert driver.step(lane_change_prob=0., seconds=0.4, **blinker) == LaneChangeState.laneChangeStarting
+      assert driver.step(lane_change_prob=0., seconds=0.2, **blinker) == state, blinker
+      assert driver.helper.desire == Desire.none
+
   def test_speed(self):
     driver = LaneChangeDriver()
 
     assert driver.step(v_ego=LANE_CHANGE_SPEED_MIN - 0.1, **LEFT) == LaneChangeState.off
+
+  def test_timeout(self):
+    driver = LaneChangeDriver()
+    driver.step(**LEFT)
+
+    assert driver.step(seconds=10., **LEFT_PRESS) == LaneChangeState.laneChangeStarting
+    assert driver.step(seconds=0.2, **LEFT_PRESS) == LaneChangeState.off
