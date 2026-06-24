@@ -388,7 +388,7 @@ def invalid_lkas_setting_alert(CP: car.CarParams, CS: car.CarState, sm: messagin
     text = "Switch to Traffic-Aware Cruise Control to engage"
   elif CP.brand == "mazda":
     text = "Enable your car's LKAS to engage"
-  elif CP.brand == "nissan":
+  elif CP.brand in ("honda", "nissan"):
     text = "Disable your car's stock LKAS to engage"
   return NormalPermanentAlert("Invalid LKAS setting", text)
 

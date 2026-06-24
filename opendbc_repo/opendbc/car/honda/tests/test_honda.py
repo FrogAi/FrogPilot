@@ -263,3 +263,21 @@ class TestHondaCarState(unittest.TestCase):
           parser = CANParser(DBC[car][Bus.pt], [("ACC_HUD", 0)], 0)
           parser.update([(1, can_sends)])
           self.assertEqual(parser.vl["ACC_HUD"]["CRUISE_SPEED"], sent)
+
+  def test_stock_lane_keeping_on(self):
+    cases = (
+      # car, openpilot's gas and brakes, warns
+      (CAR.HONDA_CIVIC, False, False),
+      (CAR.HONDA_CIVIC_2022, False, True),
+      (CAR.HONDA_CIVIC_2022, True, False),
+      (CAR.HONDA_INSIGHT, False, False),
+      (CAR.HONDA_ODYSSEY_RC5, False, True),
+    )
+    for car, alpha_long, warns in cases:
+      with self.subTest(car=car, alpha_long=alpha_long):
+        CI = CarInterface(CarInterface.get_params(car, gen_empty_fingerprint(), [], alpha_long, False, False))
+        packer = CANPacker(DBC[car][Bus.pt])
+        for ready, expected in ((0, False), (1, warns)):
+          for i in range(2):
+            CS = CI.update([(int(i * 1e8), [CanData(*packer.make_can_msg("LKAS_HUD", CanBus(CI.CP).camera, {"LKAS_READY": ready}))])])
+          self.assertEqual(CS.invalidLkasSetting, expected)
