@@ -308,6 +308,9 @@ class CarState(CarStateBase):
       self.stock_brake = cp_cam.vl["BRAKE_COMMAND"]
     if self.CP.carFingerprint in HONDA_BOSCH_RADARLESS:
       self.lkas_hud = cp_cam.vl["LKAS_HUD"]
+      if not self.CP.openpilotLongitudinalControl:
+        # with its own lane keeping on, the camera cancels cruise once it misses the driver's hands
+        ret.invalidLkasSetting = bool(self.lkas_hud["LKAS_READY"])
 
     if self.CP.enableBsm:
       # BSM messages are on B-CAN, requires a panda forwarding B-CAN messages to CAN 0

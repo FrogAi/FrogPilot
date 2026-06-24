@@ -290,6 +290,27 @@ class TestHondaLaneLines:
     assert (parser.vl["LKAS_HUD"]["DASHED_LANES"], parser.vl["LKAS_HUD"]["SOLID_LANES"]) == (dashed_lanes, solid_lanes)
 
 
+class TestHondaLkasSetting:
+  @pytest.mark.parametrize("candidate, experimental_long, refused", [
+    (CAR.ACURA_TLX_2G, False, False),
+    (CAR.HONDA_CITY_7G, False, True),
+    (CAR.HONDA_CIVIC_2022, False, True),
+    (CAR.HONDA_CIVIC_2022, True, False),
+    (CAR.HONDA_ODYSSEY_RC5, False, True),
+  ])
+  def test_stock_lane_keeping_on(self, candidate, experimental_long, refused):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=experimental_long)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+
+    for ready, expected in ((0, False), (1, refused)):
+      for _ in range(2):
+        can = [packer.make_can_msg("LKAS_HUD", CanBus(CP).camera, {"LKAS_READY": ready})]
+        CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+      assert (car.CarEvent.EventName.invalidAutosteerSetting in [event.name for event in CS.events]) == expected
+
+
 class TestHondaMinEnableSpeed:
   @parameterized.expand([(CAR.HONDA_ODYSSEY, "26 mph"), (CAR.HONDA_ODYSSEY_TWN, "19 mph")])
   def test_alert(self, candidate, min_enable_speed):

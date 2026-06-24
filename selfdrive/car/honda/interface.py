@@ -339,6 +339,9 @@ class CarInterface(CarInterfaceBase):
     if self.low_speed_alert:
       events.add(EventName.belowSteerSpeed)
 
+    if ret.invalidLkasSetting:
+      events.add(EventName.invalidAutosteerSetting)
+
     ret.events = events.to_msg()
 
     return ret
