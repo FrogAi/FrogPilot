@@ -24,14 +24,14 @@ const LongitudinalLimits VOLKSWAGEN_MEB_LONG_LIMITS = {
 #define MSG_ACC_18      0x14D   // TX by OP, ACC control instructions to the drivetrain coordinator
 #define MSG_KLR_01      0x25D   // TX by OP, for capacitive steering wheel
 #define MSG_TA_01       0x26B   // TX by OP, Travel Assist status
-#define MSG_MEB_ACC_01  0x300   // TX by OP, ACC HUD data to the instrument cluster
+#define MSG_ACC_19      0x300   // TX by OP, ACC HUD data to the instrument cluster
 #define MSG_HCA_03      0x303   // TX by OP, curvature steering
 
 // Transmit of GRA_ACC_01 is allowed on bus 0 and 2 to keep compatibility with gateway and camera integration
 const CanMsg VOLKSWAGEN_MEB_STOCK_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_GRA_ACC_01, 0, 8}, {MSG_GRA_ACC_01, 2, 8}, {MSG_LDW_02, 0, 8},
                                                {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8}};
 const CanMsg VOLKSWAGEN_MEB_LONG_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_LDW_02, 0, 8}, {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8},
-                                              {MSG_MEB_ACC_01, 0, 48}, {MSG_ACC_18, 0, 32}, {MSG_TA_01, 0, 8}};
+                                              {MSG_ACC_19, 0, 48}, {MSG_ACC_18, 0, 32}, {MSG_TA_01, 0, 8}};
 
 RxCheck volkswagen_meb_rx_checks[] = {
   {.msg = {{MSG_LH_EPS_03, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 100U}, { 0 }, { 0 }}},
@@ -179,7 +179,7 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
   }
 
   bool stock_ecu_detected = (bus == 0) && ((addr == MSG_HCA_03) || (addr == MSG_LDW_02));
-  stock_ecu_detected |= volkswagen_longitudinal && (bus == 0) && ((addr == MSG_MEB_ACC_01) || (addr == MSG_ACC_18) || (addr == MSG_TA_01));
+  stock_ecu_detected |= volkswagen_longitudinal && (bus == 0) && ((addr == MSG_ACC_19) || (addr == MSG_ACC_18) || (addr == MSG_TA_01));
   stock_ecu_detected |= (bus == 2) && (addr == MSG_KLR_01);
   generic_rx_checks(stock_ecu_detected);
 }
@@ -244,7 +244,7 @@ static int volkswagen_meb_fwd_hook(int bus_num, int addr) {
       if ((addr == MSG_HCA_03) || (addr == MSG_LDW_02)) {
         // openpilot takes over LKAS steering control and related HUD messages from the camera
         bus_fwd = -1;
-      } else if (volkswagen_longitudinal && ((addr == MSG_MEB_ACC_01) || (addr == MSG_ACC_18) || (addr == MSG_TA_01))) {
+      } else if (volkswagen_longitudinal && ((addr == MSG_ACC_19) || (addr == MSG_ACC_18) || (addr == MSG_TA_01))) {
         // openpilot takes over acceleration/braking control and related HUD messages from the camera and radar
         bus_fwd = -1;
       } else {

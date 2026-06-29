@@ -289,8 +289,8 @@ class CarState(CarStateBase):
     ret.cruiseState.enabled = pt_cp.vl["Motor_51"]["TSK_Status"] in (3, 4, 5)
     ret.cruiseState.standstill = self.CP.pcmCruise and self.esp_hold_confirmation
     if self.CP.pcmCruise:
-      ret.cruiseState.nonAdaptive = bool(ext_cp.vl["MEB_ACC_01"]["ACC_Limiter_Mode"])
-      ret.cruiseState.speed = ext_cp.vl["MEB_ACC_01"]["ACC_Wunschgeschw_02"] * CV.KPH_TO_MS
+      ret.cruiseState.nonAdaptive = bool(ext_cp.vl["ACC_19"]["ACC_Limiter_Mode"])
+      ret.cruiseState.speed = ext_cp.vl["ACC_19"]["ACC_Wunschgeschw_02"] * CV.KPH_TO_MS
       if ret.cruiseState.speed > 90:  # 255 kph in m/s == no current setpoint
         ret.cruiseState.speed = 0
     else:
@@ -513,7 +513,7 @@ class MebExtraSignals:
   # Additional signal and message lists for optional or bus-portable controllers
   fwd_radar_messages = [
     ("ACC_18", 50),
-    ("MEB_ACC_01", 17),
+    ("ACC_19", 17),
     ("AWV_03", 1),                               # Front Collision Detection (1 Hz when inactive, 50 Hz when active)
   ]
   bsm_radar_messages = [
