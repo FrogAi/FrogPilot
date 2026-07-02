@@ -31,6 +31,12 @@ class TestLaneChange:
     assert driver.step(leftBlindspot=True, **LEFT_PRESS) == LaneChangeState.preLaneChange
     assert driver.step(**LEFT_PRESS) == LaneChangeState.laneChangeStarting
 
+  def test_blinker_before_engage(self):
+    driver = LaneChangeDriver()
+
+    assert driver.step(active=False, **LEFT) == LaneChangeState.off
+    assert driver.step(**LEFT) == LaneChangeState.preLaneChange
+
   def test_direction(self):
     cases = [
       (LEFT, LaneChangeDirection.left, LEFT_PRESS, Desire.laneChangeLeft),
