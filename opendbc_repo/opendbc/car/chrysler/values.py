@@ -133,8 +133,39 @@ RAM_HD = {CAR.RAM_HD_5TH_GEN, }
 RAM_CARS = RAM_DT | RAM_HD
 CUSW_CARS = {CAR.JEEP_CHEROKEE_5TH_GEN, }
 
+
+# A version is a part number of 8 characters and a revision of 2, such as 68227902 and AF. Software updates change the revision.
+# No two platforms share the part numbers of more than two of these ECUs. The others' are shared or change with the engine
+PLATFORM_CODE_ECUS = (Ecu.abs, Ecu.combinationMeter, Ecu.eps, Ecu.srs)
+
+# Part numbers a platform has too, but listed only for another one: the generic match doesn't count a version that two platforms list
+SHARED_PARTS = {CAR.JEEP_GRAND_CHEROKEE: {b"68355364"}}
+
 # Parts of cars no log shows FrogPilot steering yet
 UNTESTED_PARTS = {CAR.JEEP_GRAND_CHEROKEE: (b"68302217", b"68314703", b"68315560", b"68316743", b"68331578", b"68355364", b"68364220", b"68373992")}
+
+
+def match_fw_to_car_fuzzy(live_fw_versions, vin, offline_fw_versions) -> set[str]:
+  """Matches on part numbers. Three have to be the platform's, and the fourth can be new or shared, but not another platform's"""
+  listed_part_numbers = {fw[:8] for fws in offline_fw_versions.values() for versions in fws.values() for fw in versions}
+  candidates: set[str] = set()
+
+  for candidate, fws in offline_fw_versions.items():
+    matches = 0
+    for ecu, versions in fws.items():
+      if ecu[0] not in PLATFORM_CODE_ECUS:
+        continue
+
+      part_numbers = {fw[:8] for fw in live_fw_versions.get(ecu[1:], set())}
+      if not part_numbers.isdisjoint(fw[:8] for fw in versions):
+        matches += 1
+      elif not part_numbers or not part_numbers.isdisjoint(listed_part_numbers - SHARED_PARTS.get(candidate, set())):
+        break
+    else:
+      if matches >= 3:
+        candidates.add(candidate)
+
+  return candidates
 
 
 CHRYSLER_VERSION_REQUEST = bytes([uds.SERVICE_TYPE.READ_DATA_BY_IDENTIFIER]) + \
@@ -175,6 +206,7 @@ FW_QUERY_CONFIG = FwQueryConfig(
   extra_ecus=[
     (Ecu.abs, 0x7e4, None),  # alt address for abs on hybrids, NOTE: not on all hybrid platforms
   ],
+  match_fw_to_car_fuzzy=match_fw_to_car_fuzzy,
 )
 
 DBC = CAR.create_dbc_map()

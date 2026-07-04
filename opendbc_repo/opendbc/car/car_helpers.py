@@ -4,10 +4,10 @@ import time
 from opendbc.car import gen_empty_fingerprint
 from opendbc.car.can_definitions import CanRecvCallable, CanSendCallable
 from opendbc.car.carlog import carlog
-from opendbc.car.chrysler.values import UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
+from opendbc.car.chrysler.values import PLATFORM_CODE_ECUS as CHRYSLER_PLATFORM_CODE_ECUS, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
 from opendbc.car.structs import CarParams, CarParamsT
-from opendbc.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
-from opendbc.car.fw_versions import ObdCallback, get_fw_versions_ordered, get_present_ecus, match_fw_to_car
+from opendbc.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars
+from opendbc.car.fw_versions import ObdCallback, build_fw_dict, get_fw_versions_ordered, get_present_ecus, match_fw_to_car, match_fw_to_car_fuzzy
 from opendbc.car.honda.values import CAR as HONDA_CAR
 from opendbc.car.hyundai.values import UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
 from opendbc.car.mock.values import CAR as MOCK
@@ -183,6 +183,14 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
     # a Chrysler with untested parts, unless it's recognized without them
     known_fw = [fw for fw in car_fw if fw.fwVersion[:8] not in CHRYSLER_UNTESTED_PARTS.get(candidate, ())]
     if len(known_fw) < len(car_fw) and match_fw_to_car(known_fw, "", allow_exact=False, log=False)[1] != {candidate}:
+      CP.dashcamOnly = True
+
+    # a Chrysler known by its part numbers, with one that isn't listed for it, can be a car that isn't listed
+    live_fw = build_fw_dict(car_fw, CP.brand)
+    listed = {ecu[1:]: {fw[:8] for fw in fws} for ecu, fws in FW_VERSIONS[candidate].items() if ecu[0] in CHRYSLER_PLATFORM_CODE_ECUS}
+    all_listed = all(fw[:8] in parts for addr, parts in listed.items() for fw in live_fw.get(addr, set()))
+    known = all(match_fw_to_car_fuzzy(fw, CP.brand, log=False) for fw in (live_fw, build_fw_dict(known_fw, CP.brand)))
+    if not exact_match and not all_listed and not known:
       CP.dashcamOnly = True
 
   # An update can change what a Tesla's steering message means, so a release only steers one whose version is listed, or that was picked by hand
