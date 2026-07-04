@@ -5,10 +5,12 @@ from collections.abc import Callable
 from cereal import car
 from openpilot.common.params import Params
 from openpilot.selfdrive.car.interfaces import get_interface_attr
-from openpilot.selfdrive.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars, fits_messages
+from openpilot.selfdrive.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars, fits_messages
 from openpilot.selfdrive.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
-from openpilot.selfdrive.car.fw_versions import get_fw_versions_ordered, get_present_ecus, match_fw_to_car, set_obd_multiplexing
-from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER_CAR, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
+from openpilot.selfdrive.car.fw_versions import build_fw_dict, get_fw_versions_ordered, get_present_ecus, match_fw_to_car, match_fw_to_car_fuzzy, \
+                                                set_obd_multiplexing
+from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER_CAR, PLATFORM_CODE_ECUS as CHRYSLER_PLATFORM_CODE_ECUS, \
+                                                    UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
 from openpilot.selfdrive.car.honda.values import CAR as HONDA_CAR
 from openpilot.selfdrive.car.hyundai.values import UNTESTED_CAMERAS_AFTER as HYUNDAI_UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, \
                                                    get_platform_codes
@@ -235,6 +237,15 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
   known_fw = car_fw
   if candidate == CHRYSLER_CAR.JEEP_GRAND_CHEROKEE:
     known_fw = [fw for fw in car_fw if fw.fwVersion[:8] not in CHRYSLER_UNTESTED_PARTS]
+
+  # A release only records on a Chrysler known by its part numbers, with one that isn't listed for it, since it can be a car that isn't listed
+  if CP.carName == "chrysler" and not exact_match and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
+    live_fw = build_fw_dict(car_fw, CP.carName)
+    listed = {ecu[1:]: {fw[:8] for fw in fws} for ecu, fws in FW_VERSIONS[candidate].items() if ecu[0] in CHRYSLER_PLATFORM_CODE_ECUS}
+    all_listed = all(fw[:8] in parts for addr, parts in listed.items() for fw in live_fw.get(addr, set()))
+    known = all(match_fw_to_car_fuzzy(build_fw_dict(fw, CP.carName), CP.carName, log=False) for fw in (car_fw, known_fw))
+    if not all_listed and not known:
+      CP.dashcamOnly = True
 
   # Releases only record on a Grand Cherokee that's only recognized with its untested parts, since no drive shows FrogPilot steering one at freeway speed
   if len(known_fw) < len(car_fw) and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
