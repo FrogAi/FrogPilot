@@ -1,5 +1,6 @@
 #include "opendbc/can/common.h"
 
+#include <array>
 
 void pedal_setup_signal(Signal &sig, const std::string& dbc_name, int line_num) {
   if (sig.name == "CHECKSUM_PEDAL") {
@@ -252,6 +253,35 @@ unsigned int volkswagen_mqb_checksum(uint32_t address, const Signal &sig, const 
   crc = crc8_lut_8h2f[crc];
 
   return crc ^ 0xFF; // Return after standard final XOR for CRC8 8H2F/AUTOSAR
+}
+
+// Messages that newer Volkswagen MEB cars may send with a CRC over fewer bytes, with other salts: {address, {length, salts}}
+static const std::unordered_map<uint32_t, std::pair<int, std::array<uint8_t, 16>>> volkswagen_meb_alt_crc_constants = {
+  {0xDB, {42, {0x09, 0xFA, 0xCA, 0x8E, 0x62, 0xD5, 0xD1, 0xF0, 0x31, 0xA0, 0xAF, 0xDA, 0x4D, 0x1A, 0x0A, 0x97}}},  // AWV_03
+  {0xFC, {60, {0x69, 0xDC, 0xF9, 0x64, 0x6A, 0xCE, 0x55, 0x2C, 0xC4, 0x38, 0x8F, 0xD1, 0xC6, 0x43, 0xB4, 0xB1}}},  // ESC_51
+  {0x102, {44, {0xD7, 0x12, 0x85, 0x7E, 0x0B, 0x34, 0xFA, 0x16, 0x7A, 0x25, 0x2D, 0x8F, 0x04, 0x8E, 0x5D, 0x35}}},  // ESC_50
+  {0x10B, {44, {0x2C, 0xB1, 0x1A, 0x75, 0xBB, 0x65, 0x79, 0x47, 0x81, 0x2B, 0xCC, 0x96, 0x17, 0xDB, 0xC0, 0x94}}},  // Motor_51
+  {0x13D, {28, {0x18, 0x71, 0x10, 0x8D, 0xD7, 0xAA, 0xB0, 0x78, 0xAC, 0x12, 0xAE, 0x0C, 0xDD, 0xF1, 0x85, 0x68}}},  // QFK_01
+};
+
+unsigned int volkswagen_meb_alt_crc_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {
+  if (volkswagen_meb_alt_crc_constants.count(address) > 0) {
+    const auto &[length, salts] = volkswagen_meb_alt_crc_constants.at(address);
+
+    uint8_t crc = 0xFF;
+    for (int i = 1; i < length; i++) {
+      crc ^= d[i];
+      crc = crc8_lut_8h2f[crc];
+    }
+    crc ^= salts[d[1] & 0x0F];
+    crc = crc8_lut_8h2f[crc] ^ 0xFF;
+
+    if (crc == d[0]) {
+      return crc;
+    }
+  }
+
+  return volkswagen_mqb_checksum(address, sig, d);
 }
 
 unsigned int xor_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {

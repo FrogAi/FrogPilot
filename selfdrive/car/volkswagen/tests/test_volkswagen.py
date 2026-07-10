@@ -9,7 +9,7 @@ from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.volkswagen.carcontroller import CarController
 from openpilot.selfdrive.car.volkswagen.carstate import CarState
 from openpilot.selfdrive.car.volkswagen.interface import CarInterface
-from openpilot.selfdrive.car.volkswagen.values import CAR, DBC, FW_QUERY_CONFIG, WMI
+from openpilot.selfdrive.car.volkswagen.values import CAR, DBC, FW_QUERY_CONFIG, WMI, VolkswagenFlags
 from openpilot.selfdrive.car.volkswagen.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.monitoring.helpers import DriverMonitoring
@@ -129,7 +129,10 @@ class MebCar:
     else:
       self.gateway["Getriebe_11"] = {"GE_Fahrstufe": 8}
 
-    self.camera["MEB_Side_Assist_01"] = {}
+    if self.CP.flags & VolkswagenFlags.MEB_GEN2:
+      self.gateway["MEB_Side_Assist_01"] = {}
+    else:
+      self.camera["MEB_Side_Assist_01"] = {}
 
   def get_can(self, skip=None, **signals):
     can = []

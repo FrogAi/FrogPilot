@@ -33,15 +33,28 @@ const CanMsg VOLKSWAGEN_MEB_STOCK_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_GRA_ACC
 const CanMsg VOLKSWAGEN_MEB_LONG_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_LDW_02, 0, 8}, {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8},
                                               {MSG_ACC_19, 0, 48}, {MSG_ACC_18, 0, 32}, {MSG_TA_01, 0, 8}};
 
+#define VOLKSWAGEN_MEB_COMMON_RX_CHECKS                                                                                \
+  {.msg = {{MSG_LH_EPS_03, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 100U}, { 0 }, { 0 }}},       \
+  {.msg = {{MSG_MOTOR_14, 0, 8, .check_checksum = false, .max_counter = 0U, .frequency = 10U}, { 0 }, { 0 }}},         \
+  {.msg = {{MSG_GRA_ACC_01, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 33U}, { 0 }, { 0 }}},       \
+  {.msg = {{MSG_QFK_01, 0, 32, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},          \
+  {.msg = {{MSG_ESP_21, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
+
 RxCheck volkswagen_meb_rx_checks[] = {
-  {.msg = {{MSG_LH_EPS_03, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 100U}, { 0 }, { 0 }}},
-  {.msg = {{MSG_MOTOR_14, 0, 8, .check_checksum = false, .max_counter = 0U, .frequency = 10U}, { 0 }, { 0 }}},
-  {.msg = {{MSG_GRA_ACC_01, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 33U}, { 0 }, { 0 }}},
-  {.msg = {{MSG_QFK_01, 0, 32, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
+  VOLKSWAGEN_MEB_COMMON_RX_CHECKS
   {.msg = {{MSG_Motor_51, 0, 32, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
   {.msg = {{MSG_ESC_51, 0, 48, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
-  {.msg = {{MSG_ESP_21, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
 };
+
+RxCheck volkswagen_meb_gen2_rx_checks[] = {
+  VOLKSWAGEN_MEB_COMMON_RX_CHECKS
+  {.msg = {{MSG_Motor_51, 0, 48, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
+  {.msg = {{MSG_ESC_51, 0, 64, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},
+};
+
+const uint16_t FLAG_VOLKSWAGEN_MEB_ALT_CRC = 2;
+
+bool volkswagen_meb_alt_crc = false;
 
 static uint32_t volkswagen_meb_compute_crc(const CANPacket_t *to_push) {
   int addr = GET_ADDR(to_push);
@@ -75,18 +88,67 @@ static uint32_t volkswagen_meb_compute_crc(const CANPacket_t *to_push) {
   return (uint8_t)(crc ^ 0xFFU);
 }
 
-static safety_config volkswagen_meb_init(uint16_t param) {
-  UNUSED(param);
+static uint32_t volkswagen_meb_alt_crc_compute(const CANPacket_t *to_push) {
+  uint32_t ret = volkswagen_meb_compute_crc(to_push);
+  int addr = GET_ADDR(to_push);
+  int len = 0;
+  if (volkswagen_meb_alt_crc) {
+    if (addr == MSG_QFK_01) {
+      len = 28;
+    } else if (addr == MSG_ESC_51) {
+      len = 60;
+    } else if (addr == MSG_Motor_51) {
+      len = 44;
+    } else {
+      len = 0;
+    }
+  }
 
+  if (len > 0) {
+    uint8_t crc = 0xFFU;
+    for (int i = 1; i < len; i++) {
+      crc ^= (uint8_t)GET_BYTE(to_push, i);
+      crc = volkswagen_crc8_lut_8h2f[crc];
+    }
+
+    uint8_t counter = volkswagen_mqb_get_counter(to_push);
+    if (addr == MSG_QFK_01) {
+      crc ^= (uint8_t[]){0x18,0x71,0x10,0x8D,0xD7,0xAA,0xB0,0x78,0xAC,0x12,0xAE,0x0C,0xDD,0xF1,0x85,0x68}[counter];
+    } else if (addr == MSG_ESC_51) {
+      crc ^= (uint8_t[]){0x69,0xDC,0xF9,0x64,0x6A,0xCE,0x55,0x2C,0xC4,0x38,0x8F,0xD1,0xC6,0x43,0xB4,0xB1}[counter];
+    } else {
+      crc ^= (uint8_t[]){0x2C,0xB1,0x1A,0x75,0xBB,0x65,0x79,0x47,0x81,0x2B,0xCC,0x96,0x17,0xDB,0xC0,0x94}[counter];
+    }
+
+    crc = (uint8_t)(volkswagen_crc8_lut_8h2f[crc] ^ 0xFFU);
+    if (crc == GET_BYTE(to_push, 0)) {
+      ret = crc;
+    }
+  }
+  return ret;
+}
+
+static safety_config volkswagen_meb_init(uint16_t param) {
   volkswagen_set_button_prev = false;
   volkswagen_resume_button_prev = false;
+  volkswagen_meb_alt_crc = GET_FLAG(param, FLAG_VOLKSWAGEN_MEB_ALT_CRC);
+
 #ifdef ALLOW_DEBUG
   volkswagen_longitudinal = GET_FLAG(param, FLAG_VOLKSWAGEN_LONG_CONTROL);
 #endif
 
   gen_crc_lookup_table_8(0x2F, volkswagen_crc8_lut_8h2f);
-  return volkswagen_longitudinal ? BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_LONG_TX_MSGS) : \
-                                   BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_STOCK_TX_MSGS);
+  safety_config ret;
+  if (volkswagen_longitudinal && volkswagen_meb_alt_crc) {
+    ret = BUILD_SAFETY_CFG(volkswagen_meb_gen2_rx_checks, VOLKSWAGEN_MEB_LONG_TX_MSGS);
+  } else if (volkswagen_longitudinal) {
+    ret = BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_LONG_TX_MSGS);
+  } else if (volkswagen_meb_alt_crc) {
+    ret = BUILD_SAFETY_CFG(volkswagen_meb_gen2_rx_checks, VOLKSWAGEN_MEB_STOCK_TX_MSGS);
+  } else {
+    ret = BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_STOCK_TX_MSGS);
+  }
+  return ret;
 }
 
 static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
@@ -268,5 +330,5 @@ const safety_hooks volkswagen_meb_hooks = {
   .fwd = volkswagen_meb_fwd_hook,
   .get_counter = volkswagen_mqb_get_counter,
   .get_checksum = volkswagen_mqb_get_checksum,
-  .compute_checksum = volkswagen_meb_compute_crc,
+  .compute_checksum = volkswagen_meb_alt_crc_compute,
 };

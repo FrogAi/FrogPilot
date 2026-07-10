@@ -48,6 +48,9 @@ class CarInterface(CarInterfaceBase):
     elif ret.flags & VolkswagenFlags.MEB:
       # Set global MEB parameters
       safety_configs = [get_safety_config(car.CarParams.SafetyModel.volkswagenMeb)]
+      if ret.flags & VolkswagenFlags.MEB_GEN2:
+        safety_configs[0].safetyParam |= Panda.FLAG_VOLKSWAGEN_MEB_ALT_CRC
+
       ret.transmissionType = TransmissionType.direct
       ret.steerControlType = car.CarParams.SteerControlType.curvature
       ret.steerAtStandstill = True
