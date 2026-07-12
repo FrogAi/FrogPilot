@@ -4,6 +4,7 @@ import re
 
 from cereal import car, log
 from opendbc.can.packer import CANPacker
+from opendbc.can.parser import CANParser
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import gen_empty_fingerprint
@@ -523,6 +524,35 @@ class TestVolkswagenMeb:
 
       assert CS.steeringPressed == pressed
       assert CS.steeringTorque == -torque
+
+
+class TestVolkswagenGasOverride:
+  @pytest.mark.parametrize("v_ego, hold, hold_request", [(0, 1, 4), (0, 0, 4), (20, 0, 0)])
+  def test_gas_override(self, v_ego, hold, hold_request):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1][0xFD] = 8  # gateway harness
+    CP = CarInterface.get_params(CAR.VOLKSWAGEN_GOLF_MK7, fingerprint, [], experimental_long=True, docs=False)
+    CI, packer = CarInterface(CP, CarController, CarState), CANPacker(DBC[CP.carFingerprint]["pt"])
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("ACC_02", 0), ("ACC_06", 0), ("ACC_07", 0)], 0)
+
+    can = [
+      packer.make_can_msg("ESP_19", 0, {f"ESP_{wheel}_Radgeschw_02": v_ego * CV.MS_TO_KPH for wheel in ("HL", "HR", "VL", "VR")}),
+      packer.make_can_msg("ESP_21", 0, {"ESP_Haltebestaetigung": hold}),
+    ]
+    CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    # longControlState is a frame old, so it can still say stopping as the gas is pressed
+    CC = car.CarControl.new_message(enabled=True, actuators={"longControlState": "stopping"}, cruiseControl={"override": True})
+    parser.update_strings([can_list_to_can_capnp(CI.apply(CC.as_reader(), 0)[1], msgtype="sendcan")], sendcan=True)
+
+    assert parser.vl["ACC_02"]["ACC_Status_Anzeige"] == 4
+    assert parser.vl["ACC_06"]["ACC_StartStopp_Info"]  # the cruise stays on
+    assert parser.vl["ACC_06"]["ACC_Status_ACC"] == 4
+    assert parser.vl["ACC_07"]["ACC_Anforderung_HMS"] == hold_request
+    for message in ("ACC_06", "ACC_07"):
+      assert parser.vl[message]["ACC_Sollbeschleunigung_02"] == pytest.approx(3.01)
+      assert parser.vl[message]["ACC_Anfahren"] == (hold_request == 4)
+      assert not parser.vl[message]["ACC_Anhalten"]
 
 
 class TestVolkswagenInterface:
