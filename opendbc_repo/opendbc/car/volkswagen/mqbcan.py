@@ -70,11 +70,13 @@ def create_acc_buttons_control(packer, bus, gra_stock_values, cancel=False, resu
   return packer.make_can_msg("GRA_ACC_01", bus, values)
 
 
-def acc_control_value(main_switch_on, acc_faulted, long_active):
+def acc_control_value(main_switch_on, acc_faulted, long_active, override):
   if acc_faulted:
     acc_control = 6
   elif long_active:
     acc_control = 3
+  elif override:
+    acc_control = 4
   elif main_switch_on:
     acc_control = 2
   else:
@@ -83,19 +85,23 @@ def acc_control_value(main_switch_on, acc_faulted, long_active):
   return acc_control
 
 
-def acc_hud_status_value(main_switch_on, acc_faulted, long_active):
-  # TODO: happens to resemble the ACC control value for now, but extend this for init/gas override later
-  return acc_control_value(main_switch_on, acc_faulted, long_active)
+def acc_hud_status_value(main_switch_on, acc_faulted, long_active, override):
+  # TODO: happens to resemble the ACC control value for now, but extend this for init later
+  return acc_control_value(main_switch_on, acc_faulted, long_active, override)
 
 
-def create_acc_accel_control(packer, bus, acc_type, acc_enabled, accel, acc_control, stopping, starting, esp_hold):
+def create_acc_accel_control(packer, bus, acc_type, long_active, override, accel, acc_control, stopping, starting, esp_hold):
   commands = []
+
+  acc_enabled = long_active or override
+  if not long_active:
+    accel = 3.01  # inactive
 
   acc_06_values = {
     "ACC_Typ": acc_type,
     "ACC_Status_ACC": acc_control,
     "ACC_StartStopp_Info": acc_enabled,
-    "ACC_Sollbeschleunigung_02": accel if acc_enabled else 3.01,
+    "ACC_Sollbeschleunigung_02": accel,
     "ACC_zul_Regelabw_unten": 0.2,  # TODO: dynamic adjustment of comfort-band
     "ACC_zul_Regelabw_oben": 0.2,  # TODO: dynamic adjustment of comfort-band
     "ACC_neg_Sollbeschl_Grad_02": 4.0 if acc_enabled else 0,  # TODO: dynamic adjustment of jerk limits
@@ -118,7 +124,7 @@ def create_acc_accel_control(packer, bus, acc_type, acc_enabled, accel, acc_cont
     "ACC_Anhalteweg": 0.3 if stopping else 20.46,  # Distance to stop (stopping coordinator handles terminal roll-out)
     "ACC_Freilauf_Info": 2 if acc_enabled else 0,
     "ACC_Folgebeschl": 3.02,  # Not using secondary controller accel unless and until we understand its impact
-    "ACC_Sollbeschleunigung_02": accel if acc_enabled else 3.01,
+    "ACC_Sollbeschleunigung_02": accel,
     "ACC_Anforderung_HMS": acc_hold_type,
     "ACC_Anfahren": starting,
     "ACC_Anhalten": stopping,

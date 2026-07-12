@@ -144,6 +144,19 @@ class TestVolkswagenMqbLongitudinal(unittest.TestCase):
     parser.update([(1, CI.apply(CarControl(enabled=True, **control).as_reader(), 1)[1])])
     return parser.vl
 
+  @parameterized("v_ego, hold, hold_request", [(0., True, 4), (0., False, 4), (20., False, 0)])
+  def test_gas_override(self, v_ego, hold, hold_request):
+    sent = self.control(v_ego, hold, actuators={"longControlState": "stopping"}, cruiseControl={"override": True})
+
+    assert sent["ACC_02"]["ACC_Status_Anzeige"] == 4
+    assert sent["ACC_06"]["ACC_StartStopp_Info"]
+    assert sent["ACC_06"]["ACC_Status_ACC"] == 4
+    assert sent["ACC_07"]["ACC_Anforderung_HMS"] == hold_request
+    for message in ("ACC_06", "ACC_07"):
+      self.assertAlmostEqual(sent[message]["ACC_Sollbeschleunigung_02"], 3.01)
+      assert sent[message]["ACC_Anfahren"] == (hold_request == 4)
+      assert not sent[message]["ACC_Anhalten"]
+
   def test_radar_counters(self):
     radar_counters = {"ACC_02": 3, "ACC_06": 15, "ACC_07": 9}
 
