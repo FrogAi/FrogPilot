@@ -9,6 +9,7 @@ from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.volkswagen.carcontroller import CarController
 from openpilot.selfdrive.car.volkswagen.carstate import CarState
 from openpilot.selfdrive.car.volkswagen.interface import CarInterface
+from openpilot.selfdrive.car.volkswagen.radar_interface import RadarInterface
 from openpilot.selfdrive.car.volkswagen.values import CAR, DBC, FW_QUERY_CONFIG, WMI, VolkswagenFlags
 from openpilot.selfdrive.car.volkswagen.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.controls.controlsd import Controls
@@ -100,6 +101,7 @@ class MebCar:
       "ACC_18": {},
       "AWV_03": {},
       "EA_01": {"EA_Funktionsstatus": 2},
+      "MEB_Distance_01": {},
       "TA_01": {"Travel_Assist_Available": 1},
     }
     self.gateway = {
@@ -123,6 +125,8 @@ class MebCar:
     self.CI = CarInterface(self.CP, CarController, CarState)
 
     self.packer = CANPacker(DBC[candidate]["pt"])
+
+    self.radar = RadarInterface(self.CP)
 
     if alt_gear:
       self.gateway["Gateway_73"] = {"GE_Fahrstufe": 8}
@@ -156,6 +160,11 @@ class MebCar:
 
 
 class TestVolkswagenMeb:
+  def test_camera_harness(self):
+    CP = MebCar(CAR.VOLKSWAGEN_ID4_MK1, gateway=False).CP
+
+    assert CP.dashcamOnly and CP.radarUnavailable
+
   def test_curvature_command(self):
     meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
 
@@ -244,6 +253,27 @@ class TestVolkswagenMeb:
     assert not hands_on(attentive, State.enabled)
     assert not hands_on(attentive, State.disabled)
     assert hands_on(attentive, State.enabled)
+
+  def test_radar(self):
+    meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+    lead = {"Same_Lane_01_Lat_Distance": 1.04, "Same_Lane_01_Long_Distance": 50, "Same_Lane_01_ObjectID": 7, "Same_Lane_01_Rel_Velo": -5}
+    other = {"Left_Lane_02_Lat_Distance": 3.9, "Left_Lane_02_Long_Distance": 20, "Left_Lane_02_ObjectID": 9, "Left_Lane_02_Rel_Velo": 2}
+
+    def get_radar(**signals):
+      return meb.radar.update(meb.get_can(MEB_Distance_01=signals))
+
+    for _ in range(10):
+      radar = get_radar(**lead)
+
+    assert not len(radar.errors)
+    assert [(point.dRel, point.trackId, point.vRel, point.yRel) for point in radar.points] == [(50., 0, -5., pytest.approx(1.04))]
+
+    assert [point.trackId for point in get_radar(**lead, **other).points] == [0, 1]
+    assert [point.dRel for point in get_radar(**other).points] == [20.]
+
+    assert [str(error) for error in get_radar(Distance_Status=3).errors] == ["radarUnavailableTemporary"]
+    assert [str(error) for error in get_radar(**lead | {"Left_Lane_01_ObjectID": 7}).errors] == ["fault"]
+    assert meb.radar.update(meb.get_can(skip="MEB_Distance_01")) is None
 
   @pytest.mark.parametrize("gear, status, temporary, permanent", [
     (5, 0, False, False),
