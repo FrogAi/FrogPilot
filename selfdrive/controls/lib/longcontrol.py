@@ -62,7 +62,7 @@ class LongControl:
       output_accel = self.last_output_accel
       if output_accel > self.CP.stopAccel:
         output_accel = min(output_accel, 0.0)
-        output_accel -= self.CP.stoppingDecelRate * DT_CTRL
+        output_accel -= 0.8 * DT_CTRL
       self.reset()
 
     else:  # LongCtrlState.pid
