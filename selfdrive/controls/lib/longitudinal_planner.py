@@ -80,7 +80,7 @@ class LongitudinalPlanner:
   def get_mpc_accel(self, mpc):
     speeds = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, mpc.v_solution)
     accels = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, mpc.a_solution)
-    return get_accel_from_plan(speeds, accels, CONTROL_N_T_IDX, action_t=self.action_t, vEgoStopping=0.5)
+    return get_accel_from_plan(speeds, accels, CONTROL_N_T_IDX, action_t=self.action_t)
 
   def update(self, sm):
     experimental_mode = sm['controlsState'].experimentalMode
