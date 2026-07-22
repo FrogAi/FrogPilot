@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 import cereal.messaging as messaging
 
@@ -64,3 +65,9 @@ class TestLongitudinalPlanner:
     experimental = np.argmax(drive(get_planner(), True, 100, d_rel=120., v_lead=5.)[1])
 
     assert 0 < experimental < chill
+
+  def test_turn_limit(self):
+    for angle_offset, accel in ((0., 0.), (8., 0.8)):
+      accels = drive(get_planner(), False, 60, angle_offset=angle_offset, steering_angle=8.)[0]
+
+      assert accels[-1] == pytest.approx(accel, abs=0.05), angle_offset
