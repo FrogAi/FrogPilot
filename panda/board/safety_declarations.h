@@ -108,7 +108,6 @@ typedef struct {
   const float curvature_to_can;          // CAN units per rad/m
   const uint32_t frequency;              // Hz
   const int max_steer_power;
-  const bool inactive_curvature_is_zero; // true resets desired to 0 on violation, false resets to measured curvature
 } CurvatureSteeringLimits;
 
 typedef struct {

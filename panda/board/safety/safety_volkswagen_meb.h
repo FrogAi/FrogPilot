@@ -6,7 +6,6 @@ const CurvatureSteeringLimits VOLKSWAGEN_MEB_STEERING_LIMITS = {
   .curvature_to_can = 149253.7313,
   .frequency = 50U,                  // Hz
   .max_steer_power = 125,
-  .inactive_curvature_is_zero = false, // MEB winds down with measured curvature
 };
 
 // longitudinal limits
