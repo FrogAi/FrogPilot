@@ -11,7 +11,8 @@ from openpilot.selfdrive.car.interfaces import ACCEL_MIN, ACCEL_MAX
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
-from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_MAX, V_CRUISE_UNSET, CONTROL_N, get_speed_error, get_accel_from_plan
+from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_MAX, V_CRUISE_UNSET, CONTROL_N, \
+                                                           get_speed_error, get_accel_from_plan, should_stop
 from openpilot.common.swaglog import cloudlog
 
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -37,8 +38,7 @@ def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, angle_steers, CP, dt):
   j_cruise = np.interp(v_ego, A_CRUISE_MAX_BP, J_CRUISE_VALS)
   target_accel = float(np.clip(target_accel, a_cruise_prev - j_cruise * dt, a_cruise_prev + j_cruise * dt))
 
-  cruise_should_stop = v_cruise == 0.0
-  return target_accel, cruise_should_stop
+  return target_accel
 
 
 class LongitudinalPlanner:
@@ -126,7 +126,7 @@ class LongitudinalPlanner:
       mpc.update(sm['radarState'], v_cruise, x, v, a, j, personality=sm['controlsState'].personality)
 
     mpc = min(mpcs, key=self.get_mpc_accel)
-    output_a_target, self.output_should_stop = self.get_mpc_accel(mpc)
+    output_a_target = self.get_mpc_accel(mpc)
     self.source = mpc.source
     self.solverExecutionTime = sum(mpc.solve_time for mpc in mpcs)
 
@@ -145,9 +145,8 @@ class LongitudinalPlanner:
 
     if not experimental_mode:
       steer_angle_without_offset = sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg
-      self.a_cruise, cruise_should_stop = get_cruise_accel(v_cruise, v_ego, self.a_cruise,
-                                                           steer_angle_without_offset, self.CP, self.dt)
-      self.output_should_stop = self.output_should_stop or cruise_should_stop
+      self.a_cruise = get_cruise_accel(v_cruise, v_ego, self.a_cruise,
+                                       steer_angle_without_offset, self.CP, self.dt)
 
       if self.a_cruise < output_a_target:
         output_a_target = self.a_cruise
@@ -159,6 +158,7 @@ class LongitudinalPlanner:
       # The driving model's plan holds the set speed itself, so Chill Mode takes over from its acceleration
       self.a_cruise = output_a_target
 
+    self.output_should_stop = should_stop(v_ego, output_a_target)
     self.output_a_target = np.clip(output_a_target, ACCEL_MIN, ACCEL_MAX)
     self.a_desired = float(self.output_a_target)
     self.v_desired_filter.x = self.v_desired_filter.x + self.dt * (self.output_a_target + a_prev) / 2.0
