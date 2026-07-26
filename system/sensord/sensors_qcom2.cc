@@ -14,6 +14,7 @@
 #include "common/swaglog.h"
 #include "common/timing.h"
 #include "common/util.h"
+#include "common/watchdog.h"
 #include "system/sensord/sensors/bmx055_accel.h"
 #include "system/sensord/sensors/bmx055_gyro.h"
 #include "system/sensord/sensors/bmx055_magn.h"
@@ -25,8 +26,12 @@
 #include "system/sensord/sensors/mmc5603nj_magn.h"
 
 #define I2C_BUS_IMU 1
+#define MIN_RESTART_INTERVAL 30e9 // ns
 
 ExitHandler do_exit;
+
+// the manager restarts this once its last kick is 2 s old, so a kick in the future keeps restarts MIN_RESTART_INTERVAL apart
+const uint64_t first_restart = nanos_since_boot() + MIN_RESTART_INTERVAL;
 
 void interrupt_loop(std::vector<std::tuple<Sensor *, std::string>> sensors) {
   PubMaster pm({"gyroscope", "accelerometer"});
@@ -68,6 +73,8 @@ void interrupt_loop(std::vector<std::tuple<Sensor *, std::string>> sensors) {
       LOGE("error reading event data %d", err);
       continue;
     }
+
+    watchdog_kick(std::max(nanos_since_boot(), first_restart));
 
     uint64_t cur_offset = nanos_since_epoch() - nanos_since_boot();
     uint64_t diff = cur_offset > offset ? cur_offset - offset : offset - cur_offset;
@@ -166,6 +173,8 @@ int sensor_loop(I2CBus *i2c_bus_imu) {
 }
 
 int main(int argc, char *argv[]) {
+  watchdog_kick(first_restart);
+
   try {
     auto i2c_bus_imu = std::make_unique<I2CBus>(I2C_BUS_IMU);
     return sensor_loop(i2c_bus_imu.get());
