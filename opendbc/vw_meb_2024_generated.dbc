@@ -1996,7 +1996,9 @@ BO_ 380196013 MEB_AWV_01: 8 XXX
  SG_ Target : 56|8@1+ (1,0) [0|255] "" XXX
 
 BO_ 380196019 MEB_Camera_07: 16 XXX
+BO_ 380196034 MEB_Radar_Unknown_01: 8 XXX
 BO_ 380196036 MEB_Camera_08: 8 XXX
+BO_ 389241616 MEB_Camera_09: 8 XXX
 BO_ 389241617 MEB_Camera_10: 8 XXX
 BO_ 401604687 MEB_Camera_11: 8 XXX
 BO_ 401604695 MEB_PACC_01: 8 XXX
@@ -2012,6 +2014,8 @@ BO_ 441800114 Charging_Optimization: 8 XXX
  SG_ Temperature_Status_Charge : 15|3@1+ (1,0) [0|7] "" XXX
 
 BO_ 452984911 MEB_Camera_13: 8 XXX
+BO_ 452984919 MEB_Unknown_01: 8 XXX
+
 CM_ BO_ 184 "Motorsteuergerät";
 CM_ BO_ 192 "Motorsteuergerät";
 CM_ BO_ 219 "AEB_Object_Status and AEB_Object_Status_B values 4 and 5/6 coincide with AEB potentially activating";
