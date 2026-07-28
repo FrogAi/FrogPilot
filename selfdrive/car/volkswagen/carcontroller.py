@@ -141,7 +141,6 @@ class CarController(CarControllerBase):
           can_sends.extend(mebcan.create_acc_accel_control(self.packer_pt, self.CAN.pt, self.CCP, CS.acc_type, CC.enabled,
                                                            accel, acc_status, acc_hold_type, braking_to_stop,
                                                            CS.out.vEgoRaw * CV.MS_TO_KPH, CS.travel_assist_available))
-          self.accel_last = accel
 
         else:
           stopping = actuators.longControlState == LongCtrlState.stopping
@@ -150,6 +149,8 @@ class CarController(CarControllerBase):
           starting = actuators.longControlState == LongCtrlState.pid and (CS.esp_hold_confirmation or CS.out.vEgo < 0.25)
           can_sends.extend(self.CCS.create_acc_accel_control(self.packer_pt, self.CAN.pt, CS.acc_type, CC.longActive, accel,
                                                              acc_control, stopping, starting, CS.esp_hold_confirmation))
+
+        self.accel_last = accel
 
     # **** HUD Controls ***************************************************** #
 
@@ -172,7 +173,7 @@ class CarController(CarControllerBase):
           lead_distance = 8
         can_sends.append(mebcan.create_acc_hud_control(self.packer_pt, self.CAN.pt, self.meb_long_state.acc_status, hud_control.setSpeed * CV.MS_TO_KPH,
                                                        hud_control.leadVisible, hud_control.leadDistanceBars + 1, show_distance_bars,
-                                                       CS.esp_hold_confirmation, lead_distance, 0, fcw_alert))
+                                                       lead_distance, 0, fcw_alert))
 
       else:
         lead_distance = 0
