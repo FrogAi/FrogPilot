@@ -116,8 +116,10 @@ class MebCar:
       "LWI_01": {},
       "Motor_14": {},
       "Motor_51": {"TSK_Status": 2},
+      "Motor_54": {"Engine_On": 1},
       "QFK_01": {"LatCon_HCA_Status": 2},
       "SMLS_01": {},
+      "VMM_02": {},
       "ZV_02": {},
     }
 
@@ -160,6 +162,15 @@ class MebCar:
 
 
 class TestVolkswagenMeb:
+  def test_acc_faults(self):
+    for excuse in ({"Motor_54": {"Engine_On": 0}}, {"VMM_02": {"Long_Control_Inhibit": 2}}):
+      meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+      for _ in range(20):
+        assert not meb.step(Motor_51={"TSK_Status": 6}, **excuse).accFaulted
+
+      faults = [meb.step(Motor_51={"TSK_Status": 6}).accFaulted for _ in range(20)]
+      assert faults == [False] * 9 + [True] * 11
+
   def test_camera_harness(self):
     CP = MebCar(CAR.VOLKSWAGEN_ID4_MK1, gateway=False).CP
 
