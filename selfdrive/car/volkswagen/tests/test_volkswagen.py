@@ -176,6 +176,12 @@ class TestVolkswagenMeb:
 
     assert CP.dashcamOnly and CP.radarUnavailable
 
+  def test_car_not_ready(self):
+    for signals, not_ready in (({}, False), ({"Motor_51": {"TSK_Status": 5}}, True), ({"VMM_02": {"Long_Control_Inhibit": 2}}, True)):
+      CS = MebCar(CAR.VOLKSWAGEN_ID4_MK1).step(**signals)
+
+      assert (EventName.carNotReady in [event.name.raw for event in CS.events]) == not_ready
+
   def test_curvature_command(self):
     meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
 
