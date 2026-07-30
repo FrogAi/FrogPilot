@@ -211,6 +211,7 @@ struct CarState {
   vehicleSensorsInvalid @52 :Bool;  # invalid steering angle readings, etc.
   accFaulted @42 :Bool;
   carFaultedNonCritical @47 :Bool;  # some ECU is faulted, but car remains controllable
+  carNotReady @61 :Bool;  # car is transiently refusing engagement, used to prevent a fault if engaged
 
   # cruise state
   cruiseState @10 :CruiseState;
@@ -305,6 +306,7 @@ struct CarState {
   reserved54 @54 :Float32;
   reserved56 @56 :Bool;
   reserved57 @57 :Bool;
+  reserved60 @60 :Bool;
 }
 
 # ******* radar state @ 20hz *******
