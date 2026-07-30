@@ -285,6 +285,8 @@ class CarInterfaceBase(ABC):
       events.add(EventName.parkBrake)
     if cs_out.accFaulted:
       events.add(EventName.accFaulted)
+    if cs_out.carNotReady:
+      events.add(EventName.carNotReady)
     if cs_out.steeringPressed:
       events.add(EventName.steerOverride)
     if cs_out.steeringDisengage and not self.CS.out.steeringDisengage:

@@ -114,6 +114,7 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     canBusMissing @111;
     controlsdLagging @112;
     resumeBlocked @113;
+    carNotReady @131;
     steerTimeLimit @115;
     vehicleSensorsInvalid @116;
     locationdTemporaryError @103;
@@ -154,7 +155,6 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     aebDEPRECATED @123;
     longitudinalManeuverDEPRECATED @124;
     reserved126DEPRECATED @126;
-    reserved131DEPRECATED @131;
   }
 }
 
