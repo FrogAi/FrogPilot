@@ -214,6 +214,41 @@ class TestVolkswagenMeb:
 
       assert (EventName.carNotReady in [event.name.raw for event in CS.events]) == not_ready
 
+  @pytest.mark.parametrize("candidate", [CAR.VOLKSWAGEN_ID4_MK1, CAR.VOLKSWAGEN_ID4_MK2])
+  def test_car_state(self, candidate):
+    stopped = {f"{wheel}_Radgeschw": 0 for wheel in ("HL", "HR", "VL", "VR")}
+
+    cases = (
+      ({"Airbag_02": {"AB_Gurtschloss_FA": 2}}, "seatbeltUnlatched", True),
+      ({"AWV_03": {"AEB_Active": 1}}, "stockAeb", True),
+      ({"AWV_03": {"AWV_Unavailable": 1}}, "accFaulted", True),
+      ({"ESC_50": {"EPB_Status": 1}}, "parkingBrake", True),
+      ({"ESC_50": {"EPB_Status": 4}}, "parkingBrake", True),
+      ({"ESC_51": stopped}, "standstill", True),
+      ({"ESP_21": {"ESP_Eingriff": 1}}, "espActive", True),
+      ({"ESP_21": {"ESP_Tastung_passiv": 1}}, "espDisabled", True),
+      ({"Gateway_72": {"ZV_02_alt": 1}, "ZV_02": {"ZV_FT_offen": 1}}, "doorOpen", True),
+      ({"Gateway_72": {"ZV_HD_offen": 1}}, "doorOpen", True),
+      ({"LWI_01": {"LWI_Lenkradwinkel": 30, "LWI_VZ_Lenkradwinkel": 1}}, "steeringAngleDeg", pytest.approx(-30., abs=0.1)),
+      ({"MEB_Side_Assist_01": {"Blind_Spot_Info_Driver": 1}}, "leftBlindspot", True),
+      ({"MEB_Side_Assist_01": {"Blind_Spot_Info_Passenger": 1}}, "rightBlindspot", True),
+      ({"MEB_Side_Assist_01": {"Blind_Spot_Warn_Driver": 1}}, "leftBlindspot", True),
+      ({"MEB_Side_Assist_01": {"Blind_Spot_Warn_Passenger": 1}}, "rightBlindspot", True),
+      ({"Motor_14": {"MO_Fahrer_bremst": 1}}, "brakePressed", True),
+      ({"Motor_51": {"Accel_Pedal_Pressure": 0.4}}, "gasPressed", True),
+      ({"SMLS_01": {"BH_Blinker_li": 1}}, "leftBlinker", True),
+      ({"SMLS_01": {"BH_Blinker_re": 1}}, "rightBlinker", True),
+    )
+
+    for signals, field, value in cases:
+      meb = MebCar(candidate)
+
+      assert getattr(meb.step(), field) != value, field
+      assert getattr(meb.step(**signals), field) == value, field
+
+    assert not MebCar(candidate).step(Gateway_72={"ZV_02_alt": 1, "ZV_FT_offen": 1}).doorOpen
+    assert MebCar(candidate, alt_gear=True).step().gearShifter == "drive"
+
   def test_cluster(self):
     meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
     meb.step()
