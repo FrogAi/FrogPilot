@@ -18,6 +18,7 @@ from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
 EventName = car.CarEvent.EventName
+SafetyModel = car.CarParams.SafetyModel
 State = log.ControlsState.OpenpilotState
 
 CHASSIS_CODE_PATTERN = re.compile('[A-Z0-9]{2}')
@@ -171,16 +172,69 @@ class TestVolkswagenMeb:
       faults = [meb.step(Motor_51={"TSK_Status": 6}).accFaulted for _ in range(20)]
       assert faults == [False] * 9 + [True] * 11
 
+  def test_buttons(self):
+    meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+    cases = (
+      ({"GRA_Abbrechen": 1}, "cancel", False),
+      ({"GRA_Tip_Hoch": 1}, "accelCruise", False),
+      ({"GRA_Tip_Runter": 1}, "decelCruise", False),
+      ({"GRA_Tip_Wiederaufnahme": 1}, "resumeCruise", True),
+      ({"GRA_Verstellung_Zeitluecke": 3}, "gapAdjustCruise", False),
+    )
+
+    for signals, button, engages in cases:
+      for values, pressed in ((signals, True), ({}, False)):
+        CS = meb.step(GRA_ACC_01=values)
+
+        assert [(str(event.type), event.pressed) for event in CS.buttonEvents] == [(button, pressed)]
+        assert (EventName.buttonEnable in [event.name.raw for event in CS.events]) == (engages and not pressed)
+
   def test_camera_harness(self):
     CP = MebCar(CAR.VOLKSWAGEN_ID4_MK1, gateway=False).CP
 
     assert CP.dashcamOnly and CP.radarUnavailable
+
+  @pytest.mark.parametrize("candidate, alt_gear, offset", [
+    (CAR.VOLKSWAGEN_ID4_MK1, False, 0),
+    (CAR.VOLKSWAGEN_ID4_MK1, True, 0),
+    (CAR.VOLKSWAGEN_ID4_MK2, False, 0),
+  ])
+  def test_can_valid(self, candidate, alt_gear, offset):
+    messages = MebCar(candidate, alt_gear=alt_gear, offset=offset)
+    for skip in (None, *messages.camera, *messages.gateway):
+      meb = MebCar(candidate, alt_gear=alt_gear, offset=offset)
+      for _ in range(10):
+        CS = meb.step(skip)
+
+      assert CS.canValid == (skip in (None, "MEB_Distance_01", "ZV_02")), skip
 
   def test_car_not_ready(self):
     for signals, not_ready in (({}, False), ({"Motor_51": {"TSK_Status": 5}}, True), ({"VMM_02": {"Long_Control_Inhibit": 2}}, True)):
       CS = MebCar(CAR.VOLKSWAGEN_ID4_MK1).step(**signals)
 
       assert (EventName.carNotReady in [event.name.raw for event in CS.events]) == not_ready
+
+  def test_cluster(self):
+    meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
+    meb.step()
+
+    CC = car.CarControl.new_message(enabled=True, latActive=True, longActive=True)
+    CC.hudControl = {"leadDistanceBars": 2, "setSpeed": 100 * CV.KPH_TO_MS, "visualAlert": "steerRequired"}
+
+    messages = meb.send(CC.as_reader())
+    acc_hud, lane_hud = messages[0x300, 0], messages[0x397, 0]
+    assert ((acc_hud[10] & 0x3F) << 4 | acc_hud[9] >> 4) * 0.32 == pytest.approx(100, abs=0.32)
+    assert acc_hud[12] >> 5 == 2
+    assert acc_hud[26] & 0x7 == 3
+    assert lane_hud[2] & 0xF == 8
+
+    # The distance bars show for 4 s after a change
+    shown = []
+    for distance_bars in (3, 1):
+      CC.hudControl.leadDistanceBars = distance_bars
+      shown.extend(meb.send(CC.as_reader())[0x300, 0][14] >> 1 & 1 for _ in range(80))
+
+    assert shown == ([1] * 67 + [0] * 13) * 2
 
   def test_curvature_command(self):
     meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
@@ -270,6 +324,14 @@ class TestVolkswagenMeb:
     assert not hands_on(attentive, State.enabled)
     assert not hands_on(attentive, State.disabled)
     assert hands_on(attentive, State.enabled)
+
+  @pytest.mark.parametrize("candidate, offset", [(CAR.VOLKSWAGEN_ID4_MK1, 0), (CAR.VOLKSWAGEN_ID4_MK2, 0)])
+  def test_params(self, candidate, offset):
+    CP = MebCar(candidate, offset=offset).CP
+
+    assert CP.openpilotLongitudinalControl and not CP.dashcamOnly
+    assert CP.safetyConfigs[-1].safetyParam == 2 * (candidate == CAR.VOLKSWAGEN_ID4_MK2)
+    assert [config.safetyModel.raw for config in CP.safetyConfigs] == [SafetyModel.noOutput] * (offset // 4) + [SafetyModel.volkswagenMeb]
 
   def test_radar(self):
     meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)

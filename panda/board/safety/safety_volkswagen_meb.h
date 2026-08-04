@@ -36,11 +36,8 @@ const LongitudinalLimits VOLKSWAGEN_MEB_LONG_LIMITS = {
 #define VOLKSWAGEN_MEB_ACC_AKTIV_REGELT        3U
 #define VOLKSWAGEN_MEB_ACC_OVERRIDE            4U
 
-// Transmit of GRA_ACC_01 is allowed on bus 0 and 2 to keep compatibility with gateway and camera integration
-const CanMsg VOLKSWAGEN_MEB_STOCK_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_GRA_ACC_01, 0, 8}, {MSG_GRA_ACC_01, 2, 8}, {MSG_LDW_02, 0, 8},
-                                               {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8}};
-const CanMsg VOLKSWAGEN_MEB_LONG_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_LDW_02, 0, 8}, {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8},
-                                              {MSG_ACC_19, 0, 48}, {MSG_ACC_18, 0, 32}, {MSG_TA_01, 0, 8}};
+const CanMsg VOLKSWAGEN_MEB_TX_MSGS[] = {{MSG_HCA_03, 0, 24}, {MSG_LDW_02, 0, 8}, {MSG_KLR_01, 0, 8}, {MSG_KLR_01, 2, 8},
+                                         {MSG_ACC_19, 0, 48}, {MSG_ACC_18, 0, 32}, {MSG_TA_01, 0, 8}};
 
 #define VOLKSWAGEN_MEB_COMMON_RX_CHECKS                                                                                \
   {.msg = {{MSG_LH_EPS_03, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 100U}, { 0 }, { 0 }}},       \
@@ -146,22 +143,9 @@ static safety_config volkswagen_meb_init(uint16_t param) {
   volkswagen_resume_button_prev = false;
   volkswagen_meb_alt_crc = GET_FLAG(param, FLAG_VOLKSWAGEN_MEB_ALT_CRC);
 
-#ifdef ALLOW_DEBUG
-  volkswagen_longitudinal = GET_FLAG(param, FLAG_VOLKSWAGEN_LONG_CONTROL);
-#endif
-
   gen_crc_lookup_table_8(0x2F, volkswagen_crc8_lut_8h2f);
-  safety_config ret;
-  if (volkswagen_longitudinal && volkswagen_meb_alt_crc) {
-    ret = BUILD_SAFETY_CFG(volkswagen_meb_gen2_rx_checks, VOLKSWAGEN_MEB_LONG_TX_MSGS);
-  } else if (volkswagen_longitudinal) {
-    ret = BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_LONG_TX_MSGS);
-  } else if (volkswagen_meb_alt_crc) {
-    ret = BUILD_SAFETY_CFG(volkswagen_meb_gen2_rx_checks, VOLKSWAGEN_MEB_STOCK_TX_MSGS);
-  } else {
-    ret = BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_STOCK_TX_MSGS);
-  }
-  return ret;
+  return volkswagen_meb_alt_crc ? BUILD_SAFETY_CFG(volkswagen_meb_gen2_rx_checks, VOLKSWAGEN_MEB_TX_MSGS) : \
+                                  BUILD_SAFETY_CFG(volkswagen_meb_rx_checks, VOLKSWAGEN_MEB_TX_MSGS);
 }
 
 static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
@@ -211,13 +195,7 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
       // Always exit controls on main switch off
       // Signal: Motor_51.TSK_Status
       int acc_status = GET_BYTE(to_push, 11) & 0x7U;
-      bool cruise_engaged = (acc_status == 3) || (acc_status == 4) || (acc_status == 5);
-      acc_main_on = cruise_engaged || (acc_status == 2);
-
-      if (!volkswagen_longitudinal) {
-        pcm_cruise_check(cruise_engaged);
-      }
-
+      acc_main_on = (acc_status == 2) || (acc_status == 3) || (acc_status == 4) || (acc_status == 5);
       if (!acc_main_on) {
         controls_allowed = false;
       }
@@ -227,18 +205,16 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
     }
 
     if (addr == MSG_GRA_ACC_01) {
-      // If using openpilot longitudinal, enter controls on falling edge of Set or Resume with main switch on
+      // Enter controls on falling edge of Set or Resume with main switch on
       // Signal: GRA_ACC_01.GRA_Tip_Setzen
       // Signal: GRA_ACC_01.GRA_Tip_Wiederaufnahme
-      if (volkswagen_longitudinal) {
-        bool set_button = GET_BIT(to_push, 16U);
-        bool resume_button = GET_BIT(to_push, 19U);
-        if ((volkswagen_set_button_prev && !set_button) || (volkswagen_resume_button_prev && !resume_button)) {
-          controls_allowed = acc_main_on;
-        }
-        volkswagen_set_button_prev = set_button;
-        volkswagen_resume_button_prev = resume_button;
+      bool set_button = GET_BIT(to_push, 16U);
+      bool resume_button = GET_BIT(to_push, 19U);
+      if ((volkswagen_set_button_prev && !set_button) || (volkswagen_resume_button_prev && !resume_button)) {
+        controls_allowed = acc_main_on;
       }
+      volkswagen_set_button_prev = set_button;
+      volkswagen_resume_button_prev = resume_button;
 
       // Always exit controls on rising edge of Cancel
       // Signal: GRA_ACC_01.GRA_Abbrechen
@@ -253,8 +229,8 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
     }
   }
 
-  bool stock_ecu_detected = (bus == 0) && ((addr == MSG_HCA_03) || (addr == MSG_LDW_02));
-  stock_ecu_detected |= volkswagen_longitudinal && (bus == 0) && ((addr == MSG_ACC_19) || (addr == MSG_ACC_18) || (addr == MSG_TA_01));
+  bool stock_ecu_detected = (bus == 0) && ((addr == MSG_HCA_03) || (addr == MSG_LDW_02) || (addr == MSG_ACC_19) ||
+                                           (addr == MSG_ACC_18) || (addr == MSG_TA_01));
   stock_ecu_detected |= (bus == 2) && (addr == MSG_KLR_01);
   generic_rx_checks(stock_ecu_detected);
 }
@@ -315,13 +291,6 @@ static bool volkswagen_meb_tx_hook(const CANPacket_t *to_send) {
     }
   }
 
-  if ((addr == MSG_GRA_ACC_01) && !controls_allowed) {
-    // only allow cancel button: bit 13
-    if (!GET_BIT(to_send, 13U)) {
-      tx = false;
-    }
-  }
-
   return tx;
 }
 
@@ -339,11 +308,8 @@ static int volkswagen_meb_fwd_hook(int bus_num, int addr) {
       }
       break;
     case 2:
-      if ((addr == MSG_HCA_03) || (addr == MSG_LDW_02)) {
-        // openpilot takes over LKAS steering control and related HUD messages from the camera
-        bus_fwd = -1;
-      } else if (volkswagen_longitudinal && ((addr == MSG_ACC_19) || (addr == MSG_ACC_18) || (addr == MSG_TA_01))) {
-        // openpilot takes over acceleration/braking control and related HUD messages from the camera and radar
+      if ((addr == MSG_HCA_03) || (addr == MSG_LDW_02) || (addr == MSG_ACC_19) || (addr == MSG_ACC_18) || (addr == MSG_TA_01)) {
+        // openpilot takes over steering, acceleration/braking, and related HUD messages from the camera and radar
         bus_fwd = -1;
       } else {
         // Forward all remaining traffic from Extended CAN devices to J533 gateway

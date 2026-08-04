@@ -141,6 +141,7 @@ class CarController(CarControllerBase):
           can_sends.extend(mebcan.create_acc_accel_control(self.packer_pt, self.CAN.pt, self.CCP, CS.acc_type, CC.enabled,
                                                            accel, acc_status, acc_hold_type, braking_to_stop,
                                                            CS.out.vEgoRaw * CV.MS_TO_KPH, CS.travel_assist_available))
+          self.accel_last = accel
 
         else:
           stopping = actuators.longControlState == LongCtrlState.stopping
