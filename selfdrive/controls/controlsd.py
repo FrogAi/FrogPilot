@@ -164,8 +164,6 @@ class Controls:
     self.can_log_mono_time = 0
 
     self.startup_event = get_startup_event(car_recognized, not self.CP.passive, len(self.CP.carFw) > 0)
-    if not self.CP.passive and self.CP.secOcRequired and not self.CP.secOcKeyAvailable:
-      self.startup_event = EventName.startupNoSecOcKey
 
     if not sounds_available:
       self.events.add(EventName.soundsUnavailable, static=True)
@@ -175,6 +173,8 @@ class Controls:
         set_offroad_alert("Offroad_CarUnrecognized", True)
       else:
         set_offroad_alert("Offroad_NoFirmware", True)
+    elif self.CP.secOcRequired and not self.CP.secOcKeyAvailable and self.params.get_bool("OpenpilotEnabledToggle") and not self.CP.dashcamOnly:
+      self.events.add(EventName.startupNoSecOcKey, static=True)
     elif self.CP.passive:
       self.events.add(EventName.dashcamMode, static=True)
 

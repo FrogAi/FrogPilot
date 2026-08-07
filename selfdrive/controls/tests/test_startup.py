@@ -124,14 +124,19 @@ def test_startup_alert(expected_event, car_model, fw_versions, brand):
 
 
 @parameterized.expand([
-  (EventName.startupMaster, False, True),
-  (EventName.startupNoControl, True, False),
-  (EventName.startupNoSecOcKey, False, False),
+  # key, openpilot turned on, dashcamOnly, alerts
+  (False, True, False, [EventName.startupNoSecOcKey]),
+  (False, False, False, [EventName.dashcamMode]),
+  (False, True, True, [EventName.dashcamMode]),
+  (True, True, False, []),
 ])
-def test_startup_secoc_key(expected_event, passive, key_available):
+def test_secoc_alerts(key, openpilot_enabled, dashcam_only, alerts):
+  Params().put_bool("OpenpilotEnabledToggle", openpilot_enabled)
+
   CarInterface, CarController, CarState = interfaces[TOYOTA.TOYOTA_RAV4_PRIME]
   CP = CarInterface.get_non_essential_params(TOYOTA.TOYOTA_RAV4_PRIME)
-  CP.passive = passive
-  CP.secOcKeyAvailable = key_available
+  CP.dashcamOnly = dashcam_only
+  CP.passive = len(alerts) > 0
+  CP.secOcKeyAvailable = key
 
-  assert Controls(CI=CarInterface(CP, CarController, CarState)).startup_event == expected_event
+  assert Controls(CI=CarInterface(CP, CarController, CarState)).events.names == alerts
