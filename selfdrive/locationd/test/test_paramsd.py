@@ -39,6 +39,11 @@ class TestParamsd:
 
     assert offset(learner) == pytest.approx(2., abs=0.1)
 
+  def test_reverse(self, learner):
+    drive(learner, 10., GearShifter.reverse, 3.)
+
+    assert offset(learner) == 0.
+
   def test_wild_yaw_rate(self, learner):
     drive(learner, 20., GearShifter.drive, 20., yaw_rate=3.)
 
