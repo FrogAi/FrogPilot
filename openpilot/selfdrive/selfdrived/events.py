@@ -457,7 +457,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   EventName.startupNoSecOcKey: {
     ET.PERMANENT: NormalPermanentAlert("Dashcam Mode",
                                        "Security Key Not Available",
-                                       priority=Priority.HIGH),
+                                       priority=Priority.LOWEST),
   },
 
   EventName.dashcamMode: {

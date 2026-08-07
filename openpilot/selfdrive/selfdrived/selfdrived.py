@@ -142,12 +142,12 @@ class SelfdriveD:
       self.startup_event = EventName.startupNoCar
     elif car_recognized and self.CP.passive:
       self.startup_event = EventName.startupNoControl
-    elif self.CP.secOcRequired and not self.CP.secOcKeyAvailable:
-      self.startup_event = EventName.startupNoSecOcKey
 
     set_offroad_alert("Offroad_CarUnrecognized", not car_recognized)
     if not car_recognized and openpilot_enabled:
       self.events.add(EventName.carUnrecognized, static=True)
+    elif self.CP.secOcRequired and not self.CP.secOcKeyAvailable and openpilot_enabled and not self.CP.dashcamOnly:
+      self.events.add(EventName.startupNoSecOcKey, static=True)
     elif self.CP.passive:
       self.events.add(EventName.dashcamMode, static=True)
 
