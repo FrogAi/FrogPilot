@@ -5,7 +5,7 @@ import random
 import string
 import subprocess
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from flaky import flaky
 
@@ -189,6 +189,47 @@ class TestLoggerd:
       logged = {f.name for f in p.iterdir() if f.is_file()}
       diff = logged ^ expected_files
       assert len(diff) == 0, f"didn't get all expected files. run={_} seg={n} {route_path=}, {diff=}\n{logged=} {expected_files=}"
+
+  def _send_frames(self, pm, segment_num, count, *cameras):
+    for segment_id in range(count):
+      for camera in cameras:
+        service = f"{camera}EncodeData"
+        msg = messaging.new_message(service, valid=True)
+        encode_data = getattr(msg, service)
+        encode_data.data = b"frame"
+        encode_data.header = b"header"
+        encode_data.idx.flags = 8  # V4L2_BUF_FLAG_KEYFRAME
+        encode_data.idx.segmentId = segment_id
+        encode_data.idx.segmentNum = segment_num
+        encode_data.idx.type = "fullHEVC"
+
+        pm.send(service, msg)
+        assert pm.wait_for_readers_to_update(service, timeout=5, dt=0.001)
+
+  def _count_frames(self):
+    counts = []
+    for log_dir in sorted(Path(Paths.log_root()).iterdir()):
+      services = [m.which() for m in LogReader(str(log_dir / "rlog"))]
+      counts.append(dict(Counter(s for s in services if s.endswith("EncodeIdx"))))
+
+    return counts
+
+  def _start_recording(self, *cameras):
+    pm = messaging.PubMaster([f"{camera}EncodeData" for camera in cameras])
+
+    managed_processes["loggerd"].start()
+    for service in pm.sock:
+      assert pm.wait_for_readers_to_update(service, timeout=5)
+
+    return pm
+
+  def test_rotation_with_missing_cameras(self):
+    pm = self._start_recording("road", "wideRoad")
+    for segment_num in range(3):
+      self._send_frames(pm, segment_num, 20, "road", "wideRoad")
+    managed_processes["loggerd"].stop()
+
+    assert self._count_frames() == [{"roadEncodeIdx": 20, "wideRoadEncodeIdx": 20}] * 3
 
   def test_bootlog(self):
     # generate bootlog with fake launch log
