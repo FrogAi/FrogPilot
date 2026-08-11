@@ -21,6 +21,9 @@ class CarState(CarStateBase):
   def __init__(self, CP):
     super().__init__(CP)
     self.lkas_hud = {}
+    self.buttons_counter = 0
+    self.eps_steering = False
+    self.steer_fault_frames = 0
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -29,25 +32,26 @@ class CarState(CarStateBase):
 
     # speed
     speed_kph = cp.vl["WHEELSPEED_CLEAN"]["WHEELSPEED_CLEAN"]
-    ret.vEgoRaw = speed_kph * CV.KPH_TO_MS
+    ret.vEgoRaw = speed_kph * CV.KPH_TO_MS * self.CP.wheelSpeedFactor
     ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
     ret.standstill = speed_kph < 0.1
-    ret.vEgoCluster = ret.vEgo
+    ret.vEgoCluster = cp.vl["METER_SPEED"]["CLUSTER_SPEED"] * CV.KPH_TO_MS
 
     # steering wheel
     ret.steeringAngleDeg = cp.vl["STEER_MODULE_2"]["STEER_ANGLE_2"]
-    ret.steeringTorque = cp.vl["STEERING_TORQUE"]["MAIN_TORQUE"]
-    ret.steeringTorqueEps = cp.vl["STEER_MODULE_2"]["DRIVER_EPS_TORQUE"]
-    ret.steeringPressed = self.update_steering_pressed(abs(ret.steeringTorqueEps) > CCP.STEER_DRIVER_OVERRIDE, 5)
-    ret.steeringDisengage = abs(ret.steeringTorqueEps) > CCP.STEER_DRIVER_DISENGAGE
+    # DRIVER_EPS_TORQUE in STEER_MODULE_2 misses a steady hold
+    ret.steeringTorque = cp.vl["STEERING_TORQUE"]["DRIVER_TORQUE"]
+    ret.steeringTorqueEps = cp.vl["STEERING_TORQUE"]["MAIN_TORQUE"]
+    ret.steeringPressed = self.update_steering_pressed(abs(ret.steeringTorque) > CCP.STEER_DRIVER_OVERRIDE, 5)
 
-    # LKAS_STATE follows the BYD TJA_STATE_* enum: 0=Off, 1=Passive, 2/3=Active, 4=Fault.
-    # LKS_PREPARED on the EPS is also 1 at route start before any engagement, so it can't be
-    # used directly as a fault flag - the camera-side fault state is the reliable indicator.
-    ret.steerFaultTemporary = int(cp_cam.vl["LKAS_HUD_ADAS"]["LKAS_STATE"]) == 4
+    # LKS_PREPARED is only 0 while the EPS follows the angle, so it's also 1 before any engagement.
+    # carcontroller knows when it was asked to, and starts the fault
+    self.eps_steering = cp.vl["STEERING_TORQUE"]["LKS_PREPARED"] == 0
+    self.steer_fault_frames = max(self.steer_fault_frames - 1, 0)
+    ret.steerFaultTemporary = self.steer_fault_frames > 0
 
-    # gas / brake
-    ret.gasPressed = cp.vl["DRIVE_STATE"]["RAW_THROTTLE"] > 0
+    # gas / brake. RAW_THROTTLE also follows ACC
+    ret.gasPressed = cp.vl["PEDAL"]["GAS_PEDAL"] > 0
     ret.brakePressed = bool(cp.vl["DRIVE_STATE"]["BRAKE_PRESSED"])
 
     # gear
@@ -78,6 +82,9 @@ class CarState(CarStateBase):
     ret.cruiseState.enabled = acc_state in (3, 5)
     ret.cruiseState.standstill = bool(cp_cam.vl["ACC_CMD"]["STANDSTILL_STATE"])
 
+    # cancel continues the car's own button messages
+    self.buttons_counter = int(cp.vl["PCM_BUTTONS"]["COUNTER"])
+
     # forward stock LKAS HUD
     self.lkas_hud = copy.copy(cp_cam.vl["LKAS_HUD_ADAS"])
 
@@ -86,6 +93,7 @@ class CarState(CarStateBase):
   @staticmethod
   def get_can_parsers(CP):
     return {
-      Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], [], 0),
+      # not known to be on every car. without it, the cluster speed is vEgo
+      Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], [("METER_SPEED", float('nan'))], 0),
       Bus.cam: CANParser(DBC[CP.carFingerprint][Bus.pt], [], 2),
     }
