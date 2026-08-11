@@ -1,9 +1,12 @@
 from dataclasses import dataclass, field
 
+from cereal import car
 from openpilot.selfdrive.car import ACCELERATION_DUE_TO_GRAVITY, CarSpecs, DbcDict, PlatformConfig, Platforms, dbc_dict
 from openpilot.selfdrive.car.lateral import AngleSteeringLimitsVM, ISO_LATERAL_ACCEL
 from openpilot.selfdrive.car.docs_definitions import CarDocs, CarHarness, CarParts
-from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig
+from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
+
+Ecu = car.CarParams.Ecu
 
 
 # Add extra tolerance for average banked road since safety doesn't have the roll
@@ -27,8 +30,14 @@ class CarControllerParams:
     MAX_ANGLE_RATE=5,  # deg/20ms frame
   )
 
-  STEER_DRIVER_OVERRIDE = 10   # EPS torque threshold for soft override
-  STEER_DRIVER_DISENGAGE = 30  # EPS torque threshold for hard disengage
+  # DRIVER_TORQUE thresholds, measured on real drives. ordinary driving is over 20 for 1.7% of the time and over 25 for 0.3%
+  STEER_DRIVER_OVERRIDE = 20
+  STEER_DRIVER_RELEASE = 25
+  STEER_DRIVER_RELEASE_FRAMES = 3  # 60 ms, noise lasts one frame
+  STEER_RELEASE_HOLD_FRAMES = 50  # 1 s, since the torque crosses the threshold again as the driver turns back
+
+  STEER_FAULT_FRAMES = 50  # 1 s. the EPS takes the angle within 0.2 s of engaging
+  STEER_FAULT_HOLD_FRAMES = 200  # 2 s at 100 Hz, then try again
 
   def __init__(self, CP):
     pass
@@ -48,12 +57,19 @@ class BydPlatformConfig(PlatformConfig):
 class CAR(Platforms):
   BYD_ATTO_3 = BydPlatformConfig(
     [BydCarDocs("BYD Atto 3 2022-25")],
-    CarSpecs(mass=1750, wheelbase=2.72, steerRatio=14.8),
+    CarSpecs(mass=1750, wheelbase=2.72, steerRatio=17.5),
   )
 
 
 FW_QUERY_CONFIG = FwQueryConfig(
-  requests=[],
+  requests=[
+    Request(
+      [StdQueries.SUPPLIER_SOFTWARE_VERSION_REQUEST],
+      [StdQueries.SUPPLIER_SOFTWARE_VERSION_RESPONSE],
+      bus=0,
+    )
+  ],
+  non_essential_ecus={Ecu.fwdCamera: [CAR.BYD_ATTO_3]},
 )
 
 

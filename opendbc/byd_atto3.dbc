@@ -53,6 +53,9 @@ BO_ 307 STALKS: 8 BCM
  SG_ RIGHT_BLINKER : 38|1@0+ (1,0) [0|1] "" MCU
  SG_ COUNTER : 48|4@1+ (1,0) [0|15] "" MCU
 
+BO_ 324 METER_SPEED: 8 ESP_ECU
+ SG_ CLUSTER_SPEED : 0|8@1+ (1,0) [0|255] "kph" MCU
+
 BO_ 482 STEERING_MODULE_ADAS: 8 ADAS_ECU
  SG_ ANGLE_RATE_LIMIT_UPPER : 0|10@1- (1,0) [-512|511] "" EPS
  SG_ ANGLE_RATE_LIMIT_LOWER : 10|10@1- (1,0) [-512|511] "" EPS
@@ -168,12 +171,13 @@ BO_ 1048 BSD_RADAR: 8 BSD
  SG_ APPROACH : 17|1@0+ (1,0) [0|1] "" MCU,ADAS_ECU
 
 CM_ BO_ 287 "EPS steering wheel angle + driver torque. Validated: angle range plausible, DRIVER_EPS_TORQUE stays near 0 when hands-off.";
-CM_ BO_ 290 "Per-wheel speed from ESP (FL/FR/BL/BR). Scale 0.1 kph/bit. Use WHEELSPEED_CLEAN (0x1F0) for the aggregated filtered value openpilot consumes.";
+CM_ BO_ 290 "Per-wheel speed from ESP (FL/FR/BL/BR). 0.1 kph/bit reads about 1.45x the real speed. Use WHEELSPEED_CLEAN (0x1F0) for the aggregated filtered value openpilot consumes.";
 CM_ BO_ 307 "Turn signal / stalk info. Validated: LEFT_BLINKER and RIGHT_BLINKER transition 0->1 during lane change events.";
+CM_ BO_ 324 "Speed shown on the cluster, whole kph. About 6% above the real speed.";
 CM_ BO_ 482 "Lateral steering command sent by MPC camera/ADAS ECU to EPS. Blocked by panda on bus 2; panda injects its own on bus 0.";
-CM_ BO_ 496 "Wheel speed (cleaned average). Validated: 0-127 km/h matching driving speed.";
+CM_ BO_ 496 "Wheel speed (cleaned average). 0.1 kph/bit reads about 1.45x the real speed, which wheelSpeedFactor corrects.";
 CM_ BO_ 508 "Column steering torque from EPS.";
-CM_ BO_ 578 "Drivetrain state: gear, brake pressed, raw throttle.";
+CM_ BO_ 578 "Drivetrain state: gear, brake pressed, raw throttle. RAW_THROTTLE also follows ACC, use PEDAL for the driver's foot.";
 CM_ BO_ 660 "Body/meter cluster: doors + seatbelt.";
 CM_ BO_ 790 "LKAS HUD ADAS message from camera. Blocked by panda on bus 2; panda re-injects.";
 CM_ BO_ 813 "ACC HUD ADAS message (cruise set speed, distance, ACC state).";

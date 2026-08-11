@@ -1,6 +1,6 @@
 static uint8_t byd_get_counter(const CANPacket_t *to_push) {
-  // Speed uses the high nibble; cruise status uses the low nibble.
-  return (GET_ADDR(to_push) == 0x1F0U) ? (GET_BYTE(to_push, 6) >> 4) : (GET_BYTE(to_push, 6) & 0xFU);
+  // Pedal and speed use the high nibble; cruise status uses the low nibble.
+  return (GET_ADDR(to_push) == 0x32DU) ? (GET_BYTE(to_push, 6) & 0xFU) : (GET_BYTE(to_push, 6) >> 4);
 }
 
 static uint32_t byd_get_checksum(const CANPacket_t *to_push) {
@@ -34,10 +34,14 @@ static void byd_rx_hook(const CANPacket_t *to_push) {
       UPDATE_VEHICLE_SPEED(speed * 0.1 / 3.6);
     }
 
-    // Gas and brake pressed
+    // Brake pressed
     if (addr == 0x242) {
       brake_pressed = GET_BIT(to_push, 37U);  // BRAKE_PRESSED
-      gas_pressed = (GET_BYTE(to_push, 3) & 0x7FU) > 0U;  // RAW_THROTTLE
+    }
+
+    // Gas pressed, not RAW_THROTTLE, which cruise opens too
+    if (addr == 0x342) {
+      gas_pressed = GET_BYTE(to_push, 0) > 0U;  // GAS_PEDAL
     }
   }
 
@@ -121,8 +125,9 @@ static safety_config byd_init(uint16_t param) {
   static RxCheck byd_rx_checks[] = {
     {.msg = {{0x11F, 0, 5, .frequency = 100U}, { 0 }, { 0 }}},  // STEER_MODULE_2 (steering angle)
     {.msg = {{0x1F0, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},  // WHEELSPEED_CLEAN (vehicle speed)
-    {.msg = {{0x242, 0, 8, .frequency = 50U}, { 0 }, { 0 }}},  // DRIVE_STATE (gas and brake pressed)
+    {.msg = {{0x242, 0, 8, .frequency = 50U}, { 0 }, { 0 }}},  // DRIVE_STATE (brake pressed)
     {.msg = {{0x32D, 2, 8, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},  // ACC_HUD_ADAS (cruise state)
+    {.msg = {{0x342, 0, 8, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}},  // PEDAL (gas pressed)
   };
 
   return BUILD_SAFETY_CFG(byd_rx_checks, BYD_TX_MSGS);

@@ -49,6 +49,7 @@ class TestBydSafety(common.PandaCarSafetyTest, common.AngleSteeringSafetyTest):
   RX_MSGS = {
     "ACC_HUD_ADAS": CAM_BUS,
     "DRIVE_STATE": MAIN_BUS,
+    "PEDAL": MAIN_BUS,
     "STEER_MODULE_2": MAIN_BUS,
     "WHEELSPEED_CLEAN": MAIN_BUS,
   }
@@ -94,14 +95,39 @@ class TestBydSafety(common.PandaCarSafetyTest, common.AngleSteeringSafetyTest):
     return self.packer.make_can_msg_panda("DRIVE_STATE", self.MAIN_BUS, values)
 
   def _user_gas_msg(self, gas):
-    values = {"RAW_THROTTLE": int(gas * 100)}
-    return self.packer.make_can_msg_panda("DRIVE_STATE", self.MAIN_BUS, values)
+    values = {"GAS_PEDAL": gas}
+    return self.packer.make_can_msg_panda("PEDAL", self.MAIN_BUS, values)
 
   def test_required_messages(self):
     self._check_required_msgs([self.packer.make_can_msg_panda(name, bus, {}) for name, bus in self.RX_MSGS.items()])
 
+  def test_other_buses_ignored(self):
+    self.safety.set_controls_allowed(True)
+    for name, values in (("ACC_HUD_ADAS", {}), ("DRIVE_STATE", {"BRAKE_PRESSED": 1}), ("PEDAL", {"GAS_PEDAL": 1}),
+                         ("STEER_MODULE_2", {"STEER_ANGLE_2": 50}), ("WHEELSPEED_CLEAN", {"WHEELSPEED_CLEAN": 50})):
+      for bus in {0, 1, 2} - {self.RX_MSGS[name]}:
+        self._rx(self.packer.make_can_msg_panda(name, bus, values))
+
+    self.assertTrue(self.safety.get_controls_allowed())
+    self.assertFalse(self.safety.get_vehicle_moving())
+    self.assertEqual(0, self.safety.get_angle_meas_max())
+
+  def test_gas_pressed_bits(self):
+    for bit in range(8):
+      self._rx(self._user_gas_msg(0))
+      self.assertFalse(self.safety.get_gas_pressed_prev(), bit)
+      self._rx(self._user_gas_msg(2 ** bit * 0.01))
+      self.assertTrue(self.safety.get_gas_pressed_prev(), bit)
+
+  def test_vehicle_moving_bits(self):
+    for bit in range(16):
+      self._rx(self._speed_msg(0))
+      self.assertFalse(self.safety.get_vehicle_moving(), bit)
+      self._rx(self._speed_msg(2 ** bit * 0.1 / 3.6))
+      self.assertTrue(self.safety.get_vehicle_moving(), bit)
+
   def test_rx_checksum(self):
-    for name in ("ACC_HUD_ADAS", "WHEELSPEED_CLEAN"):
+    for name in ("ACC_HUD_ADAS", "PEDAL", "WHEELSPEED_CLEAN"):
       for bit in range(64):
         self._reset_safety_hooks()
         msg = self.packer.make_can_msg_panda(name, self.RX_MSGS[name], {})
@@ -114,7 +140,7 @@ class TestBydSafety(common.PandaCarSafetyTest, common.AngleSteeringSafetyTest):
 
   def test_rx_counter(self):
     # Replayed counters fail RX from the MAX_WRONG_COUNTERS'th on, and valid frames recover
-    for name in ("ACC_HUD_ADAS", "WHEELSPEED_CLEAN"):
+    for name in ("ACC_HUD_ADAS", "PEDAL", "WHEELSPEED_CLEAN"):
       self._reset_safety_hooks()
       for i in range(20):
         msg = self.packer.make_can_msg_panda(name, self.RX_MSGS[name], {})
@@ -132,6 +158,14 @@ class TestBydSafety(common.PandaCarSafetyTest, common.AngleSteeringSafetyTest):
       self._rx(self._pcm_status_msg(False))
       self._rx(self.packer.make_can_msg_panda("ACC_HUD_ADAS", self.CAM_BUS, {"ACC_STATE": state}))
       self.assertEqual(state in (3, 5), self.safety.get_controls_allowed())
+
+  def test_cruise_throttle(self):
+    # RAW_THROTTLE follows cruise too, so it isn't the driver's foot
+    self._rx(self._user_gas_msg(0))
+    self.safety.set_controls_allowed(True)
+    self._rx(self.packer.make_can_msg_panda("DRIVE_STATE", self.MAIN_BUS, {"RAW_THROTTLE": 42}))
+    self.assertFalse(self.safety.get_gas_pressed_prev())
+    self.assertTrue(self.safety.get_controls_allowed())
 
   def test_cruise_buttons(self):
     buttons = ("SET_BTN", "RES_BTN", "LKAS_ON_BTN", "DEC_DISTANCE_BTN", "INC_DISTANCE_BTN", "ACC_ON_BTN")
