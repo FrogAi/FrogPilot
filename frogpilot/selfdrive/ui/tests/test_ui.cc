@@ -1,5 +1,6 @@
 #include "catch2/catch.hpp"
 
+#include "selfdrive/ui/qt/onroad/alerts.h"
 #include "selfdrive/ui/qt/onroad/buttons.h"
 #include "selfdrive/ui/ui.h"
 
@@ -14,6 +15,10 @@ struct BrightnessAccess {
 };
 
 template struct BrightnessAccess<&Device::brightness_filter>;
+
+struct AlertsWidget : OnroadAlerts {
+  using OnroadAlerts::getAlert;
+};
 
 // Puts the camera's image straight on the screen, and gives back the scene the test drew over
 struct Road {
@@ -146,6 +151,21 @@ TEST_CASE("ExperimentalButton: before carParams arrives") {
   for (const std::string &key : {"CarParamsPersistent", "ExperimentalMode", "ExperimentalModeConfirmed"}) {
     params.remove(key);
   }
+}
+
+TEST_CASE("OnroadAlerts: controls haven't started") {
+  const uint64_t started_frame = 1;
+
+  AlertsWidget alerts;
+
+  SubMaster sm({"controlsState"});
+  sm.frame = started_frame + 10 * UI_FREQ;
+
+  REQUIRE(alerts.getAlert(sm, started_frame).type.isEmpty());
+
+  sm.frame += 1;
+
+  REQUIRE(alerts.getAlert(sm, started_frame).type == "controlsWaiting");
 }
 
 TEST_CASE("ui_update_params: before carParams arrives") {

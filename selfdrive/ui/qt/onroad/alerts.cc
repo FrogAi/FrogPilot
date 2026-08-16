@@ -35,9 +35,11 @@ OnroadAlerts::Alert OnroadAlerts::getAlert(const SubMaster &sm, uint64_t started
     // Handle controls timeout
     if (controls_frame < started_frame) {
       // car is started, but controlsState hasn't been seen at all
-      a = {tr("openpilot Unavailable"), tr("Waiting for controls to start"),
-           "controlsWaiting", cereal::ControlsState::AlertSize::MID,
-           cereal::ControlsState::AlertStatus::NORMAL};
+      if ((sm.frame - started_frame) > 10 * UI_FREQ) {
+        a = {tr("openpilot Unavailable"), tr("Waiting for controls to start"),
+             "controlsWaiting", cereal::ControlsState::AlertSize::MID,
+             cereal::ControlsState::AlertStatus::NORMAL};
+      }
     } else if (controls_missing > CONTROLS_TIMEOUT && !Hardware::PC()) {
       // car is started, but controls is lagging or died
       if (cs.getEnabled() && (controls_missing - CONTROLS_TIMEOUT) < 10) {
