@@ -51,11 +51,10 @@ class LongitudinalPlanner:
     self.dt = dt
     self.action_t = CP.longitudinalActuatorDelay + DT_MDL
 
-    self.a_desired = init_a
     self.v_desired_filter = FirstOrderFilter(init_v, 2.0, self.dt)
-    self.a_cruise = 0.0
+    self.a_cruise = init_a
     self.v_model_error = 0.0
-    self.output_a_target = 0.0
+    self.output_a_target = init_a
     self.output_should_stop = False
 
     self.v_desired_trajectory = np.zeros(CONTROL_N)
@@ -103,7 +102,8 @@ class LongitudinalPlanner:
 
     if reset_state:
       self.v_desired_filter.x = v_ego
-      self.a_desired = np.clip(sm['carState'].aEgo, ACCEL_MIN, ACCEL_MAX)
+      self.output_a_target = np.clip(sm['carState'].aEgo, ACCEL_MIN, ACCEL_MAX)
+      self.a_cruise = self.output_a_target
 
     # Prevent divergence, smooth in current v_ego
     self.v_desired_filter.x = max(0.0, self.v_desired_filter.update(v_ego))
@@ -122,7 +122,7 @@ class LongitudinalPlanner:
     for mpc in mpcs:
       x, v, a, j = self.parse_model(sm['modelV2'], self.v_model_error)
       mpc.set_weights(prev_accel_constraint, personality=sm['controlsState'].personality)
-      mpc.set_cur_state(self.v_desired_filter.x, self.a_desired)
+      mpc.set_cur_state(self.v_desired_filter.x, self.output_a_target)
       mpc.update(sm['radarState'], v_cruise, x, v, a, j, personality=sm['controlsState'].personality)
 
     mpc = min(mpcs, key=self.get_mpc_accel)
@@ -141,7 +141,7 @@ class LongitudinalPlanner:
       cloudlog.info("FCW triggered")
 
     # Save starting point for next iteration
-    a_prev = self.a_desired
+    a_prev = self.output_a_target
 
     if not experimental_mode:
       steer_angle_without_offset = sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg
@@ -160,7 +160,6 @@ class LongitudinalPlanner:
 
     self.output_should_stop = should_stop(v_ego, output_a_target)
     self.output_a_target = np.clip(output_a_target, ACCEL_MIN, ACCEL_MAX)
-    self.a_desired = float(self.output_a_target)
     self.v_desired_filter.x = self.v_desired_filter.x + self.dt * (self.output_a_target + a_prev) / 2.0
 
   def publish(self, sm, pm):
