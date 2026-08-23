@@ -7,6 +7,7 @@ from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
+from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.volkswagen.carcontroller import CarController
 from openpilot.selfdrive.car.volkswagen.carstate import CarState
@@ -17,6 +18,7 @@ from openpilot.selfdrive.car.volkswagen.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.monitoring.helpers import DriverMonitoring
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
+from panda.tests.libpanda import libpanda_py
 
 Ecu = car.CarParams.Ecu
 EventName = car.CarEvent.EventName
@@ -495,6 +497,35 @@ class TestVolkswagenMeb:
 
     assert CS.steerFaultTemporary == temporary
     assert CS.steerFaultPermanent == permanent
+
+  @pytest.mark.parametrize("candidate", [CAR.VOLKSWAGEN_ID4_MK1, CAR.VOLKSWAGEN_ID4_MK2])
+  def test_steering_never_refused(self, candidate):
+    """Lets go of the steering in a curve that openpilot asks more of than the car turns, for a moment and for good, while the panda still allows it"""
+    meb = MebCar(candidate)
+    packer = CANPacker(DBC[candidate]["pt"])
+    curvature = {"Curvature": 0.002, "Curvature_VZ": 1}
+    released = (*range(200, 204), *range(300, 400))
+
+    safety = libpanda_py.libpanda
+    safety.set_safety_hooks(meb.CP.safetyConfigs[-1].safetyModel.raw, meb.CP.safetyConfigs[-1].safetyParam)
+    safety.init_tests()
+
+    refused = []
+    for frame in range(400):
+      safety.set_timer(int(frame * DT_CTRL * 1e6))
+      for name, values in (("ESC_51", meb.gateway["ESC_51"]), ("ESP_21", {"ESP_v_Signal": 72}), ("QFK_01", curvature)):
+        address, _, dat, bus = packer.make_can_msg(name, 0, values)
+        assert safety.safety_rx_hook(libpanda_py.make_CANPacket(address, bus, dat))
+
+      safety.set_controls_allowed(True)
+
+      meb.step(QFK_01=curvature)
+      CC = car.CarControl.new_message(latActive=frame not in released, currentCurvature=0.002, actuators={"curvature": 0.006})
+      for address, _, dat, bus in meb.CI.apply(CC.as_reader(), 0)[1]:
+        if address == 0x303:
+          refused.append(not safety.safety_tx_hook(libpanda_py.make_CANPacket(address, bus, dat)))
+
+    assert refused == [False] * 200
 
   def test_steering_power(self):
     meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
