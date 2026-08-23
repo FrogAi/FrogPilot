@@ -10,10 +10,13 @@ from opendbc.car.volkswagen.carcontroller import HCAMitigation
 from opendbc.car.volkswagen.interface import CarInterface
 from opendbc.car.volkswagen.values import CAR, CarControllerParams as CCP, DBC, WMI, match_fw_to_car_fuzzy
 from opendbc.car.volkswagen.fingerprints import FW_VERSIONS
+from opendbc.safety.tests.libsafety import libsafety_py
 from opendbc.testing import parameterized
 
 ButtonType = structs.CarState.ButtonEvent.Type
 Ecu = CarParams.Ecu
+
+HCA_03 = 0x303
 
 CHASSIS_CODE_PATTERN = re.compile('[A-Z0-9]{2}')
 # TODO: determine the unknown groups
@@ -125,6 +128,39 @@ class TestVolkswagenButtons(unittest.TestCase):
           CS = CI.update([(0, [packer.make_can_msg(message, 0, {signal: sent})])])
           presses += [event.pressed for event in CS.buttonEvents if event.type == ButtonType.gapAdjustCruise]
         self.assertEqual(presses, [True, False])
+
+
+class TestVolkswagenSteeringRelease(unittest.TestCase):
+  @parameterized("platform", [(CAR.VOLKSWAGEN_ID4_MK1,), (CAR.CUPRA_BORN_MK1,)])
+  def test_panda_never_refuses_steering(self, platform):
+    """Lets go of the steering in a curve that openpilot asks more of than the car turns, for good and for a moment, while the panda still allows it"""
+    for released in (range(200, 400), range(200, 204)):
+      with self.subTest(released=len(released)):
+        CP = CarInterface.get_params(platform, gen_empty_fingerprint(), [], False, False, docs=False)
+        CI, packer = CarInterface(CP), CANPacker(DBC[platform][Bus.pt])
+        safety = libsafety_py.libsafety
+        safety.set_safety_hooks(CP.safetyConfigs[-1].safetyModel.raw, CP.safetyConfigs[-1].safetyParam)
+        safety.init_tests()
+
+        sent, refused = 0, 0
+        for frame in range(400):
+          safety.set_timer(frame * 10_000)
+          messages = [packer.make_can_msg("ESC_51", 0, {f"{wheel}_Radgeschw": 72.0 for wheel in ("VL", "VR", "HL", "HR")}),
+                      packer.make_can_msg("ESP_21", 0, {"ESP_v_Signal": 72.0}),
+                      packer.make_can_msg("QFK_01", 0, {"Curvature": 0.002, "Curvature_VZ": 1})]
+          for message in messages:
+            safety.safety_rx_hook(libsafety_py.make_CANPacket(message[0], 0, message[1]))
+          safety.set_controls_allowed(True)
+          CI.update([(frame * 10_000_000, messages)])
+
+          CC = CarControl(enabled=True, latActive=frame not in released, currentCurvature=0.002, actuators={"curvature": 0.006}).as_reader()
+          for addr, dat, bus in CI.apply(CC, frame * 10_000_000)[1]:
+            if addr == HCA_03:
+              sent += 1
+              refused += not safety.safety_tx_hook(libsafety_py.make_CANPacket(addr, bus, dat))
+
+        self.assertEqual(sent, 200)
+        self.assertEqual(refused, 0, f"{refused} of {sent} refused")
 
 
 class TestVolkswagenMqbLongitudinal(unittest.TestCase):
