@@ -63,6 +63,13 @@ class CarControllerParams:
 
   STEER_TIME_STUCK_TORQUE = 1.9            # EPS limits same torque to 6 seconds, reset timer 3x within that period
 
+  # MLB EPS racks refuse to steer for about 2 seconds after 6 minutes of steering
+  STEER_TIME_RESET = 1.1                   # seconds without steering that start the 6 minutes over
+  STEER_TIME_MITIGATION_START = 240.       # seconds of steering until we look for a moment to stop
+  STEER_TIME_MITIGATION_RETRY = 5.         # seconds to wait for the next moment after the road cut one short, chosen and not measured
+  STEER_TIME_LOW_TORQUE = 60               # 0.6 Nm, we only stop while the desired torque is this low
+  STEER_TIME_LOW_TORQUE_TIME = 0.5         # seconds of it before we stop
+
   DEFAULT_MIN_STEER_SPEED = 0.4            # m/s, newer EPS racks fault below this speed, don't show a low speed alert
 
   ACCEL_MAX = 2.0                          # 2.0 m/s^2 max acceleration

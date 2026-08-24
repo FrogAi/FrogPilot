@@ -1,6 +1,8 @@
 import random
 import re
 import unittest
+from itertools import groupby
+from unittest.mock import patch
 
 from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, DT_CTRL, gen_empty_fingerprint, structs
@@ -64,6 +66,38 @@ class TestVolkswagenSteeringFault(unittest.TestCase):
   def test_lasting_fault(self):
     assert self.faults(1000, ("DISABLED", 1), ("FAULT", 1700))[-1] == (False, True)
     assert self.faults(0, ("READY", 2000), ("FAULT", 1))[-1] == (False, True)
+
+  def test_mlb_steering_from_the_start(self):
+    # 5 and 7 are both steering, and 4 is refusing to
+    CI, packer = CarInterface(CarInterface.get_non_essential_params(CAR.AUDI_Q5_MK1)), CANPacker(DBC[CAR.AUDI_Q5_MK1][Bus.pt])
+    CI.update([])
+
+    for status, fault in ((5, False), (7, False), (4, True)):
+      CS = CI.update([(1, [packer.make_can_msg("LH_EPS_03", 0, {"EPS_HCA_Status": status})])])
+      self.assertEqual(CS.steerFaultTemporary, fault, status)
+
+
+class TestVolkswagenSteerTimeLimit(unittest.TestCase):
+  @parameterized("platform, mlb", [(CAR.AUDI_Q5_MK1, True), (CAR.PORSCHE_MACAN_MK1, True), (CAR.VOLKSWAGEN_GOLF_MK7, False)])
+  @patch.object(CCP, "STEER_TIME_MITIGATION_START", 2.)
+  def test_mitigation(self, platform, mlb):
+    """A calm road, a bend that cuts the first moment without steering short, then a calm road again"""
+    CI = CarInterface(CarInterface.get_non_essential_params(platform))
+    parser = CANParser(DBC[platform][Bus.pt], [("HCA_01", 0)], 0)
+    CI.update([])
+
+    steering = []
+    for torque, seconds in ((0.1, 3.), (0.5, 1.), (0.1, 8.12)):
+      CC = CarControl(latActive=True, actuators={"torque": torque}).as_reader()
+      for _ in range(round(seconds / DT_CTRL)):
+        if parser.update([(1, CI.apply(CC, 1)[1])]):
+          steering.append(parser.vl["HCA_01"]["HCA_01_LM_Offset"] > 0)
+
+    expected = [(True, 606)]
+    if mlb:
+      # 2 s, 1 s, 5 s after the bend began, 1.1 s for a full reset, 2 s, 1 s
+      expected = [(True, 100), (False, 50), (True, 251), (False, 55), (True, 100), (False, 50)]
+    self.assertEqual([(steers, len(list(frames))) for steers, frames in groupby(steering)], expected)
 
 
 class TestVolkswagenPlatformConfigs(unittest.TestCase):

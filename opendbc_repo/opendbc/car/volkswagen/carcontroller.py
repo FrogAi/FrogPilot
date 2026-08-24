@@ -15,11 +15,21 @@ class HCAMitigation:
   """
   Manages HCA fault mitigations for VW/Audi EPS racks:
     * Reduces torque by 1 for a single frame after commanding the same torque value for too long
+    * For MLB racks: stops steering for a moment while little torque is needed, before the 6-minute EPS lockout
   """
 
   def __init__(self, CCP):
     self._max_same_torque_frames = CCP.STEER_TIME_STUCK_TORQUE / (DT_CTRL * CCP.STEER_STEP)
     self._same_torque_frames = 0
+
+    self._low_torque = CCP.STEER_TIME_LOW_TORQUE
+    self._min_low_torque_frames = CCP.STEER_TIME_LOW_TORQUE_TIME / (DT_CTRL * CCP.STEER_STEP)
+    self._reset_frames = CCP.STEER_TIME_RESET / (DT_CTRL * CCP.STEER_STEP)
+    self._retry_frames = CCP.STEER_TIME_MITIGATION_RETRY / (DT_CTRL * CCP.STEER_STEP)
+    self._start_frames = CCP.STEER_TIME_MITIGATION_START / (DT_CTRL * CCP.STEER_STEP)
+    self._inactive_frames = 0
+    self._low_torque_frames = 0
+    self._wait_frames = self._start_frames
 
   def update(self, apply_torque, apply_torque_last):
     if apply_torque != 0 and apply_torque_last == apply_torque:
@@ -29,6 +39,32 @@ class HCAMitigation:
         self._same_torque_frames = 0
     else:
       self._same_torque_frames = 0
+
+    return apply_torque
+
+  def update_steer_timer(self, apply_torque, desired_torque):
+    low_torque = abs(desired_torque) <= self._low_torque
+    resetting = self._wait_frames == 0 and self._low_torque_frames >= self._min_low_torque_frames
+
+    if resetting and low_torque:
+      apply_torque = 0
+
+    if low_torque:
+      self._low_torque_frames += 1
+    else:
+      self._low_torque_frames = 0
+
+    if apply_torque == 0:
+      self._inactive_frames += 1
+    else:
+      self._inactive_frames = 0
+
+    if self._inactive_frames >= self._reset_frames:
+      self._wait_frames = self._start_frames
+    elif resetting and not low_torque:
+      self._wait_frames = self._retry_frames
+    elif self._wait_frames > 0:
+      self._wait_frames -= 1
 
     return apply_torque
 
@@ -109,11 +145,14 @@ class CarController(CarControllerBase):
         self.steering_power_last = steering_power
 
       else:
+        new_torque = 0
         if CC.latActive:
           new_torque = int(round(actuators.torque * self.CCP.STEER_MAX))
           apply_torque = apply_driver_steer_torque_limits(new_torque, self.apply_torque_last, CS.out.steeringTorque, self.CCP)
 
         apply_torque = self.hca_mitigation.update(apply_torque, self.apply_torque_last)
+        if self.CP.flags & VolkswagenFlags.MLB:
+          apply_torque = self.hca_mitigation.update_steer_timer(apply_torque, new_torque)
         hca_enabled = apply_torque != 0
         self.apply_torque_last = apply_torque
         can_sends.append(self.CCS.create_steering_control(self.packer_pt, self.CAN.pt, apply_torque, hca_enabled))
