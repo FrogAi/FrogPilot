@@ -94,6 +94,7 @@ class CarHarness(EnumBase):
   ram = BaseCarHarness("Ram connector")
   vw = BaseCarHarness("VW connector")
   j533 = BaseCarHarness("J533 connector", parts=[Accessory.harness_box, Cable.long_obdc_cable, Cable.usbc_coupler])
+  vw_meb = BaseCarHarness("VW MEB connector", parts=[Accessory.harness_box, Cable.long_obdc_cable])
   hyundai_a = BaseCarHarness("Hyundai A connector")
   hyundai_b = BaseCarHarness("Hyundai B connector")
   hyundai_c = BaseCarHarness("Hyundai C connector")
