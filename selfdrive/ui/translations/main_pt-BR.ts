@@ -1022,6 +1022,10 @@ Isso pode levar até um minuto.</translation>
         <source>never</source>
         <translation>nunca</translation>
     </message>
+    <message>
+        <source>Failed to get available branches. Ensure you&apos;re connected to the internet and try again.</source>
+        <translation>Não foi possível obter as branches disponíveis. Verifique se você está conectado à internet e tente novamente.</translation>
+    </message>
 </context>
 <context>
     <name>SshControl</name>

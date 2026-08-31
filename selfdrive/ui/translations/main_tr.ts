@@ -1016,6 +1016,10 @@ This may take up to a minute.</source>
         <source>up to date, last checked %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Failed to get available branches. Ensure you&apos;re connected to the internet and try again.</source>
+        <translation>Kullanılabilir dallar alınamadı. İnternete bağlı olduğunuzdan emin olup tekrar deneyin.</translation>
+    </message>
 </context>
 <context>
     <name>SshControl</name>

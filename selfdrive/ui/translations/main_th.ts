@@ -1018,6 +1018,10 @@ This may take up to a minute.</source>
         <source>up to date, last checked %1</source>
         <translation>ล่าสุดแล้ว ตรวจสอบครั้งสุดท้ายเมื่อ %1</translation>
     </message>
+    <message>
+        <source>Failed to get available branches. Ensure you&apos;re connected to the internet and try again.</source>
+        <translation>ดึงรายการ Branch ที่มีอยู่ไม่สำเร็จ ตรวจสอบให้แน่ใจว่าเชื่อมต่ออินเทอร์เน็ตอยู่ แล้วลองอีกครั้ง</translation>
+    </message>
 </context>
 <context>
     <name>SshControl</name>

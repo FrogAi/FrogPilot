@@ -1016,6 +1016,10 @@ This may take up to a minute.</source>
         <source>never</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Failed to get available branches. Ensure you&apos;re connected to the internet and try again.</source>
+        <translation>利用可能なブランチを取得できませんでした。インターネットに接続されていることを確認して、もう一度お試しください。</translation>
+    </message>
 </context>
 <context>
     <name>SshControl</name>

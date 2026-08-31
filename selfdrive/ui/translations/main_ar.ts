@@ -1038,6 +1038,10 @@ This may take up to a minute.</source>
         <source>up to date, last checked %1</source>
         <translation>أحدث نسخة، آخر تحقق %1</translation>
     </message>
+    <message>
+        <source>Failed to get available branches. Ensure you&apos;re connected to the internet and try again.</source>
+        <translation>تعذّر الحصول على الفروع المتاحة. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.</translation>
+    </message>
 </context>
 <context>
     <name>SshControl</name>

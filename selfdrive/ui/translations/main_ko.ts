@@ -1018,6 +1018,10 @@ This may take up to a minute.</source>
         <source>never</source>
         <translation>업데이트 안함</translation>
     </message>
+    <message>
+        <source>Failed to get available branches. Ensure you&apos;re connected to the internet and try again.</source>
+        <translation>사용 가능한 브랜치를 가져오지 못했습니다. 인터넷에 연결되어 있는지 확인한 후 다시 시도하세요.</translation>
+    </message>
 </context>
 <context>
     <name>SshControl</name>

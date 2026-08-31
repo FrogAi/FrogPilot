@@ -53,7 +53,7 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   targetBranchBtn = new ButtonControl(tr("Target Branch"), tr("SELECT"));
   connect(targetBranchBtn, &ButtonControl::clicked, [=]() {
     if (params.get("UpdaterAvailableBranches").empty()) {
-      ConfirmationDialog::alert(tr("Please connect to Wi-Fi to switch branches."), this);
+      ConfirmationDialog::alert(tr("Failed to get available branches. Ensure you're connected to the internet and try again."), this);
       return;
     }
 

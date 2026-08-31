@@ -1018,6 +1018,10 @@ This may take up to a minute.</source>
         <source>never</source>
         <translation>从未更新</translation>
     </message>
+    <message>
+        <source>Failed to get available branches. Ensure you&apos;re connected to the internet and try again.</source>
+        <translation>无法获取可用的分支。请确保已连接互联网，然后重试。</translation>
+    </message>
 </context>
 <context>
     <name>SshControl</name>

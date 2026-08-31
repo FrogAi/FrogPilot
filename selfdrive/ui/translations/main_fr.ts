@@ -1022,6 +1022,10 @@ Cela peut prendre jusqu&apos;à une minute.</translation>
         <source>up to date, last checked %1</source>
         <translation>à jour, dernière vérification %1</translation>
     </message>
+    <message>
+        <source>Failed to get available branches. Ensure you&apos;re connected to the internet and try again.</source>
+        <translation>Impossible de récupérer les branches disponibles. Vérifiez votre connexion internet et réessayez.</translation>
+    </message>
 </context>
 <context>
     <name>SshControl</name>
