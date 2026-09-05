@@ -362,6 +362,21 @@ class TestHyundaiFingerprint:
 
     assert CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_HYBRID_GAS
 
+  def test_niro_phev_2020_features(self):
+    fingerprint = gen_empty_fingerprint()
+    older = CarInterface.get_params(CAR.KIA_NIRO_PHEV, fingerprint, [], True, False)
+    premium_2020 = CarInterface.get_params(CAR.KIA_NIRO_PHEV_2020, fingerprint, [], True, False)
+
+    assert older.minSteerSpeed > 10.
+    assert not older.experimentalLongitudinalAvailable
+
+    assert premium_2020.minSteerSpeed == 0.
+    assert not premium_2020.experimentalLongitudinalAvailable
+    assert not premium_2020.openpilotLongitudinalControl
+
+    assert CarControllerParams(older).STEER_MAX == 255
+    assert CarControllerParams(premium_2020).STEER_MAX == 255
+
   def test_can_features(self):
     # Test no EV/HEV in any gear lists (should all use ELECT_GEAR)
     assert set.union(*CAN_GEARS.values()) & (HYBRID_CAR | EV_CAR) == set()
