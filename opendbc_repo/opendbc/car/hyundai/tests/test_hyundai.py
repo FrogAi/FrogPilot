@@ -473,6 +473,25 @@ class TestHyundaiFingerprint(unittest.TestCase):
       CP = CarInterface.get_params(car_model, fingerprint, [], False, False, False)
       assert bool(CP.flags & HyundaiFlags.ALT_LIMITS) == bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.ALT_LIMITS)
 
+  def test_niro_phev_2020_features(self):
+    fingerprint = gen_empty_fingerprint()
+    older = CarInterface.get_params(CAR.KIA_NIRO_PHEV, fingerprint, [], True, False, False)
+    premium_2020 = CarInterface.get_params(CAR.KIA_NIRO_PHEV_2020, fingerprint, [], True, False, False)
+
+    assert older.flags & HyundaiFlags.UNSUPPORTED_LONGITUDINAL
+    assert older.flags & HyundaiFlags.MIN_STEER_32_MPH
+    assert older.minSteerSpeed > 10.
+    assert not older.alphaLongitudinalAvailable
+
+    assert premium_2020.flags & HyundaiFlags.UNSUPPORTED_LONGITUDINAL
+    assert not premium_2020.flags & HyundaiFlags.MIN_STEER_32_MPH
+    assert premium_2020.minSteerSpeed == 0.
+    assert not premium_2020.alphaLongitudinalAvailable
+    assert not premium_2020.openpilotLongitudinalControl
+
+    assert CarControllerParams(older).STEER_MAX == 255
+    assert CarControllerParams(premium_2020).STEER_MAX == 255
+
   def test_longitudinal_held_on_release(self):
     for car_model in (CAR.GENESIS_G80,):
       for is_release in (True, False):
