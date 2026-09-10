@@ -82,9 +82,34 @@ class TestStateMachine:
       self.controlsd.state_transition(self.CS)
       assert self.controlsd.state == State.enabled
 
+  def test_fault_name(self):
+    sm = self.controlsd.sm
+    sm.recv_frame["managerState"] = 1
+
+    cases = (
+      ("alive", "liveParameters", "paramsd", EventName.processNotRunning),
+      ("alive", "modelV2", None, EventName.commIssue),
+      ("alive", "radarState", None, EventName.radarFault),
+      ("alive", "radarState", "radard", EventName.processNotRunning),
+      ("freq_ok", "modelV2", None, EventName.commIssueAvgFreq),
+    )
+
+    for check, service, stopped, event in cases:
+      self.set_healthy()
+      getattr(sm, check)[service] = False
+
+      # radard's messages are invalid whenever the model's are late
+      sm.valid["radarState"] = service != "modelV2"
+
+      processes = [{"name": name, "running": name != stopped, "shouldBeRunning": True} for name in ("paramsd", "radard")]
+      sm.data["managerState"] = log.ManagerState.new_message(processes=processes).as_reader()
+
+      self.controlsd.update_events(self.CS)
+
+      assert self.controlsd.events.names == [event], (check, service, stopped)
+
   def test_radar_errors(self):
     self.set_healthy()
-    self.controlsd.sm.data["liveParameters"] = log.LiveParametersData.new_message(valid=True).as_reader()
 
     cases = (
       ("canError", False, [EventName.radarFault]),
@@ -112,6 +137,7 @@ class TestStateMachine:
 
   def test_learner_waits_for_calibration(self):
     self.controlsd.initialized = True
+    self.controlsd.sm.seen["liveParameters"] = True
 
     for status, shown in (("uncalibrated", False), ("calibrated", True)):
       self.controlsd.sm.data["liveCalibration"] = log.LiveCalibrationData.new_message(calStatus=status).as_reader()
