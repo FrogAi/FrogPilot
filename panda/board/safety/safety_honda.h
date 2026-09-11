@@ -272,6 +272,14 @@ static bool honda_tx_hook(const CANPacket_t *to_send) {
     if (honda_fwd_brake) {
       tx = false;
     }
+
+    // AEB: block all actuation. stock AEB messages are forwarded from the camera instead
+    bool aeb_req = GET_BIT(to_send, 29U);  // AEB_REQ_1
+    bool aeb_req_2 = (GET_BYTE(to_send, 3) & 0x7U) != 0U;  // AEB_REQ_2
+    bool aeb_status = (GET_BYTE(to_send, 5) & 0x3U) != 0U;  // AEB_STATUS
+    if (aeb_req || aeb_req_2 || aeb_status) {
+      tx = false;
+    }
   }
 
   // BRAKE/GAS: safety check (bosch)
@@ -285,6 +293,11 @@ static bool honda_tx_hook(const CANPacket_t *to_send) {
     bool violation = false;
     violation |= longitudinal_accel_checks(accel, HONDA_BOSCH_LONG_LIMITS);
     violation |= longitudinal_gas_checks(gas, HONDA_BOSCH_LONG_LIMITS);
+
+    // AEB: block all actuation
+    violation |= GET_BIT(to_send, 33U);  // AEB_STATUS
+    violation |= GET_BIT(to_send, 43U);  // AEB_PREPARE
+    violation |= GET_BIT(to_send, 47U);  // AEB_BRAKING
     if (violation) {
       tx = false;
     }
@@ -297,6 +310,11 @@ static bool honda_tx_hook(const CANPacket_t *to_send) {
 
     bool violation = false;
     violation |= longitudinal_accel_checks(accel, HONDA_BOSCH_LONG_LIMITS);
+
+    // AEB: block all actuation
+    violation |= GET_BIT(to_send, 33U);  // AEB_STATUS
+    violation |= GET_BIT(to_send, 43U);  // AEB_PREPARE
+    violation |= GET_BIT(to_send, 47U);  // AEB_BRAKING
     if (violation) {
       tx = false;
     }
