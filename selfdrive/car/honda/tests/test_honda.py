@@ -8,6 +8,7 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.car_helpers import get_car
+from openpilot.selfdrive.car.fw_versions import match_fw_to_car
 from openpilot.selfdrive.car.honda.carcontroller import CarController
 from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
 from openpilot.selfdrive.car.honda.fingerprints import FW_VERSIONS
@@ -593,3 +594,26 @@ class TestHondaTlx:
     assert CS.gearShifter == "drive"
     assert not CS.parkingBrake
     assert CS.steeringAngleDeg == pytest.approx(1.3)
+
+
+class TestHondaUntestedParts:
+  def test_release(self, mocker):
+    fingerprint = mocker.patch("openpilot.selfdrive.car.car_helpers.fingerprint")
+    source = car.CarParams.FingerprintSource
+
+    for candidate, parts, records in (
+      (CAR.HONDA_CIVIC_BOSCH, {0x18DA30F1: b"39990-TBF-A610", 0x18DAB0F1: b"36802-TBA-A160", 0x18DAB5F1: b"36161-TBJ-A020"}, False),
+      (CAR.HONDA_CIVIC_BOSCH, {0x18DA30F1: b"39990-TBF-A610", 0x18DAB0F1: b"36802-TBJ-A020", 0x18DAB5F1: b"36161-TBJ-A020"}, True),
+      (CAR.HONDA_CIVIC_BOSCH, {0x18DA28F1: b"57114-TBF-L130", 0x18DA53F1: b"77959-TBF-A030"}, True),
+      # two known parts were always enough
+      (CAR.HONDA_CIVIC_BOSCH, {0x18DA28F1: b"57114-TBF-L130", 0x18DAB0F1: b"36802-TBJ-A020", 0x18DAEFF1: b"38897-TBA-A110"}, False),
+    ):
+      car_fw = [car.CarParams.CarFw(address=address, brand="honda", fwVersion=part + b"\x00\x00") for address, part in parts.items()]
+      assert match_fw_to_car(car_fw, "", log=False)[1] == {candidate}, parts
+
+      for release, picked_by, held in ((False, source.fw, False), (True, source.fw, records), (True, source.fixed, False)):
+        Params().put_bool("IsReleaseBranch", release)
+        fingerprint.return_value = (candidate, gen_empty_fingerprint(), VIN_UNKNOWN, car_fw, picked_by, True)
+        _, CP = get_car(None, None, False)
+
+        assert CP.dashcamOnly == held, (parts, release, picked_by)

@@ -11,7 +11,7 @@ from openpilot.selfdrive.car.fw_versions import build_fw_dict, get_fw_versions_o
                                                 set_obd_multiplexing
 from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER_CAR, PLATFORM_CODE_ECUS as CHRYSLER_PLATFORM_CODE_ECUS, \
                                                     UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
-from openpilot.selfdrive.car.honda.values import CAR as HONDA_CAR
+from openpilot.selfdrive.car.honda.values import CAR as HONDA_CAR, UNTESTED_PARTS as HONDA_UNTESTED_PARTS
 from openpilot.selfdrive.car.hyundai.values import UNTESTED_CAMERAS_AFTER as HYUNDAI_UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, \
                                                    get_platform_codes
 from openpilot.selfdrive.car.mock.values import CAR as MOCK
@@ -232,6 +232,12 @@ def get_car(logcan, sendcan, experimental_long_allowed, num_pandas=1):
   # openpilot can't see whether a 2025's steering recall (NHTSA 25V582) was done
   if candidate == HONDA_CAR.ACURA_RDX_3G_MMR and vin[9] == "S" and Params().get_bool("IsReleaseBranch"):  # model year 2025
     CP.dashcamOnly = True
+
+  # A release only records on a Honda with parts no log shows FrogPilot steering yet, unless it's recognized without them or was picked by hand
+  if CP.carName == "honda" and source == car.CarParams.FingerprintSource.fw and Params().get_bool("IsReleaseBranch"):
+    tested_fw = build_fw_dict([fw for fw in car_fw if fw.fwVersion not in HONDA_UNTESTED_PARTS], CP.carName)
+    if tested_fw != build_fw_dict(car_fw, CP.carName) and not match_fw_to_car_fuzzy(tested_fw, CP.carName, log=False):
+      CP.dashcamOnly = True
 
   # The untested parts don't count toward knowing a Grand Cherokee
   known_fw = car_fw
