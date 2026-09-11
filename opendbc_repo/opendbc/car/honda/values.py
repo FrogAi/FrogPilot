@@ -472,6 +472,9 @@ STEER_THRESHOLD = {
   CAR.HONDA_NBOX_2G: 600,
 }
 
+# Parts of cars no log shows FrogPilot steering yet
+UNTESTED_PARTS = (b'36802-TBJ-A020\x00\x00', b'77959-TBF-A030\x00\x00')
+
 
 HONDA_ALT_VERSION_REQUEST = bytes([uds.SERVICE_TYPE.READ_DATA_BY_IDENTIFIER]) + \
   p16(0xF112)

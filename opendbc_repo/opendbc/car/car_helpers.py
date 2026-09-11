@@ -8,7 +8,7 @@ from opendbc.car.chrysler.values import PLATFORM_CODE_ECUS as CHRYSLER_PLATFORM_
 from opendbc.car.structs import CarParams, CarParamsT
 from opendbc.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars
 from opendbc.car.fw_versions import ObdCallback, build_fw_dict, get_fw_versions_ordered, get_present_ecus, match_fw_to_car, match_fw_to_car_fuzzy
-from opendbc.car.honda.values import CAR as HONDA_CAR
+from opendbc.car.honda.values import CAR as HONDA_CAR, UNTESTED_PARTS as HONDA_UNTESTED_PARTS
 from opendbc.car.hyundai.values import UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
 from opendbc.car.mock.values import CAR as MOCK
 from opendbc.car.values import BRANDS
@@ -191,6 +191,12 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
     all_listed = all(fw[:8] in parts for addr, parts in listed.items() for fw in live_fw.get(addr, set()))
     known = all(match_fw_to_car_fuzzy(fw, CP.brand, log=False) for fw in (live_fw, build_fw_dict(known_fw, CP.brand)))
     if not exact_match and not all_listed and not known:
+      CP.dashcamOnly = True
+
+  # a Honda with untested parts, unless it's recognized without them
+  if CP.brand == "honda" and source == CarParams.FingerprintSource.fw and is_release:
+    known_fw = build_fw_dict([fw for fw in car_fw if fw.fwVersion not in HONDA_UNTESTED_PARTS], CP.brand)
+    if known_fw != build_fw_dict(car_fw, CP.brand) and not match_fw_to_car_fuzzy(known_fw, CP.brand, log=False):
       CP.dashcamOnly = True
 
   # An update can change what a Tesla's steering message means, so a release only steers one whose version is listed, or that was picked by hand

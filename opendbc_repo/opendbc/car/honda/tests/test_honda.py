@@ -5,6 +5,7 @@ from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, car_helpers, gen_empty_fingerprint, structs
 from opendbc.car.can_definitions import CanData
 from opendbc.car.common.conversions import Conversions as CV
+from opendbc.car.fw_versions import match_fw_to_car
 from opendbc.car.honda.hondacan import CanBus, create_acc_commands, create_brake_command, honda_checksum
 from opendbc.car.honda.interface import CarInterface
 from opendbc.car.honda.values import CAR, DBC, CruiseButtons, HondaFlags, HondaSafetyFlags
@@ -128,8 +129,8 @@ class TestHondaInterface(unittest.TestCase):
     fingerprint[0] = dict.fromkeys(messages, 8)
     return CarInterface.get_params(car, fingerprint, [], alpha_long, is_release, docs)
 
-  def get_car_params(self, car, vin, car_fw=(), is_release=False):
-    fingerprinted = (car, gen_empty_fingerprint(), vin, list(car_fw), structs.CarParams.FingerprintSource.fw, True)
+  def get_car_params(self, car, vin, car_fw=(), is_release=False, source=structs.CarParams.FingerprintSource.fw):
+    fingerprinted = (car, gen_empty_fingerprint(), vin, list(car_fw), source, True)
     with patch.object(car_helpers, "fingerprint", return_value=fingerprinted):
       return car_helpers.get_car(Mock(), Mock(), Mock(), False, is_release).CP
 
@@ -194,6 +195,27 @@ class TestHondaInterface(unittest.TestCase):
       if car != CAR.ACURA_RDX_3G_MMR:
         with self.subTest(car=car):
           self.assertEqual(self.get_car_params(car, VIN_UNKNOWN, is_release=True).dashcamOnly, self.get_params(car, is_release=True).dashcamOnly)
+
+  def test_untested_parts(self):
+    cases = (
+      # car, parts, steers on a release
+      (CAR.HONDA_CIVIC_BOSCH, ((0x18da28f1, b'57114-TBF-L130\x00\x00'), (0x18dab0f1, b'36802-TBJ-A020\x00\x00'),
+                               (0x18daeff1, b'38897-TBA-A110\x00\x00')), True),
+      (CAR.HONDA_CIVIC_BOSCH, ((0x18da28f1, b'57114-TBF-L130\x00\x00'), (0x18da53f1, b'77959-TBF-A030\x00\x00'),
+                               (0x18daeff1, b'38897-TBA-A110\x00\x00')), True),
+      (CAR.HONDA_CIVIC_BOSCH, ((0x18da28f1, b'57114-TBF-L130\x00\x00'), (0x18da53f1, b'77959-TBF-A030\x00\x00')), False),
+      (CAR.HONDA_CIVIC_BOSCH, ((0x18da30f1, b'39990-TBF-A610\x00\x00'), (0x18da53f1, b'77959-TBF-A030\x00\x00'),
+                               (0x18dab0f1, b'36802-TBJ-A020\x00\x00'), (0x18dab5f1, b'36161-TBJ-A020\x00\x00')), False),
+    )
+    for car, parts, steers_on_release in cases:
+      with self.subTest(car=car, parts=parts):
+        car_fw = [structs.CarParams.CarFw(address=address, brand="honda", fwVersion=version) for address, version in parts]
+        self.assertEqual(match_fw_to_car(car_fw, VIN_UNKNOWN, log=False)[1], {car})
+        self.assertEqual(self.get_car_params(car, VIN_UNKNOWN, car_fw, is_release=True).dashcamOnly, not steers_on_release)
+        self.assertFalse(self.get_car_params(car, VIN_UNKNOWN, car_fw).dashcamOnly)
+
+        # picked by hand
+        self.assertFalse(self.get_car_params(car, VIN_UNKNOWN, car_fw, is_release=True, source=structs.CarParams.FingerprintSource.fixed).dashcamOnly)
 
 
 class TestHondaHud(unittest.TestCase):
