@@ -17,19 +17,22 @@ static uint8_t tesla_get_counter(const CANPacket_t *to_push) {
   if (addr == 0x2b9) {
     // Signal: DAS_controlCounter
     cnt = GET_BYTE(to_push, 6) >> 5;
-  } else if (addr == 0x488) {
+  }
+  if (addr == 0x488) {
     // Signal: DAS_steeringControlCounter
     cnt = GET_BYTE(to_push, 2) & 0x0FU;
-  } else if ((addr == 0x257) || (addr == 0x118) || (addr == 0x145) || (addr == 0x286) || (addr == 0x311)) {
+  }
+  if ((addr == 0x257) || (addr == 0x118) || (addr == 0x145) || (addr == 0x286) || (addr == 0x311)) {
     // Signal: DI_speedCounter, DI_systemStatusCounter, ESP_statusCounter, DI_locStatusCounter, UI_warningCounter
     cnt = GET_BYTE(to_push, 1) & 0x0FU;
-  } else if (addr == 0x155) {
+  }
+  if (addr == 0x155) {
     // Signal: ESP_wheelRotationCounter
     cnt = GET_BYTE(to_push, 6) >> 4;
-  } else if (addr == 0x370) {
+  }
+  if (addr == 0x370) {
     // Signal: EPAS3S_sysStatusCounter
     cnt = GET_BYTE(to_push, 6) & 0x0FU;
-  } else {
   }
   return cnt;
 }
@@ -39,13 +42,14 @@ static int tesla_get_checksum_byte(const int addr) {
   if ((addr == 0x370) || (addr == 0x2b9) || (addr == 0x155)) {
     // Signal: EPAS3S_sysStatusChecksum, DAS_controlChecksum, ESP_wheelRotationChecksum
     checksum_byte = 7;
-  } else if (addr == 0x488) {
+  }
+  if (addr == 0x488) {
     // Signal: DAS_steeringControlChecksum
     checksum_byte = 3;
-  } else if ((addr == 0x257) || (addr == 0x118) || (addr == 0x145) || (addr == 0x286) || (addr == 0x311)) {
+  }
+  if ((addr == 0x257) || (addr == 0x118) || (addr == 0x145) || (addr == 0x286) || (addr == 0x311)) {
     // Signal: DI_speedChecksum, DI_systemStatusChecksum, ESP_statusChecksum, DI_locStatusChecksum, UI_warningChecksum
     checksum_byte = 0;
-  } else {
   }
   return checksum_byte;
 }
@@ -83,10 +87,10 @@ static bool tesla_get_quality_flag_valid(const CANPacket_t *to_push) {
   bool valid = false;
   if (addr == 0x155) {
     valid = GET_BIT(to_push, 40U);  // ESP_wheelSpeedsQF
-  } else if (addr == 0x145) {
+  }
+  if (addr == 0x145) {
     int user_brake_status = (GET_BYTE(to_push, 3) >> 5) & 0x03U;
     valid = (user_brake_status != 0) && (user_brake_status != 3);  // ESP_driverBrakeApply=NotInit_orOff, Faulty_SNA
-  } else {
   }
   return valid;
 }
