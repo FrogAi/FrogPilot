@@ -1,12 +1,10 @@
 static bool rivian_longitudinal = false;
 
 static uint8_t rivian_get_counter(const CANPacket_t *to_push) {
-  // Signal: ESP_Status_Counter, VDM_PropStatus_Counter
   return GET_BYTE(to_push, 1) & 0xFU;
 }
 
 static uint32_t rivian_get_checksum(const CANPacket_t *to_push) {
-  // Signal: ESP_Status_Checksum, VDM_PropStatus_Checksum
   return GET_BYTE(to_push, 0);
 }
 
@@ -36,6 +34,12 @@ static uint32_t rivian_compute_checksum(const CANPacket_t *to_push) {
     chksum = rivian_checksum(to_push, 0x1DU, 0xB1U);
   } else if (addr == 0x150) {
     chksum = rivian_checksum(to_push, 0x1DU, 0x9AU);
+  } else if (addr == 0x380) {
+    chksum = rivian_checksum(to_push, 0x1DU, 0x1EU);
+  } else if (addr == 0x38F) {
+    chksum = rivian_checksum(to_push, 0x1DU, 0x37U);
+  } else if (addr == 0x100) {
+    chksum = rivian_checksum(to_push, 0x1DU, 0x5FU);
   } else {
   }
   return chksum;
@@ -49,6 +53,8 @@ static bool rivian_get_quality_flag_valid(const CANPacket_t *to_push) {
     valid = ((GET_BYTE(to_push, 3) >> 3) & 0x3U) == 0x1U;  // ESP_Vehicle_Speed_Q
   } else if (addr == 0x150) {
     valid = (GET_BYTE(to_push, 1) >> 6) == 0x1U;  // VDM_VehicleSpeedQ
+  } else if (addr == 0x38F) {
+    valid = ((GET_BYTE(to_push, 2) >> 5) & 0x3U) == 0x1U;  // iBESP2_BrakePedalApplied_Q
   } else {
   }
   return valid;
@@ -210,9 +216,9 @@ static safety_config rivian_init(uint16_t param) {
   static RxCheck rivian_rx_checks[] = {
     {.msg = {{0x208, 0, 8, .check_checksum = true, .max_counter = 14U, .quality_flag = true, .frequency = 50U}, { 0 }, { 0 }}},   // ESP_Status (speed)
     {.msg = {{0x150, 0, 7, .check_checksum = true, .max_counter = 14U, .quality_flag = true, .frequency = 50U}, { 0 }, { 0 }}},   // VDM_PropStatus (gas pedal & 2nd speed)
-    {.msg = {{0x380, 0, 5, .frequency = 100U}, { 0 }, { 0 }}},  // EPAS_SystemStatus (driver torque)
-    {.msg = {{0x38f, 0, 6, .frequency = 50U}, { 0 }, { 0 }}},   // iBESP2 (brakes)
-    {.msg = {{0x100, 2, 8, .frequency = 100U}, { 0 }, { 0 }}},  // ACM_Status (cruise state)
+    {.msg = {{0x38f, 0, 6, .check_checksum = true, .max_counter = 14U, .quality_flag = true, .frequency = 50U}, { 0 }, { 0 }}},   // iBESP2 (brakes)
+    {.msg = {{0x380, 0, 5, .check_checksum = true, .max_counter = 14U, .frequency = 100U}, { 0 }, { 0 }}},  // EPAS_SystemStatus (driver torque)
+    {.msg = {{0x100, 2, 8, .check_checksum = true, .max_counter = 14U, .frequency = 100U}, { 0 }, { 0 }}},  // ACM_Status (cruise state)
   };
 
   UNUSED(param);
