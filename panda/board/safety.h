@@ -356,11 +356,7 @@ int set_safety_hooks(uint16_t mode, uint16_t param) {
   rt_angle_msgs = 0;
   ts_angle_check_last = 0;
   desired_angle_last = 0;
-  curvature_state.desired_last = 0;
-  curvature_state.rt_msgs = 0;
-  curvature_state.rt_msgs_prev = 0;
-  curvature_state.ts_check_last = 0;
-  curvature_state.steer_power_last = 0;
+  curvature_state = (CurvatureSteeringState){0};
   ts_torque_check_last = 0;
   ts_steer_req_mismatch_last = 0;
   valid_steer_req_count = 0;
