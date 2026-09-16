@@ -30,6 +30,7 @@ enum SignalType {
   CHRYSLER_CHECKSUM,
   HKG_CAN_FD_CHECKSUM,
   TESLA_CHECKSUM,
+  BYD_CHECKSUM,
 };
 
 struct Signal {

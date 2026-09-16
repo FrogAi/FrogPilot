@@ -76,6 +76,7 @@ whitelist = [
   "tinygrad_repo/tinygrad/.*.py",
 
   # TODO: do this automatically
+  "opendbc/byd_atto3.dbc",
   "opendbc/comma_body.dbc",
   "opendbc/chrysler_ram_hd_generated.dbc",
   "opendbc/chrysler_ram_dt_generated.dbc",

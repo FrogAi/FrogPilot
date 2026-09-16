@@ -24,6 +24,7 @@ cdef extern from "common_dbc.h":
     CHRYSLER_CHECKSUM
     HKG_CAN_FD_CHECKSUM,
     TESLA_CHECKSUM,
+    BYD_CHECKSUM,
 
   cdef struct Signal:
     string name

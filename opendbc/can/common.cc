@@ -353,3 +353,12 @@ unsigned int tesla_checksum(uint32_t address, const Signal &sig, const std::vect
 
   return checksum & 0xFF;
 }
+
+unsigned int byd_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {
+  uint8_t s = 0;
+  for (int i = 0; i < d.size() - 1; i++) {
+    s += d[i];
+  }
+
+  return ~s & 0xFF;
+}
