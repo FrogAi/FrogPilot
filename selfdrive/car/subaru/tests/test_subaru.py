@@ -1,7 +1,14 @@
-from cereal import car
 import itertools
+import pytest
+
+from cereal import car
+from opendbc.can.packer import CANPacker
+from openpilot.selfdrive.car.subaru.carcontroller import CarController
+from openpilot.selfdrive.car.subaru.carstate import CarState
 from openpilot.selfdrive.car.subaru.fingerprints import FW_VERSIONS
-from openpilot.selfdrive.car.subaru.values import FW_QUERY_CONFIG, GLOBAL_ES_ADDR, SubaruFlags
+from openpilot.selfdrive.car.subaru.interface import CarInterface
+from openpilot.selfdrive.car.subaru.values import CanBus, CAR, DBC, FW_QUERY_CONFIG, GLOBAL_ES_ADDR, SubaruFlags
+from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
 
@@ -42,4 +49,22 @@ class TestSubaruFingerprint:
         # only Gen2 cars may miss their steering
         can_miss = ecu[0] == Ecu.eps and platform.config.flags & SubaruFlags.GLOBAL_GEN2
         assert FW_QUERY_CONFIG.match_fw_to_car_fuzzy(live_fw | {ecu[1:]: set()}, "", FW_VERSIONS) == ({platform} if can_miss else set()), (platform, ecu)
+
+
+class TestSubaruSteeringAngle:
+  @pytest.mark.parametrize("platform, message, other", [
+    (CAR.SUBARU_CROSSTREK_2025, "Steering_2", "Steering_Torque"),
+    (CAR.SUBARU_OUTBACK, "Steering_Torque", "Steering_2"),
+  ])
+  def test_angle_and_rate(self, platform, message, other):
+    # Steering_Torque's angle is always zero on newer angle LKAS cars
+    CI = CarInterface(CarInterface.get_non_essential_params(platform), CarController, CarState)
+    packer = CANPacker(DBC[platform]["pt"])
+
+    for angle, rate in ((10., 0.), (11., 50.)):
+      can = [packer.make_can_msg(message, CanBus.main, {"Steering_Angle": angle}), packer.make_can_msg(other, CanBus.main, {})]
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+      assert CS.steeringAngleDeg == pytest.approx(angle, abs=0.02)
+      assert CS.steeringRateDeg == pytest.approx(rate, abs=1.)
 

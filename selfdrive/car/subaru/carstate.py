@@ -60,11 +60,18 @@ class CarState(CarStateBase):
     can_gear = int(cp_transmission.vl["Transmission"]["Gear"])
     ret.gearShifter = self.parse_gear_shifter(self.shifter_values.get(can_gear, None))
 
-    ret.steeringAngleDeg = cp.vl["Steering_Torque"]["Steering_Angle"]
+    if not (self.CP.flags & SubaruFlags.LKAS_ANGLE):
+      steering_msg = "Steering_Torque"
+    else:
+      # Steering_Torque->Steering_Angle exists on SUBARU_FORESTER_2022, SUBARU_OUTBACK_2023, SUBARU_ASCENT_2023 where
+      # it is identical to Steering_2's signal. However, it is always zero on newer LKAS_ANGLE cars
+      # such as 2024+ Crosstrek, 2023+ Ascent, etc. Use a universal signal for LKAS_ANGLE cars.
+      steering_msg = "Steering_2"
+    ret.steeringAngleDeg = cp.vl[steering_msg]["Steering_Angle"]
 
     if not (self.CP.flags & SubaruFlags.PREGLOBAL):
       # ideally we get this from the car, but unclear if it exists. diagnostic software doesn't even have it
-      ret.steeringRateDeg = self.angle_rate_calulator.update(ret.steeringAngleDeg, cp.vl["Steering_Torque"]["COUNTER"])
+      ret.steeringRateDeg = self.angle_rate_calulator.update(ret.steeringAngleDeg, cp.vl[steering_msg]["COUNTER"])
 
     ret.steeringTorque = cp.vl["Steering_Torque"]["Steer_Torque_Sensor"]
     ret.steeringTorqueEps = cp.vl["Steering_Torque"]["Steer_Torque_Output"]
@@ -179,6 +186,9 @@ class CarState(CarStateBase):
 
     if CP.enableBsm:
       messages.append(("BSD_RCTA", 17))
+
+    if CP.flags & SubaruFlags.LKAS_ANGLE:
+      messages.append(("Steering_2", 50))
 
     if not (CP.flags & SubaruFlags.PREGLOBAL):
       if not (CP.flags & SubaruFlags.GLOBAL_GEN2):
