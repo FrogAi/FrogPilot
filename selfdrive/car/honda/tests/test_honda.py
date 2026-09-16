@@ -129,7 +129,7 @@ class TestHondaBrakeFault:
 
 
 class TestHondaBrakeMessage:
-  @parameterized.expand([(CAR.ACURA_MDX_4G, 1)])
+  @parameterized.expand([(CAR.ACURA_ADX, 0), (CAR.ACURA_MDX_4G, 1)])
   def test_detected(self, candidate, bus):
     fingerprint = gen_empty_fingerprint()
     fingerprint[bus] = {0x1BE: 3}
