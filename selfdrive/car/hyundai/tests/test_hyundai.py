@@ -32,6 +32,7 @@ NO_DATES_PLATFORMS = {
   CAR.HYUNDAI_ELANTRA,
   CAR.HYUNDAI_ELANTRA_GT_I30,
   CAR.KIA_CEED,
+  CAR.KIA_CEED_PHEV,
   CAR.KIA_FORTE,
   CAR.KIA_OPTIMA_G4,
   CAR.KIA_OPTIMA_G4_FL,
@@ -350,8 +351,8 @@ class TestHyundaiFuelCell:
 
 
 class TestHyundaiLaneIcons:
-  @pytest.mark.parametrize("candidate", [CAR.KIA_NIRO_PHEV_2022])
-  def test_niro(self, candidate):
+  @pytest.mark.parametrize("candidate", [CAR.KIA_CEED_PHEV, CAR.KIA_NIRO_PHEV_2022])
+  def test_individual_lanes(self, candidate):
     CI = CarInterface(CarInterface.get_params(candidate, gen_empty_fingerprint(), [], False, False), CarController, CarState)
     CI.update(car.CarControl.new_message(), [])
     parser = CANParser(DBC[candidate]["pt"], [("LKAS11", 0)], 0)
@@ -390,6 +391,10 @@ class TestHyundaiLongitudinal:
     assert CP.openpilotLongitudinalControl
     assert {address for address, *_ in sends} & {0x38D, 0x483} == addresses
     assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
+
+  @pytest.mark.parametrize("candidate", [CAR.KIA_CEED_PHEV])
+  def test_held_out(self, candidate):
+    assert not CarInterface.get_params(candidate, gen_empty_fingerprint(), [], True, False).openpilotLongitudinalControl
 
 
 class TestHyundaiCanfdBlindspots:
