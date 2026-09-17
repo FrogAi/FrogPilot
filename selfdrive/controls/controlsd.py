@@ -211,7 +211,9 @@ class Controls:
 
     # Check for user flag (bookmark) press
     if self.sm.updated['userFlag']:
-      self.events.add(EventName.userFlag)
+      prime_type = self.params.get("PrimeType")
+      paired = prime_type is not None and int(prime_type) >= 0
+      self.events.add(EventName.userFlag if paired else EventName.userBookmarkNotPaired)
 
     # Don't add any more events while in dashcam mode
     if self.CP.passive:

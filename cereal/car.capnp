@@ -125,6 +125,7 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     espActive @121;
     personalityChanged @122;
     userFlag @127;
+    userBookmarkNotPaired @133;
 
     radarCanErrorDEPRECATED @15;
     communityFeatureDisallowedDEPRECATED @62;

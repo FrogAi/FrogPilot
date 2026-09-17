@@ -69,9 +69,14 @@ class TestStateMachine:
     self.set_healthy()
     self.controlsd.CP.passive = True
     self.controlsd.sm.updated["userFlag"] = True
-    self.controlsd.update_events(self.CS)
 
-    assert self.controlsd.events.names == [EventName.userFlag]
+    # A new device has no prime type yet
+    for prime_type, event in ((None, EventName.userBookmarkNotPaired), ("-1", EventName.userBookmarkNotPaired), ("0", EventName.userFlag)):
+      if prime_type is not None:
+        self.controlsd.params.put("PrimeType", prime_type)
+      self.controlsd.update_events(self.CS)
+
+      assert self.controlsd.events.names == [event], prime_type
 
   def test_brake_hold(self):
     self.controlsd.events.add(EventName.brakeHold)
