@@ -71,6 +71,16 @@ class TestTeslaFingerprint:
       CP = CarInterface.get_params(CAR.TESLA_MODEL_3, fingerprint, [], False, False)
       assert CP.radarUnavailable != radar
 
+  @pytest.mark.parametrize("bus, address", [(CANBUS.autopilot_party, 0x489), (CANBUS.party, 0x054)])
+  def test_older_software(self, bus, address):
+    fingerprint = gen_empty_fingerprint()
+
+    assert CarInterface.get_params(CAR.TESLA_MODEL_3, fingerprint, [], False, False).dashcamOnly
+
+    fingerprint[bus][address] = 8
+
+    assert not CarInterface.get_params(CAR.TESLA_MODEL_3, fingerprint, [], False, False).dashcamOnly
+
 
 class TestTeslaEvents:
   def get_events(self, message, bus, values, has_setting=True):

@@ -181,7 +181,7 @@ static void tesla_rx_hook(const CANPacket_t *to_push) {
 
     // DAS_steeringControl
     if (addr == 0x488) {
-      int steering_control_type = GET_BYTE(to_push, 2) >> 6;
+      int steering_control_type = GET_BYTE(to_push, 2) >> 5;  // DAS_steeringControlType
       bool tesla_stock_lkas_now = steering_control_type == 2;  // "LANE_KEEP_ASSIST"
 
       // Only consider rising edges while controls are not allowed
@@ -238,7 +238,7 @@ static bool tesla_tx_hook(const CANPacket_t *to_send) {
     // We use 1/10 deg as a unit here
     int raw_angle_can = ((GET_BYTE(to_send, 0) & 0x7FU) << 8) | GET_BYTE(to_send, 1);
     int desired_angle = raw_angle_can - 16384;
-    int steer_control_type = GET_BYTE(to_send, 2) >> 6;
+    int steer_control_type = GET_BYTE(to_send, 2) >> 5;  // DAS_steeringControlType
     bool steer_control_enabled = steer_control_type == 1;  // ANGLE_CONTROL
 
     if (steer_angle_cmd_checks_vm(desired_angle, steer_control_enabled, TESLA_STEERING_LIMITS, TESLA_STEERING_PARAMS)) {
