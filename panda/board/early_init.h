@@ -63,3 +63,13 @@ void early_initialization(void) {
     jump_to_bootloader();
   }
 }
+
+// we might hit NMI / HardFault close to brown-out.
+// we don't want to infinitely loop, so let's reset.
+void NMI_Handler(void) {
+  NVIC_SystemReset();
+}
+
+void HardFault_Handler(void) {
+  NVIC_SystemReset();
+}
