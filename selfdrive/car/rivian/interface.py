@@ -23,9 +23,9 @@ class CarInterface(CarInterfaceBase):
     ret.steerControlType = car.CarParams.SteerControlType.torque
     ret.radarUnavailable = True
 
-    # TODO: pending finding/handling missing set speed and fixing up radar parser
-    ret.experimentalLongitudinalAvailable = False
-    if experimental_long:
+    # TODO is GEN2 the same?
+    ret.experimentalLongitudinalAvailable = docs or not (ret.flags & RivianFlags.GEN2)
+    if experimental_long and ret.experimentalLongitudinalAvailable:
       ret.openpilotLongitudinalControl = True
       ret.safetyConfigs[0].safetyParam |= RivianSafetyFlags.LONG_CONTROL.value
 

@@ -12,7 +12,7 @@ from openpilot.selfdrive.car.rivian.carcontroller import CarController
 from openpilot.selfdrive.car.rivian.carstate import CarState
 from openpilot.selfdrive.car.rivian.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.rivian.interface import CarInterface
-from openpilot.selfdrive.car.rivian.values import CAR, DBC, FW_QUERY_CONFIG, WMI, ModelLine, ModelYear
+from openpilot.selfdrive.car.rivian.values import CAR, DBC, FW_QUERY_CONFIG, WMI, ModelLine, ModelYear, RivianSafetyFlags
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 GearShifter = car.CarState.GearShifter
@@ -139,6 +139,16 @@ class TestRivianFingerprint:
     car_fw = [car.CarParams.CarFw(ecu="eps", fwVersion=b"R1TS_v9.9.9(99),9.9.9\x00", address=0x733, brand="rivian")]
 
     assert match_fw_to_car(car_fw, "7FCT00000P0000000") == (False, {CAR.RIVIAN_R1})
+
+
+class TestRivianInterface:
+  @pytest.mark.parametrize("experimental_long, gen2, safety_param", [
+    (False, False, 0), (True, False, RivianSafetyFlags.LONG_CONTROL.value), (True, True, 0)])
+  def test_experimental_long(self, experimental_long, gen2, safety_param):
+    CP = get_params(experimental_long=experimental_long, gen2=gen2)
+
+    assert CP.openpilotLongitudinalControl == bool(safety_param)
+    assert CP.safetyConfigs[0].safetyParam == safety_param
 
 
 class TestRivianState:
