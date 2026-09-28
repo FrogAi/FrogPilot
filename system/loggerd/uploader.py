@@ -156,7 +156,7 @@ class Uploader:
     try:
       compress = key.endswith('.bz2') and not fn.endswith('.bz2')
       stream, _ = get_upload_stream(fn, compress)
-      response = requests.put(url, data=stream, headers=headers, timeout=10)
+      response = requests.put(url, data=stream, headers=headers, timeout=30)
       return response
     finally:
       if stream:
