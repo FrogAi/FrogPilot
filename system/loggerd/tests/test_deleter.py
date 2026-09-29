@@ -1,3 +1,4 @@
+import os
 import time
 import threading
 from collections import namedtuple
@@ -88,6 +89,18 @@ class TestDeleter(UploaderTestCase):
     ] + [
       self.make_file_with_data(self.seg_format.format(3), self.f_type, preserve_xattr=deleter.PRESERVE_ATTR_VALUE),
     ])
+
+  def test_delete_preserved_after_first_step(self):
+    old = self.make_file_with_data(self.seg_format.format(0), self.f_type)
+    bookmarked = self.make_file_with_data(self.seg_format.format(1), self.f_type, lock=True)
+    newer = self.make_file_with_data(self.seg_format2.format(0), self.f_type, lock=True)
+    self.assertDeleteOrder([old])
+
+    # loggerd sets the preserve attribute from its own process, bypassing this process's xattr cache
+    os.setxattr(bookmarked.parent, deleter.PRESERVE_ATTR_NAME, deleter.PRESERVE_ATTR_VALUE)
+    for f_path in (bookmarked, newer):
+      os.unlink(f"{f_path}.lock")
+    self.assertDeleteOrder([newer, bookmarked])
 
   def test_delete_last(self):
     self.assertDeleteOrder([
