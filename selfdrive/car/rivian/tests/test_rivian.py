@@ -13,6 +13,7 @@ from openpilot.selfdrive.car.rivian.carstate import CarState
 from openpilot.selfdrive.car.rivian.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.rivian.interface import CarInterface
 from openpilot.selfdrive.car.rivian.values import CAR, DBC, FW_QUERY_CONFIG, WMI, ModelLine, ModelYear, RivianSafetyFlags
+from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_MAX
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 GearShifter = car.CarState.GearShifter
@@ -23,8 +24,8 @@ DOORS_CLOSED = {"DriverDoor": 2, "FrontPassengerDoor": 2, "RearDriverDoor": 2, "
 
 # What the car sends, by bus
 MESSAGES = {
-  0: ["EPAS_AdasStatus", "EPAS_SystemStatus", "ESP_Status", "ESPiB3", "RCM_Status", "SCCM_WheelTouch", "VDM_AdasSts", "VDM_PropStatus", "iBESP2"],
-  1: ["ACM_tsrCmd", "Cluster", "IndicatorLights"],
+  0: ["EPAS_AdasStatus", "EPAS_SystemStatus", "ESP_Status", "RCM_Status", "SCCM_WheelTouch", "VDM_AdasSts", "VDM_PropStatus", "iBESP2"],
+  1: ["Cluster", "IndicatorLights"],
   2: ["ACM_AebRequest", "ACM_Status", "ACM_lkaHbaCmd"],
 }
 
@@ -161,6 +162,14 @@ class TestRivianState:
       CS = update(CI, CC, can)
 
     assert CS.canValid
+
+  @pytest.mark.parametrize("experimental_long, set_speed", [(False, -1.), (True, V_CRUISE_MAX * CV.KPH_TO_MS)])
+  def test_set_speed(self, experimental_long, set_speed):
+    CI, _ = setup_car(experimental_long=experimental_long)
+
+    CS = update(CI, car.CarControl.new_message(), [])
+
+    assert CS.cruiseState.speed == pytest.approx(set_speed)
 
   @pytest.mark.parametrize("message, bus, values, field, value", [
     ("ACM_AebRequest", 2, {"ACM_EnableRequest": 1}, "stockAeb", True),
