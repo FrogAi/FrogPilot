@@ -293,6 +293,43 @@ class TestVolkswagenMeb:
     # The rack faults past 0.195
     assert get_curvature(1., 0., ESC_51={f"{wheel}_Radgeschw": 0 for wheel in ("HL", "HR", "VL", "VR")}) == pytest.approx(0.195, abs=1e-5)
 
+  @pytest.mark.parametrize("candidate, held", [
+    (CAR.VOLKSWAGEN_ID4_MK1, {"ESC_50": {"Standstill": 1}}),
+    (CAR.VOLKSWAGEN_ID4_MK2, {"VMM_02": {"HMS_Status": 1}}),
+  ])
+  def test_drive_off_and_hold(self, candidate, held):
+    halten, anfahren, rampe = 1, 4, 5
+    crawling = {"ESC_51": {f"{wheel}_Radgeschw": 3 for wheel in ("HL", "HR", "VL", "VR")}}
+
+    meb = MebCar(candidate)
+
+    def get_acc(enabled, state, **signals):
+      meb.step(**signals)
+
+      CC = car.CarControl.new_message(enabled=enabled, longActive=enabled)
+      CC.actuators.accel = -1.
+      CC.actuators.longControlState = state
+      dat = meb.send(CC.as_reader())[0x14D, 0]
+
+      accel = ((dat[4] & 0x7) << 8 | dat[3]) * 0.005 - 7.22
+      return pytest.approx(accel, abs=0.01), dat[7] >> 4 & 0x7, dat[9] >> 5
+
+    assert get_acc(False, "off") == (3.01, 2, 0)
+    assert get_acc(True, "stopping") == (-1., 3, halten)
+    assert get_acc(True, "stopping", **held) == (3.01, 3, halten)
+    assert get_acc(True, "pid", **held) == (-1., 3, anfahren)
+
+    # The hold ends before the car moves
+    assert get_acc(True, "pid", ESC_50={"Standstill": 1})[2] == anfahren
+    assert get_acc(True, "pid", **crawling)[2] == rampe
+    assert get_acc(True, "pid")[2] == 0
+
+    # Letting go of a hold always passes through the ramp
+    get_acc(True, "stopping", **held)
+    CC = car.CarControl.new_message()
+    holds = [dat[9] >> 5 for _ in range(16) for address, _, dat, _ in meb.CI.apply(CC.as_reader(), 0)[1] if address == 0x14D]
+    assert holds == [rampe] * 5 + [0] * 3
+
   def test_driver_monitoring(self):
     meb = MebCar(CAR.VOLKSWAGEN_ID4_MK1)
     meb.step()
