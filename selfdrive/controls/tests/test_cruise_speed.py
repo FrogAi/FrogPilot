@@ -136,6 +136,10 @@ class TestVCruiseHelper:
         continue
       assert expected_v_cruise_kph == self.v_cruise_helper.v_cruise_kph
 
+  def test_initial_speed(self):
+    self.enable(20 * CV.KPH_TO_MS, True)
+    assert self.v_cruise_helper.v_cruise_kph == V_CRUISE_INITIAL
+
   def test_initialize_v_cruise(self):
     """
     Asserts allowed cruise speeds on enabling with SET.
