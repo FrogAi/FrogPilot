@@ -57,7 +57,7 @@
 #include "stm32f4/clock.h"
 #include "drivers/watchdog.h"
 
-#include "drivers/spi.h"
+#include "stm32f4/spi.h"
 #include "stm32f4/llspi.h"
 
 #if !defined(BOOTSTUB)

@@ -25,54 +25,48 @@ int fake_spi_ioctl(int fd, unsigned long request, void *argp);
 const std::string FAKE_SPI_SERIAL(24, '0');
 
 struct FakeSpiPanda {
-  enum Stage {HEADER, HEADER_ACK, DATA, DATA_ACK, RESPONSE};
-
   bool garble_length = false;
   health_t health = {};
 
   int transfer(const spi_ioc_transfer &t);
 
 private:
-  spi_header header;
   std::string response;
-  Stage stage = HEADER;
 };
 
 int FakeSpiPanda::transfer(const spi_ioc_transfer &t) {
   const uint8_t *tx = (const uint8_t *)t.tx_buf;
   uint8_t *rx = (uint8_t *)t.rx_buf;
 
-  if (tx[0] == 0x14 && t.len == SPI_BUF_SIZE / 2) {
-    rx[0] = SPI_NACK;
-    stage = HEADER;
-  } else if (stage == HEADER) {
-    memcpy(&header, tx, sizeof(header));
-    stage = HEADER_ACK;
-  } else if (stage == HEADER_ACK) {
-    rx[0] = SPI_HACK;
-    stage = DATA;
-  } else if (stage == DATA) {
-    response.assign(header.max_rx_len, '\0');
-    if (header.endpoint == 0 && tx[0] == 0xdc) {
-      health.safety_mode_pkt = ((const ControlPacket_t *)tx)->param1;
-    } else if (header.endpoint == 0 && tx[0] == 0xd2) {
-      response.assign((const char *)&health, sizeof(health));
-    }
-    stage = DATA_ACK;
-  } else if (stage == DATA_ACK) {
-    uint16_t length = response.size();
+  if (!response.empty()) {
+    memcpy(rx, response.data(), response.size());
     if (garble_length) {
-      length = 0xFFFF;
+      ((spi_resp_header *)rx)->len = 0xFFFF;
       garble_length = false;
     }
-    rx[0] = SPI_DACK;
-    memcpy(&rx[1], &length, sizeof(length));
-    stage = RESPONSE;
+    response.clear();
   } else {
-    // the checksum also covers the ACK and the length before it
-    memcpy(rx, response.data(), response.size());
-    add_checksum(rx - 3, response.size() + 3);
-    stage = HEADER;
+    rx[0] = SPI_SLAVE_READY;
+    if (tx[0] == SPI_POLL) {
+      return t.len;
+    }
+
+    spi_header header;
+    memcpy(&header, tx, sizeof(header));
+    const uint8_t *request = tx + sizeof(header);
+
+    std::string data(header.rx_len - sizeof(spi_resp_header) - SPI_CRC_SIZE, '\0');
+    if (header.endpoint == 0 && request[0] == 0xdc) {
+      health.safety_mode_pkt = ((const ControlPacket_t *)request)->param1;
+    } else if (header.endpoint == 0 && request[0] == 0xd2) {
+      data.assign((const char *)&health, sizeof(health));
+    }
+
+    spi_resp_header resp = {.status = SPI_ACK, .id = header.id, .len = (uint16_t)data.size()};
+    response.assign((const char *)&resp, sizeof(resp));
+    response += data;
+    response.resize(response.size() + SPI_CRC_SIZE);
+    put_crc((uint8_t *)response.data(), response.size() - SPI_CRC_SIZE);
   }
   return t.len;
 }

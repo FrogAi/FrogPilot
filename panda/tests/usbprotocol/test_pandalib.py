@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
+import binascii
 import random
+import struct
 import unittest
 from unittest import mock
 
 from panda import Panda, PandaDFU, pack_can_buffer, unpack_can_buffer, DLC_TO_LEN
-from panda.python.spi import STBootloaderSPIHandle
+from panda.python.spi import PandaSpiHandle, STBootloaderSPIHandle
 
 class PandaTestDfuList(unittest.TestCase):
   def test_spi_answers(self):
@@ -33,6 +35,27 @@ class PandaTestPackUnpack(unittest.TestCase):
       unpacked.extend(msgs)
 
     self.assertEqual(unpacked, to_pack)
+
+class PandaTestSpi(unittest.TestCase):
+  def test_garbled_response(self):
+    requests = []
+
+    def responses():
+      response = struct.pack("<B4sH2s", 0xc3, requests[0][1:5], 2, b"ok")
+      yield response + bytes(4)
+      yield b"\x3c"
+      yield response + struct.pack("<I", binascii.crc32(response))
+
+    with mock.patch("panda.python.spi.SpiDevice") as device:
+      spi = device.return_value.acquire.return_value.__enter__.return_value
+      spi.xfer.side_effect = responses()
+      spi.xfer2.side_effect = lambda request: requests.append(request) or b"\x3c"
+
+      self.assertEqual(PandaSpiHandle().controlRead(0xc0, 0xd6, 0, 0, 0x40), b"ok")
+
+    # the panda runs an id only once
+    self.assertEqual(len(requests), 2)
+    self.assertEqual(requests[0], requests[1])
 
 class PandaTestUsbList(unittest.TestCase):
   def test_vendor_ids(self):

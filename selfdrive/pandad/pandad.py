@@ -22,13 +22,7 @@ def get_expected_signature(panda: Panda) -> bytes:
     return b""
 
 def flash_panda(panda_serial: str) -> Panda:
-  try:
-    panda = Panda(panda_serial)
-  except PandaProtocolMismatch:
-    cloudlog.warning("detected protocol mismatch, reflashing panda")
-    HARDWARE.recover_internal_panda()
-    raise
-
+  panda = Panda(panda_serial)
   fw_signature = get_expected_signature(panda)
   internal_panda = panda.is_internal()
 
@@ -87,7 +81,7 @@ def main() -> None:
 
       # TODO: remove this in the next AGNOS
       # wait until USB is up before counting
-      if time.monotonic() < 60.:
+      if HARDWARE.get_device_type() == "tici" and time.monotonic() < 60.:
         no_internal_panda_count = 0
 
       # Handle missing internal panda
@@ -162,6 +156,7 @@ def main() -> None:
       continue
     except PandaProtocolMismatch:
       cloudlog.exception("pandad.protocol_mismatch")
+      no_internal_panda_count += 1
       continue
     except Exception:
       cloudlog.exception("pandad.uncaught_exception")

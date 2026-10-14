@@ -84,6 +84,7 @@ void flasher_peripherals_init(void) {
   // SPI + DMA
   RCC->APB2ENR |= RCC_APB2ENR_SPI4EN;
   RCC->AHB1ENR |= RCC_AHB1ENR_DMA2EN;
+  RCC->APB4ENR |= RCC_APB4ENR_SYSCFGEN;  // SPI CS interrupt
 }
 
 // Peripheral initialization

@@ -6,7 +6,7 @@ import time
 import cereal.messaging as messaging
 from cereal import log
 from openpilot.common.gpio import gpio_set, gpio_init
-from panda import Panda, PandaDFU, PandaProtocolMismatch
+from panda import Panda, PandaDFU
 from openpilot.selfdrive.pandad import pandad
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.system.hardware import HARDWARE
@@ -53,7 +53,7 @@ class TestPandad:
     assert not Panda.wait_for_dfu(None, 3)
     assert not Panda.wait_for_panda(None, 3)
 
-  def _flash_bootstub_and_test(self, fn, expect_mismatch=False):
+  def _flash_bootstub_and_test(self, fn, expect_no_panda=False):
     self._go_to_dfu()
     pd = PandaDFU(None)
     if fn is None:
@@ -63,11 +63,10 @@ class TestPandad:
     pd.reset()
     HARDWARE.reset_internal_panda()
 
-    assert Panda.wait_for_panda(None, 10)
-    if expect_mismatch:
-      with pytest.raises(PandaProtocolMismatch):
-        Panda()
+    if expect_no_panda:
+      self._assert_no_panda()
     else:
+      assert Panda.wait_for_panda(None, 10)
       with Panda() as p:
         assert p.bootstub
 
@@ -103,9 +102,10 @@ class TestPandad:
       ts.append(dt)
 
     # 5s for USB (due to enumeration)
+    # 0.6s for SPI (due to looking for DFU mode)
     # - 0.2s pandad -> pandad
     # - plus some buffer
-    assert 0.1 < (sum(ts)/len(ts)) < (0.5 if self.spi else 5.0)
+    assert 0.1 < (sum(ts)/len(ts)) < (1.1 if self.spi else 5.0)
     print("startup times", ts, sum(ts) / len(ts))
 
 
@@ -114,7 +114,7 @@ class TestPandad:
       pytest.skip("SPI test")
     # flash old fw
     fn = os.path.join(HERE, "bootstub.panda_h7_spiv0.bin")
-    self._flash_bootstub_and_test(fn, expect_mismatch=True)
+    self._flash_bootstub_and_test(fn, expect_no_panda=True)
 
   def test_release_to_devel_bootstub(self):
     self._flash_bootstub_and_test(None)
