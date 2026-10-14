@@ -377,6 +377,25 @@ Direksiyon gecikmesi kalibrasyonu tamamlandı.</translation>
     </message>
 </context>
 <context>
+    <name>InitialCruiseSpeedControl</name>
+    <message>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <source>+</source>
+        <translation>+</translation>
+    </message>
+    <message>
+        <source>km/h</source>
+        <translation>km/h</translation>
+    </message>
+    <message>
+        <source>mph</source>
+        <translation>mph</translation>
+    </message>
+</context>
+<context>
     <name>InputDialog</name>
     <message>
         <source>Cancel</source>
@@ -1223,6 +1242,14 @@ This may take up to a minute.</source>
     <message>
         <source>Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature.</source>
         <translation>Uyarlanabilir hız sabitleyici ve şeritte kalma yardımı için openpilot sistemini kullanın. Bu özelliği kullanırken her zaman dikkatli olmanız gerekiyor.</translation>
+    </message>
+    <message>
+        <source>Initial Max Speed</source>
+        <translation>Başlangıç Azami Hızı</translation>
+    </message>
+    <message>
+        <source>Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage.</source>
+        <translation>openpilot devreye alındığında uygulanacak azami hız. Zaten daha hızlı gidiyorsanız mevcut hızınız kullanılır. Devam düğmesi önceki azami hızı geri getirir. Değişiklikler, openpilot bir sonraki sefer devreye alındığında geçerli olur.</translation>
     </message>
     <message>
         <source> Changing this setting will restart openpilot if the car is powered on.</source>

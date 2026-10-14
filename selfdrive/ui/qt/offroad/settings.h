@@ -59,6 +59,28 @@ private:
   ButtonControl *resetCalibBtn;
 };
 
+class InitialCruiseSpeedControl : public AbstractControl {
+  Q_OBJECT
+
+public:
+  InitialCruiseSpeedControl(const QString &title, const QString &desc, const QString &icon);
+
+  void refresh();
+
+private:
+  void adjustSpeed(int delta);
+
+  int speed = 0;
+
+  double conversion = 1.;
+
+  Params params;
+
+  QLabel speed_label;
+  QPushButton decrease_btn;
+  QPushButton increase_btn;
+};
+
 class TogglesPanel : public ListWidget {
   Q_OBJECT
 public:
@@ -75,6 +97,7 @@ private:
   Params params;
   std::map<std::string, ParamControl*> toggles;
   ButtonParamControl *long_personality_setting;
+  InitialCruiseSpeedControl *initial_cruise_speed;
 
   void updateToggles();
 };

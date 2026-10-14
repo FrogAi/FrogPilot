@@ -7,6 +7,10 @@ from cereal import log
 from openpilot.selfdrive.controls.lib.drive_helpers import VCruiseHelper, V_CRUISE_MIN, V_CRUISE_MAX, V_CRUISE_INITIAL, IMPERIAL_INCREMENT
 from cereal import car
 from openpilot.common.conversions import Conversions as CV
+from openpilot.common.params import Params
+from openpilot.selfdrive.car.car_helpers import interfaces
+from openpilot.selfdrive.car.honda.values import CAR as HONDA
+from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.test.longitudinal_maneuvers.maneuver import Maneuver
 
 ButtonEvent = car.CarState.ButtonEvent
@@ -44,6 +48,22 @@ class TestCruiseSpeed:
     assert simulation_steady_state == pytest.approx(cruise_speed, abs=.01), f'Did not reach {self.speed} m/s'
 
 
+class TestInitialCruiseSpeed:
+  def test_setting(self):
+    CarInterface, CarController, CarState = interfaces[HONDA.HONDA_CIVIC]
+    CP = CarInterface.get_non_essential_params(HONDA.HONDA_CIVIC)
+    CP.pcmCruise = False
+
+    Params().put("InitialCruiseSpeedKph", "80")
+
+    controls = Controls(CI=CarInterface(CP, CarController, CarState))
+    controls.events.clear()
+    controls.events.add(car.CarEvent.EventName.buttonEnable)
+    controls.state_transition(car.CarState(cruiseState={"available": True}, vEgo=10.))
+
+    assert controls.v_cruise_helper.v_cruise_kph == 80
+
+
 # TODO: test pcmCruise
 @parameterized_class(('pcm_cruise',), [(False,)])
 class TestVCruiseHelper:
@@ -57,16 +77,16 @@ class TestVCruiseHelper:
     for _ in range(2):
       self.v_cruise_helper.update_v_cruise(car.CarState(cruiseState={"available": False}), enabled=False, is_metric=False)
 
-  def enable(self, v_ego, experimental_mode):
+  def enable(self, v_ego, initial_speed=V_CRUISE_INITIAL):
     # Simulates user pressing set with a current speed
-    self.v_cruise_helper.initialize_v_cruise(car.CarState(vEgo=v_ego), experimental_mode)
+    self.v_cruise_helper.initialize_v_cruise(car.CarState(vEgo=v_ego), initial_speed)
 
   def test_adjust_speed(self):
     """
     Asserts speed changes on falling edges of buttons.
     """
 
-    self.enable(V_CRUISE_INITIAL * CV.KPH_TO_MS, False)
+    self.enable(V_CRUISE_INITIAL * CV.KPH_TO_MS)
 
     for btn in (ButtonType.accelCruise, ButtonType.decelCruise):
       for pressed in (True, False):
@@ -90,7 +110,7 @@ class TestVCruiseHelper:
       CS.buttonEvents = [ButtonEvent(type=ButtonType.decelCruise, pressed=pressed)]
       self.v_cruise_helper.update_v_cruise(CS, enabled=enabled, is_metric=False)
       if pressed:
-        self.enable(V_CRUISE_INITIAL * CV.KPH_TO_MS, False)
+        self.enable(V_CRUISE_INITIAL * CV.KPH_TO_MS)
 
       # Expected diff on enabling. Speed should not change on falling edge of pressed
       assert not pressed == self.v_cruise_helper.v_cruise_kph == self.v_cruise_helper.v_cruise_kph_last
@@ -100,7 +120,7 @@ class TestVCruiseHelper:
     Asserts we don't increment set speed if user presses resume/accel to exit cruise standstill.
     """
 
-    self.enable(0, False)
+    self.enable(0)
 
     for standstill in (True, False):
       for pressed in (True, False):
@@ -120,7 +140,7 @@ class TestVCruiseHelper:
 
     for v_ego in np.linspace(0, 100, 101):
       self.reset_cruise_speed_state()
-      self.enable(V_CRUISE_INITIAL * CV.KPH_TO_MS, False)
+      self.enable(V_CRUISE_INITIAL * CV.KPH_TO_MS)
 
       # first decrement speed, then perform gas pressed logic
       expected_v_cruise_kph = self.v_cruise_helper.v_cruise_kph - IMPERIAL_INCREMENT
@@ -137,19 +157,20 @@ class TestVCruiseHelper:
       assert expected_v_cruise_kph == self.v_cruise_helper.v_cruise_kph
 
   def test_initial_speed(self):
-    self.enable(20 * CV.KPH_TO_MS, True)
-    assert self.v_cruise_helper.v_cruise_kph == V_CRUISE_INITIAL
+    for initial_speed, v_ego_kph, v_cruise_kph in ((V_CRUISE_INITIAL, 20, V_CRUISE_INITIAL), (100, 20, 100), (100, 120, 120)):
+      self.reset_cruise_speed_state()
+      self.enable(v_ego_kph * CV.KPH_TO_MS, initial_speed)
+      assert self.v_cruise_helper.v_cruise_kph == v_cruise_kph, (initial_speed, v_ego_kph)
 
   def test_initialize_v_cruise(self):
     """
     Asserts allowed cruise speeds on enabling with SET.
     """
 
-    for experimental_mode in (True, False):
-      for v_ego in np.linspace(0, 100, 101):
-        self.reset_cruise_speed_state()
-        assert not self.v_cruise_helper.v_cruise_initialized
+    for v_ego in np.linspace(0, 100, 101):
+      self.reset_cruise_speed_state()
+      assert not self.v_cruise_helper.v_cruise_initialized
 
-        self.enable(float(v_ego), experimental_mode)
-        assert V_CRUISE_INITIAL <= self.v_cruise_helper.v_cruise_kph <= V_CRUISE_MAX
-        assert self.v_cruise_helper.v_cruise_initialized
+      self.enable(float(v_ego))
+      assert V_CRUISE_INITIAL <= self.v_cruise_helper.v_cruise_kph <= V_CRUISE_MAX
+      assert self.v_cruise_helper.v_cruise_initialized

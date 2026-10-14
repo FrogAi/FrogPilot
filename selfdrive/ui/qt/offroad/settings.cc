@@ -15,6 +15,85 @@
 #include "selfdrive/ui/qt/widgets/scrollview.h"
 #include "selfdrive/ui/qt/widgets/ssh_keys.h"
 
+// kph, the same as in drive_helpers.py
+const int V_CRUISE_INITIAL = 40;
+const int V_CRUISE_MAX = 145;
+
+InitialCruiseSpeedControl::InitialCruiseSpeedControl(const QString &title, const QString &desc, const QString &icon) : AbstractControl(title, desc, icon) {
+  decrease_btn.setText(tr("-"));
+  increase_btn.setText(tr("+"));
+  for (QPushButton *btn : {&decrease_btn, &increase_btn}) {
+    btn->setAutoRepeat(true);
+    btn->setAutoRepeatDelay(500);
+    btn->setAutoRepeatInterval(200);
+    btn->setFixedSize(100, 100);
+    btn->setStyleSheet(R"(
+      QPushButton {
+        padding: 0;
+        border-radius: 50px;
+        font-size: 50px;
+        font-weight: 500;
+        color: #E4E4E4;
+        background-color: #393939;
+      }
+      QPushButton:pressed {
+        background-color: #4a4a4a;
+      }
+      QPushButton:disabled {
+        color: #33E4E4E4;
+      }
+    )");
+  }
+
+  speed_label.setAlignment(Qt::AlignCenter);
+  speed_label.setFixedWidth(300);
+  speed_label.setStyleSheet("font-size: 50px; font-weight: 500;");
+
+  hlayout->addWidget(&decrease_btn);
+  hlayout->addWidget(&speed_label);
+  hlayout->addWidget(&increase_btn);
+
+  QObject::connect(&decrease_btn, &QPushButton::clicked, [=]() {
+    adjustSpeed(-5);
+  });
+  QObject::connect(&increase_btn, &QPushButton::clicked, [=]() {
+    adjustSpeed(5);
+  });
+
+  refresh();
+}
+
+void InitialCruiseSpeedControl::adjustSpeed(int delta) {
+  if (delta > 0) {
+    speed = std::floor(speed / 5.) * 5 + delta;
+  } else {
+    speed = std::ceil(speed / 5.) * 5 + delta;
+  }
+
+  params.put("InitialCruiseSpeedKph", std::to_string(std::lround(speed / conversion)));
+
+  refresh();
+}
+
+void InitialCruiseSpeedControl::refresh() {
+  QString unit;
+  if (params.getBool("IsMetric")) {
+    conversion = 1.;
+    unit = tr("km/h");
+  } else {
+    conversion = KM_TO_MILE;
+    unit = tr("mph");
+  }
+
+  const int minimum = std::lround(V_CRUISE_INITIAL * conversion);
+
+  speed = std::max<int>(minimum, std::lround(std::atoi(params.get("InitialCruiseSpeedKph").c_str()) * conversion));
+
+  decrease_btn.setEnabled(speed > minimum);
+  increase_btn.setEnabled(speed < std::lround(V_CRUISE_MAX * conversion));
+  speed_label.setText(QString("%1 %2").arg(speed).arg(unit));
+}
+
 TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
   // param, title, desc, icon, restart needed
   std::vector<std::tuple<QString, QString, QString, QString, bool>> toggle_defs{
@@ -97,6 +176,11 @@ TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
                                           "../assets/offroad/icon_speed_limit.png",
                                           longi_button_texts);
 
+  initial_cruise_speed = new InitialCruiseSpeedControl(tr("Initial Max Speed"),
+                                          tr("Max speed when engaging openpilot. If you are already driving faster, your current speed is used. "
+                                             "Resume restores the previous max speed. Changes apply the next time you engage."),
+                                          "../assets/offroad/icon_speed_limit.png");
+
   // set up uiState update for personality setting
   QObject::connect(uiState(), &UIState::uiUpdate, this, &TogglesPanel::updateState);
 
@@ -124,6 +208,7 @@ TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
     // insert longitudinal personality after NDOG toggle
     if (param == "DisengageOnAccelerator") {
       addItem(long_personality_setting);
+      addItem(initial_cruise_speed);
     }
   }
 
@@ -135,6 +220,7 @@ TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
   connect(toggles["ExperimentalLongitudinalEnabled"], &ToggleControl::toggleFlipped, [=]() {
     updateToggles();
   });
+  QObject::connect(toggles["IsMetric"], &ToggleControl::toggleFlipped, initial_cruise_speed, &InitialCruiseSpeedControl::refresh);
 }
 
 void TogglesPanel::updateState(const UIState &s) {
@@ -158,6 +244,8 @@ void TogglesPanel::showEvent(QShowEvent *event) {
 }
 
 void TogglesPanel::updateToggles() {
+  initial_cruise_speed->refresh();
+
   auto experimental_mode_toggle = toggles["ExperimentalMode"];
   auto op_long_toggle = toggles["ExperimentalLongitudinalEnabled"];
   const QString e2e_description = QString("%1<br>"
@@ -184,6 +272,7 @@ void TogglesPanel::updateToggles() {
       params.remove("ExperimentalLongitudinalEnabled");
     }
     op_long_toggle->setVisible(CP.getExperimentalLongitudinalAvailable() && !is_release);
+    initial_cruise_speed->setVisible(hasLongitudinalControl(CP) && !CP.getPcmCruise());
     if (hasLongitudinalControl(CP)) {
       // normal description and toggle
       experimental_mode_toggle->setEnabled(true);
@@ -213,6 +302,7 @@ void TogglesPanel::updateToggles() {
   } else {
     experimental_mode_toggle->setDescription(e2e_description);
     op_long_toggle->setVisible(false);
+    initial_cruise_speed->setVisible(false);
   }
 }
 

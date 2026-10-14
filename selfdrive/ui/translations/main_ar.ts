@@ -377,6 +377,25 @@ Steering lag calibration is complete.</source>
     </message>
 </context>
 <context>
+    <name>InitialCruiseSpeedControl</name>
+    <message>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <source>+</source>
+        <translation>+</translation>
+    </message>
+    <message>
+        <source>km/h</source>
+        <translation>كم/س</translation>
+    </message>
+    <message>
+        <source>mph</source>
+        <translation>ميل/س</translation>
+    </message>
+</context>
+<context>
     <name>InputDialog</name>
     <message>
         <source>Cancel</source>
@@ -1245,6 +1264,14 @@ This may take up to a minute.</source>
     <message>
         <source>Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature.</source>
         <translation>استخدم نظام openpilot من أجل الضبط التكيفي للسرعة والحفاظ على مساعدة السائق للبقاء في المسار. انتباهك مطلوب في جميع الأوقات مع استخدام هذه الميزة.</translation>
+    </message>
+    <message>
+        <source>Initial Max Speed</source>
+        <translation>السرعة القصوى الأولية</translation>
+    </message>
+    <message>
+        <source>Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage.</source>
+        <translation>السرعة القصوى عند تفعيل openpilot. إذا كنت تقود بسرعة أعلى منها بالفعل، فستُستخدم سرعتك الحالية. يعيد زر الاستئناف السرعة القصوى السابقة. تسري التغييرات عند تفعيل openpilot في المرة التالية.</translation>
     </message>
     <message>
         <source> Changing this setting will restart openpilot if the car is powered on.</source>
