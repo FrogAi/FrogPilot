@@ -538,6 +538,10 @@ Steering lag calibration is complete.</source>
         <source>openpilot detected a change in the device&apos;s mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield.</source>
         <translation>openpilot ตรวจพบการเปลี่ยนแปลงของตำแหน่งที่ติดตั้ง กรุณาตรวจสอบว่าได้เลื่อนอุปกรณ์เข้ากับจุดติดตั้งจนสุดแล้ว และจุดติดตั้งได้ยึดติดกับกระจกหน้าอย่างแน่นหนา</translation>
     </message>
+    <message>
+        <source>Uploads ignored due to a potential detected safety policy violation. Contact comma.ai/support if you believe this was made in error.</source>
+        <translation>ข้อมูลที่อัปโหลดถูกละเว้นเนื่องจากตรวจพบว่าอาจมีการละเมิดนโยบายความปลอดภัย ติดต่อฝ่ายสนับสนุนที่ comma.ai/support หากคุณคิดว่านี่เป็นความผิดพลาด</translation>
+    </message>
 </context>
 <context>
     <name>OffroadHome</name>

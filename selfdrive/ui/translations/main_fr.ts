@@ -539,6 +539,10 @@ La calibration du délai de réponse de la direction est terminée.</translation
         <source>openpilot detected a change in the device&apos;s mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield.</source>
         <translation>openpilot a détecté un changement dans la position de montage de l&apos;appareil. Assurez-vous que l&apos;appareil est totalement inséré dans le support et que le support est fermement fixé au pare-brise.</translation>
     </message>
+    <message>
+        <source>Uploads ignored due to a potential detected safety policy violation. Contact comma.ai/support if you believe this was made in error.</source>
+        <translation>Les données envoyées sont ignorées, car une infraction potentielle à la politique de sécurité a été détectée. Contactez l&apos;assistance sur comma.ai/support si vous pensez qu&apos;il s&apos;agit d&apos;une erreur.</translation>
+    </message>
 </context>
 <context>
     <name>OffroadHome</name>

@@ -283,6 +283,18 @@ void SetupWidget::replyFinished(const QString &response, bool success) {
   }
 
   QJsonObject json = doc.object();
+
+  // only write when the answer changes, since this runs every 5 seconds
+  Params params;
+  bool uploads_ignored = json["ignore_uploads"].toBool();
+  if (uploads_ignored && params.get("Offroad_UploadsIgnored").empty()) {
+    QString alerts = QString::fromStdString(util::read_file("../controls/lib/alerts_offroad.json"));
+    QJsonObject alert = QJsonDocument::fromJson(alerts.toUtf8()).object()["Offroad_UploadsIgnored"].toObject();
+    params.put("Offroad_UploadsIgnored", QJsonDocument(alert).toJson(QJsonDocument::Compact).toStdString());
+  } else if (!uploads_ignored && !params.get("Offroad_UploadsIgnored").empty()) {
+    params.remove("Offroad_UploadsIgnored");
+  }
+
   bool is_paired = json["is_paired"].toBool();
   PrimeType prime_type = static_cast<PrimeType>(json["prime_type"].toInt());
   uiState()->setPrimeType(is_paired ? prime_type : PrimeType::UNPAIRED);

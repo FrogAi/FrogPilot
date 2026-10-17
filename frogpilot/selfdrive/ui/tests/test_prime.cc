@@ -1,6 +1,7 @@
 #include "catch2/catch.hpp"
 
 #include <QApplication>
+#include <QDir>
 #include <QNetworkProxy>
 
 #include "common/params.h"
@@ -52,4 +53,20 @@ TEST_CASE("PairingPopup: closes once paired") {
 
   REQUIRE(shown);
   REQUIRE_FALSE(popup.isVisible());
+}
+
+TEST_CASE("SetupWidget: uploads ignored") {
+  Unpaired unpaired;
+  SetupWidget setup;
+  QString cwd = QDir::currentPath();
+  QDir::setCurrent(QCoreApplication::applicationDirPath() + "/..");
+
+  QMetaObject::invokeMethod(&setup, "replyFinished", Q_ARG(QString, "{\"ignore_uploads\": true}"), Q_ARG(bool, true));
+  std::string notice = unpaired.params.get("Offroad_UploadsIgnored");
+  QMetaObject::invokeMethod(&setup, "replyFinished", Q_ARG(QString, "{\"ignore_uploads\": false}"), Q_ARG(bool, true));
+
+  QDir::setCurrent(cwd);
+
+  REQUIRE(notice.find("Uploads ignored") != std::string::npos);
+  REQUIRE(unpaired.params.get("Offroad_UploadsIgnored").empty());
 }

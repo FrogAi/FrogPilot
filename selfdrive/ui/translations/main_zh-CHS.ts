@@ -538,6 +538,10 @@ Steering lag calibration is complete.</source>
         <source>Device temperature too high. System cooling down before starting. Current internal component temperature: %1</source>
         <translation>设备温度过高。系统正在冷却中，等冷却完毕后才会启动。目前内部组件温度：%1</translation>
     </message>
+    <message>
+        <source>Uploads ignored due to a potential detected safety policy violation. Contact comma.ai/support if you believe this was made in error.</source>
+        <translation>由于检测到可能违反安全政策的情况，上传的数据会被忽略。如果您认为这是误判，请访问 comma.ai/support 联系客服。</translation>
+    </message>
 </context>
 <context>
     <name>OffroadHome</name>

@@ -539,6 +539,10 @@ A calibragem do atraso da direção foi concluída.</translation>
         <source>Device temperature too high. System cooling down before starting. Current internal component temperature: %1</source>
         <translation>Temperatura do dispositivo muito alta. O sistema está sendo resfriado antes de iniciar. A temperatura atual do componente interno é: %1</translation>
     </message>
+    <message>
+        <source>Uploads ignored due to a potential detected safety policy violation. Contact comma.ai/support if you believe this was made in error.</source>
+        <translation>Os uploads estão sendo ignorados porque foi detectada uma possível violação da política de segurança. Entre em contato com o suporte em comma.ai/support se você acredita que houve um erro.</translation>
+    </message>
 </context>
 <context>
     <name>OffroadHome</name>

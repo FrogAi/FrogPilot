@@ -538,6 +538,10 @@ Die Kalibrierung der Lenkverzögerung ist abgeschlossen.</translation>
         <source>Device temperature too high. System cooling down before starting. Current internal component temperature: %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Uploads ignored due to a potential detected safety policy violation. Contact comma.ai/support if you believe this was made in error.</source>
+        <translation>Hochgeladene Daten werden ignoriert, weil ein möglicher Verstoß gegen die Sicherheitsrichtlinien erkannt wurde. Wende dich an den Support unter comma.ai/support, wenn du glaubst, dass das ein Fehler ist.</translation>
+    </message>
 </context>
 <context>
     <name>OffroadHome</name>

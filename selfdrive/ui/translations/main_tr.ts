@@ -537,6 +537,10 @@ Direksiyon gecikmesi kalibrasyonu tamamlandı.</translation>
         <source>openpilot detected a change in the device&apos;s mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Uploads ignored due to a potential detected safety policy violation. Contact comma.ai/support if you believe this was made in error.</source>
+        <translation>Olası bir güvenlik politikası ihlali algılandığı için veri yüklemeleri yok sayılıyor. Bunun bir hata olduğunu düşünüyorsanız comma.ai/support adresinden iletişime geçin.</translation>
+    </message>
 </context>
 <context>
     <name>OffroadHome</name>
