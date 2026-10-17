@@ -2,6 +2,7 @@
 
 #include "selfdrive/ui/qt/onroad/alerts.h"
 #include "selfdrive/ui/qt/onroad/buttons.h"
+#include "selfdrive/ui/qt/onroad/onroad_home.h"
 #include "selfdrive/ui/ui.h"
 
 FirstOrderFilter Device::*brightness_member();
@@ -166,6 +167,31 @@ TEST_CASE("OnroadAlerts: controls haven't started") {
   sm.frame += 1;
 
   REQUIRE(alerts.getAlert(sm, started_frame).type == "controlsWaiting");
+}
+
+TEST_CASE("OnroadWindow: too slow to steer") {
+  UIState s;
+  s.scene.started = true;
+  s.status = STATUS_ENGAGED;
+
+  OnroadWindow window;
+  window.findChild<CameraWidget *>()->hide();
+
+  for (const auto &[min_steer_speed, v_ego, status] : std::vector<std::tuple<float, float, UIStatus>>{
+         {3.0, 3.0, STATUS_OVERRIDE}, {3.0, 3.1, STATUS_ENGAGED}, {0.4, 0.0, STATUS_ENGAGED}}) {
+    MessageBuilder car_params_msg, car_state_msg;
+    car_params_msg.initEvent().initCarParams().setMinSteerSpeed(min_steer_speed);
+    car_state_msg.initEvent().initCarState().setVEgo(v_ego);
+    s.sm->update_msgs(0, {{"carParams", car_params_msg.getRoot<cereal::Event>().asReader()}, {"carState", car_state_msg.getRoot<cereal::Event>().asReader()}});
+
+    QMetaObject::invokeMethod(&window, "updateState", Q_ARG(UIState, s));
+
+    QImage corner(1, 1, QImage::Format_RGB32);
+    window.render(&corner, QPoint(), QRegion(), QWidget::RenderFlags());
+
+    CAPTURE(min_steer_speed, v_ego);
+    REQUIRE(corner.pixel(0, 0) == bg_colors[status].rgb());
+  }
 }
 
 TEST_CASE("ui_update_params: before carParams arrives") {
