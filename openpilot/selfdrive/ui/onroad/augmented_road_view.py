@@ -27,6 +27,7 @@ BORDER_COLORS = {
 
 WIDE_CAM_MAX_SPEED = 5.0  # m/s (11 mph)
 ROAD_CAM_MIN_SPEED = 10.0  # m/s (22 mph)
+STEER_FROM_STOP_MAX_SPEED = 0.5  # m/s, Volkswagens that steer from a stop have a minimum of 0.4
 INF_POINT = np.array([1000.0, 0.0, 0.0])
 
 
@@ -104,7 +105,13 @@ class AugmentedRoadView(CameraView):
   def _draw_border(self, rect: rl.Rectangle):
     rl.draw_rectangle_lines_ex(rect, UI_BORDER_SIZE, rl.BLACK)
     border_roundness = 0.12
-    border_color = BORDER_COLORS.get(ui_state.status, BORDER_COLORS[UIStatus.DISENGAGED])
+    # openpilot doesn't steer at or below the car's minimum steering speed
+    min_steer_speed = ui_state.sm['carParams'].minSteerSpeed
+    too_slow = min_steer_speed > STEER_FROM_STOP_MAX_SPEED and abs(ui_state.sm['carState'].vEgo) <= min_steer_speed
+    if ui_state.status == UIStatus.ENGAGED and too_slow and not ui_state.sm['carControl'].latActive:
+      border_color = BORDER_COLORS[UIStatus.OVERRIDE]
+    else:
+      border_color = BORDER_COLORS.get(ui_state.status, BORDER_COLORS[UIStatus.DISENGAGED])
     border_rect = rl.Rectangle(rect.x + UI_BORDER_SIZE, rect.y + UI_BORDER_SIZE,
                                rect.width - 2 * UI_BORDER_SIZE, rect.height - 2 * UI_BORDER_SIZE)
     rl.draw_rectangle_rounded_lines_ex(border_rect, border_roundness, 10, UI_BORDER_SIZE, border_color)
