@@ -246,6 +246,29 @@ class TestHondaHud(unittest.TestCase):
           self.assertEqual(parser.vl["LKAS_HUD"]["DASHED_LANES"], dashed)
           self.assertEqual(parser.vl["LKAS_HUD"]["SOLID_LANES"], solid)
 
+  def test_set_speed_after_cancel(self):
+    cases = (
+      # car, mph, engaged, set speed in km/h, shown
+      (CAR.HONDA_CIVIC, False, True, 100, 100),
+      (CAR.HONDA_CIVIC, False, False, 100, 255),
+      (CAR.HONDA_INSIGHT, False, True, 100, 100),
+      (CAR.HONDA_INSIGHT, False, False, 100, 100),
+      (CAR.HONDA_INSIGHT, False, False, 255, 255),
+      (CAR.HONDA_INSIGHT, False, False, 0, 255),
+      (CAR.HONDA_CIVIC_2022, True, False, 255, 255),
+    )
+    for car, mph, enabled, set_speed, shown in cases:
+      with self.subTest(car=car, mph=mph, enabled=enabled, set_speed=set_speed):
+        CI = CarInterface(CarInterface.get_params(car, gen_empty_fingerprint(), [], True, False, False))
+        CI.update([])
+        units = CANPacker(DBC[car][Bus.pt]).make_can_msg("CAR_SPEED", CanBus(CI.CP).pt, {"IMPERIAL_UNIT": mph})
+        CI.update([(1, [CanData(*units)])])
+        CC = structs.CarControl(enabled=enabled, hudControl={"setSpeed": set_speed / 3.6, "speedVisible": enabled})
+
+        parser = CANParser(DBC[car][Bus.pt], [("ACC_HUD", 0)], CanBus(CI.CP).pt)
+        parser.update([(1, CI.apply(CC.as_reader(), 0)[1])])
+        self.assertEqual(parser.vl["ACC_HUD"]["CRUISE_SPEED"], shown)
+
 
 class TestHondaCarState(unittest.TestCase):
   def test_no_engine_data(self):

@@ -2,6 +2,7 @@ import numpy as np
 
 from opendbc.can import CANPacker
 from opendbc.car import Bus, DT_CTRL, rate_limit, make_tester_present_msg, structs
+from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.honda import hondacan
 from opendbc.car.honda.values import CAR, CruiseButtons, HondaFlags, CarControllerParams
 from opendbc.car.interfaces import CarControllerBase
@@ -111,7 +112,11 @@ class CarController(CarControllerBase):
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
     hud_control = CC.hudControl
-    hud_v_cruise = hud_control.setSpeed / CS.v_cruise_factor if hud_control.speedVisible else 255
+    speed_visible = hud_control.speedVisible
+    if self.CP.flags & HondaFlags.BOSCH:
+      # keep showing the set speed after a cancel, openpilot sends 255 km/h when none is set
+      speed_visible = 0 < hud_control.setSpeed < 250 * CV.KPH_TO_MS
+    hud_v_cruise = hud_control.setSpeed / CS.v_cruise_factor if speed_visible else 255
     pcm_cancel_cmd = CC.cruiseControl.cancel
 
     if CC.longActive:
