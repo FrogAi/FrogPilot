@@ -120,6 +120,30 @@ class TestHondaBrakeMessage:
     assert CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HONDA_ALT_BRAKE
 
 
+class TestHondaCancel:
+  @parameterized.expand([
+    (CAR.HONDA_CIVIC_2022, 0, 255),
+    (CAR.HONDA_CIVIC_2022, 100, 62),
+    (CAR.HONDA_CIVIC_2022, 255, 255),
+    (CAR.HONDA_PILOT, 100, 255),
+  ])
+  def test_set_speed(self, candidate, set_speed, shown):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=True)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[candidate]["pt"])
+    parser = CANParser(DBC[candidate]["pt"], [("ACC_HUD", 0)], CanBus(CP).pt)
+
+    can = [packer.make_can_msg("CAR_SPEED", CanBus(CP).pt, {"IMPERIAL_UNIT": 1})]
+    CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    CC = car.CarControl.new_message()
+    CC.hudControl.setSpeed = set_speed * CV.KPH_TO_MS
+    _, sends = CI.apply(CC.as_reader(), 0)
+    parser.update_strings([can_list_to_can_capnp(sends)])
+
+    assert parser.vl["ACC_HUD"]["CRUISE_SPEED"] == shown
+
+
 class TestHondaCanfd:
   def test_lane_lines(self):
     CP = CarInterface.get_params(CAR.HONDA_PILOT_4G, gen_empty_fingerprint(), [], docs=False, experimental_long=False)

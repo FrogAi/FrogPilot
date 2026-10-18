@@ -1,6 +1,7 @@
 from collections import namedtuple
 
 from cereal import car
+from openpilot.common.conversions import Conversions as CV
 from openpilot.common.numpy_fast import clip, interp
 from openpilot.common.realtime import DT_CTRL
 from opendbc.can.packer import CANPacker
@@ -124,7 +125,11 @@ class CarController(CarControllerBase):
     actuators = CC.actuators
     hud_control = CC.hudControl
     conversion = hondacan.get_cruise_speed_conversion(self.CP.carFingerprint, CS.is_metric)
-    hud_v_cruise = hud_control.setSpeed / conversion if hud_control.speedVisible else 255
+    speed_visible = hud_control.speedVisible
+    if self.CP.carFingerprint in HONDA_BOSCH:
+      # keep showing the set speed after a cancel, openpilot sends 255 km/h when none is set
+      speed_visible = 0 < hud_control.setSpeed < 250 * CV.KPH_TO_MS
+    hud_v_cruise = hud_control.setSpeed / conversion if speed_visible else 255
     pcm_cancel_cmd = CC.cruiseControl.cancel
 
     if CC.longActive:
