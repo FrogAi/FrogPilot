@@ -28,7 +28,7 @@ _A_TOTAL_MAX_BP = [20., 40.]
 def get_max_accel(v_ego):
   return np.interp(v_ego, A_CRUISE_MAX_BP, A_CRUISE_MAX_VALS)
 
-def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, angle_steers, CP, dt):
+def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, angle_steers, CP, dt):
   a_total_max = np.interp(v_ego, _A_TOTAL_MAX_BP, _A_TOTAL_MAX_V)
   a_y = v_ego ** 2 * angle_steers * CV.DEG_TO_RAD / (CP.steerRatio * CP.wheelbase)
   a_x_allowed = math.sqrt(max(a_total_max ** 2 - a_y ** 2, 0.))
@@ -36,7 +36,7 @@ def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, angle_steers, CP, dt):
 
   target_accel = np.clip(v_cruise - v_ego, A_CRUISE_MIN, max_accel)
   j_cruise = np.interp(v_ego, A_CRUISE_MAX_BP, J_CRUISE_VALS)
-  target_accel = float(np.clip(target_accel, a_cruise_prev - j_cruise * dt, a_cruise_prev + j_cruise * dt))
+  target_accel = float(np.clip(target_accel, min(a_cruise_prev, a_target_prev) - j_cruise * dt, a_cruise_prev + j_cruise * dt))
 
   return target_accel
 
@@ -145,7 +145,7 @@ class LongitudinalPlanner:
 
     if not experimental_mode:
       steer_angle_without_offset = sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg
-      self.a_cruise = get_cruise_accel(v_cruise, v_ego, self.a_cruise,
+      self.a_cruise = get_cruise_accel(v_cruise, v_ego, self.a_cruise, self.output_a_target,
                                        steer_angle_without_offset, self.CP, self.dt)
 
       if self.a_cruise < output_a_target:
