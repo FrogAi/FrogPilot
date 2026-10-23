@@ -18,15 +18,25 @@ PRESERVE_ATTR_VALUE = b'1'
 PRESERVE_COUNT = 5
 
 
-def has_preserve_xattr(d: str) -> bool:
-  # loggerd sets this from its own process on userBookmark, so a cached value can be stale
-  return getxattr_uncached(os.path.join(Paths.log_root(), d), PRESERVE_ATTR_NAME) == PRESERVE_ATTR_VALUE
+def list_recording_dirs(root: str) -> tuple[list[str], set[str]]:
+  dirs, preserved = [], set()
+  for d in listdir_by_creation(root):
+    try:
+      # loggerd sets this from its own process on userBookmark, so a cached value can be stale
+      if getxattr_uncached(os.path.join(root, d), PRESERVE_ATTR_NAME) == PRESERVE_ATTR_VALUE:
+        preserved.add(d)
+      dirs.append(d)
+    except FileNotFoundError:
+      continue
+    except OSError:  # it might be preserved, so it's left alone
+      cloudlog.exception(f"issue inspecting {os.path.join(root, d)}")
+  return dirs, preserved
 
 
-def get_preserved_segments(dirs_by_creation: list[str]) -> set[str]:
+def get_preserved_segments(dirs_by_creation: list[str], preserved_recordings: set[str]) -> set[str]:
   # skip deleting most recent N preserved segments (and their prior segment)
   preserved = set()
-  for n, d in enumerate(filter(has_preserve_xattr, reversed(dirs_by_creation))):
+  for n, d in enumerate(d for d in reversed(dirs_by_creation) if d in preserved_recordings):
     if n == PRESERVE_COUNT:
       break
     date_str, _, seg_str = d.rpartition("--")
@@ -53,20 +63,21 @@ def deleter_step() -> tuple[bool, str | None]:
   if not out_of_space:
     return False, None
 
-  dirs = listdir_by_creation(Paths.log_root())
-  preserved_dirs = get_preserved_segments(dirs)
+  dirs, preserved_recordings = list_recording_dirs(Paths.log_root())
+  preserved_dirs = get_preserved_segments(dirs, preserved_recordings)
 
   # remove the earliest directory we can
   for delete_dir in sorted(dirs, key=lambda d: (d in DELETE_LAST, d in preserved_dirs)):
     delete_path = os.path.join(Paths.log_root(), delete_dir)
 
-    if any(name.endswith(".lock") for name in os.listdir(delete_path)):
-      continue
-
     try:
+      if any(name.endswith(".lock") for name in os.listdir(delete_path)):
+        continue
       cloudlog.info(f"deleting {delete_path}")
       shutil.rmtree(delete_path)
       return True, delete_path
+    except FileNotFoundError:
+      continue
     except OSError:
       cloudlog.exception(f"issue deleting {delete_path}")
   return True, None

@@ -90,3 +90,23 @@ class TestDeleter(UploaderTestCase):
 
     assert deleter.deleter_step() == (True, None)
     assert f_path.exists(), "File deleted when locked"
+
+  def test_unreadable_directories_are_left_alone(self, monkeypatch):
+    unreadable = self.make_file_with_data(self.seg_format.format(0), self.f_type, preserve_xattr=deleter.PRESERVE_ATTR_VALUE)
+    unlistable = self.make_file_with_data(self.seg_format.format(1), self.f_type)
+    vanished = self.make_file_with_data(self.seg_format.format(2), self.f_type)
+    deletable = self.make_file_with_data(self.seg_format.format(3), self.f_type)
+    getxattr, listdir = deleter.getxattr_uncached, deleter.os.listdir
+
+    def fail(original, bad, error):
+      def call(path, *args):
+        if path == str(bad.parent):
+          raise error
+        return original(path, *args)
+      return call
+
+    monkeypatch.setattr(deleter, "getxattr_uncached", fail(fail(getxattr, vanished, FileNotFoundError()), unreadable, OSError(5, "Input/output error")))
+    monkeypatch.setattr(deleter.os, "listdir", fail(listdir, unlistable, PermissionError()))
+    assert deleter.deleter_step() == (True, str(deletable.parent))
+    assert deleter.deleter_step() == (True, None)
+    assert unreadable.exists() and unlistable.exists()
