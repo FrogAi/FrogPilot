@@ -387,7 +387,9 @@ void CameraWidget::vipcFrameReceived() {
 
 void CameraWidget::vipcThread() {
   VisionStreamType cur_stream = requested_stream_type;
-  std::unique_ptr<VisionIpcClient> vipc_client;
+  // Reuse subscribers: destroying a VisionIpcClient doesn't reclaim its msgq reader slot.
+  std::map<VisionStreamType, std::unique_ptr<VisionIpcClient>> vipc_clients;
+  VisionIpcClient *vipc_client = nullptr;
   VisionIpcBufExtra meta_main = {0};
 
   while (!QThread::currentThread()->isInterruptionRequested()) {
@@ -395,7 +397,13 @@ void CameraWidget::vipcThread() {
       clearFrames();
       qDebug().nospace() << "connecting to stream " << requested_stream_type << ", was connected to " << cur_stream;
       cur_stream = requested_stream_type;
-      vipc_client.reset(new VisionIpcClient(stream_name, cur_stream, false));
+      if (!vipc_clients[cur_stream]) {
+        vipc_clients[cur_stream].reset(new VisionIpcClient(stream_name, cur_stream, true));
+      }
+      vipc_client = vipc_clients[cur_stream].get();
+      // Discard queued frames without recreating subscribers.
+      vipc_client->recv(nullptr, 0);
+      vipc_client->connected = false;
     }
     active_stream_type = cur_stream;
 
@@ -412,7 +420,7 @@ void CameraWidget::vipcThread() {
         QThread::msleep(100);
         continue;
       }
-      emit vipcThreadConnected(vipc_client.get());
+      emit vipcThreadConnected(vipc_client);
     }
 
     if (VisionBuf *buf = vipc_client->recv(&meta_main, 1000)) {
