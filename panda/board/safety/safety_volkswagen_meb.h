@@ -59,8 +59,10 @@ RxCheck volkswagen_meb_gen2_rx_checks[] = {
 };
 
 const uint16_t FLAG_VOLKSWAGEN_MEB_ALT_CRC = 2;
+const uint16_t FLAG_VOLKSWAGEN_MEB_TRAVEL_ASSIST_BUTTON = 4;
 
 bool volkswagen_meb_alt_crc = false;
+bool volkswagen_meb_travel_assist_button = false;
 
 static uint8_t volkswagen_compute_crc(const CANPacket_t *to_push, int len, uint8_t salt) {
   // This is CRC-8H2F/AUTOSAR with a twist. See the OpenDBC implementation
@@ -122,6 +124,7 @@ static safety_config volkswagen_meb_init(uint16_t param) {
   volkswagen_set_button_prev = false;
   volkswagen_resume_button_prev = false;
   volkswagen_meb_alt_crc = GET_FLAG(param, FLAG_VOLKSWAGEN_MEB_ALT_CRC);
+  volkswagen_meb_travel_assist_button = GET_FLAG(param, FLAG_VOLKSWAGEN_MEB_TRAVEL_ASSIST_BUTTON);
 
   gen_crc_lookup_table_8(0x2F, volkswagen_crc8_lut_8h2f);
   return volkswagen_meb_alt_crc ? BUILD_SAFETY_CFG(volkswagen_meb_gen2_rx_checks, VOLKSWAGEN_MEB_TX_MSGS) : \
@@ -188,7 +191,9 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
       // Enter controls on falling edge of Set or Resume with main switch on
       // Signal: GRA_ACC_01.GRA_Tip_Setzen
       // Signal: GRA_ACC_01.GRA_Tip_Wiederaufnahme
-      bool set_button = GET_BIT(to_push, 16U);
+      // Signal: GRA_ACC_01.GRA_TravelAssist
+      bool travel_assist = volkswagen_meb_travel_assist_button && GET_BIT(to_push, 30U);
+      bool set_button = GET_BIT(to_push, 16U) || travel_assist;
       bool resume_button = GET_BIT(to_push, 19U);
       if ((volkswagen_set_button_prev && !set_button) || (volkswagen_resume_button_prev && !resume_button)) {
         if (acc_main_on) {

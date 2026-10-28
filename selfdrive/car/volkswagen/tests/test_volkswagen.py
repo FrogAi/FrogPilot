@@ -18,6 +18,7 @@ from openpilot.selfdrive.car.volkswagen.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.monitoring.helpers import DriverMonitoring
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
+from panda import Panda
 from panda.tests.libpanda import libpanda_py
 
 Ecu = car.CarParams.Ecu
@@ -453,7 +454,7 @@ class TestVolkswagenMeb:
     CP = MebCar(candidate, offset=offset).CP
 
     assert CP.openpilotLongitudinalControl and not CP.dashcamOnly
-    assert CP.safetyConfigs[-1].safetyParam == 2 * (candidate == CAR.VOLKSWAGEN_ID4_MK2)
+    assert CP.safetyConfigs[-1].safetyParam == 4 + 2 * (candidate == CAR.VOLKSWAGEN_ID4_MK2)
     assert [config.safetyModel.raw for config in CP.safetyConfigs] == [SafetyModel.noOutput] * (offset // 4) + [SafetyModel.volkswagenMeb]
 
   def test_radar(self):
@@ -555,6 +556,26 @@ class TestVolkswagenMeb:
 
       assert CS.steeringPressed == pressed
       assert CS.steeringTorque == -torque
+
+  @pytest.mark.parametrize("candidate", [CAR.CUPRA_BORN_MK1, CAR.VOLKSWAGEN_ID4_MK1, CAR.VOLKSWAGEN_ID4_MK2])
+  @pytest.mark.parametrize("release", [False, True])
+  def test_travel_assist_button(self, candidate, release):
+    Params().put_bool("IsReleaseBranch", release)
+
+    meb = MebCar(candidate)
+    meb.step()
+
+    assert bool(meb.CP.safetyConfigs[0].safetyParam & Panda.FLAG_VOLKSWAGEN_MEB_TRAVEL_ASSIST_BUTTON) != release
+
+    presses, enables = [], []
+    for set_button, travel_assist in ((1, 0), (1, 1), (0, 1), (0, 0)):
+      CS = meb.step(GRA_ACC_01={"GRA_Tip_Setzen": set_button, "GRA_TravelAssist": travel_assist})
+      presses.append([event.pressed for event in CS.buttonEvents])
+      enables.append(EventName.buttonEnable in [event.name.raw for event in CS.events])
+
+    # one button with SET, and a release only has SET
+    assert presses == ([[True], [], [False], []] if release else [[True], [], [], [False]])
+    assert enables == [press == [False] for press in presses]
 
 
 class TestVolkswagenGasOverride:

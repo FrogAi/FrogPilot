@@ -131,6 +131,8 @@ class CarControllerParams:
         Button(car.CarState.ButtonEvent.Type.cancel, "GRA_ACC_01", "GRA_Abbrechen", [1]),
         Button(car.CarState.ButtonEvent.Type.gapAdjustCruise, "GRA_ACC_01", "GRA_Verstellung_Zeitluecke", [3]),
       ]
+      if CP.flags & VolkswagenFlags.TRAVEL_ASSIST_BUTTON:
+        self.BUTTONS.append(Button(car.CarState.ButtonEvent.Type.setCruise, "GRA_ACC_01", "GRA_TravelAssist", [1]))
 
       self.LDW_MESSAGES = {
         "none": 0,                        # Nothing to display
@@ -200,6 +202,7 @@ class VolkswagenFlags(IntFlag):
   STOCK_HCA_PRESENT = 1
   ALT_GEAR = 32
   STOCK_KLR_PRESENT = 64
+  TRAVEL_ASSIST_BUTTON = 256
 
   # Static flags
   PQ = 2

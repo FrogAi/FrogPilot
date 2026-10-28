@@ -1,5 +1,6 @@
 from cereal import car
 from panda import Panda
+from openpilot.common.params import Params
 from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 from openpilot.selfdrive.car.volkswagen.values import CAR, DBC, CanBus, CarControllerParams, NetworkLocation, TransmissionType, GearShifter, VolkswagenFlags
@@ -79,6 +80,11 @@ class CarInterface(CarInterfaceBase):
         ret.flags |= VolkswagenFlags.STOCK_KLR_PRESENT.value
       if 0x3DC in fingerprint[0]:  # Gateway_73
         ret.flags |= VolkswagenFlags.ALT_GEAR.value
+
+      # Releases leave the button out, since no log shows a press of it on one of these cars
+      if ret.flags & VolkswagenFlags.MEB and not Params().get_bool("IsReleaseBranch"):
+        ret.flags |= VolkswagenFlags.TRAVEL_ASSIST_BUTTON.value
+        safety_configs[0].safetyParam |= Panda.FLAG_VOLKSWAGEN_MEB_TRAVEL_ASSIST_BUTTON
 
       # only allow gateway harness to escalate Emergency Assist
       ret.dashcamOnly = ret.networkLocation == NetworkLocation.fwdCamera and not docs
