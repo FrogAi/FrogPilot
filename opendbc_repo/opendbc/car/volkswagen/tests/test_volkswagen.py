@@ -10,7 +10,7 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.volkswagen.carcontroller import HCAMitigation
 from opendbc.car.volkswagen.interface import CarInterface
-from opendbc.car.volkswagen.values import CAR, CarControllerParams as CCP, DBC, WMI, match_fw_to_car_fuzzy
+from opendbc.car.volkswagen.values import CAR, CarControllerParams as CCP, DBC, VolkswagenSafetyFlags, WMI, match_fw_to_car_fuzzy
 from opendbc.car.volkswagen.fingerprints import FW_VERSIONS
 from opendbc.safety.tests.libsafety import libsafety_py
 from opendbc.testing import parameterized
@@ -162,6 +162,35 @@ class TestVolkswagenButtons(unittest.TestCase):
           CS = CI.update([(0, [packer.make_can_msg(message, 0, {signal: sent})])])
           presses += [event.pressed for event in CS.buttonEvents if event.type == ButtonType.gapAdjustCruise]
         self.assertEqual(presses, [True, False])
+
+  @parameterized("platform", [(CAR.VOLKSWAGEN_ID4_MK1,), (CAR.VOLKSWAGEN_ID4_MK2,)])
+  def test_travel_assist_button(self, platform):
+    CI = CarInterface(CarInterface.get_non_essential_params(platform))
+    self.assertTrue(CI.CP.safetyConfigs[0].safetyParam & VolkswagenSafetyFlags.MEB_TRAVEL_ASSIST_BUTTON)
+    packer = CANPacker(DBC[platform][Bus.pt])
+    CI.update([])
+
+    # (SET, Travel Assist), pressed alone and together with SET
+    for buttons in (((0, 1), (0, 1), (0, 0)), ((1, 0), (1, 1), (0, 1), (0, 0))):
+      presses, enables = [], []
+      for set_button, travel_assist in buttons:
+        CS = CI.update([(0, [packer.make_can_msg("GRA_ACC_01", 0, {"GRA_Tip_Setzen": set_button, "GRA_TravelAssist": travel_assist})])])
+        presses.append([event.pressed for event in CS.buttonEvents if event.type == ButtonType.setCruise])
+        enables.append(CS.buttonEnable)
+
+      held = len(buttons) - 2
+      self.assertEqual(presses, [[True]] + [[]] * held + [[False]], buttons)
+      self.assertEqual(enables, [False] * (held + 1) + [True], buttons)
+
+  def test_travel_assist_button_on_release(self):
+    CI = CarInterface(CarInterface.get_params(CAR.VOLKSWAGEN_ID4_MK1, gen_empty_fingerprint(), [], alpha_long=False, is_release=True, docs=False))
+    self.assertFalse(CI.CP.safetyConfigs[0].safetyParam & VolkswagenSafetyFlags.MEB_TRAVEL_ASSIST_BUTTON)
+    packer = CANPacker(DBC[CAR.VOLKSWAGEN_ID4_MK1][Bus.pt])
+    CI.update([])
+
+    for travel_assist in (1, 0):
+      CS = CI.update([(0, [packer.make_can_msg("GRA_ACC_01", 0, {"GRA_TravelAssist": travel_assist})])])
+      self.assertEqual((list(CS.buttonEvents), CS.buttonEnable), ([], False))
 
 
 class TestVolkswagenSteeringRelease(unittest.TestCase):

@@ -79,6 +79,11 @@ class CarInterface(CarInterfaceBase):
       if 0x3DC in fingerprint[0]:  # Gateway_73
         ret.flags |= VolkswagenFlags.ALT_GEAR.value
 
+      # Releases leave the button out, since no log shows a press of it on one of these cars
+      if ret.flags & VolkswagenFlags.MEB and not is_release:
+        ret.flags |= VolkswagenFlags.TRAVEL_ASSIST_BUTTON.value
+        safety_configs[0].safetyParam |= VolkswagenSafetyFlags.MEB_TRAVEL_ASSIST_BUTTON.value
+
       # only allow gateway harness to escalate Emergency Assist
       ret.dashcamOnly = ret.networkLocation == NetworkLocation.fwdCamera and not docs
 

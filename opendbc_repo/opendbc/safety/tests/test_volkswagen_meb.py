@@ -148,8 +148,8 @@ class TestVolkswagenMebSafetyBase(common.CarSafetyTest, common.CurvatureSteering
     values = {"EPS_Lenkmoment": abs(torque), "EPS_VZ_Lenkmoment": torque < 0}
     return self.packer.make_can_msg_safety("LH_EPS_03", 0, values)
 
-  def _button_msg(self, cancel=0, resume=0, _set=0, bus=2):
-    values = {"GRA_Abbrechen": cancel, "GRA_Tip_Setzen": _set, "GRA_Tip_Wiederaufnahme": resume}
+  def _button_msg(self, cancel=0, resume=0, _set=0, travel_assist=0, bus=2):
+    values = {"GRA_Abbrechen": cancel, "GRA_Tip_Setzen": _set, "GRA_Tip_Wiederaufnahme": resume, "GRA_TravelAssist": travel_assist}
     return self.packer.make_can_msg_safety("GRA_ACC_01", bus, values)
 
   def test_curvature_measurements(self):
@@ -260,6 +260,33 @@ class TestVolkswagenMebSafety(TestVolkswagenMebSafetyBase):
       self.assertFalse(self.safety.get_controls_allowed(), f"controls allowed on {button} rising edge")
       self._rx(self._button_msg(bus=0))
       self.assertTrue(self.safety.get_controls_allowed(), f"controls not allowed on {button} falling edge")
+
+  def test_travel_assist_button(self):
+    # Same as SET, and one button with it: engage once both are let go, with the ACC main switch on
+    self.safety.set_safety_hooks(self.SAFETY_MODEL, self.SAFETY_PARAM | VolkswagenSafetyFlags.MEB_TRAVEL_ASSIST_BUTTON)
+    for main_switch in (False, True):
+      for buttons in (((0, 1), (0, 1)), ((1, 0), (1, 1), (0, 1))):
+        self.safety.set_controls_allowed(False)
+        self._rx(self._tsk_status_msg(False, main_switch=main_switch))
+        for _set, travel_assist in buttons:
+          self._rx(self._button_msg(_set=_set, travel_assist=travel_assist, bus=0))
+          self.assertFalse(self.safety.get_controls_allowed(), (main_switch, buttons))
+        self._rx(self._button_msg(bus=0))
+        self.assertEqual(main_switch, self.safety.get_controls_allowed(), (main_switch, buttons))
+
+    # Cancel wins
+    self._rx(self._button_msg(cancel=1, travel_assist=1, bus=0))
+    self._rx(self._button_msg(cancel=1, bus=0))
+    self.assertFalse(self.safety.get_controls_allowed())
+    self._rx(self._button_msg(bus=0))
+    self.assertFalse(self.safety.get_controls_allowed())
+
+  def test_travel_assist_button_without_flag(self):
+    # Only SET counts, held together with Travel Assist or not
+    self._rx(self._tsk_status_msg(False, main_switch=True))
+    for _set, travel_assist, allowed in ((0, 1, False), (0, 0, False), (1, 1, False), (0, 1, True)):
+      self._rx(self._button_msg(_set=_set, travel_assist=travel_assist, bus=0))
+      self.assertEqual(allowed, self.safety.get_controls_allowed(), (_set, travel_assist))
 
   def test_reengage_resets_heartbeat_mismatches(self):
     # openpilot refuses RESUME, then engages with SET right before the heartbeat check would time out the RESUME

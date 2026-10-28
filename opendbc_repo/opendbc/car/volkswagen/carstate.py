@@ -37,7 +37,8 @@ class CarState(CarStateBase):
     button_events = []
 
     for button in buttons:
-      state = pt_cp.vl[button.can_addr][button.can_msg] in button.values
+      # buttons of one type count as one, as in the panda
+      state = any(pt_cp.vl[b.can_addr][b.can_msg] in b.values for b in buttons if b.event_type == button.event_type)
       if self.button_states[button.event_type] != state:
         event = structs.CarState.ButtonEvent()
         event.type = button.event_type

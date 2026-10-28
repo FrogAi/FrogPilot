@@ -93,7 +93,9 @@ static safety_config volkswagen_meb_init(uint16_t param) {
 
   volkswagen_common_init();
   const uint16_t FLAG_VOLKSWAGEN_MEB_ALT_CRC = 2;
+  const uint16_t FLAG_VOLKSWAGEN_MEB_TRAVEL_ASSIST_BUTTON = 4;
   safety_setup.volkswagen_meb_alt_crc = GET_FLAG(param, FLAG_VOLKSWAGEN_MEB_ALT_CRC);
+  safety_setup.volkswagen_meb_travel_assist_button = GET_FLAG(param, FLAG_VOLKSWAGEN_MEB_TRAVEL_ASSIST_BUTTON);
 
   safety_config ret;
   if (safety_setup.volkswagen_meb_alt_crc) {
@@ -155,7 +157,9 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *msg) {
   if (msg_matches(msg, MSG_GRA_ACC_01, 0U)) {
     // Signal: GRA_ACC_01.GRA_Tip_Setzen
     // Signal: GRA_ACC_01.GRA_Tip_Wiederaufnahme
-    volkswagen_set_resume_check(GET_BIT(msg, 16U), GET_BIT(msg, 19U));
+    // Signal: GRA_ACC_01.GRA_TravelAssist
+    bool travel_assist = safety_setup.volkswagen_meb_travel_assist_button && GET_BIT(msg, 30U);
+    volkswagen_set_resume_check(GET_BIT(msg, 16U) || travel_assist, GET_BIT(msg, 19U));
 
     // Always exit controls on rising edge of Cancel
     if (GET_BIT(msg, 13U)) {

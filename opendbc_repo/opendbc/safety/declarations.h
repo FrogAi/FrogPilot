@@ -394,6 +394,7 @@ typedef struct {
 
   bool volkswagen_longitudinal;
   bool volkswagen_meb_alt_crc;
+  bool volkswagen_meb_travel_assist_button;
 } SafetySetup;
 
 typedef struct {

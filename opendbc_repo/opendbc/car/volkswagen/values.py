@@ -135,6 +135,8 @@ class CarControllerParams:
         Button(structs.CarState.ButtonEvent.Type.cancel, "GRA_ACC_01", "GRA_Abbrechen", [1]),
         Button(structs.CarState.ButtonEvent.Type.gapAdjustCruise, "GRA_ACC_01", "GRA_Verstellung_Zeitluecke", [3]),
       ]
+      if CP.flags & VolkswagenFlags.TRAVEL_ASSIST_BUTTON:
+        self.BUTTONS.append(Button(structs.CarState.ButtonEvent.Type.setCruise, "GRA_ACC_01", "GRA_TravelAssist", [1]))
 
       self.LDW_MESSAGES = {
         "none": 0,                        # Nothing to display
@@ -222,6 +224,7 @@ class WMI(StrEnum):
 class VolkswagenSafetyFlags(IntFlag):
   LONG_CONTROL = 1
   MEB_ALT_CRC = 2
+  MEB_TRAVEL_ASSIST_BUTTON = 4
 
 
 class VolkswagenFlags(IntFlag):
@@ -231,6 +234,7 @@ class VolkswagenFlags(IntFlag):
   ALT_GEAR = 32
   STOCK_KLR_PRESENT = 64
   HAS_BSM = 256  # blind spot monitoring
+  TRAVEL_ASSIST_BUTTON = 512
 
   # Static flags
   PQ = 2
