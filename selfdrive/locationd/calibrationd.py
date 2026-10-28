@@ -266,6 +266,12 @@ def main() -> NoReturn:
   with car.CarParams.from_bytes(params_reader.get("CarParams", block=True)) as msg:
     CP = msg
 
+  last_carparams_data = params_reader.get("CarParamsPrevRoute")
+  if last_carparams_data is not None:
+    with car.CarParams.from_bytes(last_carparams_data) as last_CP:
+      if last_CP.carFingerprint != CP.carFingerprint:
+        params_reader.remove("CalibrationParams")
+
   calibrator = Calibrator(param_put=True)
   calibrator.not_car = CP.notCar
 

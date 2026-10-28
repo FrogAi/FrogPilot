@@ -1,12 +1,13 @@
 import random
 
 import numpy as np
+import pytest
 
 import cereal.messaging as messaging
-from cereal import log
+from cereal import car, log
 from openpilot.common.params import Params
 from openpilot.selfdrive.locationd.calibrationd import Calibrator, INPUTS_NEEDED, INPUTS_WANTED, BLOCK_SIZE, MIN_SPEED_FILTER, \
-                                                         MAX_YAW_RATE_FILTER, SMOOTH_CYCLES, HEIGHT_INIT, MAX_ALLOWED_PITCH_SPREAD, MAX_ALLOWED_YAW_SPREAD
+                                                         MAX_YAW_RATE_FILTER, SMOOTH_CYCLES, HEIGHT_INIT, MAX_ALLOWED_PITCH_SPREAD, MAX_ALLOWED_YAW_SPREAD, main
 
 
 def process_messages(c, cam_odo_calib, cycles,
@@ -110,3 +111,24 @@ class TestCalibrationd:
     assert c.valid_blocks == 1
     assert c.cal_status == log.LiveCalibrationData.Status.recalibrating
     np.testing.assert_allclose(c.rpy, [0.0, 0.0, MAX_ALLOWED_YAW_SPREAD*1.1], atol=1e-2)
+
+
+  def test_car_change(self, mocker):
+    cases = [
+      (("gm", "CHEVROLET_BOLT_EUV"), ("toyota", "TOYOTA_RAV4"), False),
+    ]
+
+    # Stops main() once it has checked the car
+    mocker.patch("openpilot.selfdrive.locationd.calibrationd.Calibrator", side_effect=SystemExit)
+    mocker.patch("openpilot.selfdrive.locationd.calibrationd.gc")
+
+    params = Params()
+    for (last_name, last_fingerprint), (name, fingerprint), kept in cases:
+      params.put("CalibrationParams", messaging.new_message('liveCalibration').to_bytes())
+      params.put("CarParams", car.CarParams.new_message(carName=name, carFingerprint=fingerprint).to_bytes())
+      params.put("CarParamsPrevRoute", car.CarParams.new_message(carName=last_name, carFingerprint=last_fingerprint).to_bytes())
+
+      with pytest.raises(SystemExit):
+        main()
+
+      assert (params.get("CalibrationParams") is not None) == kept, (last_fingerprint, fingerprint)
