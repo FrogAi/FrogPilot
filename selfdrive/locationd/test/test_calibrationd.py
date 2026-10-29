@@ -115,6 +115,8 @@ class TestCalibrationd:
 
   def test_car_change(self, mocker):
     cases = [
+      (("gm", "CHEVROLET_BOLT_EUV"), ("mock", "MOCK"), True),
+      (("mock", "MOCK"), ("gm", "CHEVROLET_BOLT_EUV"), True),
       (("gm", "CHEVROLET_BOLT_EUV"), ("toyota", "TOYOTA_RAV4"), False),
     ]
 
