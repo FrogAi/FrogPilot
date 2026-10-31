@@ -111,7 +111,10 @@ class ALTERNATIVE_EXPERIENCE:
   DISABLE_STOCK_AEB = 2
   RAISE_LONGITUDINAL_LIMITS_TO_ISO_MAX = 8
   ALLOW_AEB = 16
+
+  # FrogPilot variables
   ALWAYS_ON_LATERAL = 32
+  ALWAYS_ON_LATERAL_LKAS_BUTTON = 64
 
 class Panda:
 
@@ -149,6 +152,7 @@ class Panda:
   SERIAL_LIN2 = 3
   SERIAL_SOM_DEBUG = 4
 
+  USB_VIDS = (0xbbaa, 0x3801)  # 0x3801 is comma's registered VID
   USB_PIDS = (0xddee, 0xddcc)
   REQUEST_IN = usb1.ENDPOINT_IN | usb1.TYPE_VENDOR | usb1.RECIPIENT_DEVICE
   REQUEST_OUT = usb1.ENDPOINT_OUT | usb1.TYPE_VENDOR | usb1.RECIPIENT_DEVICE
@@ -192,13 +196,18 @@ class Panda:
   FLAG_TOYOTA_ALT_BRAKE = (1 << 8)
   FLAG_TOYOTA_STOCK_LONGITUDINAL = (2 << 8)
   FLAG_TOYOTA_LTA = (4 << 8)
+
+  # FrogPilot variables
   FLAG_TOYOTA_GAS_INTERCEPTOR = (8 << 8)
   FLAG_TOYOTA_SECOC = (16 << 8)
+  FLAG_TOYOTA_UNSUPPORTED_DSU = (32 << 8)
 
   FLAG_HONDA_ALT_BRAKE = 1
   FLAG_HONDA_BOSCH_LONG = 2
   FLAG_HONDA_NIDEC_ALT = 4
   FLAG_HONDA_RADARLESS = 8
+
+  # FrogPilot variables
   FLAG_HONDA_GAS_INTERCEPTOR = 16
   FLAG_HONDA_CLARITY = 32
 
@@ -210,7 +219,9 @@ class Panda:
   FLAG_HYUNDAI_CANFD_ALT_BUTTONS = 32
   FLAG_HYUNDAI_ALT_LIMITS = 64
   FLAG_HYUNDAI_CANFD_HDA2_ALT_STEERING = 128
-  FLAG_HYUNDAI_LFA_BTN = 256
+
+  # FrogPilot variables
+  FLAG_HYUNDAI_LFA_BUTTON = 256
   FLAG_HYUNDAI_TACO_TUNE_HACK = 512
 
   FLAG_TESLA_POWERTRAIN = 1
@@ -227,9 +238,14 @@ class Panda:
 
   FLAG_SUBARU_PREGLOBAL_REVERSED_DRIVER_TORQUE = 1
 
+  # FrogPilot variables
   FLAG_SUBARU_SNG = 1024
+  FLAG_SUBARU_RAISED_STEER_LIMIT = 2048
 
   FLAG_NISSAN_ALT_EPS_BUS = 1
+
+  # FrogPilot variables
+  FLAG_NISSAN_LEAF = 2
 
   FLAG_GM_HW_CAM = 1
   FLAG_GM_HW_CAM_LONG = 2
@@ -373,7 +389,7 @@ class Panda:
     context.open()
     try:
       for device in context.getDeviceList(skip_on_error=True):
-        if device.getVendorID() == 0xbbaa and device.getProductID() in cls.USB_PIDS:
+        if device.getVendorID() in cls.USB_VIDS and device.getProductID() in cls.USB_PIDS:
           try:
             this_serial = device.getSerialNumber()
           except Exception:
@@ -421,7 +437,7 @@ class Panda:
     try:
       with usb1.USBContext() as context:
         for device in context.getDeviceList(skip_on_error=True):
-          if device.getVendorID() == 0xbbaa and device.getProductID() in cls.USB_PIDS:
+          if device.getVendorID() in cls.USB_VIDS and device.getProductID() in cls.USB_PIDS:
             try:
               serial = device.getSerialNumber()
               if len(serial) == 24:
@@ -520,8 +536,8 @@ class Panda:
     except Exception:
       pass
 
-  def flash(self, fn=None, code=None, reconnect=True):
-    if self.up_to_date(fn=fn):
+  def flash(self, fn=None, code=None, reconnect=True, force=False):
+    if not force and self.up_to_date(fn=fn):
       logging.debug("flash: already up to date")
       return
 
