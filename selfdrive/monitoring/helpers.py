@@ -9,6 +9,8 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.stat_live import RunningStatFilter
 from openpilot.common.transformations.camera import DEVICE_CAMERAS
 
+from openpilot.frogpilot.common import frogpilot_variables
+
 EventName = car.CarEvent.EventName
 
 # ******************************************************************************************
@@ -242,7 +244,7 @@ class DriverMonitoring:
 
     return distracted_types
 
-  def _update_states(self, driver_state, cal_rpy, car_speed, op_engaged):
+  def _update_states(self, driver_state, cal_rpy, car_speed, op_engaged, always_on_lateral_active=False):
     rhd_pred = driver_state.wheelOnRightProb
     # calibrates only when there's movement and either face detected
     if car_speed > self.settings._WHEELPOS_CALIB_MIN_SPEED and (driver_state.leftDriverData.faceProb > self.settings._FACE_THRESHOLD or
@@ -285,7 +287,8 @@ class DriverMonitoring:
 
     # update offseter
     # only update when driver is actively driving the car above a certain speed
-    if self.face_detected and car_speed > self.settings._POSE_CALIB_MIN_SPEED and self.pose.low_std and (not op_engaged or not self.driver_distracted):
+    if self.face_detected and car_speed > self.settings._POSE_CALIB_MIN_SPEED and self.pose.low_std and \
+       (not (always_on_lateral_active or op_engaged) or not self.driver_distracted):
       self.pose.pitch_offseter.push_and_update(self.pose.pitch)
       self.pose.yaw_offseter.push_and_update(self.pose.yaw)
       self.ee1_offseter.push_and_update(self.eev1)
@@ -392,6 +395,9 @@ class DriverMonitoring:
     return dat
 
   def run_step(self, sm):
+    # FrogPilot variables
+    always_on_lateral_active = sm['frogpilotCarState'].alwaysOnLateralAllowed and sm['carState'].gearShifter not in frogpilot_variables.NON_DRIVING_GEARS
+
     # Set strictness
     self._set_policy(
       model_data=sm['modelV2'],
@@ -403,13 +409,14 @@ class DriverMonitoring:
       driver_state=sm['driverStateV2'],
       cal_rpy=sm['liveCalibration'].rpyCalib,
       car_speed=sm['carState'].vEgo,
-      op_engaged=sm['controlsState'].enabled or sm['carControl'].latActive
+      op_engaged=sm['controlsState'].enabled,
+      always_on_lateral_active=always_on_lateral_active
     )
 
     # Update distraction events
     self._update_events(
       driver_engaged=sm['carState'].steeringPressed or sm['carState'].gasPressed,
-      op_engaged=sm['controlsState'].enabled or sm['carControl'].latActive,
+      op_engaged=sm['controlsState'].enabled or always_on_lateral_active,
       standstill=sm['carState'].standstill,
       wrong_gear=sm['carState'].gearShifter in [car.CarState.GearShifter.reverse, car.CarState.GearShifter.park],
       car_speed=sm['carState'].vEgo
