@@ -5,6 +5,7 @@ import subprocess
 
 from panda import Panda
 from openpilot.system.hardware import TICI, HARDWARE
+from openpilot.system.hardware.tici import amplifier
 from openpilot.system.hardware.tici.hardware import Tici
 from openpilot.system.hardware.tici.amplifier import Amplifier
 
@@ -68,3 +69,23 @@ class TestAmplifier:
         break
     else:
       pytest.fail("didn't hit any i2c errors")
+
+
+# FrogPilot variables
+class TestAmplifierRetry:
+  def test_busy_for_one_second(self, mocker):
+    elapsed = 0.
+
+    def sleep(seconds):
+      nonlocal elapsed
+      elapsed += seconds
+
+    def set_configs(configs):
+      if elapsed < 1.:
+        raise OSError
+
+    amp = Amplifier()
+    mocker.patch.object(amp, "_set_configs", set_configs)
+    mocker.patch.object(amplifier.time, "sleep", sleep)
+
+    assert amp.set_configs([])
