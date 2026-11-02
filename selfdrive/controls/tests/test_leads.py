@@ -1,6 +1,6 @@
 import cereal.messaging as messaging
 
-from cereal import log
+from cereal import car, log
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.test.process_replay import replay_process_with_name
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
@@ -30,6 +30,17 @@ class TestLeads:
     failures = [not state.valid and len(state.radarState.radarErrors) for state in states]
 
     assert len(states) == 0 or all(failures)
+
+  def test_radar_error_validity(self, mocker):
+    sm = messaging.SubMaster(["carState", "modelV2"])
+    mocker.patch.object(sm, "all_checks", return_value=True)
+
+    for error, valid in (("canError", False), ("fault", True)):
+      radard = RadarD(DT_MDL)
+      radard.update(sm, car.RadarData.new_message(errors=[error]))
+
+      assert radard.radar_state_valid == valid, error
+      assert list(radard.radar_state.radarErrors) == [error]
 
   def test_vision_lead_acceleration(self):
     lead_msg = log.ModelDataV2.LeadDataV3.new_message(a=[-1.5], prob=0.9, v=[10.0], x=[20.0], y=[0.0])
