@@ -190,6 +190,7 @@ class TestCarInterfaces:
       assert ("wrongGear" not in [str(event.name) for event in CS.events]) == (gear in drivable_gears), gear
 
   @parameterized.expand([
+    (FORD.FORD_BRONCO_SPORT_MK1, "DesiredTorqBrk", "AbsActv_B_Actl"),
     (HYUNDAI.HYUNDAI_SONATA, "TCS11", "ABS_ACT"),
     (VOLKSWAGEN.VOLKSWAGEN_GOLF_MK7, "ESP_21", "ESP_Eingriff"),
   ])
