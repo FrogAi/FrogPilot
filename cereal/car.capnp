@@ -90,6 +90,7 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     startupNoControl @77;
     startupNoSecOcKey @125;
     startupMaster @78;
+    startupCruiseCanceled @126;
     startupNoFw @104;
     fcw @79;
     steerSaturated @80;
@@ -155,7 +156,6 @@ struct CarEvent @0x9b1657f34caf3ad3 {
     gpsMalfunctionDEPRECATED @94;
     aebDEPRECATED @123;
     longitudinalManeuverDEPRECATED @124;
-    reserved126DEPRECATED @126;
   }
 }
 

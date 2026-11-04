@@ -131,6 +131,32 @@ class TestStateMachine:
 
       assert self.controlsd.events.names == events, (error, openpilot_long)
 
+  def test_startup_cruise(self):
+    self.set_healthy()
+
+    cases = (
+      (MOCK.MOCK, False, [], False),
+      (MOCK.MOCK, True, [], True),
+      (MOCK.MOCK, True, [EventName.pcmEnable], False),
+    )
+
+    for fingerprint, cruise_on, events, shown in cases:
+      self.controlsd.CP.carFingerprint = fingerprint
+      self.controlsd.startup_cruise_checked = False
+
+      self.CS.cruiseState.enabled = cruise_on
+      self.CS.events = [car.CarEvent(name=event) for event in events]
+      self.controlsd.update_events(self.CS)
+
+      assert (EventName.startupCruiseCanceled in self.controlsd.events.names) == shown, (fingerprint, cruise_on, events)
+
+      # Cruise that comes on later is the driver's own doing
+      self.CS.cruiseState.enabled = True
+      self.CS.events = []
+      self.controlsd.update_events(self.CS)
+
+      assert EventName.startupCruiseCanceled not in self.controlsd.events.names, (fingerprint, cruise_on, events)
+
   def test_ldw_switch(self, mocker):
     one_pass = mocker.Mock()
     one_pass.is_set.side_effect = [False, True]
