@@ -7,6 +7,7 @@ from cereal import car, log, messaging
 from opendbc.can.packer import CANPacker
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import car_helpers, gen_empty_fingerprint
+from openpilot.selfdrive.car.gm import gmcan
 from openpilot.selfdrive.car.gm.carcontroller import CarController
 from openpilot.selfdrive.car.gm.carstate import CarState
 from openpilot.selfdrive.car.gm.fingerprints import FINGERPRINTS
@@ -77,6 +78,14 @@ class TestGMFingerprint:
       for finger in fingerprints:
         for required_addr in (CAMERA_DIAGNOSTIC_ADDRESS, CAMERA_DIAGNOSTIC_ADDRESS + GM_RX_OFFSET):
           assert finger.get(required_addr) == 8, required_addr
+
+
+class TestGMGasCommand:
+  def test_checksum(self):
+    packer = CANPacker(DBC[CAR.CHEVROLET_TRAILBLAZER]["pt"])
+
+    # From a 2021 Trailblazer's own camera, where the command's last byte and the counter are both 0
+    assert gmcan.create_gas_regen_command(packer, CanBus.POWERTRAIN, 2208, 0, True, False)[2] == bytes.fromhex("0142c50000bd3b00")
 
 
 class TestGMRadarStartup:
