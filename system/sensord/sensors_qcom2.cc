@@ -142,9 +142,9 @@ int sensor_loop(I2CBus *i2c_bus_imu) {
     }
   }
 
-  // increase interrupt quality by pinning interrupt and process to core 1
+  // increase interrupt quality by pinning interrupt and process to core 2, off the cores AGNOS keeps for everything but openpilot
   setpriority(PRIO_PROCESS, 0, -18);
-  util::set_core_affinity({1});
+  util::set_core_affinity({2});
 
   // TODO: get the IRQ number from gpiochip
   std::string irq_path = "/proc/irq/336/smp_affinity_list";
