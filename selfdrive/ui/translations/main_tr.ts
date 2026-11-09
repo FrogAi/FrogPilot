@@ -592,7 +592,7 @@ Direksiyon gecikmesi kalibrasyonu tamamlandı.</translation>
     </message>
     <message>
         <source>Click &quot;add new device&quot; and scan the QR code on the right</source>
-        <translation>Yeni cihaz eklemek için sağdaki QR kodunu okutun</translation>
+        <translation>&quot;add new device&quot; düğmesine tıklayın ve sağdaki QR kodunu tarayın</translation>
     </message>
     <message>
         <source>Bookmark connect.comma.ai to your home screen to use it like an app</source>

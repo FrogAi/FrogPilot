@@ -593,7 +593,7 @@ Steering lag calibration is complete.</source>
     </message>
     <message>
         <source>Click &quot;add new device&quot; and scan the QR code on the right</source>
-        <translation>点击“添加新设备”，扫描右侧二维码</translation>
+        <translation>点击“add new device”，扫描右侧二维码</translation>
     </message>
     <message>
         <source>Bookmark connect.comma.ai to your home screen to use it like an app</source>
