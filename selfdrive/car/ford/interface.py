@@ -2,10 +2,11 @@ from cereal import car
 from panda import Panda
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.numpy_fast import interp
+from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.car import create_button_events, get_safety_config
 from openpilot.selfdrive.car.ford.fordcan import CanBus
-from openpilot.selfdrive.car.ford.values import CarControllerParams, DBC, Ecu, FordFlags
+from openpilot.selfdrive.car.ford.values import CAR, CarControllerParams, DBC, Ecu, FordFlags
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
 
 ButtonType = car.CarState.ButtonEvent.Type
@@ -34,6 +35,10 @@ class CarInterface(CarInterfaceBase):
 
     ret.longitudinalTuning.kiBP = [0.]
     ret.longitudinalTuning.kiV = [0.5]
+
+    # A release only records on this one until a test build has been driven on one
+    if candidate == CAR.LINCOLN_NAVIGATOR_MK4:
+      ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     CAN = CanBus(fingerprint=fingerprint)
     cfgs = [get_safety_config(car.CarParams.SafetyModel.ford)]

@@ -11,6 +11,7 @@ from cereal import car
 from opendbc.can.packer import CANPacker
 from opendbc.can.parser import CANParser
 from openpilot.common.conversions import Conversions as CV
+from openpilot.common.params import Params
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
 from openpilot.selfdrive.car.ford.carcontroller import CarController
@@ -151,6 +152,21 @@ class TestFordFW:
     live_fw[(0x760, None)] = {b"M1MC-2D053-XX\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"}
     candidates = FW_QUERY_CONFIG.match_fw_to_car_fuzzy(live_fw, '', {expected_fingerprint: offline_fw})
     assert len(candidates) == 0, "Should not match new model year hint"
+
+
+class TestFordRelease:
+  def test_navigator_records(self):
+    params = Params()
+
+    for release in (False, True):
+      params.put_bool("IsReleaseBranch", release)
+
+      assert CarInterface.get_params(CAR.LINCOLN_NAVIGATOR_MK4, gen_empty_fingerprint(), [], experimental_long=False, docs=False).dashcamOnly == release
+
+    params.put_bool("IsReleaseBranch", False)
+
+    # the list of supported cars leaves it out
+    assert CarInterface.get_params(CAR.LINCOLN_NAVIGATOR_MK4, gen_empty_fingerprint(), [], experimental_long=False, docs=True).dashcamOnly
 
 
 class TestFordCANFD:

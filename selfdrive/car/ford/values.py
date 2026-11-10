@@ -163,6 +163,11 @@ class CAR(Platforms):
     [FordCarDocs("Ford Ranger 2024", "Adaptive Cruise Control with Lane Centering")],
     CarSpecs(mass=2000, wheelbase=3.27, steerRatio=17.0),
   )
+  LINCOLN_NAVIGATOR_MK4 = FordCANFDPlatformConfig(
+    # One with older camera software answers just like a 2023 Expedition, and is taken for one
+    [FordCarDocs("Lincoln Navigator 2023", "Lincoln Co-Pilot360 2.0")],
+    CarSpecs(mass=2617, wheelbase=3.1115, steerRatio=19.6),
+  )
 
 
 # FW response contains a combined software and part number
