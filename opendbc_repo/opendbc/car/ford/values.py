@@ -177,6 +177,11 @@ class CAR(Platforms):
     [FordCarDocs("Ford Ranger 2024", "Adaptive Cruise Control with Lane Centering", setup_video="https://www.youtube.com/watch?v=2oJlXCKYOy0")],
     CarSpecs(wheelbase=3.27, steerRatio=17.0),
   )
+  LINCOLN_NAVIGATOR_MK4 = FordCANFDPlatformConfig(
+    # One with older camera software answers just like a 2023 Expedition, and is taken for one
+    [FordCarDocs("Lincoln Navigator 2023", "Lincoln Co-Pilot360 2.0")],
+    CarSpecs(wheelbase=3.1115, steerRatio=19.6),
+  )
 
 
 # FW response contains a combined software and part number
@@ -301,6 +306,10 @@ FW_QUERY_CONFIG = FwQueryConfig(
       logging=True,
     ) for block_id, ecus in ASBUILT_BLOCKS],
   ],
+  non_essential_ecus={
+    # an Expedition's or F-150 Lightning's steering computer often doesn't answer, and the Navigator has the Expedition's
+    Ecu.eps: [CAR.LINCOLN_NAVIGATOR_MK4],
+  },
   extra_ecus=[
     (Ecu.engine, 0x7e0, None),        # Powertrain Control Module
                                       # Note: We are unlikely to get a response from behind the gateway

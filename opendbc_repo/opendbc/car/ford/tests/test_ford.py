@@ -4,7 +4,7 @@ import unittest
 from opendbc.can import CANPacker
 from opendbc.car import Bus, gen_empty_fingerprint
 from opendbc.car.structs import CarParams
-from opendbc.car.fw_versions import build_fw_dict
+from opendbc.car.fw_versions import build_fw_dict, match_fw_to_car
 from opendbc.car.ford.interface import CarInterface
 from opendbc.car.ford.values import CAR, DBC, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes, match_fw_to_car_fuzzy
 from opendbc.car.ford.fingerprints import FW_VERSIONS
@@ -138,6 +138,20 @@ class TestFordFW(unittest.TestCase):
     live_fw[(0x760, None)] = {b"M1MC-2D053-XX\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"}
     candidates = match_fw_to_car_fuzzy(live_fw, '', {expected_fingerprint: offline_fw})
     assert len(candidates) == 0, "Should not match new model year hint"
+
+  def test_navigator_by_camera(self):
+    # what a 2023 Navigator answers. A 2023 Expedition's answers differ by the camera alone
+    fw = {ecu: CarParams.CarFw(ecu=ecu, fwVersion=version.ljust(24, b"\x00"), address=ECU_ADDRESSES[ecu], brand="ford")
+          for ecu, version in ((Ecu.eps, b"NL14-14D003-AE"), (Ecu.abs, b"PL14-2D053-AB"), (Ecu.fwdRadar, b"ML3T-14D049-AL"), (Ecu.fwdCamera, b""))}
+    for camera, platform in ((b"RJ6T-14H102-BAH", CAR.LINCOLN_NAVIGATOR_MK4),):
+      with self.subTest(camera=camera):
+        fw[Ecu.fwdCamera].fwVersion = camera.ljust(24, b"\x00")
+        self.assertEqual(match_fw_to_car(list(fw.values()), ""), (True, {platform}))
+        self.assertEqual(match_fw_to_car([fw[ecu] for ecu in fw if ecu != Ecu.eps], ""), (True, {platform}))
+
+        # a version that isn't listed yet
+        fw[Ecu.fwdCamera].fwVersion = (camera[:-1] + b"Z").ljust(24, b"\x00")
+        self.assertEqual(match_fw_to_car(list(fw.values()), ""), (False, {platform}))
 
 
 class TestFordDashSpeed(unittest.TestCase):
