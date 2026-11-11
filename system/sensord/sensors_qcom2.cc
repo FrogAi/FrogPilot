@@ -143,7 +143,8 @@ int sensor_loop(I2CBus *i2c_bus_imu) {
   }
 
   // increase interrupt quality by pinning interrupt and process to core 2, off the cores AGNOS keeps for everything but openpilot
-  setpriority(PRIO_PROCESS, 0, -18);
+  // above the realtime processes that float over cores 0-3, they land on core 2 when AGNOS keeps 0 and 1 busy
+  util::set_realtime_priority(10);
   util::set_core_affinity({2});
 
   // TODO: get the IRQ number from gpiochip
@@ -151,7 +152,7 @@ int sensor_loop(I2CBus *i2c_bus_imu) {
   if (!util::file_exists(irq_path)) {
     irq_path = "/proc/irq/335/smp_affinity_list";
   }
-  std::system(util::string_format("sudo su -c 'echo 1 > %s'", irq_path.c_str()).c_str());
+  std::system(util::string_format("sudo su -c 'echo 2 > %s'", irq_path.c_str()).c_str());
 
   // thread for reading events via interrupts
   threads.emplace_back(&interrupt_loop, std::ref(sensors_init));

@@ -424,9 +424,6 @@ class Tici(HardwareBase):
 
     # *** IRQ config ***
 
-    # mask off big cluster from default affinity
-    sudo_write("f", "/proc/irq/default_smp_affinity")
-
     # move these off the default core
     affine_irq(1, "msm_drm")   # display
 
