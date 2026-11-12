@@ -492,6 +492,12 @@ class TestHyundaiFingerprint(unittest.TestCase):
     assert CarControllerParams(older).STEER_MAX == 255
     assert CarControllerParams(premium_2020).STEER_MAX == 255
 
+  def test_stock_longitudinal_only(self):
+    # openpilot longitudinal would turn off these cars' own emergency braking
+    for car_model in (CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_SELTOS_2023):
+      CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], True, False, False)
+      assert not CP.openpilotLongitudinalControl
+
   def test_longitudinal_held_on_release(self):
     for car_model in (CAR.GENESIS_G80,):
       for is_release in (True, False):

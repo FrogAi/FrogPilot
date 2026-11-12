@@ -645,6 +645,11 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.63, steerRatio=14.56),
     flags=HyundaiFlags.CHECKSUM_CRC8,
   )
+  KIA_SELTOS_2023 = HyundaiPlatformConfig(
+    [HyundaiCarDocs("Kia Seltos (Australia only) 2023", car_parts=CarParts.common([CarHarness.hyundai_a]))],
+    KIA_SELTOS.specs,
+    flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.UNSUPPORTED_LONGITUDINAL,
+  )
   KIA_SPORTAGE_5TH_GEN = HyundaiCanFDPlatformConfig(
     [
       HyundaiCarDocs("Kia Sportage 2023-24", car_parts=CarParts.common([CarHarness.hyundai_n])),

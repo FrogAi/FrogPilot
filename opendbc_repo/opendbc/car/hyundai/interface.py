@@ -187,7 +187,7 @@ class CarInterface(CarInterfaceBase):
                      CAR.HYUNDAI_PALISADE_2023, CAR.HYUNDAI_SANTA_CRUZ_2025, CAR.HYUNDAI_SANTA_FE_5TH_GEN, CAR.HYUNDAI_SANTA_FE_HEV_5TH_GEN,
                      CAR.HYUNDAI_SONATA_2024, CAR.HYUNDAI_SONATA_HEV_2024, CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025,
                      CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_CARNIVAL_2025, CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_EV6_2025, CAR.KIA_EV9, CAR.KIA_K4_2025,
-                     CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024) and is_release:
+                     CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SELTOS_2023, CAR.KIA_SORENTO_2024) and is_release:
       ret.dashcamOnly = True
 
     # Of the ccNC cars steered by torque, only the Kona Electric and the 2025 Carnival are supported with HDA II (LKA steering)
