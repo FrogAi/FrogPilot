@@ -67,3 +67,33 @@ class TestSubaruCruise(unittest.TestCase):
           CS = CI.update([(0, [packer.make_can_msg("ES_Brake", bus, {"Cruise_Activated": es_brake}),
                                packer.make_can_msg("ES_Status", bus, {"Cruise_Activated": es_status})])])
           assert CS.cruiseState.enabled == bool(es_status)
+
+
+class TestSubaruAngleSteering(unittest.TestCase):
+  def test_waits_for_the_driver(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.SUBARU_CROSSTREK_2025))
+    CI.update([])
+
+    def angles(pressed, frames, active=True, wheel=10.):
+      CI.CS.out = structs.CarState(steeringAngleDeg=wheel, vEgo=20., vEgoRaw=20., steeringPressed=pressed).as_reader()
+      CC = structs.CarControl(enabled=True, latActive=active).as_reader()
+      return [CI.apply(CC, 0)[0].steeringAngleDeg for _ in range(frames)]
+
+    # it doesn't start while the driver steers
+    assert angles(True, 20) == [10.] * 20
+
+    # once the driver lets go, one more command holds the measured angle
+    released = angles(False, 20)
+    assert released[1] == 10. and released[-1] < released[4] < 10.
+
+    # the driver steering later doesn't stop it
+    assert angles(True, 20)[-1] < released[-1]
+
+    # it waits again after a stop
+    angles(False, 4, active=False)
+    assert angles(True, 20)[-1] == 10.
+
+    # it doesn't start while the wheel is turned further than the panda allows, about 22 degrees at this speed
+    angles(False, 4, active=False, wheel=40.)
+    assert angles(False, 20, wheel=40.) == [40.] * 20
+    assert angles(False, 20)[-1] < 10.

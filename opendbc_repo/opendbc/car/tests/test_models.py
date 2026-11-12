@@ -36,6 +36,7 @@ ANGLE_DEG_TO_CAN = {
   "toyota": 17.452007,
   "nissan": 100,
   "psa": 10,
+  "subaru": 100,
   "hyundai": 10,
 }
 
