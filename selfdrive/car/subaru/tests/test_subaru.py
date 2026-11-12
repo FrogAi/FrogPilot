@@ -3,6 +3,8 @@ import pytest
 
 from cereal import car
 from opendbc.can.packer import CANPacker
+from panda import Panda
+from openpilot.common.params import Params
 from openpilot.selfdrive.car.subaru.carcontroller import CarController
 from openpilot.selfdrive.car.subaru.carstate import CarState
 from openpilot.selfdrive.car.subaru.fingerprints import FW_VERSIONS
@@ -84,4 +86,47 @@ class TestSubaruSteeringAngle:
 
       assert CS.steeringAngleDeg == pytest.approx(angle, abs=0.02)
       assert CS.steeringRateDeg == pytest.approx(rate, abs=1.)
+
+
+class TestSubaruAngleSteering:
+  def test_safety_param(self):
+    CP = CarInterface.get_non_essential_params(CAR.SUBARU_CROSSTREK_2025)
+    assert CP.safetyConfigs[0].safetyParam == Panda.FLAG_SUBARU_GEN2 | Panda.FLAG_SUBARU_LKAS_ANGLE
+
+  def test_waits_for_the_driver(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.SUBARU_CROSSTREK_2025), CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+
+    def angles(pressed, frames, active=True, wheel=10.):
+      CI.CS.out = car.CarState.new_message(steeringAngleDeg=wheel, vEgo=20., vEgoRaw=20., steeringPressed=pressed).as_reader()
+      CC = car.CarControl.new_message(enabled=True, latActive=active).as_reader()
+      return [CI.apply(CC, 0)[0].steeringAngleDeg for _ in range(frames)]
+
+    # it doesn't start while the driver steers
+    assert angles(True, 20) == [10.] * 20
+
+    # once the driver lets go, one more command holds the measured angle
+    released = angles(False, 20)
+    assert released[1] == 10. and released[-1] < released[4] < 10.
+
+    # the driver steering later doesn't stop it
+    assert angles(True, 20)[-1] < released[-1]
+
+    # it waits again after a stop
+    angles(False, 4, active=False)
+    assert angles(True, 20)[-1] == 10.
+
+    # it doesn't start while the wheel is turned further than the panda allows, about 22 degrees at this speed
+    angles(False, 4, active=False, wheel=40.)
+    assert angles(False, 20, wheel=40.) == [40.] * 20
+    assert angles(False, 20)[-1] < 10.
+
+  @pytest.mark.parametrize("release", [False, True])
+  def test_records_on_a_release(self, release):
+    Params().put_bool("IsReleaseBranch", release)
+
+    for platform in CAR:
+      if platform.config.flags & SubaruFlags.LKAS_ANGLE:
+        CP = CarInterface.get_non_essential_params(platform)
+        assert CP.dashcamOnly == (release or platform != CAR.SUBARU_CROSSTREK_2025), platform
 

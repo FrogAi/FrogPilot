@@ -1,5 +1,6 @@
 from cereal import car
 from panda import Panda
+from openpilot.common.params import Params
 from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.disable_ecu import disable_ecu
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
@@ -17,6 +18,8 @@ class CarInterface(CarInterfaceBase):
     # - to find the Cruise_Activated bit from the car
     # - proper panda safety setup (use the correct cruise_activated bit, throttle from Throttle_Hybrid, etc)
     ret.dashcamOnly = bool(ret.flags & (SubaruFlags.PREGLOBAL | SubaruFlags.LKAS_ANGLE | SubaruFlags.HYBRID))
+    if candidate == CAR.SUBARU_CROSSTREK_2025:
+      ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
     ret.autoResumeSng = False
 
     # Detect infotainment message sent from the camera
@@ -31,6 +34,8 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.subaru)]
       if ret.flags & SubaruFlags.GLOBAL_GEN2:
         ret.safetyConfigs[0].safetyParam |= Panda.FLAG_SUBARU_GEN2
+        if ret.flags & SubaruFlags.LKAS_ANGLE:
+          ret.safetyConfigs[0].safetyParam |= Panda.FLAG_SUBARU_LKAS_ANGLE
 
     ret.steerLimitTimer = 0.4
     ret.steerActuatorDelay = 0.1
