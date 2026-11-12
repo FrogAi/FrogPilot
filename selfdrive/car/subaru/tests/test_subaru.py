@@ -51,6 +51,23 @@ class TestSubaruFingerprint:
         assert FW_QUERY_CONFIG.match_fw_to_car_fuzzy(live_fw | {ecu[1:]: set()}, "", FW_VERSIONS) == ({platform} if can_miss else set()), (platform, ecu)
 
 
+class TestSubaruCruise:
+  @pytest.mark.parametrize("platform, bus", [(CAR.SUBARU_CROSSTREK_2025, CanBus.alt), (CAR.SUBARU_FORESTER_2022, CanBus.camera)])
+  @pytest.mark.parametrize("es_brake, es_status", [(1, 0), (0, 1)])
+  def test_braking_at_a_stop(self, platform, bus, es_brake, es_status):
+    # ES_Brake can stay high, ES_Status falls
+    CI = CarInterface(CarInterface.get_non_essential_params(platform), CarController, CarState)
+    packer = CANPacker(DBC[platform]["pt"])
+
+    can = [packer.make_can_msg("ES_Brake", bus, {"Cruise_Activated": es_brake}),
+           packer.make_can_msg("ES_Status", bus, {"Cruise_Activated": es_status}),
+           packer.make_can_msg("ES_DashStatus", CanBus.camera, {"Cruise_On": 1})]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.cruiseState.available
+    assert CS.cruiseState.enabled == bool(es_status)
+
+
 class TestSubaruSteeringAngle:
   @pytest.mark.parametrize("platform, message, other", [
     (CAR.SUBARU_CROSSTREK_2025, "Steering_2", "Steering_Torque"),
