@@ -24,6 +24,7 @@ class CarController(CarControllerBase):
   def __init__(self, dbc_name, CP, VM):
     self.CP = CP
     self.apply_steer_last = 0
+    self.lat_active_last = False
     self.frame = 0
 
     self.cruise_button_prev = 0
@@ -31,6 +32,17 @@ class CarController(CarControllerBase):
 
     self.p = CarControllerParams(CP)
     self.packer = CANPacker(DBC[CP.carFingerprint]['pt'])
+
+  def update_angle_steering(self, CC, CS):
+    if (self.frame % self.p.STEER_STEP) != 0:
+      return []
+
+    # engaging while the driver steers can start beyond the lateral accel limit, panda blocks those frames
+    # and the EPS faults on the missing message. wait for the driver to release the wheel
+    lat_active = CC.latActive and (self.lat_active_last or not CS.out.steeringPressed)
+
+    # safety resets to its latest measured angle until controls are allowed, so send one more inactive command to start from the same angle
+    lat_active, self.lat_active_last = lat_active and self.lat_active_last, lat_active
 
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
