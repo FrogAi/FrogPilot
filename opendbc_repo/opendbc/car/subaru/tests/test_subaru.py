@@ -1,10 +1,12 @@
 import itertools
 import unittest
 
-from opendbc.car import structs
+from opendbc.can import CANPacker
+from opendbc.car import Bus, structs
 from opendbc.car.fw_versions import match_fw_to_car
 from opendbc.car.subaru.fingerprints import FW_VERSIONS
-from opendbc.car.subaru.values import GLOBAL_ES_ADDR, SubaruFlags, match_fw_to_car_fuzzy
+from opendbc.car.subaru.interface import CarInterface
+from opendbc.car.subaru.values import CAR, DBC, GLOBAL_ES_ADDR, CanBus, SubaruFlags, match_fw_to_car_fuzzy
 Ecu = structs.CarParams.Ecu
 
 
@@ -50,3 +52,18 @@ class TestSubaruFingerprint(unittest.TestCase):
           # only Gen2 cars may miss their steering
           can_miss = ecu[0] == Ecu.eps and platform.config.flags & SubaruFlags.GLOBAL_GEN2
           assert match_fw_to_car_fuzzy(live_fw | {ecu[1:]: set()}, "", FW_VERSIONS) == ({platform} if can_miss else set())
+
+
+class TestSubaruCruise(unittest.TestCase):
+  def test_braking_at_a_stop(self):
+    # ES_Brake can stay high, ES_Status falls
+    for platform, bus in ((CAR.SUBARU_CROSSTREK_2025, CanBus.alt), (CAR.SUBARU_FORESTER_2022, CanBus.camera)):
+      for es_brake, es_status in ((1, 0), (0, 1)):
+        with self.subTest(platform=platform, es_status=es_status):
+          CI = CarInterface(CarInterface.get_non_essential_params(platform))
+          packer = CANPacker(DBC[platform][Bus.pt])
+          CI.update([])
+
+          CS = CI.update([(0, [packer.make_can_msg("ES_Brake", bus, {"Cruise_Activated": es_brake}),
+                               packer.make_can_msg("ES_Status", bus, {"Cruise_Activated": es_status})])])
+          assert CS.cruiseState.enabled == bool(es_status)
