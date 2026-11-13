@@ -129,6 +129,16 @@ class CarInterfaceBase(ABC):
   def apply(self, c: structs.CarControl, now_nanos: int | None = None) -> tuple[structs.CarControl.Actuators, list[CanData]]:
     if now_nanos is None:
       now_nanos = int(time.monotonic() * 1e9)
+
+    # the driver can press the gas after openpilot made this command. safety then blocks its gas and brakes, so send the
+    # one openpilot makes next, which still has the old longControlState
+    if c.longActive and self.CS.out.gasPressed:
+      c = c.as_builder()
+      c.longActive = False
+      c.actuators.accel = 0.0
+      c.cruiseControl.override = True
+      c = c.as_reader()
+
     return self.CC.update(c, self.CS, now_nanos)
 
   @staticmethod

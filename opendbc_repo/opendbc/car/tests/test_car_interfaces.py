@@ -7,7 +7,7 @@ from opendbc.car.fingerprints import FW_VERSIONS
 from opendbc.car.fw_versions import FW_QUERY_CONFIGS
 from opendbc.car.interfaces import CarInterfaceBase, get_interface_attr
 from opendbc.car.values import PLATFORMS
-from opendbc.testing import Fuzzy, fuzzy_test
+from opendbc.testing import Fuzzy, fuzzy_test, parameterized
 
 ALL_ECUS = tuple(sorted({ecu for ecus in FW_VERSIONS.values() for ecu in ecus} |
                         {ecu for config in FW_QUERY_CONFIGS.values() for ecu in config.extra_ecus}))
@@ -124,6 +124,24 @@ class TestCarInterfaces(unittest.TestCase):
     ret = get_interface_attr('FINGERPRINTS', ignore_none=True)
     none_brands_in_ret = none_brands.intersection(ret)
     assert len(none_brands_in_ret) == 0, f'Brands with None values in ignore_none=True result: {none_brands_in_ret}'
+
+  @parameterized("car_name", ["CHEVROLET_BOLT_EUV", "HYUNDAI_SONATA", "RIVIAN_R1", "TESLA_MODEL_3"])
+  def test_gas_pressed_since_command(self, car_name):
+    # a command made before the driver pressed the gas has to go out as the first one openpilot makes once it has seen the press
+    CarInterface = interfaces[car_name]
+    before = structs.CarControl(enabled=True, longActive=True, actuators={"accel": -1., "longControlState": "stopping"}).as_reader()
+    after = structs.CarControl(enabled=True, actuators={"longControlState": "stopping"}, cruiseControl={"override": True}).as_reader()
+    for gas_pressed in (False, True):
+      sent = []
+      for CC in (before, after):
+        CP = CarInterface.get_non_essential_params(car_name)
+        CP.openpilotLongitudinalControl = True
+        car_interface = CarInterface(CP)
+        car_interface.update([])
+        car_interface.CS.out = structs.CarState(gasPressed=gas_pressed).as_reader()
+        sent.append(car_interface.apply(CC, 0)[1])
+
+      assert (sent[0] == sent[1]) == gas_pressed
 
 
 for car_name in sorted(PLATFORMS):
