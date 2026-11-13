@@ -203,3 +203,21 @@ class TestCarInterfaces:
       CS = car_interface.update(car.CarControl.new_message(), [can_list_to_can_capnp([packer.make_can_msg(message, 0, {signal: active})])])
 
       assert ("espActive" in [str(event.name) for event in CS.events]) == active
+
+  @parameterized.expand([("CHEVROLET_BOLT_EUV",), ("HYUNDAI_SONATA",), ("RIVIAN_R1",), ("TESLA_MODEL_3",)])
+  def test_gas_pressed_since_command(self, car_name):
+    # a command made before the driver pressed the gas has to go out as the first one openpilot makes once it has seen the press
+    CarInterface, CarController, CarState = interfaces[car_name]
+    before = car.CarControl.new_message(enabled=True, longActive=True, actuators={"accel": -1., "longControlState": "stopping"}).as_reader()
+    after = car.CarControl.new_message(enabled=True, actuators={"longControlState": "stopping"}, cruiseControl={"override": True}).as_reader()
+    for gas_pressed in (False, True):
+      sent = []
+      for CC in (before, after):
+        CP = CarInterface.get_non_essential_params(car_name)
+        CP.openpilotLongitudinalControl = True
+        car_interface = CarInterface(CP, CarController, CarState)
+        car_interface.update(CC, [])
+        car_interface.CS.out = car.CarState.new_message(gasPressed=gas_pressed).as_reader()
+        sent.append(car_interface.apply(CC, 0)[1])
+
+      assert (sent[0] == sent[1]) == gas_pressed
