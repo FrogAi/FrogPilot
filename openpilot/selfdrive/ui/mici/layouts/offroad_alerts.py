@@ -350,6 +350,8 @@ class MiciOffroadAlerts(NavScroller):
       alert_item = AlertItem(alert_data)
       if key == "Offroad_ExcessiveActuation":
         alert_item.set_click_callback(self._confirm_uninstall)
+      elif key == "Offroad_ConnectivityNeeded":
+        alert_item.set_click_callback(self._confirm_snooze)
       self.alert_items.append(alert_item)
       self._scroller.add_widget(alert_item)
 
@@ -357,6 +359,10 @@ class MiciOffroadAlerts(NavScroller):
     icon = gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64)
     gui_app.push_widget(BigConfirmationDialog("slide to\nuninstall", icon, lambda: self.params.put_bool("DoUninstall", True, block=True),
                                               exit_on_confirm=False))
+
+  def _confirm_snooze(self):
+    icon = gui_app.texture("icons_mici/alerts_bell.png", 64, 64)
+    gui_app.push_widget(BigConfirmationDialog("slide to\nsnooze update", icon, lambda: self.params.put_bool("SnoozeUpdate", True)))
 
   def _params_worker(self):
     drop_realtime()
