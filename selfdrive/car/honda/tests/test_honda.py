@@ -14,6 +14,7 @@ from openpilot.selfdrive.car.honda.carstate import CarState, get_can_messages
 from openpilot.selfdrive.car.honda.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.honda.hondacan import CanBus, create_brake_command
 from openpilot.selfdrive.car.honda.interface import CarInterface
+from openpilot.selfdrive.car.honda.radar_interface import RadarInterface
 from openpilot.selfdrive.car.honda.values import CAR, DBC, CruiseButtons, HondaFlags, HONDA_BOSCH_RADARLESS
 from openpilot.selfdrive.car.vin import VIN_UNKNOWN
 from openpilot.selfdrive.controls.lib.events import get_display_speed
@@ -503,6 +504,28 @@ class TestHondaOwnCruise:
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=True)
 
     assert not CP.openpilotLongitudinalControl
+
+
+class TestHondaRadarInterface:
+  def test_nidec_radar_state(self):
+    CP = CarInterface.get_non_essential_params(CAR.HONDA_ODYSSEY)
+    RI = RadarInterface(CP)
+    packer = CANPacker(DBC[CP.carFingerprint]["radar"])
+    tracks = [packer.make_can_msg(address, 1, {"LONG_DIST": 255.5}) for address in (*range(0x430, 0x43A), *range(0x440, 0x446))]
+
+    for radar_state, errors in (
+      (0x79, []),
+      (0x68, ["radarUnavailableTemporary"]),
+      (0x6E, ["radarUnavailableTemporary"]),
+      (0x79, []),
+      (0x69, ["fault", "wrongConfig"]),
+      (0x00, ["fault"]),
+      (0x79, []),
+    ):
+      state = packer.make_can_msg("RADAR_DIAGNOSTIC", 1, {"RADAR_STATE": radar_state})
+      radar_data = RI.update([can_list_to_can_capnp([state, *tracks])])
+
+      assert [str(error) for error in radar_data.errors] == errors, hex(radar_state)
 
 
 class TestHondaRadarlessBraking:
