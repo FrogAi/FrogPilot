@@ -137,6 +137,28 @@ void use_text_box(const std::function<void()> &open, const std::function<void(In
   QApplication::processEvents();
 }
 
+TEST_CASE("AdvancedNetworking: hotspot password length") {
+  WifiManager wifi(nullptr);
+  AdvancedNetworking page(nullptr, &wifi);
+
+  QString password;
+  std::function<void(InputDialog *)> type_too_much = [&](InputDialog *text_box) {
+    for (int i = 0; i < 70; i++) {
+      emit text_box->findChild<Keyboard *>()->emitKey("a");
+    }
+
+    password = text_box->text();
+  };
+
+  std::function<void()> edit_password = [&]() {
+    emit page.findChild<ButtonControl *>()->clicked();
+  };
+
+  use_text_box(edit_password, type_too_much);
+
+  REQUIRE(password.size() == 63);
+}
+
 TEST_CASE("AdvancedNetworking: metered Wi-Fi") {
   WifiManager wifi(nullptr);
   AdvancedNetworking page(nullptr, &wifi);

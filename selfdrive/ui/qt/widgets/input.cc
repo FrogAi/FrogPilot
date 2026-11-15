@@ -150,10 +150,13 @@ InputDialog::InputDialog(const QString &title, QWidget *parent, const QString &s
 }
 
 QString InputDialog::getText(const QString &prompt, QWidget *parent, const QString &subtitle,
-                             bool secret, int minLength, const QString &defaultText) {
+                             bool secret, int minLength, const QString &defaultText, int maxLength) {
   InputDialog d = InputDialog(prompt, parent, subtitle, secret);
   d.line->setText(defaultText);
   d.setMinLength(minLength);
+  if (maxLength != -1) {
+    d.line->setMaxLength(maxLength);
+  }
   const int ret = d.exec();
   return ret ? d.text() : QString();
 }
