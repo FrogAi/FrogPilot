@@ -26,6 +26,8 @@ const std::string FAKE_SPI_SERIAL(24, '0');
 
 struct FakeSpiPanda {
   bool garble_length = false;
+  bool silent = false;
+
   health_t health = {};
 
   int transfer(const spi_ioc_transfer &t);
@@ -38,7 +40,9 @@ int FakeSpiPanda::transfer(const spi_ioc_transfer &t) {
   const uint8_t *tx = (const uint8_t *)t.tx_buf;
   uint8_t *rx = (uint8_t *)t.rx_buf;
 
-  if (!response.empty()) {
+  if (silent) {
+    rx[0] = 0;
+  } else if (!response.empty()) {
     memcpy(rx, response.data(), response.size());
     if (garble_length) {
       ((spi_resp_header *)rx)->len = 0xFFFF;
@@ -60,6 +64,9 @@ int FakeSpiPanda::transfer(const spi_ioc_transfer &t) {
       health.safety_mode_pkt = ((const ControlPacket_t *)request)->param1;
     } else if (header.endpoint == 0 && request[0] == 0xd2) {
       data.assign((const char *)&health, sizeof(health));
+    } else if (header.endpoint == 0x81) {
+      // one CAN frame with no data
+      data.assign(sizeof(can_header), '\0');
     }
 
     spi_resp_header resp = {.status = SPI_ACK, .id = header.id, .len = (uint16_t)data.size()};
@@ -174,6 +181,21 @@ void PandaTest::test_can_recv(uint32_t rx_chunk_size) {
     const std::string &dat = test_data[frames[i].dat.size()];
     REQUIRE(memcmp(dat.data(), frames[i].dat.data(), dat.size()) == 0);
   }
+}
+
+TEST_CASE("CAN received after a failed SPI send") {
+  fake_spi_panda = {};
+  Panda panda(FAKE_SPI_SERIAL);
+
+  MessageBuilder msg;
+  capnp::List<cereal::CanData>::Builder can_list = msg.initEvent().initSendcan(1);
+  fake_spi_panda.silent = true;
+  panda.can_send(can_list.asReader());
+  fake_spi_panda.silent = false;
+
+  std::vector<can_frame> frames;
+  REQUIRE(panda.can_receive(frames));
+  REQUIRE(frames.size() == 1);
 }
 
 TEST_CASE("garbled SPI answer length") {

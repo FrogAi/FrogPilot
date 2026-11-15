@@ -208,15 +208,15 @@ void can_recv_thread(std::vector<Panda *> pandas) {
   std::vector<can_frame> raw_can_data;
 
   while (!do_exit && check_all_connected(pandas)) {
-    bool comms_healthy = true;
+    bool valid = true;
     raw_can_data.clear();
     for (const auto& panda : pandas) {
-      comms_healthy &= panda->can_receive(raw_can_data);
+      valid &= panda->can_receive(raw_can_data);
     }
 
     MessageBuilder msg;
     auto evt = msg.initEvent();
-    evt.setValid(comms_healthy);
+    evt.setValid(valid);
     auto canData = evt.initCan(raw_can_data.size());
     for (uint i = 0; i<raw_can_data.size(); i++) {
       canData[i].setAddress(raw_can_data[i].address);
@@ -303,10 +303,6 @@ std::optional<bool> send_panda_states(PubMaster *pm, const std::vector<Panda *> 
       panda->set_safety_model(cereal::CarParams::SafetyModel::NO_OUTPUT);
     }
 
-    if (!panda->comms_healthy()) {
-      evt.setValid(false);
-    }
-
     auto ps = pss[i];
     ps.setVoltage(health.voltage_pkt);
     ps.setCurrent(health.current_pkt);
@@ -387,7 +383,6 @@ void send_peripheral_state(PubMaster *pm, Panda *panda) {
   // build msg
   MessageBuilder msg;
   auto evt = msg.initEvent();
-  evt.setValid(panda->comms_healthy());
 
   auto ps = evt.initPeripheralState();
   ps.setPandaType(panda->hw_type);
