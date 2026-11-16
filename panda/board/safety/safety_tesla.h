@@ -13,7 +13,9 @@ static bool tesla_autopark_prev = false;
 static uint8_t tesla_get_counter(const CANPacket_t *to_push) {
   int addr = GET_ADDR(to_push);
 
-  uint8_t cnt = 0;
+  // default: 0x257, 0x118, 0x145, 0x286, 0x311
+  // Signal: DI_speedCounter, DI_systemStatusCounter, ESP_statusCounter, DI_locStatusCounter, UI_warningCounter
+  uint8_t cnt = GET_BYTE(to_push, 1) & 0x0FU;
   if (addr == 0x2b9) {
     // Signal: DAS_controlCounter
     cnt = GET_BYTE(to_push, 6) >> 5;
@@ -21,10 +23,6 @@ static uint8_t tesla_get_counter(const CANPacket_t *to_push) {
   if (addr == 0x488) {
     // Signal: DAS_steeringControlCounter
     cnt = GET_BYTE(to_push, 2) & 0x0FU;
-  }
-  if ((addr == 0x257) || (addr == 0x118) || (addr == 0x145) || (addr == 0x286) || (addr == 0x311)) {
-    // Signal: DI_speedCounter, DI_systemStatusCounter, ESP_statusCounter, DI_locStatusCounter, UI_warningCounter
-    cnt = GET_BYTE(to_push, 1) & 0x0FU;
   }
   if (addr == 0x155) {
     // Signal: ESP_wheelRotationCounter
@@ -38,7 +36,9 @@ static uint8_t tesla_get_counter(const CANPacket_t *to_push) {
 }
 
 static int tesla_get_checksum_byte(const int addr) {
-  int checksum_byte = -1;
+  // default: 0x257, 0x118, 0x145, 0x286, 0x311
+  // Signal: DI_speedChecksum, DI_systemStatusChecksum, ESP_statusChecksum, DI_locStatusChecksum, UI_warningChecksum
+  int checksum_byte = 0;
   if ((addr == 0x370) || (addr == 0x2b9) || (addr == 0x155)) {
     // Signal: EPAS3S_sysStatusChecksum, DAS_controlChecksum, ESP_wheelRotationChecksum
     checksum_byte = 7;
@@ -47,35 +47,22 @@ static int tesla_get_checksum_byte(const int addr) {
     // Signal: DAS_steeringControlChecksum
     checksum_byte = 3;
   }
-  if ((addr == 0x257) || (addr == 0x118) || (addr == 0x145) || (addr == 0x286) || (addr == 0x311)) {
-    // Signal: DI_speedChecksum, DI_systemStatusChecksum, ESP_statusChecksum, DI_locStatusChecksum, UI_warningChecksum
-    checksum_byte = 0;
-  }
   return checksum_byte;
 }
 
 static uint32_t tesla_get_checksum(const CANPacket_t *to_push) {
-  uint8_t chksum = 0;
-  int checksum_byte = tesla_get_checksum_byte(GET_ADDR(to_push));
-  if (checksum_byte != -1) {
-    chksum = GET_BYTE(to_push, checksum_byte);
-  }
-  return chksum;
+  return GET_BYTE(to_push, tesla_get_checksum_byte(GET_ADDR(to_push)));
 }
 
 static uint32_t tesla_compute_checksum(const CANPacket_t *to_push) {
-  unsigned int addr = GET_ADDR(to_push);
-
-  uint8_t chksum = 0;
+  int addr = GET_ADDR(to_push);
+  int len = GET_LEN(to_push);
   int checksum_byte = tesla_get_checksum_byte(addr);
 
-  if (checksum_byte != -1) {
-    chksum = (uint8_t)((addr & 0xFFU) + ((addr >> 8) & 0xFFU));
-    int len = GET_LEN(to_push);
-    for (int i = 0; i < len; i++) {
-      if (i != checksum_byte) {
-        chksum += GET_BYTE(to_push, i);
-      }
+  uint8_t chksum = (uint8_t)(addr) + (uint8_t)((unsigned int)(addr) >> 8U);
+  for (int i = 0; i < len; i++) {
+    if (i != checksum_byte) {
+      chksum += GET_BYTE(to_push, i);
     }
   }
   return chksum;
