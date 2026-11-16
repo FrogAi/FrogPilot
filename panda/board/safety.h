@@ -888,12 +888,12 @@ bool steer_curvature_cmd_checks(int desired_curvature, int steer_power, bool ste
 
   if (controls_allowed && steer_control_enabled) {
     // *** absolute curvature cap ***
-    violation |= max_limit_check(desired_curvature, limits.max_curvature, -limits.max_curvature);
+    const bool curvature_limit_violation = max_limit_check(desired_curvature, limits.max_curvature, -limits.max_curvature);
 
     // *** ISO lateral accel limit ***
     const float max_curvature = MAX_LATERAL_ACCEL / (fudged_speed * fudged_speed);
     const int max_curvature_can = (max_curvature * limits.curvature_to_can) + 1.;
-    violation |= max_limit_check(desired_curvature, max_curvature_can, -max_curvature_can);
+    const bool lateral_accel_violation = max_limit_check(desired_curvature, max_curvature_can, -max_curvature_can);
 
     // *** ISO lateral jerk limit ***
     const float max_curvature_rate_sec = MAX_LATERAL_JERK / (fudged_speed * fudged_speed);
@@ -902,23 +902,23 @@ bool steer_curvature_cmd_checks(int desired_curvature, int steer_power, bool ste
 
     const int highest_desired_curvature = curvature_state.desired_last + max_curvature_delta_can;
     const int lowest_desired_curvature = curvature_state.desired_last - max_curvature_delta_can;
-    violation |= max_limit_check(desired_curvature, highest_desired_curvature, lowest_desired_curvature);
+    const bool rate_violation = max_limit_check(desired_curvature, highest_desired_curvature, lowest_desired_curvature);
 
     // *** real time rate limit check ***
-    violation |= rt_curvature_rate_limit_check(limits);
+    const bool rt_violation = rt_curvature_rate_limit_check(limits);
+    violation = curvature_limit_violation || lateral_accel_violation || rate_violation || rt_violation;
   }
   curvature_state.desired_last = desired_curvature;
 
   // Curvature must be 0 while not steering
-  if (!steer_control_enabled) {
-    violation |= desired_curvature != 0;
-  }
+  const bool inactive_curvature_violation = !steer_control_enabled && (desired_curvature != 0);
 
   // *** steer power check ***
   // allow power winddown after disengage to prevent EPS fault
-  violation |= max_limit_check(steer_power, limits.max_steer_power, 0);
-  violation |= (steer_power != 0) && !steer_control_enabled;
-  violation |= !controls_allowed && (steer_power != 0) && (steer_power >= curvature_state.steer_power_last);
+  const bool steer_power_violation = max_limit_check(steer_power, limits.max_steer_power, 0);
+  const bool inactive_power_violation = (steer_power != 0) && !steer_control_enabled;
+  const bool power_winddown_violation = !controls_allowed && (steer_power != 0) && (steer_power >= curvature_state.steer_power_last);
+  violation = violation || inactive_curvature_violation || steer_power_violation || inactive_power_violation || power_winddown_violation;
   curvature_state.steer_power_last = steer_power;
 
   if (violation) {
