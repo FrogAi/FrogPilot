@@ -321,6 +321,7 @@ class TestToyotaLongitudinal:
     CP = CarInterface.get_params(CAR.TOYOTA_RAV4_TSS2, gen_empty_fingerprint(), [car.CarParams.CarFw(ecu=Ecu.hybrid)], False, False)
 
     assert CP.flags & ToyotaFlags.HYBRID
+    assert CP.longitudinalActuatorDelay == pytest.approx(0.15)
 
   @parameterized.expand([(CAR.TOYOTA_RAV4,), (CAR.TOYOTA_RAV4_TSS2,)])
   def test_long_control(self, platform):
