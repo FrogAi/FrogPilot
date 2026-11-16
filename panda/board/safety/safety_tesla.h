@@ -95,6 +95,17 @@ static bool tesla_get_quality_flag_valid(const CANPacket_t *to_push) {
   return valid;
 }
 
+// latch a stock feature on its rising edge, unless it starts while engaged
+static void tesla_latch_rising_edge(bool now, bool *prev, bool *latched, bool engaged) {
+  if (now && !*prev && !engaged) {
+    *latched = true;
+  }
+  if (!now) {
+    *latched = false;
+  }
+  *prev = now;
+}
+
 static void tesla_rx_hook(const CANPacket_t *to_push) {
   int bus = GET_BUS(to_push);
   int addr = GET_ADDR(to_push);
@@ -146,14 +157,7 @@ static void tesla_rx_hook(const CANPacket_t *to_push) {
                                 (autopark_state == 4) ||  // COMPLETE
                                 (autopark_state == 9);    // SELFPARK_STARTED
 
-      // Only consider rising edges while controls are not allowed
-      if (tesla_autopark_now && !tesla_autopark_prev && !cruise_engaged_prev) {
-        tesla_autopark = true;
-      }
-      if (!tesla_autopark_now) {
-        tesla_autopark = false;
-      }
-      tesla_autopark_prev = tesla_autopark_now;
+      tesla_latch_rising_edge(tesla_autopark_now, &tesla_autopark_prev, &tesla_autopark, cruise_engaged_prev);
 
       // Cruise state
       int cruise_state = (GET_BYTE(to_push, 1) >> 4) & 0x07U;
@@ -184,14 +188,7 @@ static void tesla_rx_hook(const CANPacket_t *to_push) {
       int steering_control_type = GET_BYTE(to_push, 2) >> 5;  // DAS_steeringControlType
       bool tesla_stock_lkas_now = steering_control_type == 2;  // "LANE_KEEP_ASSIST"
 
-      // Only consider rising edges while controls are not allowed
-      if (tesla_stock_lkas_now && !tesla_stock_lkas_prev && !controls_allowed) {
-        tesla_stock_lkas = true;
-      }
-      if (!tesla_stock_lkas_now) {
-        tesla_stock_lkas = false;
-      }
-      tesla_stock_lkas_prev = tesla_stock_lkas_now;
+      tesla_latch_rising_edge(tesla_stock_lkas_now, &tesla_stock_lkas_prev, &tesla_stock_lkas, controls_allowed);
     }
   }
 
