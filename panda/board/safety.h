@@ -745,7 +745,8 @@ bool rt_angle_rate_limit_check(const SteeringLimits limits) {
   uint32_t ts = microsecond_timer_get();
 
   // *** angle real time rate limit check ***
-  int max_rt_msgs = ((float)limits.frequency * MAX_RT_INTERVAL / 1e6 * 1.2) + 1;  // 1.2x buffer
+  // max messages per MAX_RT_INTERVAL at a frequency, with a 1.2x buffer
+  int max_rt_msgs = ((float)limits.frequency * MAX_RT_INTERVAL / 1e6 * 1.2) + 1;
   if ((int)rt_angle_msgs > max_rt_msgs) {
     violation = true;
   }
@@ -838,12 +839,18 @@ bool steer_angle_cmd_checks_vm(int desired_angle, bool steer_control_enabled, co
   return violation;
 }
 
+// max messages per MAX_RT_INTERVAL at a frequency, with a 1.2x buffer
+int rt_max_msgs(const uint32_t frequency) {
+  const float max_rt_msgs = ((((float)frequency * (float)MAX_RT_INTERVAL) / 1e6) * 1.2) + 1.;
+  return (int)max_rt_msgs;
+}
+
 bool rt_curvature_rate_limit_check(const CurvatureSteeringLimits limits) {
   bool violation = false;
   uint32_t ts = microsecond_timer_get();
 
   // *** curvature real time rate limit check ***
-  int max_rt_msgs = ((float)limits.frequency * MAX_RT_INTERVAL / 1e6 * 1.2) + 1;  // 1.2x buffer
+  int max_rt_msgs = rt_max_msgs(limits.frequency);
   uint32_t rt_msgs = curvature_state.rt_msgs + curvature_state.rt_msgs_prev;
   if ((int)rt_msgs > max_rt_msgs) {
     violation = true;
