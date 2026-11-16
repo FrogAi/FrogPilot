@@ -49,6 +49,8 @@ class RivianSafetyFlags(IntFlag):
 
 
 class CAR(Platforms):
+  config: RivianPlatformConfig
+
   RIVIAN_R1 = RivianPlatformConfig(
     [
       RivianCarDocs("Rivian R1S 2022-24", video_link="https://youtu.be/dflSSGQwYNc",

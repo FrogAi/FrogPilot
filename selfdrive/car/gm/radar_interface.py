@@ -36,9 +36,7 @@ def create_radar_can_parser(car_fingerprint):
 class RadarInterface(RadarInterfaceBase):
   def __init__(self, CP):
     super().__init__(CP)
-
     self.rcp = None if CP.radarUnavailable else create_radar_can_parser(CP.carFingerprint)
-
     self.trigger_msg = LAST_RADAR_MSG
     self.updated_messages = set()
     self.radar_ts = CP.radarTimeStep
@@ -80,7 +78,7 @@ class RadarInterface(RadarInterfaceBase):
       cpt = self.rcp.vl[ii]
       # Zero distance means it's an empty target slot
       if cpt['TrkRange'] > 0.0:
-        targetId = cpt['TrkObjectID']
+        targetId = int(cpt['TrkObjectID'])
         currentTargets.add(targetId)
         if targetId not in self.pts:
           self.pts[targetId] = car.RadarData.RadarPoint.new_message()

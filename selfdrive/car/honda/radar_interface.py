@@ -17,23 +17,19 @@ class RadarInterface(RadarInterfaceBase):
     self.track_id = 0
     self.radar_fault = False
     self.radar_wrong_config = False
-    self.radar_off_can = CP.radarUnavailable
     self.radar_ts = CP.radarTimeStep
 
     self.delay = int(round(0.1 / CP.radarTimeStep))   # 0.1s delay of radar
 
-    # Nidec
-    if self.radar_off_can:
-      self.rcp = None
-    else:
-      self.rcp = _create_nidec_can_parser(CP.carFingerprint)
+    # Nidec only. With Bosch radar we're only steering for now, so radard gets no points
+    self.rcp = None if CP.radarUnavailable else _create_nidec_can_parser(CP.carFingerprint)
     self.trigger_msg = 0x445
     self.updated_messages = set()
 
   def update(self, can_strings):
     # in Bosch radar and we are only steering for now, so sleep 0.05s to keep
     # radard at 20Hz and return no points
-    if self.radar_off_can:
+    if self.rcp is None:
       return super().update(None)
 
     vls = self.rcp.update_strings(can_strings)

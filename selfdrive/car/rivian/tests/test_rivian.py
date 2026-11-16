@@ -12,7 +12,7 @@ from openpilot.selfdrive.car.rivian.carcontroller import CarController
 from openpilot.selfdrive.car.rivian.carstate import CarState
 from openpilot.selfdrive.car.rivian.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.rivian.interface import CarInterface
-from openpilot.selfdrive.car.rivian.values import CAR, DBC, FW_QUERY_CONFIG, WMI, ModelLine, ModelYear, RivianSafetyFlags
+from openpilot.selfdrive.car.rivian.values import CAR, DBC, WMI, ModelLine, ModelYear, RivianSafetyFlags, match_fw_to_car_fuzzy
 from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_MAX
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
@@ -132,7 +132,7 @@ class TestRivianFingerprint:
                   vin[3] = "Z"
                 vin = "".join(vin)
 
-                matches = FW_QUERY_CONFIG.match_fw_to_car_fuzzy({}, vin, FW_VERSIONS)
+                matches = match_fw_to_car_fuzzy({}, vin, FW_VERSIONS)
                 should_match = year in platform.config.years and not bad
                 assert (matches == {platform}) == should_match, "Bad match"
 

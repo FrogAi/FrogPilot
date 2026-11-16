@@ -13,9 +13,7 @@ def _create_radar_can_parser(car_fingerprint):
     RADAR_A_MSGS = list(range(0x210, 0x220))
     RADAR_B_MSGS = list(range(0x220, 0x230))
 
-  msg_a_n = len(RADAR_A_MSGS)
-  msg_b_n = len(RADAR_B_MSGS)
-  messages = list(zip(RADAR_A_MSGS + RADAR_B_MSGS, [20] * (msg_a_n + msg_b_n), strict=True))
+  messages = [(addr, 20) for addr in RADAR_A_MSGS + RADAR_B_MSGS]
 
   return CANParser(DBC[car_fingerprint]['radar'], messages, 1)
 

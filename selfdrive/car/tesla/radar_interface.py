@@ -9,9 +9,6 @@ RADAR_MSG_COUNT = 80  # 40 points * 2 messages each
 
 
 def get_radar_can_parser(CP):
-  if DBC[CP.carFingerprint]['radar'] is None:
-    return None
-
   messages = [('RadarStatus', 16)]
   for i in range(RADAR_MSG_COUNT // 2):
     messages.extend([
@@ -26,14 +23,13 @@ class RadarInterface(RadarInterfaceBase):
   def __init__(self, CP):
     super().__init__(CP)
     self.updated_messages = set()
-    self.trigger_msg = RADAR_START_ADDR + RADAR_MSG_COUNT - 1
     self.track_id = 0
 
-    self.radar_off_can = CP.radarUnavailable
-    self.rcp = get_radar_can_parser(CP)
+    self.rcp = None if CP.radarUnavailable else get_radar_can_parser(CP)
+    self.trigger_msg = RADAR_START_ADDR + RADAR_MSG_COUNT - 1
 
   def update(self, can_strings):
-    if self.radar_off_can or self.rcp is None:
+    if self.rcp is None:
       return super().update(None)
 
     vls = self.rcp.update_strings(can_strings)
