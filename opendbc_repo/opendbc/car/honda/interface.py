@@ -48,7 +48,7 @@ class CarInterface(CarInterfaceBase):
       # WARNING: THIS DISABLES AEB!
       # If Bosch radarless, this blocks ACC messages from the camera
       # TODO: get radar disable working on Bosch CANFD
-      ret.alphaLongitudinalAvailable = not (ret.flags & HondaFlags.BOSCH_CANFD) and candidate not in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5)
+      ret.alphaLongitudinalAvailable = not (ret.flags & HondaFlags.BOSCH_CANFD) and candidate not in (CAR.ACURA_INTEGRA, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5)
       ret.openpilotLongitudinalControl = alpha_long and ret.alphaLongitudinalAvailable
       ret.pcmCruise = not ret.openpilotLongitudinalControl
     else:

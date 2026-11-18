@@ -169,7 +169,7 @@ class TestHondaInterface(unittest.TestCase):
         self.assertEqual(bool(CP.flags & HondaFlags.HYBRID_ALT_BRAKEHOLD), alt_brakehold)
 
   def test_keeps_its_own_cruise(self):
-    for car in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5):
+    for car in (CAR.ACURA_INTEGRA, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5):
       with self.subTest(car=car):
         CP = self.get_params(car, alpha_long=True)
         self.assertFalse(CP.alphaLongitudinalAvailable)
