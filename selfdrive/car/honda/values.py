@@ -173,6 +173,14 @@ class CAR(Platforms):
     dbc_dict('honda_nbox_2018_can_generated', None),
     flags=HondaFlags.SCM_CAR_STATE,
   )
+  HONDA_NVAN = HondaBoschPlatformConfig(
+    [
+      HondaCarDocs("Honda N-VAN 2018", "All", min_steer_speed=5.),
+    ],
+    CarSpecs(mass=950., wheelbase=2.520, steerRatio=18.64),
+    dbc_dict('honda_nbox_2018_can_generated', None),
+    flags=HondaFlags.SCM_CAR_STATE,
+  )
   HONDA_ACCORD = HondaBoschPlatformConfig(
     [
       HondaCarDocs("Honda Accord 2018-22", "All", video_link="https://www.youtube.com/watch?v=mrUwlj3Mi58", min_steer_speed=3. * CV.MPH_TO_MS,
@@ -477,6 +485,7 @@ STEER_THRESHOLD = {
   CAR.HONDA_CRV_6G: 600,
   CAR.HONDA_CITY_7G: 600,
   CAR.HONDA_NBOX_2G: 600,
+  CAR.HONDA_NVAN: 600,
 }
 
 # Parts of cars no log shows FrogPilot steering yet
@@ -527,8 +536,8 @@ FW_QUERY_CONFIG = FwQueryConfig(
     Ecu.eps: [CAR.ACURA_RDX_3G, CAR.HONDA_ACCORD, CAR.HONDA_E, CAR.HONDA_E_ADVANCE, CAR.ACURA_MDX_4G, *HONDA_BOSCH_ALT_RADAR,
               *HONDA_BOSCH_RADARLESS, *HONDA_BOSCH_CANFD],
     Ecu.vsa: [CAR.ACURA_RDX_3G, CAR.HONDA_ACCORD, CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CRV_5G, CAR.HONDA_CRV_HYBRID, CAR.HONDA_E,
-              CAR.HONDA_E_ADVANCE, CAR.HONDA_INSIGHT, CAR.HONDA_NBOX_2G, CAR.ACURA_MDX_4G, *HONDA_BOSCH_ALT_RADAR, *HONDA_BOSCH_RADARLESS,
-              *HONDA_BOSCH_CANFD],
+              CAR.HONDA_E_ADVANCE, CAR.HONDA_INSIGHT, CAR.HONDA_NBOX_2G, CAR.HONDA_NVAN, CAR.ACURA_MDX_4G, *HONDA_BOSCH_ALT_RADAR,
+              *HONDA_BOSCH_RADARLESS, *HONDA_BOSCH_CANFD],
   },
   extra_ecus=[
     (Ecu.combinationMeter, 0x18da60f1, None),

@@ -499,7 +499,7 @@ class TestHondaOdysseyRC5:
 
 
 class TestHondaOwnCruise:
-  @parameterized.expand([(CAR.ACURA_INTEGRA,), (CAR.HONDA_ODYSSEY_RC5,)])
+  @parameterized.expand([(CAR.ACURA_INTEGRA,), (CAR.HONDA_NVAN,), (CAR.HONDA_ODYSSEY_RC5,)])
   def test_experimental_long(self, candidate):
     CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=True)
 
@@ -577,7 +577,7 @@ class TestHondaRdx:
 
 
 class TestHondaRelease:
-  @parameterized.expand([(CAR.HONDA_CRV_SA,), (CAR.HONDA_FIT_4G,)])
+  @parameterized.expand([(CAR.ACURA_INTEGRA,), (CAR.HONDA_CRV_SA,), (CAR.HONDA_FIT_4G,), (CAR.HONDA_NVAN,), (CAR.HONDA_ODYSSEY_RC5,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)

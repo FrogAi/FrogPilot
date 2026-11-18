@@ -37,7 +37,7 @@ class CarInterface(CarInterfaceBase):
     ret.carName = "honda"
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.ACURA_INTEGRA, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_ODYSSEY_RC5):
+    if candidate in (CAR.ACURA_INTEGRA, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     CAN = CanBus(ret, fingerprint)
@@ -53,7 +53,7 @@ class CarInterface(CarInterfaceBase):
       # WARNING: THIS DISABLES AEB!
       # If Bosch radarless, this blocks ACC messages from the camera
       # TODO: get radar disable working on Bosch CANFD
-      ret.experimentalLongitudinalAvailable = candidate not in HONDA_BOSCH_CANFD and candidate not in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5)
+      ret.experimentalLongitudinalAvailable = candidate not in HONDA_BOSCH_CANFD and candidate not in (CAR.ACURA_INTEGRA, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5)
       ret.openpilotLongitudinalControl = experimental_long and ret.experimentalLongitudinalAvailable
       ret.pcmCruise = not ret.openpilotLongitudinalControl
     else:
@@ -202,10 +202,10 @@ class CarInterface(CarInterfaceBase):
       else:
         ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 4096], [0, 4096]]  # TODO: determine if there is a dead zone at the top end
 
-
     elif candidate == CAR.HONDA_ODYSSEY_RC5:
       ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.24], [0.08]]
       ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 4096], [0, 4096]]  # TODO: determine if there is a dead zone at the top end
+
     elif candidate == CAR.HONDA_ODYSSEY_TWN:
       ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.28], [0.08]]
       ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 32767], [0, 32767]]  # TODO: determine if there is a dead zone at the top end
@@ -247,6 +247,11 @@ class CarInterface(CarInterfaceBase):
       ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 3840], [0, 3840]]
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
+    elif candidate == CAR.HONDA_NVAN:
+      ret.steerActuatorDelay = 0.15
+      ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 4096], [0, 4096]]  # TODO: determine if there is a dead zone at the top end
+      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+
     elif candidate == CAR.HONDA_PILOT_4G_MMR:
       ret.steerActuatorDelay = 0.15
       ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 3628], [0, 3628]]
@@ -276,6 +281,7 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_NIDEC_HYBRID
     if candidate == CAR.ACURA_INTEGRA:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HONDA_NO_ENGINE_DATA
+
     # min speed to enable ACC. if car can do stop and go, then set enabling speed
     # to a negative value, so it won't matter. Otherwise, add 0.5 mph margin to not
     # conflict with PCM acc
