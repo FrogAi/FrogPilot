@@ -181,6 +181,7 @@ class TestRivianState:
     ("EPAS_AdasStatus", 0, {"EPAS_EacErrorCode": 1}, "steerFaultTemporary", True),
     ("EPAS_AdasStatus", 0, {"EPAS_InternalSas": -45.2}, "steeringAngleDeg", -45.2),
     ("EPAS_SystemStatus", 0, {"EPAS_TorsionBarTorque": -1.5}, "steeringTorque", -1.5),
+    ("EPAS_SystemStatus", 0, {"H_CAN_EPSS_ToiFlt": 1}, "steerFaultTemporary", True),
     ("IndicatorLights", 1, DOORS_CLOSED, "doorOpen", False),
     ("IndicatorLights", 1, {**DOORS_CLOSED, "RearPassengerDoor": 1}, "doorOpen", True),
     ("IndicatorLights", 1, {"TurnLightLeft": 1}, "leftBlinker", True),
