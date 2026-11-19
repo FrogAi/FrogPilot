@@ -87,7 +87,16 @@ class CarState(CarStateBase):
     ret.wheelSpeeds = self.get_wheel_speeds(*wheel_speeds)
     ret.vEgoRaw = mean([ret.wheelSpeeds.fl, ret.wheelSpeeds.fr, ret.wheelSpeeds.rl, ret.wheelSpeeds.rr])
     ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
-    ret.vEgoCluster = ret.vEgo * 1.015  # minimum of all the cars
+
+    # the meter sends its calibration every 5 to 10 seconds, use the 1.015 estimate until then
+    if cp.ts_nanos["MET1S11"]["TOLER_A"] != 0:
+      # the meter's input speed
+      meter_speed = cp.vl["SPEED_2" if self.CP.flags & ToyotaFlags.SECOC.value else "SPEED"]["SPEED"]
+
+      # the speedometer steps up 1.1 mph past its number and down 0.5 under it, so shift the hysteresis down by its gap
+      ret.vEgoCluster = (meter_speed * cp.vl["MET1S11"]["TOLER_A"] + cp.vl["MET1S11"]["TOLER_B"]) * CV.KPH_TO_MS - self.cluster_speed_hyst_gap
+    else:
+      ret.vEgoCluster = ret.vEgo * 1.015  # minimum of all the cars
 
     # moving if any wheel turns, either way, like the safety
     ret.standstill = all(abs(speed) < 1e-3 for speed in wheel_speeds)
@@ -205,6 +214,8 @@ class CarState(CarStateBase):
       ("PCM_CRUISE", 33),
       ("PCM_CRUISE_SM", 1),
       ("STEER_TORQUE_SENSOR", 50),
+      ("MET1S11", 0),
+      ("SPEED_2" if CP.flags & ToyotaFlags.SECOC.value else "SPEED", 0),
     ]
 
     if CP.flags & ToyotaFlags.SECOC.value:
