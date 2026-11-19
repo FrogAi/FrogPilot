@@ -85,7 +85,7 @@ class QRScannerDialog(NavWidget):
     super()._update_state()
 
     now = rl.get_time()
-    if self._detected or not self._camera_view.frame or now < self._invalid_code_until:
+    if self._detected or self.is_dismissing or not self._camera_view.frame or now < self._invalid_code_until:
       return
 
     if self._scan_thread is not None:
