@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import dataclasses
 import os
 import signal
 import unittest
@@ -7,6 +8,7 @@ import unittest
 from opendbc.car.structs import car
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.common.params import Params
+from openpilot.common.version import RELEASE_BRANCHES
 import openpilot.system.manager.manager as manager
 from openpilot.system.manager import process
 from openpilot.system.manager.process_config import managed_processes, procs
@@ -41,6 +43,16 @@ class TestManager(OpenpilotTestCase):
         assert params.get(k) == default_value
     assert params.get("OpenpilotEnabledToggle")
     assert params.get("RouteCount") == 0
+
+  def test_release_turns_off_navigation(self, mocker):
+    params = Params()
+    params.put_bool("NavigationEnabled", True, block=True)
+    release = dataclasses.replace(manager.get_build_metadata(), channel=RELEASE_BRANCHES[0])
+    mocker.patch.object(manager, "get_build_metadata", return_value=release)
+
+    os.environ['PREPAREONLY'] = '1'
+    manager.main()
+    assert not params.get_bool("NavigationEnabled")
 
   def test_ui_restarts_after_crash(self, mocker):
     ui = managed_processes["ui"]
