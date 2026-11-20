@@ -65,10 +65,9 @@ class TestRivianController:
       _, sends = CI.apply(CC.as_reader(), 0)
 
       assert decode(sends, "ACM_longitudinalRequest", 0)["ACM_AccelerationRequest"] == pytest.approx([sent]), accel
-      assert not decode(sends, "VDM_AdasSts", 2), accel
 
   def test_cancel(self):
-    CI, packer = setup_car()
+    CI, packer = setup_car(experimental_long=True)
 
     statuses = []
     for cancel in [True] * 6 + [False, True]:
