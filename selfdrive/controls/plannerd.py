@@ -18,7 +18,7 @@ def publish_ui_plan(sm, pm, longitudinal_planner):
   pm.send('uiPlan', ui_send)
 
 def plannerd_thread():
-  config_realtime_process(5, Priority.CTRL_LOW)
+  config_realtime_process(6, Priority.CTRL_LOW)
 
   cloudlog.info("plannerd is waiting for CarParams")
   params = Params()
