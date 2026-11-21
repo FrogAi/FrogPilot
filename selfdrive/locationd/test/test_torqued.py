@@ -28,6 +28,26 @@ def points_after(active_until=END, calibrated=True, delay=0.3, hands_off_until=E
   return estimator.filtered_points.get_points()
 
 
+def learned_factor(candidate, strength):
+  estimator = TorqueEstimator(CarInterface.get_non_essential_params(candidate))
+  location = {"angularVelocityCalibrated": {"valid": True}, "inputsOK": True, "orientationNED": {"value": [0., 0., 0.]}, "posenetOK": True, "sensorsOK": True}
+
+  steers = np.repeat([-0.35, -0.25, -0.15, -0.05, 0.05, 0.15, 0.25, 0.35], 600)
+  for t, steer in enumerate([0.] * estimator.hist_len + list(steers)):
+    t *= DT_MDL
+    location["angularVelocityCalibrated"]["value"] = [0., 0., float(strength * steer / 25.)]
+
+    estimator.handle_log(t, "carControl", car.CarControl.new_message(latActive=True))
+    estimator.handle_log(t, "carOutput", car.CarOutput.new_message(actuatorsOutput={"steer": -float(steer)}))
+    estimator.handle_log(t, "carState", car.CarState.new_message(vEgo=25.))
+    estimator.handle_log(t, "liveLocationKalman", log.LiveLocationKalman.new_message(**location))
+
+  for _ in range(3000):
+    msg = estimator.get_msg()
+
+  return msg.liveTorqueParameters.latAccelFactorFiltered / estimator.offline_latAccelFactor
+
+
 class TestTorqued:
   @pytest.mark.parametrize("flag", ["calibrated", "inputsOK", "posenetOK", "sensorsOK"])
   def test_bad_reading(self, flag):
@@ -57,6 +77,14 @@ class TestTorqued:
 
   def test_learned_delay(self):
     assert points_after(delay=0.6)[0][0] == pytest.approx(0.015 * (END - 0.6), abs=1e-4)
+
+  @pytest.mark.parametrize("candidate, strength, low, high", [
+    (CAR.TOYOTA_COROLLA_TSS2, 3.2, 1., 1.),
+    (CAR.TOYOTA_RAV4_TSS2, 3., 1.35, 1.54),
+    (CAR.TOYOTA_RAV4_TSS2_2022, 5., 1.35, 1.6),
+  ])
+  def test_learned_factor(self, candidate, strength, low, high):
+    assert low <= learned_factor(candidate, strength) <= high
 
   def test_no_gps(self):
     assert len(points_after()) == 1
