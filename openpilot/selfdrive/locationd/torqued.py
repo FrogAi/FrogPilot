@@ -6,6 +6,7 @@ from collections import deque, defaultdict
 import openpilot.cereal.messaging as messaging
 from openpilot.cereal import log
 from opendbc.car.structs import car
+from opendbc.car.toyota.values import CAR as TOYOTA
 from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.common.params import Params
 from openpilot.common.realtime import config_realtime_process, DT_MDL
@@ -23,12 +24,14 @@ MIN_VEL = 15  # m/s
 FRICTION_FACTOR = 1.5  # ~85% of data coverage
 FACTOR_SANITY = 0.3
 FACTOR_SANITY_QLOG = 0.5
+FACTOR_SANITY_MAX_RAV4 = 0.6
 FRICTION_SANITY = 0.5
 FRICTION_SANITY_QLOG = 0.8
 STEER_MIN_THRESHOLD = 0.02
 MIN_FILTER_DECAY = 50
 MAX_FILTER_DECAY = 250
 LAT_ACC_THRESHOLD = 1
+LAT_ACC_THRESHOLD_RAV4 = 2.0
 STEER_BUCKET_BOUNDS = [(-0.5, -0.3), (-0.3, -0.2), (-0.2, -0.1), (-0.1, 0), (0, 0.1), (0.1, 0.2), (0.2, 0.3), (0.3, 0.5)]
 MIN_BUCKET_POINTS = np.array([100, 300, 500, 500, 500, 500, 300, 100])
 MIN_ENGAGE_BUFFER = 2  # secs
@@ -75,6 +78,14 @@ class TorqueEstimator(ParameterEstimator):
     self.resets = 0.0
     self.use_params = CP.brand in ALLOWED_CARS and CP.lateralTuning.which() == 'torque'
 
+    # Releases leave it out, since no log shows a strong-steering RAV4 holding its lane with it
+    if CP.carFingerprint in (TOYOTA.TOYOTA_RAV4_TSS2, TOYOTA.TOYOTA_RAV4_TSS2_2022) and not Params().get_bool("IsReleaseBranch"):
+      self.max_lat_acc = LAT_ACC_THRESHOLD_RAV4
+      factor_sanity_max = FACTOR_SANITY_MAX_RAV4
+    else:
+      self.max_lat_acc = LAT_ACC_THRESHOLD
+      factor_sanity_max = self.factor_sanity
+
     if CP.lateralTuning.which() == 'torque':
       self.offline_friction = CP.lateralTuning.torque.friction
       self.offline_latAccelFactor = CP.lateralTuning.torque.latAccelFactor
@@ -91,7 +102,7 @@ class TorqueEstimator(ParameterEstimator):
     }
     self.decay = MIN_FILTER_DECAY
     self.min_lataccel_factor = (1.0 - self.factor_sanity) * self.offline_latAccelFactor
-    self.max_lataccel_factor = (1.0 + self.factor_sanity) * self.offline_latAccelFactor
+    self.max_lataccel_factor = (1.0 + factor_sanity_max) * self.offline_latAccelFactor
     self.min_friction = (1.0 - self.friction_sanity) * self.offline_friction
     self.max_friction = (1.0 + self.friction_sanity) * self.offline_friction
 
@@ -108,7 +119,7 @@ class TorqueEstimator(ParameterEstimator):
         if self.get_restore_key(cache_CP, cache_ltp.version) == self.get_restore_key(CP, VERSION):
           if cache_ltp.valid:
             initial_params = {
-              'latAccelFactor': cache_ltp.latAccelFactorFiltered,
+              'latAccelFactor': min(cache_ltp.latAccelFactorFiltered, self.max_lataccel_factor),
               'latAccelOffset': cache_ltp.latAccelOffsetFiltered,
               'frictionCoefficient': cache_ltp.frictionCoefficientFiltered
             }
@@ -200,7 +211,7 @@ class TorqueEstimator(ParameterEstimator):
         steer = np.interp(t, self.raw_points['carOutput_t'], self.raw_points['steer_torque']).item()
         lateral_acc = (vego * yaw_rate) - (np.sin(roll) * ACCELERATION_DUE_TO_GRAVITY).item()
         if all(lat_active) and not any(steer_override) and (vego > MIN_VEL) and (abs(steer) > STEER_MIN_THRESHOLD):
-          if abs(lateral_acc) <= LAT_ACC_THRESHOLD:
+          if abs(lateral_acc) <= self.max_lat_acc:
             self.filtered_points.add_point(steer, lateral_acc)
 
           if self.track_all_points:
