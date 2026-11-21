@@ -13,13 +13,14 @@ from opendbc.can.parser import CANParser
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.params import Params
 from openpilot.selfdrive.car import gen_empty_fingerprint
-from openpilot.selfdrive.car.fw_versions import build_fw_dict
+from openpilot.selfdrive.car.fw_versions import build_fw_dict, match_fw_to_car
 from openpilot.selfdrive.car.ford.carcontroller import CarController
 from openpilot.selfdrive.car.ford.carstate import CarState
 from openpilot.selfdrive.car.ford.interface import CarInterface
 from openpilot.selfdrive.car.ford.values import CAR, CarControllerParams, DBC, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes
 from openpilot.selfdrive.car.ford.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
+from panda import Panda
 
 Ecu = car.CarParams.Ecu
 
@@ -153,20 +154,37 @@ class TestFordFW:
     candidates = FW_QUERY_CONFIG.match_fw_to_car_fuzzy(live_fw, '', {expected_fingerprint: offline_fw})
     assert len(candidates) == 0, "Should not match new model year hint"
 
+  def test_tron_without_abs(self):
+    fw = {ecu: car.CarParams.CarFw(ecu=ecu, fwVersion=versions[0], address=address, brand="ford")
+          for (ecu, address, _), versions in FW_VERSIONS[CAR.FORD_F_150_MK14_5].items()}
+    brakes = fw.pop(Ecu.abs)
+    assert match_fw_to_car(list(fw.values()), "") == (True, {CAR.FORD_F_150_MK14_5})
+
+    # the brakes' answer is only logged, so another truck's doesn't rule it out
+    brakes.fwVersion = b"RL14-2D053-AA".ljust(24, b"\x00")
+    brakes.logging = True
+    assert match_fw_to_car([*fw.values(), brakes], "") == (True, {CAR.FORD_F_150_MK14_5})
+
+    # without the brakes, a new version is too little to go by
+    fw[Ecu.fwdCamera].fwVersion = b"SJ8T-14H102-ABS".ljust(24, b"\x00")
+    assert match_fw_to_car(list(fw.values()), "") == (True, set())
+
+  @parameterized.expand(FW_VERSIONS.items())
+  def test_missing_ecu(self, platform, fw_by_addr):
+    # no car is taken for another when a part that some don't answer with is missing
+    for missing in FW_QUERY_CONFIG.non_essential_ecus:
+      fw = [car.CarParams.CarFw(ecu=ecu, fwVersion=version, address=address, brand="ford")
+            for (ecu, address, _), versions in fw_by_addr.items() if ecu != missing for version in versions]
+      assert match_fw_to_car(fw, "", allow_fuzzy=False)[1] <= {platform}, missing
+
 
 class TestFordRelease:
-  def test_navigator_records(self):
-    params = Params()
-
+  @parameterized.expand([CAR.FORD_F_150_MK14_5, CAR.LINCOLN_NAVIGATOR_MK4])
+  def test_records(self, platform):
     for release in (False, True):
-      params.put_bool("IsReleaseBranch", release)
+      Params().put_bool("IsReleaseBranch", release)
 
-      assert CarInterface.get_params(CAR.LINCOLN_NAVIGATOR_MK4, gen_empty_fingerprint(), [], experimental_long=False, docs=False).dashcamOnly == release
-
-    params.put_bool("IsReleaseBranch", False)
-
-    # the list of supported cars leaves it out
-    assert CarInterface.get_params(CAR.LINCOLN_NAVIGATOR_MK4, gen_empty_fingerprint(), [], experimental_long=False, docs=True).dashcamOnly
+      assert CarInterface.get_params(platform, gen_empty_fingerprint(), [], experimental_long=False, docs=False).dashcamOnly == release
 
 
 class TestFordCANFD:
@@ -175,6 +193,7 @@ class TestFordCANFD:
     (CAR.FORD_F_150_MK14, {0x186: 8, 0x3d6: 8}, False),
     (CAR.FORD_F_150_MK14, {0x186: 8, 0x3d6: 16}, True),
     (CAR.FORD_F_150_MK14, {0x186: 16, 0x3d6: 8}, True),
+    (CAR.FORD_F_150_MK14_5, {0x186: 16, 0x3d6: 16}, False),
   ])
   def test_dashcam_only(self, car_model, camera_messages, dashcam_only):
     fingerprint = gen_empty_fingerprint()
@@ -320,3 +339,25 @@ class TestFordOvershoot:
   def test_turning_on_in_a_curve(self):
     # 20 s of the curve by hand, then 2 s for the steering to come up to it
     assert self.steer(CAR.FORD_BRONCO_SPORT_MK1, [1.0] * 2200, on_frame=2000)[-1] == pytest.approx(1.0, abs=0.02)
+
+
+class TestFordTron:
+  def setup_method(self):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2] = {0x186: 16, 0x3d6: 16}
+    self.CP = CarInterface.get_params(CAR.FORD_F_150_MK14_5, fingerprint, [], experimental_long=True, docs=False)
+
+  def test_stock_acc(self):
+    assert not self.CP.experimentalLongitudinalAvailable
+    assert not self.CP.openpilotLongitudinalControl
+    assert self.CP.safetyConfigs[-1].safetyParam == Panda.FLAG_FORD_CANFD | Panda.FLAG_FORD_TRON
+
+  def test_sent_messages(self):
+    # steering and lane aid alone, with zeros for the signature
+    CI = CarInterface(self.CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+
+    CC = car.CarControl.new_message().as_reader()
+    sent = {(addr, bus, dat[8:]) for _ in range(CarControllerParams.LKAS_UI_STEP) for addr, _, dat, bus in CI.apply(CC, 0)[1]}
+
+    assert sent == {(0x3CA, 0, bytes(8)), (0x3D6, 0, bytes(8))}

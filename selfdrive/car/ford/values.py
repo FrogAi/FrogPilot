@@ -44,6 +44,7 @@ class CarControllerParams:
 class FordFlags(IntFlag):
   # Static flags
   CANFD = 1
+  TRON = 8  # SecOC, messages grow to 16 bytes to fit a signature
 
 
 class RADAR:
@@ -139,6 +140,12 @@ class CAR(Platforms):
   FORD_F_150_MK14 = FordCANFDPlatformConfig(
     [FordCarDocs("Ford F-150 2021-23", "Co-Pilot360 Assist 2.0", hybrid=True)],
     CarSpecs(mass=2000, wheelbase=3.69, steerRatio=17.0),
+  )
+  FORD_F_150_MK14_5 = FordCANFDPlatformConfig(
+    [FordCarDocs("Ford F-150 2025-26", "Co-Pilot360 Assist 2.0")],
+    CarSpecs(mass=2260, wheelbase=3.69, steerRatio=17.0),
+    dbc_dict('ford_lincoln_base_pt_tron_generated', None),
+    flags=FordFlags.TRON,
   )
   FORD_F_150_LIGHTNING_MK1 = FordF150LightningPlatform(
     [FordCarDocs("Ford F-150 Lightning 2022-23", "Co-Pilot360 Assist 2.0")],
@@ -292,6 +299,10 @@ FW_QUERY_CONFIG = FwQueryConfig(
       logging=True,
     ) for block_id, ecus in ASBUILT_BLOCKS],
   ],
+  non_essential_ecus={
+    # its brakes answer on the OBD bus alone, which isn't used to match. Listing them keeps a near match from passing without them
+    Ecu.abs: [CAR.FORD_F_150_MK14_5],
+  },
   extra_ecus=[
     (Ecu.engine, 0x7e0, None),        # Powertrain Control Module
                                       # Note: We are unlikely to get a response from behind the gateway

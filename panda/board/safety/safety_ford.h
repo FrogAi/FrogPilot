@@ -55,6 +55,16 @@ const CanMsg FORD_CANFD_LONG_TX_MSGS[] = {
   {FORD_IPMA_Data, 0, 8},
 };
 
+#ifdef CANFD
+// ACC and the dash messages stay the camera's on TRON (SecOC) platforms
+const CanMsg FORD_TRON_TX_MSGS[] = {
+  {FORD_Steering_Data_FD1, 0, 8},
+  {FORD_Steering_Data_FD1, 2, 8},
+  {FORD_Lane_Assist_Data1, 0, 16},
+  {FORD_LateralMotionControl2, 0, 16},
+};
+#endif
+
 // warning: quality flags are not yet checked in openpilot's CAN parser,
 // this may be the cause of blocked messages
 RxCheck ford_rx_checks[] = {
@@ -69,6 +79,18 @@ RxCheck ford_rx_checks[] = {
   {.msg = {{FORD_EngVehicleSpThrottle, 0, 8, .frequency = 100U}, { 0 }, { 0 }}},
   {.msg = {{FORD_DesiredTorqBrk, 0, 8, .frequency = 50U}, { 0 }, { 0 }}},
 };
+
+#ifdef CANFD
+// The same checks for TRON platforms, where all but Yaw_Data_FD1 are 16 bytes
+RxCheck ford_tron_rx_checks[] = {
+  {.msg = {{FORD_BrakeSysFeatures, 0, 16, .check_checksum = true, .max_counter = 15U, .quality_flag=true, .frequency = 50U}, { 0 }, { 0 }}},
+  {.msg = {{FORD_EngVehicleSpThrottle2, 0, 16, .check_checksum = false, .quality_flag=true, .frequency = 50U}, { 0 }, { 0 }}},
+  {.msg = {{FORD_Yaw_Data_FD1, 0, 8, .check_checksum = true, .max_counter = 255U, .quality_flag=true, .frequency = 100U}, { 0 }, { 0 }}},
+  {.msg = {{FORD_EngBrakeData, 0, 16, .frequency = 10U}, { 0 }, { 0 }}},
+  {.msg = {{FORD_EngVehicleSpThrottle, 0, 16, .frequency = 100U}, { 0 }, { 0 }}},
+  {.msg = {{FORD_DesiredTorqBrk, 0, 16, .frequency = 50U}, { 0 }, { 0 }}},
+};
+#endif
 
 static uint8_t ford_get_counter(const CANPacket_t *to_push) {
   int addr = GET_ADDR(to_push);
@@ -142,6 +164,7 @@ const uint16_t FORD_PARAM_CANFD = 2;
 
 bool ford_longitudinal = false;
 bool ford_canfd = false;
+bool ford_tron = false;
 
 const LongitudinalLimits FORD_LONG_LIMITS = {
   // acceleration cmd limits (used for brakes)
@@ -167,11 +190,11 @@ const LongitudinalLimits FORD_LONG_LIMITS = {
 #define FORD_MAX_SPEED_DELTA 2.0  // m/s
 
 static bool ford_lkas_msg_check(int addr) {
-  return (addr == FORD_ACCDATA_3)
+  return (!ford_tron && (addr == FORD_ACCDATA_3))
       || (addr == FORD_Lane_Assist_Data1)
-      || (addr == FORD_LateralMotionControl)
+      || (!ford_tron && (addr == FORD_LateralMotionControl))
       || (addr == FORD_LateralMotionControl2)
-      || (addr == FORD_IPMA_Data);
+      || (!ford_tron && (addr == FORD_IPMA_Data));
 }
 
 // Curvature rate limits
@@ -266,6 +289,14 @@ static bool ford_tx_hook(const CANPacket_t *to_send) {
   bool tx = true;
 
   int addr = GET_ADDR(to_send);
+
+#ifdef CANFD
+  // TRON (SecOC) platforms keep the signals in the first 8 bytes and add 8 for a signature
+  // The steering computer takes messages without one, so nothing else may be sent there
+  if ((GET_LEN(to_send) == 16U) && ((GET_BYTES(to_send, 8, 4) != 0U) || (GET_BYTES(to_send, 12, 4) != 0U))) {
+    tx = false;
+  }
+#endif
 
   // Safety check for ACCDATA accel and brake requests
   if (addr == FORD_ACCDATA) {
@@ -414,6 +445,14 @@ static safety_config ford_init(uint16_t param) {
     ret = ford_longitudinal ? BUILD_SAFETY_CFG(ford_rx_checks, FORD_LONG_TX_MSGS) : \
                               BUILD_SAFETY_CFG(ford_rx_checks, FORD_STOCK_TX_MSGS);
   }
+
+#ifdef CANFD
+  const uint16_t FORD_PARAM_TRON = 4;
+  ford_tron = ford_canfd && GET_FLAG(param, FORD_PARAM_TRON);
+  if (ford_tron) {
+    ret = BUILD_SAFETY_CFG(ford_tron_rx_checks, FORD_TRON_TX_MSGS);
+  }
+#endif
   return ret;
 }
 

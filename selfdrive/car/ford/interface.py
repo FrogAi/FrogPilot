@@ -36,8 +36,8 @@ class CarInterface(CarInterfaceBase):
     ret.longitudinalTuning.kiBP = [0.]
     ret.longitudinalTuning.kiV = [0.5]
 
-    # A release only records on this one until a test build has been driven on one
-    if candidate == CAR.LINCOLN_NAVIGATOR_MK4:
+    # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
+    if candidate in (CAR.FORD_F_150_MK14_5, CAR.LINCOLN_NAVIGATOR_MK4):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     CAN = CanBus(fingerprint=fingerprint)
@@ -46,19 +46,26 @@ class CarInterface(CarInterfaceBase):
       cfgs.insert(0, get_safety_config(car.CarParams.SafetyModel.noOutput))
     ret.safetyConfigs = cfgs
 
-    ret.experimentalLongitudinalAvailable = True
-    if experimental_long:
+    # TRON platforms keep the stock ACC
+    ret.experimentalLongitudinalAvailable = not ret.flags & FordFlags.TRON
+    if experimental_long and ret.experimentalLongitudinalAvailable:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_FORD_LONG_CONTROL
       ret.openpilotLongitudinalControl = True
 
     if ret.flags & FordFlags.CANFD:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_FORD_CANFD
 
-      # TRON (SecOC) platforms are not supported
-      # LateralMotionControl2, ACCDATA are 16 bytes on these platforms
+      # LateralMotionControl2, ACCDATA are 16 bytes on TRON (SecOC) platforms
+      # The ones without the flag are not supported
+      if ret.flags & FordFlags.TRON:
+        length = 16
+        ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_FORD_TRON
+      else:
+        length = 8
+
       if len(fingerprint[CAN.camera]):
-        if fingerprint[CAN.camera].get(0x3d6) != 8 or fingerprint[CAN.camera].get(0x186) != 8:
-          cloudlog.error('dashcamOnly: SecOC is unsupported')
+        if fingerprint[CAN.camera].get(0x3d6) != length or fingerprint[CAN.camera].get(0x186) != length:
+          cloudlog.error(f'dashcamOnly: camera messages are not {length} bytes')
           ret.dashcamOnly = True
     else:
       # Lock out if the car does not have needed lateral and longitudinal control APIs.

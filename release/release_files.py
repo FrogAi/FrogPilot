@@ -73,6 +73,7 @@ whitelist = [
   "opendbc/FORD_CADS.dbc",
   "opendbc/ford_fusion_2018_adas.dbc",
   "opendbc/ford_lincoln_base_pt.dbc",
+  "opendbc/ford_lincoln_base_pt_tron_generated.dbc",
   "opendbc/honda_accord_2018_can_generated.dbc",
   "opendbc/acura_ilx_2016_can_generated.dbc",
   "opendbc/acura_rdx_2018_can_generated.dbc",
