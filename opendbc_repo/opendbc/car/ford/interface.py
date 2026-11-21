@@ -51,19 +51,26 @@ class CarInterface(CarInterfaceBase):
       cfgs.insert(0, get_safety_config(structs.CarParams.SafetyModel.noOutput))
     ret.safetyConfigs = cfgs
 
-    ret.alphaLongitudinalAvailable = ret.radarUnavailable
-    if alpha_long or not ret.radarUnavailable:
+    # TRON platforms keep the stock ACC
+    ret.alphaLongitudinalAvailable = ret.radarUnavailable and not ret.flags & FordFlags.TRON
+    if (alpha_long and ret.alphaLongitudinalAvailable) or not ret.radarUnavailable:
       ret.safetyConfigs[-1].safetyParam |= FordSafetyFlags.LONG_CONTROL.value
       ret.openpilotLongitudinalControl = True
 
     if ret.flags & FordFlags.CANFD:
       ret.safetyConfigs[-1].safetyParam |= FordSafetyFlags.CANFD.value
 
-      # TRON (SecOC) platforms are not supported
-      # LateralMotionControl2, ACCDATA are 16 bytes on these platforms
+      # LateralMotionControl2, ACCDATA are 16 bytes on TRON (SecOC) platforms
+      # The ones without the flag are not supported
+      if ret.flags & FordFlags.TRON:
+        length = 16
+        ret.safetyConfigs[-1].safetyParam |= FordSafetyFlags.TRON.value
+      else:
+        length = 8
+
       if len(fingerprint[CAN.camera]):
-        if fingerprint[CAN.camera].get(0x3d6) != 8 or fingerprint[CAN.camera].get(0x186) != 8:
-          carlog.error('dashcamOnly: SecOC is unsupported')
+        if fingerprint[CAN.camera].get(0x3d6) != length or fingerprint[CAN.camera].get(0x186) != length:
+          carlog.error(f'dashcamOnly: camera messages are not {length} bytes')
           ret.dashcamOnly = True
     else:
       # Lock out if the car does not have needed lateral and longitudinal control APIs.
@@ -79,7 +86,9 @@ class CarInterface(CarInterfaceBase):
           if config_tja != 0xFF or config_lca != 0xFF:
             carlog.error('dashcamOnly: Car lacks required lateral control APIs')
             ret.dashcamOnly = True
-    if candidate == CAR.LINCOLN_NAVIGATOR_MK4 and is_release:
+
+    # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
+    if candidate in (CAR.FORD_F_150_MK14_5, CAR.LINCOLN_NAVIGATOR_MK4) and is_release:
       ret.dashcamOnly = True
 
     # Auto Transmission: 0x732 ECU or Gear_Shift_by_Wire_FD1

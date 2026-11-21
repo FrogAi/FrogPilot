@@ -30,6 +30,7 @@ class Buttons:
 #  * CAN with openpilot longitudinal
 #  * CAN FD with stock longitudinal
 #  * CAN FD with openpilot longitudinal
+#  * CAN FD with stock longitudinal on TRON platforms, where most messages are 16 bytes
 
 class TestFordSafetyBase(common.CarSafetyTest):
   DBC = "ford_lincoln_base_pt"
@@ -423,6 +424,34 @@ class TestFordCANFDStockSafety(TestFordSafetyBase):
 
   FWD_BLACKLISTED_ADDRS = {2: [MSG_ACCDATA_3, MSG_Lane_Assist_Data1, MSG_LateralMotionControl2,
                                MSG_IPMA_Data]}
+
+
+class TestFordCANFDTronSafety(TestFordCANFDStockSafety):
+  DBC = "ford_lincoln_base_pt_tron_generated"
+  SAFETY_PARAM = FordSafetyFlags.CANFD | FordSafetyFlags.TRON
+
+  # ACCDATA_3 and IPMA_Data stay the camera's
+  TX_MSGS = [
+    [MSG_Steering_Data_FD1, 0], [MSG_Steering_Data_FD1, 2], [MSG_Lane_Assist_Data1, 0], [MSG_LateralMotionControl2, 0],
+  ]
+  RELAY_MALFUNCTION_ADDRS = {0: (MSG_Lane_Assist_Data1, MSG_LateralMotionControl2)}
+
+  FWD_BLACKLISTED_ADDRS = {2: [MSG_Lane_Assist_Data1, MSG_LateralMotionControl2]}
+
+  def test_signature_bytes(self):
+    # only zeros go where the signature would be
+    for make_msg in (lambda: self._lat_ctl_msg(False, 0, 0, 0, 0), lambda: self._lkas_command_msg(0)):
+      self.assertTrue(self._tx(make_msg()))
+      for byte in range(8, 16):
+        msg = make_msg()
+        msg[0].data[byte] = 1
+        self.assertFalse(self._tx(msg))
+
+  def test_short_messages(self):
+    # the lengths of the other CAN FD platforms
+    self.packer = common.CANPackerSafety("ford_lincoln_base_pt")
+    self.assertFalse(self._tx(self._lat_ctl_msg(False, 0, 0, 0, 0)))
+    self.assertFalse(self._tx(self._lkas_command_msg(0)))
 
 
 class TestFordLongitudinalSafetyBase(TestFordSafetyBase):

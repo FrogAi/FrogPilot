@@ -3,10 +3,10 @@ import unittest
 
 from opendbc.can import CANPacker
 from opendbc.car import Bus, gen_empty_fingerprint
-from opendbc.car.structs import CarParams
+from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.fw_versions import build_fw_dict, match_fw_to_car
 from opendbc.car.ford.interface import CarInterface
-from opendbc.car.ford.values import CAR, DBC, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes, match_fw_to_car_fuzzy
+from opendbc.car.ford.values import CAR, DBC, CarControllerParams, FW_QUERY_CONFIG, FW_PATTERN, FordSafetyFlags, get_platform_codes, match_fw_to_car_fuzzy
 from opendbc.car.ford.fingerprints import FW_VERSIONS
 from opendbc.testing import fuzzy_test, parameterized
 
@@ -153,6 +153,29 @@ class TestFordFW(unittest.TestCase):
         fw[Ecu.fwdCamera].fwVersion = (camera[:-1] + b"Z").ljust(24, b"\x00")
         self.assertEqual(match_fw_to_car(list(fw.values()), ""), (False, {platform}))
 
+  def test_tron_without_abs(self):
+    fw = {ecu: CarParams.CarFw(ecu=ecu, fwVersion=versions[0], address=address, brand="ford")
+          for (ecu, address, _), versions in FW_VERSIONS[CAR.FORD_F_150_MK14_5].items()}
+    brakes = fw.pop(Ecu.abs)
+    assert match_fw_to_car(list(fw.values()), "") == (True, {CAR.FORD_F_150_MK14_5})
+
+    # the brakes' answer is only logged, so another truck's doesn't rule it out
+    brakes.fwVersion = b"RL14-2D053-AA".ljust(24, b"\x00")
+    brakes.logging = True
+    assert match_fw_to_car([*fw.values(), brakes], "") == (True, {CAR.FORD_F_150_MK14_5})
+
+    # without the brakes, a new version is too little to go by
+    fw[Ecu.fwdCamera].fwVersion = b"SJ8T-14H102-ABS".ljust(24, b"\x00")
+    assert match_fw_to_car(list(fw.values()), "") == (True, set())
+
+  def test_missing_ecu(self):
+    # no car is taken for another when a part that some don't answer with is missing
+    for platform, fw_by_addr in FW_VERSIONS.items():
+      for missing in FW_QUERY_CONFIG.non_essential_ecus:
+        fw = [CarParams.CarFw(ecu=ecu, fwVersion=version, address=address, brand="ford")
+              for (ecu, address, _), versions in fw_by_addr.items() if ecu != missing for version in versions]
+        assert match_fw_to_car(fw, "", allow_fuzzy=False)[1] <= {platform}, (platform, missing)
+
 
 class TestFordDashSpeed(unittest.TestCase):
   def shown(self, platform, kph, dash=None):
@@ -179,3 +202,30 @@ class TestFordDashSpeed(unittest.TestCase):
     for platform in (CAR.FORD_F_150_MK14, CAR.FORD_ESCAPE_MK4):
       cluster, speed = self.shown(platform, 87.13)
       self.assertAlmostEqual(cluster, speed, delta=0.51)
+
+
+class TestFordTron(unittest.TestCase):
+  def params(self, platform, length):
+    """The length of the camera's messages, with openpilot longitudinal asked for"""
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2] = {0x186: length, 0x3D6: length}
+    return CarInterface.get_params(platform, fingerprint, [], True, False, docs=False)
+
+  def test_camera_message_length(self):
+    for platform, length, dashcam in ((CAR.FORD_F_150_MK14, 8, False), (CAR.FORD_F_150_MK14, 16, True),
+                                      (CAR.FORD_F_150_MK14_5, 8, True), (CAR.FORD_F_150_MK14_5, 16, False)):
+      with self.subTest(platform=platform, length=length):
+        self.assertEqual(self.params(platform, length).dashcamOnly, dashcam)
+
+  def test_stock_acc(self):
+    CP = self.params(CAR.FORD_F_150_MK14_5, 16)
+    self.assertFalse(CP.alphaLongitudinalAvailable)
+    self.assertFalse(CP.openpilotLongitudinalControl)
+    self.assertEqual(CP.safetyConfigs[-1].safetyParam, FordSafetyFlags.CANFD | FordSafetyFlags.TRON)
+
+  def test_sent_messages(self):
+    # steering and lane aid alone, with zeros for the signature
+    CI = CarInterface(self.params(CAR.FORD_F_150_MK14_5, 16))
+    CI.update([])
+    sent = {(address, bus, dat[8:]) for _ in range(CarControllerParams.LKAS_UI_STEP) for address, dat, bus in CI.apply(CarControl().as_reader(), 0)[1]}
+    self.assertEqual(sent, {(0x3CA, 0, bytes(8)), (0x3D6, 0, bytes(8))})
