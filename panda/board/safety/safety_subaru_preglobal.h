@@ -64,7 +64,7 @@ static void subaru_preglobal_rx_hook(const CANPacket_t *to_push) {
 
     // update vehicle moving with any non-zero wheel speed
     if (addr == MSG_SUBARU_PG_Wheel_Speeds) {
-      vehicle_moving = ((GET_BYTES(to_push, 0, 4) >> 12) != 0U) || (GET_BYTES(to_push, 4, 4) != 0U);
+      vehicle_moving = (GET_BYTES(to_push, 0, 4) | GET_BYTES(to_push, 4, 4)) != 0U;
     }
 
     if (addr == MSG_SUBARU_PG_Brake_Pedal) {
