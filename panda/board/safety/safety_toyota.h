@@ -228,13 +228,16 @@ static void toyota_rx_hook(const CANPacket_t *to_push) {
     // sample speed
     if (addr == 0xaa) {
       int speed = 0;
+      bool moving = false;
       // sum 4 wheel speeds. conversion: raw * 0.01 - 67.67
       for (uint8_t i = 0U; i < 8U; i += 2U) {
-        int wheel_speed = ((GET_BYTE(to_push, i) & 0x7FU) << 8U) | GET_BYTE(to_push, (i + 1U));
-        speed += wheel_speed - 6767;
+        int wheel_speed_raw = ((GET_BYTE(to_push, i) & 0x7FU) << 8U) | GET_BYTE(to_push, (i + 1U));
+        int wheel_speed = wheel_speed_raw - 6767;
+        speed += wheel_speed;
+        // moving if any wheel turns, either way, even when the speeds sum to zero
+        moving = moving || (wheel_speed != 0);
       }
-      // check that all wheel speeds are at zero value
-      vehicle_moving = speed != 0;
+      vehicle_moving = moving;
 
       UPDATE_VEHICLE_SPEED(speed / 4.0 * 0.01 / 3.6);
     }

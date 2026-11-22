@@ -387,3 +387,11 @@ class TestToyotaWheelSpeeds:
     _, events = update_wheel_speeds(CI, {})
 
     assert "vehicleSensorsInvalid" in events
+
+  @parameterized.expand([({}, True), ({"RR": -0.01}, False)])
+  def test_standstill(self, wheel_speeds, standstill):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.LEXUS_ES_TSS2), CarController, CarState)
+
+    CS, _ = update_wheel_speeds(CI, wheel_speeds)
+
+    assert CS.standstill == standstill
