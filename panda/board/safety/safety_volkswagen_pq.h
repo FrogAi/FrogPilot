@@ -139,11 +139,6 @@ static void volkswagen_pq_rx_hook(const CANPacket_t *to_push) {
         }
         volkswagen_set_button_prev = set_button;
         volkswagen_resume_button_prev = resume_button;
-        // Exit controls on rising edge of Cancel, override Set/Resume if present simultaneously
-        // Signal: GRA_ACC_01.GRA_Abbrechen
-        if (GET_BIT(to_push, 9U)) {
-          controls_allowed = false;
-        }
       }
     } else {
       if (addr == MSG_MOTOR_2) {
@@ -153,6 +148,12 @@ static void volkswagen_pq_rx_hook(const CANPacket_t *to_push) {
         bool cruise_engaged = (acc_status == 1) || (acc_status == 2);
         pcm_cruise_check(cruise_engaged);
       }
+    }
+
+    // Always exit controls on rising edge of Cancel, override Set/Resume if present simultaneously
+    // Signal: GRA_Neu.GRA_Abbrechen
+    if ((addr == MSG_GRA_NEU) && GET_BIT(to_push, 9U)) {
+      controls_allowed = false;
     }
 
     // Signal: Motor_3.Fahrpedal_Rohsignal
