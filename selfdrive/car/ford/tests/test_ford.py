@@ -286,13 +286,16 @@ class TestFordLongitudinal:
     return sent
 
   @parameterized.expand([
-    ([-0.2, 0.2, 0.4, 0.2], 0., [1, 1, 0, 0]),
-    ([-0.2, None], 0., [1, 0]),
-    ([0.5], -0.1, [1]),
+    (20., [-0.7, -0.4, -0.2, -0.4], 0., [1, 1, 0, 0]),
+    (20., [0.3], -0.1, [1]),
+    # still speeding up
+    (20., [1., -3.5], 0., [0, 0]),
+    # creeping
+    (2., [-0.2, None], 0., [1, 0]),
   ])
-  def test_brake_request(self, asked, pitch, requested):
+  def test_brake_request(self, v_ego, asked, pitch, requested):
     for signal in ("AccBrkDecel_B_Rq", "AccBrkPrchg_B_Rq"):
-      assert [sent[signal] for sent in self.send(asked, 20., pitch)] == requested, signal
+      assert [sent[signal] for sent in self.send(asked, v_ego, pitch)] == requested, signal
 
   @parameterized.expand([(-1., 2., -1.3), (-3.3, 0., -3.5), (0.1, 0., -0.2)])
   def test_creep(self, asked, v_ego, brakes):
@@ -311,6 +314,18 @@ class TestFordLongitudinal:
   def test_gas(self, asked, gas):
     # the extra braking for creep stays out of the gas
     assert self.send([asked], 0.)[-1]["AccPrpl_A_Rq"] == pytest.approx(gas, abs=0.01)
+
+  @parameterized.expand([
+    (20., [-0.55], 0., -0.5),
+    (20., [-0.7, -0.4], 0., -5.),
+    # pulling away down a hill, by more and by less than the hill gives
+    (4., [-0.7, 0.6], -0.05, 0.6),
+    (4., [-0.7, 0.45], -0.05, -5.),
+    # creeping
+    (2., [-0.7, 0.1], 0., 0.1),
+  ])
+  def test_gas_with_brakes(self, v_ego, asked, pitch, gas):
+    assert self.send(asked, v_ego, pitch)[-1]["AccPrpl_A_Rq"] == pytest.approx(gas, abs=0.01)
 
 
 class TestFordOvershoot:
