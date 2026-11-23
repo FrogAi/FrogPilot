@@ -128,20 +128,31 @@ class CarController(CarControllerBase):
       accel = float(np.clip(accel, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))
       gas = float(np.clip(gas, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))
 
+      # Like the stock system, leave light slowing to the engine at speed
+      brake_threshold = float(np.interp(CS.out.vEgo, [3., 10.], [0., -0.6]))
+
       # Both gas and accel are in m/s^2, accel is used solely for braking
-      if not CC.longActive or gas < CarControllerParams.MIN_GAS:
+      if not CC.longActive or gas < min(CarControllerParams.MIN_GAS, brake_threshold):
         gas = CarControllerParams.INACTIVE_GAS
+      else:
+        gas = max(gas, CarControllerParams.MIN_GAS)
 
       # PCM applies pitch compensation to gas/accel, but we need to compensate for the brake/pre-charge bits
       accel_due_to_pitch = 0.0
       if len(CC.orientationNED) == 3:
         accel_due_to_pitch = math.sin(CC.orientationNED[1]) * ACCELERATION_DUE_TO_GRAVITY
 
+      # accel is rate limited, which would prime the brakes late in a hard stop, so compare what was asked for
       accel_pitch_compensated = accel + accel_due_to_pitch
-      if accel_pitch_compensated > 0.3 or not CC.longActive:
+      request_pitch_compensated = apply_creep_compensation(actuators.accel, CS.out.vEgo) + accel_due_to_pitch
+      if request_pitch_compensated > brake_threshold + 0.3 or not CC.longActive:
         self.brake_request = False
-      elif accel_pitch_compensated < 0.0:
+      elif request_pitch_compensated < brake_threshold and accel_pitch_compensated < 0.0:
         self.brake_request = True
+
+      # The stock system never requests gas while braking. Keep it up to 3 m/s, and when asked for more than the hill gives, so it isn't late when pulling away
+      if self.brake_request and brake_threshold < 0.0 and request_pitch_compensated < 0.0:
+        gas = CarControllerParams.INACTIVE_GAS
 
       stopping = CC.actuators.longControlState == LongCtrlState.stopping
       # TODO: look into using the actuators packet to send the desired speed

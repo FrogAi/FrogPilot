@@ -1,8 +1,9 @@
 import random
 import unittest
 
-from opendbc.can import CANPacker
+from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, gen_empty_fingerprint
+from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.fw_versions import build_fw_dict, match_fw_to_car
 from opendbc.car.ford.interface import CarInterface
@@ -175,6 +176,52 @@ class TestFordFW(unittest.TestCase):
         fw = [CarParams.CarFw(ecu=ecu, fwVersion=version, address=address, brand="ford")
               for (ecu, address, _), versions in fw_by_addr.items() if ecu != missing for version in versions]
         assert match_fw_to_car(fw, "", allow_fuzzy=False)[1] <= {platform}, (platform, missing)
+
+
+class TestFordBrakeRequest(unittest.TestCase):
+  def sent(self, speed, requests, pitch=0.0):
+    """The brake request and gas in each ACC message, for one requested acceleration each"""
+    CP = CarInterface.get_params(CAR.FORD_BRONCO_SPORT_MK1, gen_empty_fingerprint(), [], False, False, docs=False)
+    CI, packer = CarInterface(CP), CANPacker(DBC[CP.carFingerprint][Bus.pt])
+    parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("ACCDATA", 50)], 0)
+    CI.update([])
+    CI.update([(0, [packer.make_can_msg("BrakeSysFeatures", 0, {"Veh_V_ActlBrk": speed * CV.MS_TO_KPH, "VehVActlBrk_D_Qf": 3})])])
+
+    ret = []
+    for accel in requests:
+      CC = CarControl(enabled=True, longActive=True, orientationNED=[0.0, pitch, 0.0], actuators={"accel": accel}).as_reader()
+      for _ in range(CarControllerParams.ACC_CONTROL_STEP):
+        parser.update([(0, CI.apply(CC, 0)[1])])
+      ret.append((parser.vl["ACCDATA"]["AccBrkDecel_B_Rq"] == 1, round(parser.vl["ACCDATA"]["AccPrpl_A_Rq"], 2)))
+    return ret
+
+  def test_brakes_or_gas(self):
+    for speed, pitch, requests, expected in (
+      (20.0, 0.0, [-0.4], (False, -0.4)),
+      (20.0, 0.0, [-0.55], (False, CarControllerParams.MIN_GAS)),
+      (20.0, 0.0, [-0.65], (True, CarControllerParams.INACTIVE_GAS)),
+      (20.0, 0.0, [-0.65, -0.4], (True, CarControllerParams.INACTIVE_GAS)),
+      # still speeding up, since the request ramps down
+      (20.0, 0.0, [1.0, -3.5], (False, CarControllerParams.INACTIVE_GAS)),
+      # downhill
+      (20.0, -0.06, [-0.1], (True, CarControllerParams.INACTIVE_GAS)),
+      # uphill, where the lowest gas would slow the car by less than asked
+      (20.0, 0.06, [-1.0], (False, CarControllerParams.INACTIVE_GAS)),
+      # pulling away
+      (2.5, 0.0, [-0.65, 0.1], (True, 0.1)),
+      (4.0, -0.05, [-0.65, 0.6], (True, 0.6)),
+      # by less than the hill gives
+      (4.0, -0.05, [-0.65, 0.45], (True, CarControllerParams.INACTIVE_GAS)),
+    ):
+      with self.subTest(speed=speed, pitch=pitch, requests=requests):
+        self.assertEqual(self.sent(speed, requests, pitch)[-1], expected)
+
+  def test_hard_stop(self):
+    # the brakes are primed with the first message, though the request ramps down
+    self.assertEqual(self.sent(20.0, [0.0, -3.5]), [(False, 0.0), (True, CarControllerParams.INACTIVE_GAS)])
+
+  def test_release(self):
+    self.assertEqual([braking for braking, _ in self.sent(20.0, [-0.7, -0.4, -0.2])], [True, True, False])
 
 
 class TestFordDashSpeed(unittest.TestCase):
