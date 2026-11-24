@@ -192,3 +192,25 @@ class TestCruiseWhileOff(OpenpilotTestCase):
     start = helper.v_cruise_kph
     self.press(helper, ButtonType.accelCruise)
     assert helper.v_cruise_kph == start
+
+
+class TestCruiseLimit(OpenpilotTestCase):
+  def shown(self, kph, cluster_kph, op_long=True):
+    helper = VCruiseHelper(car.CarParams(pcmCruise=True, openpilotLongitudinalControl=op_long))
+    speed = kph if kph in (0, -1) else kph * CV.KPH_TO_MS
+    CS = car.CarState(cruiseState={"available": True, "speed": speed, "speedCluster": cluster_kph * CV.KPH_TO_MS})
+    helper.update_v_cruise(CS, enabled=True, is_metric=False)
+    return round(helper.v_cruise_kph, 1), round(helper.v_cruise_cluster_kph, 1)
+
+  def test_shows_what_openpilot_holds(self):
+    assert self.shown(100, 103) == (100, 103)
+    assert self.shown(144, 148) == (144, 148)
+    assert self.shown(180, 183.6) == (V_CRUISE_MAX, round(V_CRUISE_MAX * 1.02, 1))
+
+  def test_nothing_set(self):
+    assert self.shown(0, 0) == (V_CRUISE_UNSET, V_CRUISE_UNSET)
+    assert self.shown(-1, -1) == (-1, -1)
+    assert self.shown(255, 255) == (255, 255)
+
+  def test_stock_cruise(self):
+    assert self.shown(180, 185, op_long=False) == (180, 185)
