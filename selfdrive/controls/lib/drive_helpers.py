@@ -72,6 +72,10 @@ class VCruiseHelper:
         elif CS.cruiseState.speed == -1:
           self.v_cruise_kph = -1
           self.v_cruise_cluster_kph = -1
+        elif self.CP.openpilotLongitudinalControl and V_CRUISE_MAX < self.v_cruise_kph < 250:
+          # openpilot won't drive faster than this, so don't show more. Above 250 means nothing is set, as in initialize_v_cruise, such as a Honda's 255
+          self.v_cruise_cluster_kph *= V_CRUISE_MAX / self.v_cruise_kph
+          self.v_cruise_kph = V_CRUISE_MAX
     else:
       self.v_cruise_kph = V_CRUISE_UNSET
       self.v_cruise_cluster_kph = V_CRUISE_UNSET
@@ -164,7 +168,6 @@ def rate_limit(new_value, last_value, dw_step, up_step):
 
 def should_stop(v_ego: float, a_target: float) -> bool:
   return bool(v_ego < 0.3 and a_target < 0.1)
-
 
 def clamp(val, min_val, max_val):
   clamped_val = float(np.clip(val, min_val, max_val))
