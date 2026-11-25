@@ -57,7 +57,6 @@ selfdrive/modeld/_dmonitoringmodeld
 /src/
 
 notebooks
-hyperthneed
 provisioning
 
 .coverage*
@@ -71,8 +70,6 @@ flycheck_*
 cppcheck_report.txt
 comma*.sh
 
-selfdrive/modeld/thneed/compile
-selfdrive/modeld/models/*.thneed
 selfdrive/modeld/models/*.pkl
 
 *.bz2

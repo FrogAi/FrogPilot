@@ -33,7 +33,7 @@ float* ModelFrame::prepare(cl_mem yuv_cl, int frame_width, int frame_height, int
     return &input_frames[0];
   } else {
     loadyuv_queue(&loadyuv, q, y_cl, u_cl, v_cl, *output, true);
-    // NOTE: Since thneed is using a different command queue, this clFinish is needed to ensure the image is ready.
+    // NOTE: Since the model is using a different command queue, this clFinish is needed to ensure the image is ready.
     clFinish(q);
     return NULL;
   }

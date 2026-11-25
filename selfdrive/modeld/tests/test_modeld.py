@@ -9,17 +9,19 @@ from openpilot.common.transformations.camera import DEVICE_CAMERAS
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.car.car_helpers import write_car_param
 from openpilot.selfdrive.modeld.modeld import get_action_from_model
+from openpilot.system.camerad.cameras.nv12_info import get_nv12_info
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.selfdrive.test.process_replay.vision_meta import meta_from_camera_state
 
 CAM = DEVICE_CAMERAS[("tici", "ar0231")].fcam
-IMG = np.zeros(int(CAM.width*CAM.height*(3/2)), dtype=np.uint8)
+STRIDE, Y_HEIGHT, _, YUV_SIZE = get_nv12_info(CAM.width, CAM.height)
+IMG = np.zeros(YUV_SIZE, dtype=np.uint8)
 IMG_BYTES = IMG.flatten().tobytes()
 
 
 class TestAction:
   def test_standstill(self):
-    model_output = {"desired_curvature": np.array([[0.02]])}
+    model_output = {"action": np.array([[0.02 * 2.5**2, 0.]])}
     prev_action = log.ModelDataV2.Action(desiredCurvature=0.01)
 
     for v_ego, curvature in ((0.3, 0.01), (0.4, 0.02)):
@@ -27,14 +29,22 @@ class TestAction:
 
       assert action.desiredCurvature == pytest.approx(curvature), v_ego
 
+  def test_stop(self):
+    model_output = {"action": np.array([[0., -1.]])}
+    prev_action = log.ModelDataV2.Action(desiredAcceleration=1.)
+
+    action = get_action_from_model(model_output, prev_action, 0.2)
+
+    assert action.shouldStop
+    assert action.desiredAcceleration == pytest.approx(0.693, abs=1e-3)
+
 
 class TestModeld:
 
   def setup_method(self):
     self.vipc_server = VisionIpcServer("camerad")
-    self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_ROAD, 40, False, CAM.width, CAM.height)
-    self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_DRIVER, 40, False, CAM.width, CAM.height)
-    self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_WIDE_ROAD, 40, False, CAM.width, CAM.height)
+    for stream in (VisionStreamType.VISION_STREAM_ROAD, VisionStreamType.VISION_STREAM_DRIVER, VisionStreamType.VISION_STREAM_WIDE_ROAD):
+      self.vipc_server.create_buffers_with_sizes(stream, 40, False, CAM.width, CAM.height, YUV_SIZE, STRIDE, STRIDE * Y_HEIGHT)
     self.vipc_server.start_listener()
     write_car_param()
 
@@ -89,21 +99,17 @@ class TestModeld:
 
   def test_dropped_frames(self):
     """
-      modeld should only run on consecutive road frames
+      modeld should run on every road frame, the one after a drop included
     """
     frame_id = -1
-    road_frames = list()
     for n in range(1, 50):
       if (random.random() < 0.1) and n > 3:
         cams = random.choice([(), ('wideRoadCameraState', )])
         self._send_frames(n, cams)
       else:
         self._send_frames(n)
-        road_frames.append(n)
+        frame_id = n
       self._wait()
-
-      if len(road_frames) < 3 or road_frames[-1] - road_frames[-2] == 1:
-        frame_id = road_frames[-1]
 
       mdl = self.sm['modelV2']
       odo = self.sm['cameraOdometry']

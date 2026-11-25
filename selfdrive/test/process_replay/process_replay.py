@@ -6,6 +6,7 @@ import json
 import heapq
 import signal
 import platform
+import numpy as np
 from collections import Counter, OrderedDict
 from dataclasses import dataclass, field
 from typing import Any
@@ -23,6 +24,7 @@ from openpilot.common.timeout import Timeout
 from openpilot.common.realtime import DT_CTRL
 from panda.python import ALTERNATIVE_EXPERIENCE
 from openpilot.selfdrive.car.car_helpers import get_car, interfaces
+from openpilot.system.camerad.cameras.nv12_info import get_nv12_info
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.selfdrive.test.process_replay.vision_meta import meta_from_camera_state, available_streams
 from openpilot.selfdrive.test.process_replay.migration import migrate_all
@@ -211,7 +213,9 @@ class ProcessContainer:
     for meta in streams_metas:
       if meta.camera_state in self.cfg.vision_pubs:
         frame_size = (frs[meta.camera_state].w, frs[meta.camera_state].h)
-        vipc_server.create_buffers(meta.stream, 2, False, *frame_size)
+        stride, y_height, uv_height, _ = get_nv12_info(frame_size[0], frame_size[1])
+        yuv_size = stride * (y_height + uv_height)
+        vipc_server.create_buffers_with_sizes(meta.stream, 2, False, frame_size[0], frame_size[1], yuv_size, stride, stride * y_height)
     vipc_server.start_listener()
 
     self.vipc_server = vipc_server
@@ -297,8 +301,16 @@ class ProcessContainer:
             camera_state = getattr(m, m.which())
             camera_meta = meta_from_camera_state(m.which())
             assert frs is not None
-            img = frs[m.which()].get(camera_state.frameId, pix_fmt="nv12")[0]
-            self.vipc_server.send(camera_meta.stream, img.flatten().tobytes(),
+            fr: Any = frs[m.which()]
+            img = fr.get(camera_state.frameId, pix_fmt="nv12")[0]
+
+            h, w = fr.h, fr.w
+            stride, y_height, uv_height, _ = get_nv12_info(w, h)
+            padded_img = np.zeros((y_height + uv_height, stride), dtype=np.uint8)
+            padded_img[:h, :w] = img[:h * w].reshape((-1, w))
+            padded_img[y_height:y_height + h // 2, :w] = img[h * w:].reshape((-1, w))
+
+            self.vipc_server.send(camera_meta.stream, padded_img.tobytes(),
                                   camera_state.frameId, camera_state.timestampSof, camera_state.timestampEof)
         self.msg_queue = []
 
@@ -574,7 +586,8 @@ CONFIGS = [
   ),
   ProcessConfig(
     proc_name="modeld",
-    pubs=["deviceState", "roadCameraState", "wideRoadCameraState", "liveCalibration", "driverMonitoringState", "carState", "carControl", "controlsState"],
+    pubs=["deviceState", "roadCameraState", "wideRoadCameraState", "liveCalibration", "liveDelay",
+          "driverMonitoringState", "carState", "carControl", "controlsState"],
     subs=["modelV2", "cameraOdometry"],
     ignore=["logMonoTime", "modelV2.frameDropPerc", "modelV2.modelExecutionTime"],
     should_recv_callback=ModeldCameraSyncRcvCallback(),
