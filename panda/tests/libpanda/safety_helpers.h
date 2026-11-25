@@ -35,6 +35,14 @@ bool get_controls_allowed(void){
   return controls_allowed;
 }
 
+uint32_t get_heartbeat_engaged_mismatches(void){
+  return heartbeat_engaged_mismatches;
+}
+
+void set_heartbeat_engaged_mismatches(uint32_t mismatches){
+  heartbeat_engaged_mismatches = mismatches;
+}
+
 int get_alternative_experience(void){
   return alternative_experience;
 }

@@ -151,7 +151,7 @@ static void honda_rx_hook(const CANPacket_t *to_push) {
     const bool cruise_engaged = GET_BIT(to_push, 38U);
     // engage on rising edge
     if (cruise_engaged && !cruise_engaged_prev) {
-      controls_allowed = true;
+      enter_controls();
     }
 
     // Since some Nidec cars can brake down to 0 after the PCM disengages,
@@ -171,7 +171,7 @@ static void honda_rx_hook(const CANPacket_t *to_push) {
     bool set = (button != HONDA_BTN_SET) && (cruise_button_prev == HONDA_BTN_SET);
     bool res = (button != HONDA_BTN_RESUME) && (cruise_button_prev == HONDA_BTN_RESUME);
     if (acc_main_on && !pcm_cruise && (set || res)) {
-      controls_allowed = true;
+      enter_controls();
     }
 
     // exit controls once main or cancel are pressed

@@ -64,16 +64,9 @@ const safety_hooks *current_hooks = &nooutput_hooks;
 safety_config current_safety_config;
 
 bool safety_rx_hook(const CANPacket_t *to_push) {
-  bool controls_allowed_prev = controls_allowed;
-
   bool valid = rx_msg_safety_check(to_push, &current_safety_config, current_hooks);
   if (valid) {
     current_hooks->rx(to_push);
-  }
-
-  // reset mismatches on rising edge of controls_allowed to avoid rare race condition
-  if (controls_allowed && !controls_allowed_prev) {
-    heartbeat_engaged_mismatches = 0;
   }
 
   return valid;
@@ -928,13 +921,19 @@ bool steer_curvature_cmd_checks(int desired_curvature, int steer_power, bool ste
   return violation;
 }
 
+// every engagement resets the heartbeat mismatches, even if controls are already allowed from one openpilot refused
+void enter_controls(void) {
+  controls_allowed = true;
+  heartbeat_engaged_mismatches = 0U;
+}
+
 void pcm_cruise_check(bool cruise_engaged) {
   // Enter controls on rising edge of stock ACC, exit controls if stock ACC disengages
   if (!cruise_engaged) {
     controls_allowed = false;
   }
   if (cruise_engaged && !cruise_engaged_prev) {
-    controls_allowed = true;
+    enter_controls();
   }
   cruise_engaged_prev = cruise_engaged;
 }

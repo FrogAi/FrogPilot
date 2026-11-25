@@ -191,7 +191,9 @@ static void volkswagen_meb_rx_hook(const CANPacket_t *to_push) {
       bool set_button = GET_BIT(to_push, 16U);
       bool resume_button = GET_BIT(to_push, 19U);
       if ((volkswagen_set_button_prev && !set_button) || (volkswagen_resume_button_prev && !resume_button)) {
-        controls_allowed = acc_main_on;
+        if (acc_main_on) {
+          enter_controls();
+        }
       }
       volkswagen_set_button_prev = set_button;
       volkswagen_resume_button_prev = resume_button;

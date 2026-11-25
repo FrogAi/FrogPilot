@@ -11,7 +11,7 @@ static void body_rx_hook(const CANPacket_t *to_push) {
   vehicle_moving = true;
 
   if (GET_ADDR(to_push) == 0x201U) {
-    controls_allowed = true;
+    enter_controls();
   }
 }
 
