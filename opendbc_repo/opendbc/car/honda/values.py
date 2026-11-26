@@ -34,6 +34,7 @@ class CarControllerParams:
 
   BOSCH_GAS_LOOKUP_BP = [-0.2, 2.0]  # 2m/s^2
   BOSCH_GAS_LOOKUP_V = [0, 1600]
+  BOSCH_STOP_ACCEL = 0.0  # m/s^2: weaker brake requests are firmed up to this near a stop (see carcontroller). 0 = not used.
 
   STEER_STEP = 1  # 100 Hz
   STEER_DELTA_UP = 3  # min/max in 0.33s for all Honda
@@ -58,6 +59,10 @@ class CarControllerParams:
     else:
       # Odyssey MMR uses up to 2560 for LKA; higher RDM commands are nonlinear and also apply brake drag.
       self.STEER_MAX = 2560
+
+    if CP.carFingerprint == CAR.HONDA_ACCORD and CP.flags & HondaFlags.HYBRID:
+      # At walking pace this car ignores requests weaker than about -0.75, so it would creep and never stop
+      self.BOSCH_STOP_ACCEL = -1.0
 
 
 class HondaSafetyFlags(IntFlag):

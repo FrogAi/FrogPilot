@@ -246,6 +246,50 @@ class TestHondaRadarInterface(unittest.TestCase):
       assert ret.errors.radarUnavailableTemporary == temp_unavailable, hex(radar_state)
 
 
+class TestHondaBoschLong(unittest.TestCase):
+  def _get_interface(self, car, hybrid=False):
+    CP = CarInterface.get_params(car, gen_empty_fingerprint(), [], True, False, False)
+    if hybrid:
+      CP.flags |= HondaFlags.HYBRID.value
+    CI = CarInterface(CP)
+    CI.update([])
+    return CI
+
+  def _get_acc_control(self, CI, accel, v_ego):
+    CI.CS.out = structs.CarState(vEgo=v_ego)
+    CC = structs.CarControl(enabled=True, longActive=True, actuators={"accel": accel, "longControlState": "pid"}).as_reader()
+    # sent every other frame
+    can_sends = CI.apply(CC, 0)[1] + CI.apply(CC, 0)[1]
+
+    parser = CANParser(DBC[CI.CP.carFingerprint][Bus.pt], [("ACC_CONTROL", 0)], CanBus(CI.CP).pt)
+    parser.update([(1, can_sends)])
+    return parser.vl["ACC_CONTROL"]
+
+  def test_full_stop(self):
+    CI = self._get_interface(CAR.HONDA_ACCORD, hybrid=True)
+    cases = (
+      # request, speed, sent, braking
+      (0.0, 0.5, 0.0, False),
+      (-0.04, 0.5, -0.42, True),
+      (-0.11, 0.5, -1.0, True),
+      (-2.0, 0.5, -2.0, True),
+      (-0.5, 2.0, -0.75, True),
+      (-0.5, 3.0, -0.5, True),
+    )
+    for accel, v_ego, sent, braking in cases:
+      with self.subTest(accel=accel, v_ego=v_ego):
+        acc_control = self._get_acc_control(CI, accel, v_ego)
+        self.assertAlmostEqual(acc_control["ACCEL_COMMAND"], sent, places=5)
+        self.assertEqual(acc_control["BRAKE_REQUEST"], braking)
+        self.assertEqual(acc_control["GAS_COMMAND"] == -30000, braking)
+
+  def test_full_stop_only_accord_hybrid(self):
+    for car, hybrid in ((CAR.HONDA_ACCORD, False), (CAR.HONDA_CRV_HYBRID, True)):
+      with self.subTest(car=car):
+        acc_control = self._get_acc_control(self._get_interface(car, hybrid), -0.5, 0.5)
+        self.assertAlmostEqual(acc_control["ACCEL_COMMAND"], -0.5, places=5)
+
+
 class TestHondaHud(unittest.TestCase):
   def test_lane_lines(self):
     states = (

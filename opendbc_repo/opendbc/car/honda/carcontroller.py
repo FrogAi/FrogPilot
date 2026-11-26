@@ -33,6 +33,12 @@ def compute_gas_brake(accel, speed, CP):
     return compute_gb_honda_nidec(accel, speed)
 
 
+def compute_bosch_stop_accel(params, accel: float, v_ego: float) -> float:
+  # Fades in from 3 to 1 m/s. The car still creeps at a request of -0.11, so only fade out between -0.1 and 0.
+  weight = np.interp(v_ego, [1., 3.], [1., 0.]) * np.interp(accel, [-0.1, 0.], [1., 0.])
+  return float(accel + weight * (min(accel, params.BOSCH_STOP_ACCEL) - accel))
+
+
 # TODO not clear this does anything useful
 def actuator_hysteresis(brake, braking, brake_steady):
   # hyst params
@@ -200,6 +206,7 @@ class CarController(CarControllerBase):
         ts = self.frame * DT_CTRL
 
         if self.CP.flags & HondaFlags.BOSCH:
+          accel = compute_bosch_stop_accel(self.params, accel, CS.out.vEgo)
           self.accel = float(np.clip(accel, self.params.BOSCH_ACCEL_MIN, self.params.BOSCH_ACCEL_MAX))
           self.gas = float(np.interp(accel, self.params.BOSCH_GAS_LOOKUP_BP, self.params.BOSCH_GAS_LOOKUP_V))
 
