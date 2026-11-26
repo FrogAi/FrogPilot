@@ -72,6 +72,34 @@ class TestHondaAltRadar:
     assert not CS.steerFaultPermanent
 
 
+class TestHondaBoschLong:
+  @parameterized.expand([
+    (CAR.HONDA_ACCORD, {}, -0.5, 0.5, -0.5),
+    (CAR.HONDA_ACCORD, {0x184: 8}, 0., 0.5, 0.),
+    (CAR.HONDA_ACCORD, {0x184: 8}, -0.04, 0.5, -0.42),
+    (CAR.HONDA_ACCORD, {0x184: 8}, -2., 0.5, -2.),
+    (CAR.HONDA_ACCORD, {0x184: 8}, -0.5, 2., -0.75),
+    (CAR.HONDA_CRV_HYBRID, {0x184: 8}, -0.5, 0.5, -0.5),
+  ])
+  def test_full_stop(self, candidate, addresses, accel, v_ego, sent):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1] = addresses
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=True)
+    CI = CarInterface(CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    CI.CS.out = car.CarState.new_message(vEgo=v_ego)
+    parser = CANParser(DBC[candidate]["pt"], [("ACC_CONTROL", 0)], CanBus(CP).pt)
+
+    CC = car.CarControl.new_message(enabled=True, longActive=True)
+    CC.actuators.accel = accel
+    _, sends = CI.apply(CC.as_reader(), 0)
+    parser.update_strings([can_list_to_can_capnp(sends)])
+
+    assert parser.vl["ACC_CONTROL"]["ACCEL_COMMAND"] == pytest.approx(sent)
+    assert parser.vl["ACC_CONTROL"]["BRAKE_REQUEST"] == (sent < 0.)
+
+
 class TestHondaBrakeFault:
   def test_brake_module(self):
     fingerprint = gen_empty_fingerprint()
