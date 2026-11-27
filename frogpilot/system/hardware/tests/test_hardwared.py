@@ -22,7 +22,7 @@ class TestFanSpeed:
     panda_states.pandaStates[0].ignitionLine = ignition
     panda_states.pandaStates[0].pandaType = "dos"
 
-    mocker.patch.object(hardwared, "read_tz", return_value=90)
+    mocker.patch.object(hardwared, "read_tz", return_value=90 * hardwared.HARDWARE.get_thermal_config().cpu[1])
     mocker.patch.object(messaging.SubMaster, "update", autospec=True,
                         side_effect=lambda sm, timeout: sm.update_msgs(time.monotonic(), [panda_states.as_reader()]))
     send = mocker.patch.object(messaging.PubMaster, "send")
@@ -55,6 +55,23 @@ class TestModemRestart:
     hardwared.hw_state_thread(end_event, queue.Queue(maxsize=1))
 
     assert restarts == expected_restarts
+
+
+class TestNetworkMetered:
+  def test_saved_on_change(self, mocker):
+    hw_queue = queue.Queue()
+    for metered in (False, False, True):
+      hw_queue.put(hardwared.HardwareState("wifi", None, "good", {}, metered, [], []))
+
+    params = mocker.patch.object(hardwared, "Params", return_value=mocker.Mock(wraps=Params())).return_value
+    mocker.patch.object(messaging, "PubMaster")
+    mocker.patch.object(messaging.SubMaster, "update", autospec=True, side_effect=lambda sm, timeout: setattr(sm, "frame", 0))
+
+    end_event = mocker.Mock()
+    end_event.is_set.side_effect = [False] * 3 + [True]
+    hardwared.hardware_thread(end_event, hw_queue)
+
+    assert params.put_bool_nonblocking.mock_calls == [mocker.call("NetworkMetered", False), mocker.call("NetworkMetered", True)]
 
 
 class TestOnroadCycle:

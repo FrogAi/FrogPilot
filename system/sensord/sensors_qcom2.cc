@@ -147,12 +147,8 @@ int sensor_loop(I2CBus *i2c_bus_imu) {
   util::set_realtime_priority(10);
   util::set_core_affinity({2});
 
-  // TODO: get the IRQ number from gpiochip
-  std::string irq_path = "/proc/irq/336/smp_affinity_list";
-  if (!util::file_exists(irq_path)) {
-    irq_path = "/proc/irq/335/smp_affinity_list";
-  }
-  std::system(util::string_format("sudo su -c 'echo 2 > %s'", irq_path.c_str()).c_str());
+  // init_gpio names the interrupt, whose number differs between kernels
+  std::system("for irq in $(grep -lw sensord /sys/kernel/irq/*/actions | cut -d/ -f5); do sudo su -c \"echo 2 > /proc/irq/$irq/smp_affinity_list\"; done");
 
   // thread for reading events via interrupts
   threads.emplace_back(&interrupt_loop, std::ref(sensors_init));
