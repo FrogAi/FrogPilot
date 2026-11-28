@@ -139,6 +139,7 @@ class AbortTransferException(Exception):
 
 
 class UploadQueueCache:
+  lock = threading.Lock()
 
   @staticmethod
   def initialize(upload_queue: Queue[UploadItem]) -> None:
@@ -153,9 +154,10 @@ class UploadQueueCache:
   @staticmethod
   def cache(upload_queue: Queue[UploadItem]) -> None:
     try:
-      queue: list[UploadItem | None] = list(upload_queue.queue)
-      items = [asdict(i) for i in queue if i is not None and (i.id not in cancelled_uploads)]
-      Params().put("AthenadUploadQueue", json.dumps(items))
+      with UploadQueueCache.lock:  # so an older snapshot can't overwrite a newer one
+        # in-flight uploads too, the session can be killed at any time
+        items = [{**item, "current": False, "progress": 0} for item in listUploadQueue()]
+        Params().put("AthenadUploadQueue", json.dumps(items))
     except Exception:
       cloudlog.exception("athena.UploadQueueCache.cache.exception")
 
@@ -213,23 +215,27 @@ def jsonrpc_handler(end_event: threading.Event) -> None:
       send_queue_push(json.dumps({"error": str(e)}), SEND_PRIORITY_HIGH)
 
 
+def finish_upload(tid: int) -> None:
+  cur_upload_items[tid] = None
+  UploadQueueCache.cache(upload_queue)
+
+
 def retry_upload(tid: int, end_event: threading.Event, increase_count: bool = True) -> None:
   item = cur_upload_items[tid]
-  if item is not None and item.retry_count < MAX_RETRY_COUNT:
-    new_retry_count = item.retry_count + 1 if increase_count else item.retry_count
-
-    item = replace(
-      item,
-      retry_count=new_retry_count,
-      progress=0,
-      current=False
-    )
-    upload_queue.put_nowait(item)
-    UploadQueueCache.cache(upload_queue)
-
+  retry = item is not None and item.retry_count < MAX_RETRY_COUNT
+  with UploadQueueCache.lock:  # move it back atomically
+    if item is not None and retry:
+      upload_queue.put_nowait(replace(item, retry_count=item.retry_count + increase_count, progress=0, current=False))
     cur_upload_items[tid] = None
-
+  UploadQueueCache.cache(upload_queue)
+  if retry:
     end_event.wait(RETRY_DELAY)
+
+
+def network_metered() -> bool:
+  # not deviceState, it lags a network change by up to 10 s. unknown might be a modem that hasn't reported in yet
+  network_type = HARDWARE.get_network_type()
+  return network_type == NetworkType.none or HARDWARE.get_network_metered(network_type)
 
 
 def cb(sm, item, tid, end_event: threading.Event, sz: int, cur: int) -> None:
@@ -238,7 +244,7 @@ def cb(sm, item, tid, end_event: threading.Event, sz: int, cur: int) -> None:
   if not item.allow_cellular:
     if (time.monotonic() - sm.recv_time['deviceState']) > DEVICE_STATE_UPDATE_INTERVAL:
       sm.update(0)
-      if sm['deviceState'].networkMetered:
+      if sm['deviceState'].networkMetered and network_metered():
         raise AbortTransferException
 
   if end_event.is_set():
@@ -255,21 +261,27 @@ def upload_handler(end_event: threading.Event) -> None:
     cur_upload_items[tid] = None
 
     try:
-      cur_upload_items[tid] = item = replace(upload_queue.get(timeout=1), current=True)
+      with upload_queue.not_empty:  # wait for work without taking it
+        upload_queue.not_empty.wait_for(lambda: upload_queue.queue, timeout=1)
+      with UploadQueueCache.lock:  # so a cache snapshot sees the item either queued or in flight
+        cur_upload_items[tid] = item = replace(upload_queue.get_nowait(), current=True)
 
       if item.id in cancelled_uploads:
-        cancelled_uploads.remove(item.id)
+        with UploadQueueCache.lock:  # so a cache snapshot never saves it
+          cur_upload_items[tid] = None
+          cancelled_uploads.remove(item.id)
         continue
 
       # Remove item if too old
       age = datetime.now() - datetime.fromtimestamp(item.created_at / 1000)
       if age.total_seconds() > MAX_AGE:
         cloudlog.event("athena.upload_handler.expired", item=item, error=True)
+        finish_upload(tid)
         continue
 
       # Check if uploading over metered connection is allowed
       sm.update(0)
-      metered = sm['deviceState'].networkMetered
+      metered = network_metered()
       network_type = sm['deviceState'].networkType.raw
       if metered and (not item.allow_cellular):
         retry_upload(tid, end_event, False)
@@ -290,8 +302,7 @@ def upload_handler(end_event: threading.Event) -> None:
             retry_upload(tid, end_event)
           else:
             cloudlog.event("athena.upload_handler.success", fn=fn, sz=sz, network_type=network_type, metered=metered)
-
-        UploadQueueCache.cache(upload_queue)
+            finish_upload(tid)
       except (requests.exceptions.Timeout, requests.exceptions.ConnectionError, requests.exceptions.SSLError):
         cloudlog.event("athena.upload_handler.timeout", fn=fn, sz=sz, network_type=network_type, metered=metered)
         retry_upload(tid, end_event)
@@ -303,6 +314,7 @@ def upload_handler(end_event: threading.Event) -> None:
       pass
     except Exception:
       cloudlog.exception("athena.upload_handler.exception")
+      finish_upload(tid)
 
 
 def _do_upload(upload_item: UploadItem, callback: Callable = None) -> requests.Response:
@@ -462,6 +474,7 @@ def cancelUpload(upload_id: str | list[str]) -> dict[str, int | str]:
     return {"success": 0, "error": "not found"}
 
   cancelled_uploads.update(cancelled_ids)
+  UploadQueueCache.cache(upload_queue)
   return {"success": 1}
 
 @dispatcher.add_method
@@ -833,10 +846,15 @@ def main(exit_event: threading.Event = None):
                      duration=time.monotonic() - conn_start)
       conn_start = None
 
-      conn_retries = 0
       cur_upload_items.clear()
 
+      started = time.monotonic()
       handle_long_poll(ws, exit_event)
+
+      # a connection that ends right away, like the server closing it, still backs off
+      conn_retries = 0 if time.monotonic() - started > 10 else conn_retries + 1
+      if conn_retries:
+        params.remove("LastAthenaPingTime")
     except (KeyboardInterrupt, SystemExit):
       break
     except (ConnectionError, TimeoutError, WebSocketException):

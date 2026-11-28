@@ -248,6 +248,29 @@ class TestAthenadMethods:
     if retry:
       assert athenad.upload_queue.get().retry_count == 1
 
+  def test_upload_cb_rechecks_stale_metered(self, mocker):
+    sm = mocker.MagicMock(recv_time={'deviceState': 0})
+    sm['deviceState'].networkMetered = True  # lags a switch to wifi
+    item = athenad.UploadItem(path="qlog", url="http://localhost", headers={}, created_at=0, id='')
+    mocker.patch.object(athenad, "network_metered", return_value=False)
+    athenad.cb(sm, item, 0, threading.Event(), 10, 5)
+    mocker.patch.object(athenad, "network_metered", return_value=True)
+    with pytest.raises(athenad.AbortTransferException):
+      athenad.cb(sm, item, 0, threading.Event(), 10, 5)
+
+  @with_upload_handler
+  def test_upload_handler_no_network(self, mocker):
+    mocker.patch.object(athenad.HARDWARE, "get_network_type", return_value=athenad.NetworkType.none)
+    put = mocker.patch('openpilot.system.athena.athenad.UPLOAD_SESS.put')
+    item = athenad.UploadItem(path=self._create_file('qlog.bz2'), url="", headers={}, created_at=int(time.time()*1000), id='')
+
+    athenad.upload_queue.put_nowait(item)
+    self._wait_for_upload()
+    time.sleep(0.1)
+
+    assert athenad.upload_queue.get().retry_count == 0
+    put.assert_not_called()
+
   @with_upload_handler
   def test_upload_handler_timeout(self):
     """When an upload times out or fails to connect it should be placed back in the queue"""
@@ -285,6 +308,16 @@ class TestAthenadMethods:
     assert athenad.upload_queue.qsize() == 0
     assert len(athenad.cancelled_uploads) == 0
 
+  def test_cancel_upload_saved(self):
+    item = athenad.UploadItem(path="qlog.bz2", url="http://localhost:44444/qlog.bz2", headers={},
+                              created_at=int(time.time()*1000), id='id', allow_cellular=True)
+    athenad.upload_queue.put_nowait(item)
+    athenad.UploadQueueCache.cache(athenad.upload_queue)
+
+    dispatcher["cancelUpload"](item.id)
+
+    assert json.loads(self.params.get("AthenadUploadQueue")) == []
+
   @with_upload_handler
   def test_cancel_expiry(self):
     t_future = datetime.now() - timedelta(days=40)
@@ -295,10 +328,12 @@ class TestAthenadMethods:
     item = athenad.UploadItem(path=fn, url="http://localhost:44444/qlog.bz2", headers={}, created_at=ts, id='', allow_cellular=True)
 
     athenad.upload_queue.put_nowait(item)
+    athenad.UploadQueueCache.cache(athenad.upload_queue)
     self._wait_for_upload()
     time.sleep(0.1)
 
     assert athenad.upload_queue.qsize() == 0
+    assert json.loads(self.params.get("AthenadUploadQueue")) == []
 
   def test_list_upload_queue_empty(self):
     items = dispatcher["listUploadQueue"]()
@@ -349,6 +384,28 @@ class TestAthenadMethods:
 
     assert athenad.upload_queue.qsize() == 1
     assert asdict(athenad.upload_queue.queue[-1]) == asdict(item1)
+
+  @with_upload_handler
+  def test_upload_queue_persistence_during_upload(self, mocker):
+    saved_items = []
+
+    def put(*args, **kwargs):
+      athenad.UploadQueueCache.cache(athenad.upload_queue)
+      saved_items.extend(json.loads(self.params.get("AthenadUploadQueue")))
+
+      return mocker.DEFAULT
+
+    mock_put = mocker.patch('openpilot.system.athena.athenad.UPLOAD_SESS.put', side_effect=put)
+    mock_put.return_value.__enter__.return_value.status_code = 200
+    fn = self._create_file('fcamera.hevc')
+    item = athenad.UploadItem(path=fn, url="", headers={}, created_at=int(time.time()*1000), id='id', allow_cellular=True)
+
+    athenad.upload_queue.put_nowait(item)
+    self._wait_for_upload()
+    time.sleep(0.1)
+
+    assert saved_items == [asdict(item)]
+    assert json.loads(self.params.get("AthenadUploadQueue")) == []
 
   def test_start_local_proxy(self, mock_create_connection):
     end_event = threading.Event()
@@ -437,6 +494,24 @@ class TestAthenadMethods:
     athenad.ws_send(mocker.Mock(send_frame=lambda frame: end_event.set()), end_event)
 
     assert time.monotonic() - start_time < 0.5
+
+  def test_short_connections_back_off(self, mocker, mock_create_connection):
+    durations = [10, 10, 11, 10]
+    exit_event = threading.Event()
+
+    def handle_long_poll(ws, exit_event):
+      mock_time.monotonic.return_value += durations.pop(0)
+      if not durations:
+        exit_event.set()
+
+    mock_backoff = mocker.patch('openpilot.system.athena.athenad.backoff')
+    mocker.patch('openpilot.system.athena.athenad.handle_long_poll', side_effect=handle_long_poll)
+    mock_time = mocker.patch('openpilot.system.athena.athenad.time')
+    mock_time.monotonic.return_value = 0
+
+    athenad.main(exit_event)
+
+    assert [call.args[0] for call in mock_backoff.call_args_list] == [1, 2, 0, 1]
 
   def test_get_logs_to_send_sorted(self):
     fl = list()
