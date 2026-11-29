@@ -131,7 +131,7 @@ class CarInterface(CarInterfaceBase):
     if ret.flags & VolkswagenFlags.MEB:
       ret.openpilotLongitudinalControl = True
       ret.longitudinalActuatorDelay = 0.3
-    elif not ret.flags & VolkswagenFlags.MQB_EVO:
+    elif not (ret.flags & (VolkswagenFlags.MLB | VolkswagenFlags.MQB_EVO)):
       ret.alphaLongitudinalAvailable = ret.networkLocation == NetworkLocation.gateway or docs
       if alpha_long:
         ret.openpilotLongitudinalControl = True
