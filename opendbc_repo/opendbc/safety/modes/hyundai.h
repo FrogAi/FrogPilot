@@ -175,7 +175,7 @@ static void hyundai_rx_hook(const CANPacket_t *msg) {
     safety.gas_pressed = msg->data[7] != 0U;
   } else if (safety_setup.hyundai_fcev_gas_signal && msg_matches(msg, 0x91U, pt_bus)) {
     safety.gas_pressed = msg->data[6] != 0U;
-  } else if (msg_matches(msg, 0x260U, pt_bus) && !safety_setup.hyundai_ev_gas_signal && !safety_setup.hyundai_hybrid_gas_signal) {
+  } else if (msg_matches(msg, 0x260U, pt_bus) && !safety_setup.hyundai_ev_gas_signal && !safety_setup.hyundai_hybrid_gas_signal && !safety_setup.hyundai_fcev_gas_signal) {
     safety.gas_pressed = (msg->data[7] >> 6) != 0U;
   } else {
     // not a gas message for this platform
