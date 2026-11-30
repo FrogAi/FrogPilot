@@ -9,10 +9,11 @@ from openpilot.selfdrive.car.subaru.carcontroller import CarController
 from openpilot.selfdrive.car.subaru.carstate import CarState
 from openpilot.selfdrive.car.subaru.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.subaru.interface import CarInterface
-from openpilot.selfdrive.car.subaru.values import CanBus, CAR, DBC, FW_QUERY_CONFIG, GLOBAL_ES_ADDR, SubaruFlags
+from openpilot.selfdrive.car.subaru.values import CAR, DBC, FW_QUERY_CONFIG, GLOBAL_ES_ADDR, CanBus, SubaruFlags
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 Ecu = car.CarParams.Ecu
+GearShifter = car.CarState.GearShifter
 
 ECU_NAME = {v: k for k, v in Ecu.schema.enumerants.items()}
 
@@ -68,6 +69,30 @@ class TestSubaruCruise:
 
     assert CS.cruiseState.available
     assert CS.cruiseState.enabled == bool(es_status)
+
+
+class TestSubaruGear:
+  # raw Transmission.Gear values on platforms with the global DBC
+  PARK, REVERSE, NEUTRAL, DRIVE = 4, 3, 2, 121
+  MANUAL_STEPS = [129 + 8 * step for step in range(1, 9)]  # simulated CVT steps 1-8, reported in manual (paddle) mode
+
+  def _gear_shifter(self, platform, raw_gear):
+    CI = CarInterface(CarInterface.get_non_essential_params(platform), CarController, CarState)
+    msg = CANPacker(DBC[platform]["pt"]).make_can_msg("Transmission", CanBus.main, {"Gear": raw_gear})
+    return CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([msg])]).gearShifter
+
+  def test_drive_and_manual_mode_are_drive(self):
+    # openpilot raises wrongGear for anything but drive, so manual mode must not decode to something else
+    for platform in CAR:
+      if platform.config.flags & (SubaruFlags.PREGLOBAL | SubaruFlags.HYBRID):
+        continue
+      for raw in (self.DRIVE, *self.MANUAL_STEPS):
+        assert self._gear_shifter(platform, raw) == GearShifter.drive, (platform, raw)
+
+  def test_other_gears_are_not_drive(self):
+    for gear, raw in ((GearShifter.park, self.PARK), (GearShifter.reverse, self.REVERSE),
+                      (GearShifter.neutral, self.NEUTRAL), (GearShifter.unknown, 0), (GearShifter.unknown, 200)):
+      assert self._gear_shifter(CAR.SUBARU_OUTBACK, raw) == gear, raw
 
 
 class TestSubaruSteeringAngle:
@@ -129,4 +154,3 @@ class TestSubaruAngleSteering:
       if platform.config.flags & SubaruFlags.LKAS_ANGLE:
         CP = CarInterface.get_non_essential_params(platform)
         assert CP.dashcamOnly == (release or platform != CAR.SUBARU_CROSSTREK_2025), platform
-
