@@ -42,6 +42,17 @@ class TeslaPlatformConfig(PlatformConfig):
   dbc_dict: DbcDict = field(default_factory=lambda: {Bus.party: 'tesla_model3_party'})
 
 
+class TeslaFlags(IntFlag):
+  LONG_CONTROL = 1
+  MISSING_DAS_SETTINGS = 4
+  NO_SDM1 = 8  # HW1 without SDM1, the seatbelt is in RCM_status
+  HW1 = 16  # Autopilot 1, with the messages in tesla_can
+
+  # deprecated flags
+  # old 2-bit FW is now dashcammed
+  DAS_STEERING_3_BIT_DEPRECATED = 2
+
+
 class CAR(Platforms):
   TESLA_MODEL_3 = TeslaPlatformConfig(
     [
@@ -63,6 +74,13 @@ class CAR(Platforms):
   TESLA_MODEL_X = TeslaPlatformConfig(
     [TeslaCarDocsHW4("Tesla Model X (with HW4) 2024")],
     CarSpecs(wheelbase=2.960, steerRatio=12.0),
+  )
+  # Connects at the forward camera: the car is on bus 0, the radar on bus 1, and the camera on bus 2
+  TESLA_MODEL_S_HW1 = TeslaPlatformConfig(
+    [CarDocs("Tesla Model S (with HW1) 2014-16", "All", car_parts=CarParts.common([CarHarness.custom]))],
+    CarSpecs(wheelbase=2.960, steerRatio=14.0),
+    {Bus.party: 'tesla_can', Bus.radar: 'tesla_radar_bosch_generated'},
+    flags=TeslaFlags.HW1,
   )
 
 
@@ -103,13 +121,20 @@ def match_fw_to_car_fuzzy(live_fw_versions, vin, offline_fw_versions) -> set[str
 
 
 FW_QUERY_CONFIG = FwQueryConfig(
-  fw_version_regex=FW_PATTERN.pattern,
+  # HW1 answers with its part number
+  fw_version_regex=FW_PATTERN.pattern + br"|\d{7}-\d{2}-[0-9A-Z]{3}\x00{10}",
   requests=[
     Request(
       [StdQueries.TESTER_PRESENT_REQUEST, StdQueries.SUPPLIER_SOFTWARE_VERSION_REQUEST],
       [StdQueries.TESTER_PRESENT_RESPONSE, StdQueries.SUPPLIER_SOFTWARE_VERSION_RESPONSE],
       bus=0,
-    )
+    ),
+    # HW1
+    Request(
+      [StdQueries.TESTER_PRESENT_REQUEST, StdQueries.MANUFACTURER_SOFTWARE_VERSION_REQUEST],
+      [StdQueries.TESTER_PRESENT_RESPONSE, StdQueries.MANUFACTURER_SOFTWARE_VERSION_RESPONSE],
+      bus=0,
+    ),
   ],
   match_fw_to_car_fuzzy=match_fw_to_car_fuzzy,
 )
@@ -148,17 +173,9 @@ class CarControllerParams:
 
 class TeslaSafetyFlags(IntFlag):
   LONG_CONTROL = 1
+  HW1 = 4
 
   # deprecated flags
-  DAS_STEERING_3_BIT_DEPRECATED = 2
-
-
-class TeslaFlags(IntFlag):
-  LONG_CONTROL = 1
-  MISSING_DAS_SETTINGS = 4
-
-  # deprecated flags
-  # old 2-bit FW is now dashcammed
   DAS_STEERING_3_BIT_DEPRECATED = 2
 
 

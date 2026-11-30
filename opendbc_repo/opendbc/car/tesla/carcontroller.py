@@ -4,14 +4,20 @@ from opendbc.car import Bus
 from opendbc.car.lateral import apply_steer_angle_limits_vm, get_max_angle_vm
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.tesla.teslacan import TeslaCAN
-from opendbc.car.tesla.values import CarControllerParams
+from opendbc.car.tesla.values import CarControllerParams, TeslaFlags
 from opendbc.car.vehicle_model import VehicleModel
 
 
-def get_safety_CP():
+def get_safety_CP(hw1=False):
   # We use the TESLA_MODEL_Y platform for lateral limiting to match safety
   # A Model 3 at 40 m/s using the Model Y limits sees a <0.3% difference in max angle (from curvature factor)
   from opendbc.car.tesla.interface import CarInterface
+  if hw1:
+    # match safety: Tesla's owner's manuals give the 2018 Model S 2.05 turns of the wheel and the first 2016s 2.45. later 2016s may
+    # have the quicker steering too, and look the same here, so the limit takes that much off the ratio
+    CP = CarInterface.get_non_essential_params("TESLA_MODEL_S_HW1")
+    CP.steerRatio = 11.7
+    return CP
   return CarInterface.get_non_essential_params("TESLA_MODEL_Y")
 
 
@@ -24,7 +30,7 @@ class CarController(CarControllerBase):
     self.tesla_can = TeslaCAN(CP, self.packer)
 
     # Vehicle model used for lateral limiting
-    self.VM = VehicleModel(get_safety_CP())
+    self.VM = VehicleModel(get_safety_CP(hw1=bool(CP.flags & TeslaFlags.HW1)))
 
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
@@ -48,7 +54,8 @@ class CarController(CarControllerBase):
 
       can_sends.append(self.tesla_can.create_steering_control(self.apply_angle_last, lat_active))
 
-    if self.frame % 10 == 0:
+    # HW1 has no APS_eacMonitor
+    if self.frame % 10 == 0 and not self.CP.flags & TeslaFlags.HW1:
       can_sends.append(self.tesla_can.create_steering_allowed())
 
     # Longitudinal control

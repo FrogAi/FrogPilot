@@ -11,8 +11,9 @@ from opendbc.car.rivian.values import CAR as RIVIAN
 from opendbc.car.structs import CarControl, CarParams, CarState
 from opendbc.car.tesla.interface import CarInterface
 from opendbc.car.tesla.fingerprints import FW_VERSIONS
-from opendbc.car.tesla.radar_interface import RADAR_START_ADDR
-from opendbc.car.tesla.values import CANBUS, CAR, DBC, match_fw_to_car_fuzzy
+from opendbc.car.tesla.radar_interface import BOSCH_RADAR_CAN_ADDR, RADAR_START_ADDR, RadarInterface
+from opendbc.car.tesla.teslacan import tesla_hw1_checksum
+from opendbc.car.tesla.values import CANBUS, CAR, DBC, TeslaSafetyFlags, match_fw_to_car_fuzzy
 from opendbc.car.vin import VIN_UNKNOWN
 from opendbc.safety.tests.libsafety import libsafety_py
 from opendbc.testing import parameterized
@@ -51,6 +52,9 @@ FW_RE = re.compile(
   rb'(?:\.(?P<software_minor>\d+))?$'
 )
 
+# HW1 answers with its part number
+HW1_FW_RE = re.compile(rb'^\d{7}-\d{2}-[0-9A-Z]{3}\x00{10}$')
+
 PLATFORM_TO_CAR = {
   b'E': CAR.TESLA_MODEL_3,
   b'Y': CAR.TESLA_MODEL_Y,
@@ -63,6 +67,10 @@ class TestTeslaFingerprint(unittest.TestCase):
     # Every EPS FW must parse and its platform letter must match the car it's filed under.
     for car_model, ecus in FW_VERSIONS.items():
       for fw in ecus.get((Ecu.eps, 0x730, None), []):
+        if car_model == CAR.TESLA_MODEL_S_HW1:
+          assert HW1_FW_RE.match(fw) is not None, f"Unparsable FW: {fw}"
+          continue
+
         m = FW_RE.match(fw)
 
         assert m is not None, f"Unparsable FW: {fw}"
@@ -75,6 +83,7 @@ class TestTeslaFingerprint(unittest.TestCase):
     (b"TeMYG4_Main_0.0.0 (999),Y4003.10.2", set()),  # a new build
     (b"TeMYG4_Main_0.0.0 (92),S4003.10.2", set()),  # another model
     (b"TeMYG4_Main_0.0.0 (92),Y4003", set()),  # not in the format
+    (b"1016704-00-ZZZ" + bytes(10), set()),  # HW1
   ])
   def test_unlisted_fw(self, fw, expected):
     _, matches = match_fw_to_car([CarParams.CarFw(ecu=Ecu.eps, address=0x730, brand="tesla", fwVersion=fw)], VIN_UNKNOWN)
@@ -153,6 +162,105 @@ class TestTeslaUpdate(unittest.TestCase):
     assert CP.dashcamOnly
 
 
+class TestTeslaHW1(unittest.TestCase):
+  def params(self, fingerprint=None, alpha_long=False):
+    return CarInterface.get_params(CAR.TESLA_MODEL_S_HW1, fingerprint or gen_empty_fingerprint(), [], alpha_long, False, docs=False)
+
+  def update(self, *frames, fingerprint=None):
+    """Each frame is {message: {signal: value}}. Returns the car state after the last one"""
+    CI, packer = CarInterface(self.params(fingerprint)), CANPacker(DBC[CAR.TESLA_MODEL_S_HW1][Bus.party])
+    CI.update([])  # registers the messages to parse
+
+    for frame, messages in enumerate(frames):
+      CS = CI.update([(frame * 10_000_000, [packer.make_can_msg(name, CANBUS.autopilot_party if name == "DAS_control" else CANBUS.party, values)
+                                            for name, values in messages.items()])])
+    return CS
+
+  def test_params(self):
+    for alpha_long in (False, True):
+      CP = self.params(alpha_long=alpha_long)
+      assert CP.openpilotLongitudinalControl == alpha_long
+      assert CP.safetyConfigs[0].safetyParam == TeslaSafetyFlags.HW1 | (TeslaSafetyFlags.LONG_CONTROL if alpha_long else 0)
+
+  def test_no_camera(self):
+    # a car without Autopilot can have the same EPS firmware, and only records
+    assert self.params().dashcamOnly
+
+  def test_autopark(self):
+    # openpilot can't turn on while the camera parks the car, and can once cruise is turned on afterwards
+    def frame(acc_state, cruise_state):
+      return {"DAS_control": {"DAS_accState": acc_state}, "DI_state": {"DI_cruiseState": cruise_state}}
+
+    for acc_state in range(16):
+      assert self.update(frame(acc_state, 1), frame(acc_state, 2)).cruiseState.enabled == (acc_state not in range(5, 12)), acc_state
+
+    for acc_state in range(5, 12):
+      parked = (frame(11, 1), frame(11, 2), frame(acc_state, 2))
+      assert not self.update(*parked).cruiseState.enabled, acc_state
+      assert self.update(*parked, frame(0, 1), frame(0, 2)).cruiseState.enabled, acc_state
+
+  def test_doors(self):
+    doors = ("BOOT_STATE", "DOOR_STATE_FL", "DOOR_STATE_FR", "DOOR_STATE_FrontTrunk", "DOOR_STATE_RL", "DOOR_STATE_RR")
+    assert not self.update({"GTW_carState": dict.fromkeys(doors, 0)}).doorOpen
+    for door in doors:
+      assert self.update({"GTW_carState": {door: 1}}).doorOpen, door
+
+  def test_invalid_lkas_setting(self):
+    for autosteer in (0, 1):
+      assert self.update({"MCU_chassisControl": {"MCU_latControlEnable": autosteer}}).invalidLkasSetting == bool(autosteer)
+
+  def test_reverse(self):
+    CS = self.update({"DI_torque2": {"DI_vehicleSpeed": -5.0, "DI_gear": 2}})
+    self.assertAlmostEqual(CS.vEgoRaw, 5.0 * CV.MPH_TO_MS, places=3)
+    assert CS.gearShifter == CarState.GearShifter.reverse
+    assert not CS.standstill
+
+  def test_seatbelt(self):
+    sdm1 = gen_empty_fingerprint()
+    sdm1[CANBUS.party][0x201] = 5
+    for buckled in (0, 1):
+      assert self.update({"RCM_status": {"RCM_buckleDriverStatus": buckled}}).seatbeltUnlatched == (not buckled)
+      assert self.update({"SDM1": {"SDM_bcklDrivStatus": buckled}}, fingerprint=sdm1).seatbeltUnlatched == (not buckled)
+
+  def test_esp_b_checksum(self):
+    # as seen on a stopped car, whose ESP_vehicleSpeedQF is 3
+    for counter in range(16):
+      dat = bytearray(8)
+      dat[7] = (counter << 3) | 3
+      assert tesla_hw1_checksum(0x155, None, dat) == (0xF3 - 0x10 * counter) & 0xFF
+
+  def test_radar(self):
+    assert self.params().radarUnavailable
+
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1][BOSCH_RADAR_CAN_ADDR] = 8
+    CP = self.params(fingerprint)
+    assert not CP.radarUnavailable
+    RI, packer = RadarInterface(CP), CANPacker(DBC[CAR.TESLA_MODEL_S_HW1][Bus.radar])
+
+    def update(frame, points, hw_fail=0):
+      """points is {index: (dRel, yRel, vRel, the B message's cycle)}, the A messages are all from cycle 0"""
+      messages = [packer.make_can_msg("TeslaRadarSguInfo", 1, {"RADC_HWFail": hw_fail})]
+      for i in range(32):
+        d_rel, y_rel, v_rel, cycle = points.get(i, (0, 0, 0, 0))
+        messages.append(packer.make_can_msg(f"RadarPoint{i}_A", 1, {"Tracked": i in points, "LongDist": d_rel, "LatDist": y_rel, "LongSpeed": v_rel}))
+        messages.append(packer.make_can_msg(f"RadarPoint{i}_B", 1, {"Index2": cycle}))
+      return RI.update([(frame * 100_000_000, messages)])
+
+    rd = update(0, {3: (40.0, 1.5, -2.0, 0), 31: (80.0, -3.0, 1.0, 1)})
+    assert not rd.errors.radarFault
+    assert [(p.dRel, p.yRel, p.vRel) for p in rd.points] == [(40.0, 1.5, -2.0)]  # 31's messages are from two cycles
+    track_id = rd.points[0].trackId
+
+    rd = update(1, {3: (39.0, 1.5, -2.0, 0), 31: (80.0, -3.0, 1.0, 0)})
+    assert [p.dRel for p in rd.points] == [39.0, 80.0]
+    assert rd.points[0].trackId == track_id
+
+    rd = update(2, {}, hw_fail=1)
+    assert not rd.points
+    assert rd.errors.radarFault
+
+
 class TestTeslaCancel(unittest.TestCase):
   def cancels(self, *steps, alpha_long=True):
     """Each step is (frames, cruise on, scroll wheel pressed, stock cruise state). Returns the frames a cancel was pressed on."""
@@ -204,11 +312,13 @@ class TestTeslaShownSpeed(unittest.TestCase):
 
 
 class TestTeslaSteeringStart(unittest.TestCase):
-  @parameterized("direction, hands_on_level", [(1, 0), (-1, 0), (1, 3), (-1, 3)])
-  def test_panda_never_refuses_steering(self, direction, hands_on_level):
+  @parameterized("car, direction, hands_on_level", [
+    (car, direction, hands_on_level) for car in (CAR.TESLA_MODEL_S_HW1, CAR.TESLA_MODEL_Y) for direction in (1, -1) for hands_on_level in (0, 3)
+  ])
+  def test_panda_never_refuses_steering(self, car, direction, hands_on_level):
     """Turns on with the wheel held past the lateral accel limit, then brings it back, and runs the controller against the panda's own code"""
-    CP = CarInterface.get_params(CAR.TESLA_MODEL_Y, gen_empty_fingerprint(), [], False, False, docs=False)
-    CI, packer = CarInterface(CP), CANPacker(DBC[CAR.TESLA_MODEL_Y][Bus.party])
+    CP = CarInterface.get_params(car, gen_empty_fingerprint(), [], False, False, docs=False)
+    CI, packer = CarInterface(CP), CANPacker(DBC[car][Bus.party])
     safety = libsafety_py.libsafety
     safety.set_safety_hooks(CP.safetyConfigs[-1].safetyModel.raw, CP.safetyConfigs[-1].safetyParam)
     safety.init_tests()
@@ -216,23 +326,28 @@ class TestTeslaSteeringStart(unittest.TestCase):
     sent, refused, steering = 0, 0, 0
     for frame in range(400):
       engaged, held = frame >= 100, frame < 200
-      angle = direction * max(35.0 - 0.3 * max(frame - 200, 0), 10.0)  # the limit is 28.8 at this speed
+      # the limits are 28.7 and 28.8 at this speed
+      angle = direction * max(35.0 - 0.3 * max(frame - 200, 0), 10.0)
 
       safety.set_timer(frame * 10_000)
-      messages = [packer.make_can_msg("DI_speed", 0, {"DI_vehicleSpeed": 17.0 * CV.MS_TO_KPH}),
-                  packer.make_can_msg("DI_state", 0, {"DI_cruiseState": 2 if engaged else 1}),
-                  packer.make_can_msg("EPAS3S_sysStatus", 0, {"EPAS3S_internalSAS": -angle, "EPAS3S_handsOnLevel": hands_on_level if held else 0})]
+      messages = [packer.make_can_msg("DI_state", 0, {"DI_cruiseState": 2 if engaged else 1})]
+      if car == CAR.TESLA_MODEL_S_HW1:
+        messages += [packer.make_can_msg("DI_torque2", 0, {"DI_vehicleSpeed": 17.0 * CV.MS_TO_MPH}),
+                     packer.make_can_msg("EPAS_sysStatus", 0, {"EPAS_internalSAS": -angle, "EPAS_handsOnLevel": hands_on_level if held else 0})]
+      else:
+        messages += [packer.make_can_msg("DI_speed", 0, {"DI_vehicleSpeed": 17.0 * CV.MS_TO_KPH}),
+                     packer.make_can_msg("EPAS3S_sysStatus", 0, {"EPAS3S_internalSAS": -angle, "EPAS3S_handsOnLevel": hands_on_level if held else 0})]
       for message in messages:
         safety.safety_rx_hook(libsafety_py.make_CANPacket(message[0], 0, message[1]))
       CI.update([(frame * 10_000_000, messages)])
 
       CC = CarControl(enabled=engaged, latActive=engaged, actuators={"steeringAngleDeg": 10.0 * direction}).as_reader()
       for addr, dat, bus in CI.apply(CC, frame * 10_000_000)[1]:
+        refused += not safety.safety_tx_hook(libsafety_py.make_CANPacket(addr, bus, dat))
         if addr == 0x488:
           sent += 1
-          refused += not safety.safety_tx_hook(libsafety_py.make_CANPacket(addr, bus, dat))
-          steering += dat[2] >> 5  # DAS_steeringControlType
+          steering += dat[2] >> 5 != 0  # DAS_steeringControlType
 
     self.assertEqual(sent, 200)
-    self.assertEqual(refused, 0, f"{refused} of {sent} refused")
+    self.assertEqual(refused, 0)
     self.assertGreater(steering, 80, "started too late")

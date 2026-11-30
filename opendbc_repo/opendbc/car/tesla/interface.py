@@ -3,7 +3,7 @@ from opendbc.car.interfaces import CarInterfaceBase
 from opendbc.car.tesla.carcontroller import CarController
 from opendbc.car.tesla.carstate import CarState
 from opendbc.car.tesla.values import TeslaSafetyFlags, TeslaFlags, CANBUS, CAR, DBC
-from opendbc.car.tesla.radar_interface import RadarInterface, RADAR_START_ADDR
+from opendbc.car.tesla.radar_interface import RadarInterface, RADAR_START_ADDR, BOSCH_RADAR_CAN_ADDR
 
 
 class CarInterface(CarInterfaceBase):
@@ -38,6 +38,20 @@ class CarInterface(CarInterfaceBase):
     if alpha_long:
       ret.openpilotLongitudinalControl = True
       ret.safetyConfigs[0].safetyParam |= TeslaSafetyFlags.LONG_CONTROL.value
+
+    if ret.flags & TeslaFlags.HW1:
+      ret.safetyConfigs[0].safetyParam |= TeslaSafetyFlags.HW1.value
+
+      # Some cars don't have SDM1
+      if 0x201 not in fingerprint[CANBUS.party]:
+        ret.flags |= TeslaFlags.NO_SDM1.value
+
+      ret.radarUnavailable = BOSCH_RADAR_CAN_ADDR not in fingerprint[1]
+
+      # Release support needs a drive on this build
+      # Cars without Autopilot can have the same EPS firmware, but have no camera to send DAS_steeringControl
+      ret.dashcamOnly = is_release or 0x488 not in fingerprint[CANBUS.autopilot_party]
+      return ret
 
     # Tesla expanded DAS_steeringControl->DAS_steeringControlType to 3 bits: first in the FSD 14 builds for HW4 around 10-26-2025,
     # then in the other HW4 builds around 03-02-2026, and for HW3 and HW2.5 with 2026.8.6 around 04-03-2026.
