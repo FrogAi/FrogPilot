@@ -51,6 +51,14 @@ class TestCanChecksums(unittest.TestCase):
 
       self.assertEqual(packer.make_can_msg(message, 0, values)[2].hex(), frame)
 
+  def test_tesla_hw1_checksum(self):
+    parser = CANParser("tesla_can", [("MCU_chassisControl", 0)], 0)
+
+    # from a real Model S HW1, whose checksums differ from Model 3/Y's
+    parser.update_strings([can_list_to_can_capnp([[0x218, 0, bytes.fromhex("a044512400c4016e"), 0]])])
+
+    self.assertEqual(len(parser.vl_all["MCU_chassisControl"]["MCU_chassisControlCounter"]), 1)
+
 
 if __name__ == "__main__":
   unittest.main()

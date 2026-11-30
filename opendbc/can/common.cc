@@ -27,6 +27,20 @@ void rivian_setup_signal(Signal &sig, const std::string& dbc_name, int line_num)
   }
 }
 
+void tesla_hw1_setup_signal(Signal &sig, const std::string& dbc_name, int line_num) {
+  // the messages whose checksum and counter the port's author calls verified on his own drives
+  // he says every frame matched only for ESP_B and MCU_chassisControl
+  for (const char *msg_name : {"DAS_control", "DAS_steeringControl", "DI_state", "DI_torque1", "DI_torque2",
+                               "EPAS_sysStatus", "ESP_B", "GTW_status", "MCU_chassisControl"}) {
+    if (sig.name == std::string(msg_name) + "Counter") {
+      sig.type = COUNTER;
+    } else if (sig.name == std::string(msg_name) + "Checksum") {
+      sig.type = TESLA_CHECKSUM;
+      sig.calc_checksum = &tesla_hw1_checksum;
+    }
+  }
+}
+
 void tesla_setup_signal(Signal &sig, const std::string& dbc_name, int line_num) {
   if (endswith(sig.name, "Counter")) {
     sig.type = COUNTER;
@@ -391,6 +405,26 @@ unsigned int tesla_checksum(uint32_t address, const Signal &sig, const std::vect
   }
 
   return checksum & 0xFF;
+}
+
+unsigned int tesla_hw1_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {
+  if (address == 0x155) {
+    // ESP_B's only covers ESP_vehicleSpeed, ESP_vehicleSpeedQF, and ESP_BCounter
+    int counter = (d[7] >> 3) & 0xF;
+    int speed_qf = d[7] & 0x3;
+    return ~(d[5] + d[6] + (counter << 4) + (speed_qf << 2)) & 0xFF;
+  }
+
+  // Some Model S HW1 messages add a constant to the Tesla checksum
+  unsigned int offset = 0;
+  if (address == 0x108 || address == 0x118) {
+    offset = 0xFE;  // DI_torque1, DI_torque2
+  } else if (address == 0x218) {
+    offset = 0x36;  // MCU_chassisControl
+  } else if (address == 0x368) {
+    offset = 0xED;  // DI_state
+  }
+  return (tesla_checksum(address, sig, d) + offset) & 0xFF;
 }
 
 unsigned int byd_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {

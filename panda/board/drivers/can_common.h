@@ -237,6 +237,27 @@ void ignition_can_hook(CANPacket_t *to_push) {
       prev_counter_tesla = counter;
     }
 
+    // Tesla Model S HW1 exception
+    if ((addr == 0x348) && (len == 8)) {
+      // 0x348 overlaps with PSA, so the checksums of both messages in a row have to be right too
+      int counter = GET_BYTE(to_push, 6) & 0xFU;
+      uint8_t checksum = 0x48U + 0x03U;  // the address
+      for (int i = 0; i < 7; i++) {
+        checksum += GET_BYTE(to_push, i);
+      }
+      if (checksum != GET_BYTE(to_push, 7)) {
+        counter = -1;
+      }
+
+      static int prev_counter_tesla_hw1 = -1;
+      if ((counter == ((prev_counter_tesla_hw1 + 1) % 16)) && (prev_counter_tesla_hw1 != -1)) {
+        // GTW_status->GTW_driveRailReq
+        ignition_can = GET_BIT(to_push, 0U);
+        ignition_can_cnt = 0U;
+      }
+      prev_counter_tesla_hw1 = counter;
+    }
+
     // Mazda exception
     if ((addr == 0x9E) && (len == 8)) {
       ignition_can = (GET_BYTE(to_push, 0) >> 5) == 0x6U;

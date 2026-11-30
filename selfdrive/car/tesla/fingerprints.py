@@ -60,4 +60,9 @@ FW_VERSIONS = {
       b'TeMYG4_Main_0.0.0 (92),Y4003.10.2',
     ],
   },
+  CAR.TESLA_MODEL_S_HW1: {
+    (Ecu.eps, 0x730, None): [
+      b'1016704-00-HAA\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
+    ],
+  },
 }

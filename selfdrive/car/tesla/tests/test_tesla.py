@@ -11,9 +11,10 @@ from openpilot.selfdrive.car.tesla.carcontroller import CarController
 from openpilot.selfdrive.car.tesla.carstate import CarState
 from openpilot.selfdrive.car.tesla.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.tesla.interface import CarInterface
-from openpilot.selfdrive.car.tesla.radar_interface import RADAR_MSG_COUNT, RADAR_START_ADDR, RadarInterface
+from openpilot.selfdrive.car.tesla.radar_interface import BOSCH_RADAR_CAN_ADDR, RADAR_MSG_COUNT, RADAR_START_ADDR, RadarInterface
 from openpilot.selfdrive.car.tesla.values import CANBUS, CAR, DBC
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
+from panda import Panda
 
 ButtonType = car.CarState.ButtonEvent.Type
 Ecu = car.CarParams.Ecu
@@ -50,6 +51,9 @@ FW_RE = re.compile(
   rb'(?:\.(?P<software_minor>\d+))?$'
 )
 
+# HW1 answers with its part number
+HW1_FW_RE = re.compile(rb'^\d{7}-\d{2}-[0-9A-Z]{3}\x00{10}$')
+
 PLATFORM_TO_CAR = {
   b'E': CAR.TESLA_MODEL_3,
   b'Y': CAR.TESLA_MODEL_Y,
@@ -61,6 +65,10 @@ class TestTeslaFingerprint:
     # Every EPS FW must parse and its platform letter must match the car it's filed under.
     for car_model, ecus in FW_VERSIONS.items():
       for fw in ecus.get((Ecu.eps, 0x730, None), []):
+        if car_model == CAR.TESLA_MODEL_S_HW1:
+          assert HW1_FW_RE.match(fw) is not None, f"Unparsable FW: {fw}"
+          continue
+
         m = FW_RE.match(fw)
 
         assert m is not None, f"Unparsable FW: {fw}"
@@ -72,6 +80,7 @@ class TestTeslaFingerprint:
     (b"TeMYG4_Legacy3Y_0.0.0 (999),Y4003.03.2", set()),  # a new build
     (b"TeMYG4_Legacy3Y_0.0.0 (5),S4003.03.2", set()),  # another model
     (b"TeMYG4_Legacy3Y_0.0.0 (5),Y4003", set()),  # not in the format
+    (b"1016704-00-ZZZ" + bytes(10), set()),  # HW1
   ])
   def test_unlisted_fw(self, fw, expected):
     _, matches = match_fw_to_car([car.CarParams.CarFw(ecu=Ecu.eps, address=0x730, brand="tesla", fwVersion=fw)], "")
@@ -125,6 +134,108 @@ class TestTeslaUpdate:
 
     assert CP.carFingerprint == CAR.TESLA_MODEL_Y
     assert CP.dashcamOnly == held
+
+
+class TestTeslaHW1:
+  def get_params(self, fingerprint=None, experimental_long=False):
+    return CarInterface.get_params(CAR.TESLA_MODEL_S_HW1, fingerprint or gen_empty_fingerprint(), [], experimental_long, False)
+
+  def update(self, *frames, fingerprint=None):
+    """Each frame is {message: {signal: value}}. Returns the car state after the last one"""
+    CI = CarInterface(self.get_params(fingerprint), CarController, CarState)
+    packer = CANPacker(DBC[CAR.TESLA_MODEL_S_HW1]["pt"])
+
+    for messages in frames:
+      can = [packer.make_can_msg(name, CANBUS.autopilot_party if name == "DAS_control" else CANBUS.party, values) for name, values in messages.items()]
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+    return CS
+
+  @pytest.mark.parametrize("experimental_long", [False, True])
+  def test_params(self, experimental_long):
+    CP = self.get_params(experimental_long=experimental_long)
+
+    assert CP.openpilotLongitudinalControl == experimental_long
+    assert CP.safetyConfigs[0].safetyParam == Panda.FLAG_TESLA_HW1 | (Panda.FLAG_TESLA_LONG_CONTROL if experimental_long else 0)
+
+  @pytest.mark.parametrize("camera, release, dashcam", [(True, False, False), (True, True, True), (False, False, True)])
+  def test_dashcam(self, camera, release, dashcam):
+    # a car without Autopilot can have the same EPS firmware, and only records
+    fingerprint = gen_empty_fingerprint()
+    if camera:
+      fingerprint[CANBUS.autopilot_party][0x488] = 4
+    Params().put_bool("IsReleaseBranch", release)
+
+    assert self.get_params(fingerprint).dashcamOnly == dashcam
+
+  def test_autopark(self):
+    # openpilot can't turn on while the camera parks the car, and can once cruise is turned on afterwards
+    def frame(acc_state, cruise_state):
+      return {"DAS_control": {"DAS_accState": acc_state}, "DI_state": {"DI_cruiseState": cruise_state}}
+
+    for acc_state in range(16):
+      assert self.update(frame(acc_state, 1), frame(acc_state, 2)).cruiseState.enabled == (acc_state not in range(5, 12)), acc_state
+
+    for acc_state in range(5, 12):
+      parked = (frame(11, 1), frame(11, 2), frame(acc_state, 2))
+      assert not self.update(*parked).cruiseState.enabled, acc_state
+      assert self.update(*parked, frame(0, 1), frame(0, 2)).cruiseState.enabled, acc_state
+
+  def test_doors(self):
+    doors = ("BOOT_STATE", "DOOR_STATE_FL", "DOOR_STATE_FR", "DOOR_STATE_FrontTrunk", "DOOR_STATE_RL", "DOOR_STATE_RR")
+    assert not self.update({"GTW_carState": dict.fromkeys(doors, 0)}).doorOpen
+    for door in doors:
+      assert self.update({"GTW_carState": {door: 1}}).doorOpen, door
+
+  @pytest.mark.parametrize("autosteer", [0, 1])
+  def test_autosteer(self, autosteer):
+    CS = self.update({"MCU_chassisControl": {"MCU_latControlEnable": autosteer}})
+
+    assert (EventName.invalidAutosteerSetting in [event.name for event in CS.events]) == bool(autosteer)
+
+  def test_reverse(self):
+    CS = self.update({"DI_torque2": {"DI_vehicleSpeed": -5.0, "DI_gear": 2}})
+
+    assert CS.vEgoRaw == pytest.approx(5.0 * CV.MPH_TO_MS, abs=1e-3)
+    assert CS.gearShifter == car.CarState.GearShifter.reverse
+    assert not CS.standstill
+
+  @pytest.mark.parametrize("buckled", [0, 1])
+  def test_seatbelt(self, buckled):
+    sdm1 = gen_empty_fingerprint()
+    sdm1[CANBUS.party][0x201] = 5
+
+    assert self.update({"RCM_status": {"RCM_buckleDriverStatus": buckled}}).seatbeltUnlatched == (not buckled)
+    assert self.update({"SDM1": {"SDM_bcklDrivStatus": buckled}}, fingerprint=sdm1).seatbeltUnlatched == (not buckled)
+
+  def test_radar(self):
+    assert self.get_params().radarUnavailable
+
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[1][BOSCH_RADAR_CAN_ADDR] = 8
+    CP = self.get_params(fingerprint)
+    RI, packer = RadarInterface(CP), CANPacker(DBC[CP.carFingerprint]["radar"])
+
+    def update(points, hw_fail=0):
+      """points is {index: (dRel, yRel, vRel, the B message's cycle)}, the A messages are all from cycle 0"""
+      messages = [packer.make_can_msg("TeslaRadarSguInfo", 1, {"RADC_HWFail": hw_fail})]
+      for i in range(32):
+        d_rel, y_rel, v_rel, cycle = points.get(i, (0, 0, 0, 0))
+        messages.append(packer.make_can_msg(f"RadarPoint{i}_A", 1, {"Tracked": i in points, "LongDist": d_rel, "LatDist": y_rel, "LongSpeed": v_rel}))
+        messages.append(packer.make_can_msg(f"RadarPoint{i}_B", 1, {"Index2": cycle}))
+      return RI.update([can_list_to_can_capnp(messages)])
+
+    rd = update({3: (40.0, 1.5, -2.0, 0), 31: (80.0, -3.0, 1.0, 1)})
+    assert not rd.errors
+    assert [(p.dRel, p.yRel, p.vRel) for p in rd.points] == [(40.0, 1.5, -2.0)]  # 31's messages are from two cycles
+    track_id = rd.points[0].trackId
+
+    rd = update({3: (39.0, 1.5, -2.0, 0), 31: (80.0, -3.0, 1.0, 0)})
+    assert [p.dRel for p in rd.points] == [39.0, 80.0]
+    assert rd.points[0].trackId == track_id
+
+    rd = update({}, hw_fail=1)
+    assert not rd.points
+    assert [str(e) for e in rd.errors] == ["fault"]
 
 
 class TestTeslaEvents:

@@ -121,7 +121,9 @@ whitelist = [
   "opendbc/vw_meb_generated.dbc",
   "opendbc/vw_mqb_2010.dbc",
   "opendbc/vw_mqbevo.dbc",
+  "opendbc/tesla_can.dbc",
   "opendbc/tesla_model3_party.dbc",
+  "opendbc/tesla_radar_bosch_generated.dbc",
   "opendbc/tesla_radar_continental_generated.dbc",
 ]
 

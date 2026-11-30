@@ -63,6 +63,8 @@ ChecksumState* get_checksum(const std::string& dbc_name) {
     s = new ChecksumState({8, -1, 7, -1, false, RIVIAN_CHECKSUM, &rivian_checksum, &rivian_setup_signal});
   } else if (startswith(dbc_name, "tesla_model3_party")) {
     s = new ChecksumState({8, -1, 0, -1, true, TESLA_CHECKSUM, &tesla_checksum, &tesla_setup_signal});
+  } else if (startswith(dbc_name, "tesla_can")) {
+    s = new ChecksumState({8, -1, -1, -1, -1, TESLA_CHECKSUM, &tesla_hw1_checksum, &tesla_hw1_setup_signal});
   } else if (startswith(dbc_name, "byd_")) {
     s = new ChecksumState({8, 4, 0, -1, true, BYD_CHECKSUM, &byd_checksum});
   }
@@ -86,12 +88,12 @@ void set_signal_type(Signal& s, ChecksumState* chk, const std::string& dbc_name,
     if (s.type > COUNTER) {
       DBC_ASSERT(chk->checksum_size == -1 || s.size == chk->checksum_size, s.name << " is not " << chk->checksum_size << " bits long");
       DBC_ASSERT(chk->checksum_start_bit == -1 || (s.start_bit % 8) == chk->checksum_start_bit, s.name << " starts at wrong bit");
-      DBC_ASSERT(s.is_little_endian == chk->little_endian, s.name << " has wrong endianness");
+      DBC_ASSERT(chk->little_endian == -1 || s.is_little_endian == chk->little_endian, s.name << " has wrong endianness");
       DBC_ASSERT(chk->calc_checksum != nullptr, "Checksum calculate function not supplied for " << s.name);
     }  else if (s.type == COUNTER) {
       DBC_ASSERT(chk->counter_size == -1 || s.size == chk->counter_size, s.name << " is not " << chk->counter_size << " bits long");
       DBC_ASSERT(chk->counter_start_bit == -1 || (s.start_bit % 8) == chk->counter_start_bit, s.name << " starts at wrong bit");
-      DBC_ASSERT(chk->little_endian == s.is_little_endian, s.name << " has wrong endianness");
+      DBC_ASSERT(chk->little_endian == -1 || s.is_little_endian == chk->little_endian, s.name << " has wrong endianness");
     }
   }
 

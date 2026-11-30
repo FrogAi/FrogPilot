@@ -1,8 +1,9 @@
 from cereal import car
 from panda import Panda
+from openpilot.common.params import Params
 from openpilot.selfdrive.car import get_safety_config
 from openpilot.selfdrive.car.interfaces import CarInterfaceBase
-from openpilot.selfdrive.car.tesla.radar_interface import RADAR_START_ADDR
+from openpilot.selfdrive.car.tesla.radar_interface import BOSCH_RADAR_CAN_ADDR, BOSCH_RADAR_FREQ, RADAR_START_ADDR
 from openpilot.selfdrive.car.tesla.values import CANBUS, TeslaFlags
 
 
@@ -37,6 +38,22 @@ class CarInterface(CarInterfaceBase):
     if experimental_long:
       ret.openpilotLongitudinalControl = True
       ret.safetyConfigs[0].safetyParam |= Panda.FLAG_TESLA_LONG_CONTROL
+
+    if ret.flags & TeslaFlags.HW1:
+      ret.safetyConfigs[0].safetyParam |= Panda.FLAG_TESLA_HW1
+
+      # Some cars don't have SDM1
+      if 0x201 not in fingerprint[CANBUS.party]:
+        ret.flags |= TeslaFlags.NO_SDM1.value
+
+      ret.radarUnavailable = BOSCH_RADAR_CAN_ADDR not in fingerprint[1]
+      if not ret.radarUnavailable:
+        ret.radarTimeStep = 1 / BOSCH_RADAR_FREQ
+
+      # Release support needs a drive on this build
+      # Cars without Autopilot can have the same EPS firmware, but have no camera to send DAS_steeringControl
+      ret.dashcamOnly = Params().get_bool("IsReleaseBranch") or 0x488 not in fingerprint[CANBUS.autopilot_party]
+      return ret
 
     # Tesla expanded DAS_steeringControl->DAS_steeringControlType to 3 bits: first in the FSD 14 builds for HW4 around 10-26-2025,
     # then in the other HW4 builds around 03-02-2026, and for HW3 and HW2.5 with 2026.8.6 around 04-03-2026.

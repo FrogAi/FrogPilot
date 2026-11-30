@@ -30,6 +30,7 @@
 void pedal_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
 void hyundai_can_canfd_blended_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
 void rivian_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
+void tesla_hw1_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
 void tesla_setup_signal(Signal &sig, const std::string& dbc_name, int line_num);
 
 unsigned int honda_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
@@ -44,6 +45,7 @@ unsigned int hyundai_can_canfd_blended_checksum(uint32_t address, const Signal &
 unsigned int pedal_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 unsigned int rivian_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 unsigned int tesla_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
+unsigned int tesla_hw1_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 unsigned int byd_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d);
 
 #define DBC_ASSERT(condition, message)                             \

@@ -43,6 +43,12 @@ class TeslaPlatformConfig(PlatformConfig):
   dbc_dict: DbcDict = field(default_factory=lambda: dbc_dict('tesla_model3_party', 'tesla_radar_continental_generated'))
 
 
+class TeslaFlags(IntFlag):
+  MISSING_DAS_SETTINGS = 4
+  NO_SDM1 = 8  # HW1 without SDM1, the seatbelt is in RCM_status
+  HW1 = 16  # Autopilot 1, with the messages in tesla_can
+
+
 class CAR(Platforms):
   TESLA_MODEL_3 = TeslaPlatformConfig(
     [
@@ -59,6 +65,13 @@ class CAR(Platforms):
       TeslaCarDocsHW4("Tesla Model Y (with HW4) 2023-25"),
      ],
     CarSpecs(mass=2072., wheelbase=2.890, steerRatio=12.0),
+  )
+  # Connects at the forward camera: the car is on bus 0, the radar on bus 1, and the camera on bus 2
+  TESLA_MODEL_S_HW1 = TeslaPlatformConfig(
+    [CarDocs("Tesla Model S (with HW1) 2014-16", "All", car_parts=CarParts.common([CarHarness.custom]))],
+    CarSpecs(mass=2100., wheelbase=2.960, steerRatio=14.0),
+    dbc_dict('tesla_can', 'tesla_radar_bosch_generated'),
+    flags=TeslaFlags.HW1,
   )
 
 
@@ -103,7 +116,13 @@ FW_QUERY_CONFIG = FwQueryConfig(
       [StdQueries.TESTER_PRESENT_REQUEST, StdQueries.SUPPLIER_SOFTWARE_VERSION_REQUEST],
       [StdQueries.TESTER_PRESENT_RESPONSE, StdQueries.SUPPLIER_SOFTWARE_VERSION_RESPONSE],
       bus=0,
-    )
+    ),
+    # HW1
+    Request(
+      [StdQueries.TESTER_PRESENT_REQUEST, StdQueries.MANUFACTURER_SOFTWARE_VERSION_REQUEST],
+      [StdQueries.TESTER_PRESENT_RESPONSE, StdQueries.MANUFACTURER_SOFTWARE_VERSION_RESPONSE],
+      bus=0,
+    ),
   ],
   match_fw_to_car_fuzzy=match_fw_to_car_fuzzy,
 )
@@ -141,10 +160,6 @@ class CarControllerParams:
 
   def __init__(self, CP):
     pass
-
-
-class TeslaFlags(IntFlag):
-  MISSING_DAS_SETTINGS = 4
 
 
 DBC = CAR.create_dbc_map()
