@@ -611,6 +611,8 @@ class TestHyundaiFingerprint(unittest.TestCase):
     no_eps_platforms = cars_with(HyundaiFlags.CANFD) | {CAR.KIA_SORENTO, CAR.KIA_OPTIMA_G4, CAR.KIA_OPTIMA_G4_FL, CAR.KIA_OPTIMA_H, CAR.KIA_K7_2017,
                                     CAR.KIA_OPTIMA_H_G4_FL, CAR.HYUNDAI_SONATA_LF, CAR.HYUNDAI_TUCSON, CAR.GENESIS_G90, CAR.GENESIS_G80, CAR.HYUNDAI_ELANTRA,
                                     CAR.HYUNDAI_SONATA_LF_HYBRID}
+    # Its EPS answers, but only one version is known, and the camera and radar already tell the car apart
+    no_eps_platforms |= {CAR.GENESIS_G70_2026}
 
     # Asserts ECU keys essential for fuzzy fingerprinting are available on all platforms
     for car_model, ecus in FW_VERSIONS.items():
