@@ -745,6 +745,14 @@ class CAR(Platforms):
     GENESIS_G70.specs,
     flags=HyundaiFlags.MANDO_RADAR,
   )
+  GENESIS_G70_2026 = HyundaiPlatformConfig(
+    [
+      HyundaiCarDocs("Genesis G70 2026", "All", car_parts=CarParts.common([CarHarness.hyundai_l])),
+    ],
+    # mass: average from https://www.genesisnewsusa.com/assets/documents/original/5348-2026G70FeaturesandSpecs050725.pdf
+    CarSpecs(mass=3877 * CV.LB_TO_KG, wheelbase=2.835, steerRatio=14.84),
+    flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.CAMERA_SCC | HyundaiFlags.CAN_REFRESH_MSGS | HyundaiFlags.UNSUPPORTED_LONGITUDINAL,
+  )
   GENESIS_GV70_1ST_GEN = HyundaiCanFDPlatformConfig(
     [
       HyundaiCarDocs("Genesis GV70 (2.5T Trim, without HDA II) 2022-24", "All", car_parts=CarParts.common([CarHarness.hyundai_l])),
