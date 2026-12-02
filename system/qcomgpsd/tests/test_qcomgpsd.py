@@ -1,15 +1,47 @@
 import os
 import pytest
 import json
+import select
 import time
 import datetime
 import subprocess
 
 import cereal.messaging as messaging
+from openpilot.system.qcomgpsd.modemdiag import ModemDiag, send_recv
 from openpilot.system.qcomgpsd.qcomgpsd import at_cmd, wait_for_modem
 from openpilot.system.manager.process_config import managed_processes
 
 GOOD_SIGNAL = bool(int(os.getenv("GOOD_SIGNAL", '0')))
+
+
+# a modem that sends every request back as its reply
+class EchoSerial:
+  def __init__(self):
+    self.fd, self.tx = os.pipe()
+
+  def read(self, size):
+    return os.read(self.fd, size)
+
+  def reset_input_buffer(self):
+    while select.select([self.fd], [], [], 0)[0]:
+      os.read(self.fd, 0x10000)
+
+  def write(self, data):
+    os.write(self.tx, data)
+
+
+class TestModemDiag:
+  def test_leftover_replies(self, mocker):
+    mocker.patch.object(ModemDiag, "open_serial", return_value=EchoSerial())
+    diag = ModemDiag()
+
+    # one reply already read in behind another, and one still waiting to be read
+    diag.send(1, b"old")
+    diag.send(1, b"old")
+    diag.recv()
+    diag.send(1, b"old")
+
+    assert send_recv(diag, 2, b"new") == (2, b"new")
 
 
 @pytest.mark.tici
