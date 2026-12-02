@@ -207,6 +207,11 @@ class TestHondaInterface(unittest.TestCase):
       (CAR.HONDA_CIVIC_BOSCH, ((0x18da28f1, b'57114-TBF-L130\x00\x00'), (0x18da53f1, b'77959-TBF-A030\x00\x00')), False),
       (CAR.HONDA_CIVIC_BOSCH, ((0x18da30f1, b'39990-TBF-A610\x00\x00'), (0x18da53f1, b'77959-TBF-A030\x00\x00'),
                                (0x18dab0f1, b'36802-TBJ-A020\x00\x00'), (0x18dab5f1, b'36161-TBJ-A020\x00\x00')), False),
+      (CAR.HONDA_E_ADVANCE, ((0x18dab0f1, b'36802-TYF-E050\x00\x00'), (0x18dab5f1, b'36161-TYF-E020\x00\x00')), True),
+      (CAR.HONDA_E_ADVANCE, ((0x18dab0f1, b'36802-TYF-J020\x00\x00'), (0x18dab5f1, b'36161-TYF-J020\x00\x00')), False),
+      # already recognized as the other Honda e by two parts
+      (CAR.HONDA_E_ADVANCE, ((0x18dab0f1, b'36802-TYF-J020\x00\x00'), (0x18dab5f1, b'36161-TYF-J020\x00\x00'),
+                             (0x18da53f1, b'77959-TYF-G430\x00\x00'), (0x18daeff1, b'38897-TYF-E140\x00\x00')), True),
     )
     for car, parts, steers_on_release in cases:
       with self.subTest(car=car, parts=parts):
