@@ -4,7 +4,7 @@ from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, gen_empty_fingerprint
 from opendbc.car.structs import CarControl, CarParams, CarState
 from opendbc.car.fw_versions import build_fw_dict
-from opendbc.car.toyota.carcontroller import MAX_USER_TORQUE
+from opendbc.car.toyota.carcontroller import MAX_USER_TORQUE, CarController
 from opendbc.car.toyota.interface import CarInterface
 from opendbc.car.toyota.radar_interface import RadarInterface
 from opendbc.car.toyota.fingerprints import FW_VERSIONS
@@ -216,3 +216,21 @@ class TestToyotaHud(unittest.TestCase):
       with self.subTest(available=available, lat_active=lat_active, driver_torque=driver_torque, hud_control=hud_control):
         assert self._lkas_status(CAR.LEXUS_ES_TSS2, available, lat_active, driver_torque, hud_control) == lkas_status
         assert self._lkas_status(CAR.TOYOTA_COROLLA, available, lat_active, driver_torque, hud_control) == 1
+
+
+class TestToyotaLongitudinal(unittest.TestCase):
+  def test_leaving_from_a_stop(self):
+    for standstill, starts_at in ((True, 0.0), (False, -1.0)):
+      with self.subTest(standstill=standstill):
+        CI = CarInterface(CarInterface.get_params(CAR.LEXUS_ES_TSS2, gen_empty_fingerprint(), [], False, False, docs=False))
+        CI.update([])
+        CI.CS.out = CarState(standstill=standstill).as_reader()
+
+        for state, accel, frames in (("stopping", -1.0, 100), ("pid", 1.0, 3)):
+          CC = CarControl(enabled=True, longActive=True, actuators={"accel": accel, "longControlState": state}).as_reader()
+          for _ in range(frames):
+            CI.apply(CC, 0)
+
+        # it climbs at 4 m/s^3, in steps of 0.03 s
+        assert isinstance(CI.CC, CarController)
+        self.assertAlmostEqual(CI.CC.prev_accel, starts_at + 0.12, places=4)

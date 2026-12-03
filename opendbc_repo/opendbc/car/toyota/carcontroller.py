@@ -196,6 +196,9 @@ class CarController(CarControllerBase):
         # internal PCM gas command can get stuck unwinding from negative accel so we apply a generous rate limit
         pcm_accel_cmd = actuators.accel
         if CC.longActive:
+          # when leaving from a stop, skip the climb from the brake hold back to zero
+          if CS.out.standstill and not stopping and actuators.accel > 0:
+            self.prev_accel = max(self.prev_accel, 0.0)
           pcm_accel_cmd = rate_limit(pcm_accel_cmd, self.prev_accel, ACCEL_WINDDOWN_LIMIT, ACCEL_WINDUP_LIMIT)
         self.prev_accel = pcm_accel_cmd
 
