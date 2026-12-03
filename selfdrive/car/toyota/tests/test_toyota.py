@@ -1,3 +1,5 @@
+import json
+import os
 import pytest
 
 from hypothesis import given, settings, strategies as st
@@ -30,6 +32,9 @@ SMART_DSU_ADDRESS = 0x2FF
 LONG_FRAME = {"a_ego": 0., "accel": 0.5, "cancel": False, "cruise_standstill": False, "gvc": 0., "long_active": True, "pcm_acc_status": 8, "pitch": 0.,
               "standstill": False, "state": "pid", "v_ego": 10.}
 
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stock_long_tune.json")) as f:
+  STOCK_LONG_TUNE = json.load(f)
+
 SECOC_KEY = bytes(range(16))  # made up
 
 
@@ -42,6 +47,23 @@ def decode_message(candidate, name, message):
   parser.update_strings([can_list_to_can_capnp([message])])
 
   return parser.vl[name]
+
+
+def expand_script(script):
+  frames = []
+  for segment in script:
+    for index in range(segment["frames"]):
+      t = index / (segment["frames"] - 1)
+
+      frame = {}
+      for name, value in segment.items():
+        if isinstance(value, list):
+          frame[name] = value[0] + (value[1] - value[0]) * t
+        else:
+          frame[name] = value
+      frames.append(frame)
+
+  return frames
 
 
 def run_frames(CP, frames):
@@ -323,11 +345,43 @@ class TestToyotaLongitudinal:
     assert CP.flags & ToyotaFlags.HYBRID
     assert CP.longitudinalActuatorDelay == pytest.approx(0.15)
 
+  @parameterized.expand([(True, 1.0, 0.0), (True, -0.5, -1.0), (False, 1.0, -1.0)])
+  def test_leaving_from_a_stop(self, standstill, accel, starts_at):
+    CP = CarInterface.get_params(CAR.LEXUS_ES_TSS2, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    CI.CS.out = car.CarState.new_message(standstill=standstill)
+
+    for state, target, frames in (("stopping", -1.0, 100), ("pid", accel, 3)):
+      CC = car.CarControl.new_message(enabled=True, longActive=True, actuators={"accel": target, "longControlState": state})
+      for _ in range(frames):
+        CI.apply(CC.as_reader(), 0)
+
+    # it climbs at 4 m/s^3, in steps of 0.03 s
+    assert CI.CC.prev_accel == pytest.approx(starts_at + 0.12)
+
   @parameterized.expand([(CAR.TOYOTA_RAV4,), (CAR.TOYOTA_RAV4_TSS2,)])
   def test_long_control(self, platform):
     long_control = LongControl(toyota_params(platform))
 
     assert long_control.update(True, car.CarState.new_message(vEgo=10.), 0.5, False, (-3.5, 2.)) == 0.5
+
+  @parameterized.expand([(CAR.LEXUS_ES_TSS2, Ecu.engine), (CAR.TOYOTA_HIGHLANDER, Ecu.engine), (CAR.TOYOTA_PRIUS_TSS2, Ecu.hybrid),
+                         (CAR.TOYOTA_RAV4, Ecu.engine)])
+  def test_stock_controller(self, platform, ecu):
+    CP = CarInterface.get_params(platform, gen_empty_fingerprint(), [car.CarParams.CarFw(ecu=ecu)], False, False)
+    assert CP.openpilotLongitudinalControl
+
+    outputs = {"accel_cmd": [], "permit_braking": [], "release_standstill": []}
+    for sends in run_frames(CP, expand_script(STOCK_LONG_TUNE["script"])):
+      for message in sends:
+        if message[0] == ACC_CONTROL_ADDRESS:
+          values = decode_message(platform, "ACC_CONTROL", message)
+          outputs["accel_cmd"].append(round(values["ACCEL_CMD"] * 1000))
+          outputs["permit_braking"].append(values["PERMIT_BRAKING"])
+          outputs["release_standstill"].append(values["RELEASE_STANDSTILL"])
+
+    assert outputs == STOCK_LONG_TUNE["outputs"][platform]
 
 
 class TestToyotaRav4Steering:
