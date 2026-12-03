@@ -156,7 +156,7 @@ class Controls:
     self.desired_curvature = 0.0
     self.experimental_mode = False
     self.initial_cruise_speed = self.read_initial_cruise_speed_param()
-    self.personality = self.read_personality_param()
+    self.personality = self._personality_param = self.read_personality_param()
     self.v_cruise_helper = VCruiseHelper(self.CP)
     self.recalibrating_seen = False
     self.startup_cruise_checked = False
@@ -853,7 +853,9 @@ class Controls:
       self.is_ldw_enabled = self.params.get_bool("IsLdwEnabled")
       self.experimental_mode = self.params.get_bool("ExperimentalMode") and self.CP.openpilotLongitudinalControl
       self.initial_cruise_speed = self.read_initial_cruise_speed_param()
-      self.personality = self.read_personality_param()
+      personality = self.read_personality_param()
+      if personality != self._personality_param:
+        self.personality = self._personality_param = personality
       if self.CP.notCar:
         self.joystick_mode = self.params.get_bool("JoystickDebugMode")
       time.sleep(0.1)
