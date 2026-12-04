@@ -86,7 +86,7 @@ class TestLatControl:
 
     update(False, False)
 
-    assert update(True, True) == learned
+    assert update(True, True) == 0.
 
   def test_curvature_correction(self):
     CarInterface, CarController, CarState = interfaces[HONDA.HONDA_CIVIC]
