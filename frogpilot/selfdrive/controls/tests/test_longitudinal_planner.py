@@ -71,3 +71,6 @@ class TestLongitudinalPlanner:
       accels = drive(get_planner(), False, 60, angle_offset=angle_offset, steering_angle=8.)[0]
 
       assert accels[-1] == pytest.approx(accel, abs=0.05), angle_offset
+
+  def test_unresponsive_driver(self):
+    assert drive(get_planner(), False, 60, force_decel=True)[0][-1] == pytest.approx(-1.2, abs=0.01)
