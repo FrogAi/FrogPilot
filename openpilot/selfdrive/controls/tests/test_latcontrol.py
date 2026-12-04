@@ -48,3 +48,30 @@ class TestLatControl(OpenpilotTestCase):
     for _ in range(1000):
       _, _, lac_log = controller.update(True, CS, VM, params, False, 1, False, 0.2)
     assert lac_log.saturated
+
+  def test_pid_reset(self):
+    CarInterface = interfaces[HONDA.HONDA_CIVIC]
+    CP = CarInterface.get_non_essential_params(HONDA.HONDA_CIVIC)
+    CI = CarInterface(CP)
+    VM = VehicleModel(CP)
+
+    controller = LatControlPID(CP.as_reader(), CI, DT_CTRL)
+
+    CS = car.CarState.new_message()
+    CS.vEgo = 30
+
+    params = log.VehicleParameters.new_message()
+
+    # Wind up the integrator with a small error that never goes away
+    CS.steeringAngleDeg = -0.5
+    for _ in range(100):
+      _, _, lac_log = controller.update(True, CS, VM, params, False, 0, False, 0.2)
+    assert lac_log.i > 0.1
+
+    controller.reset()
+    controller.update(False, CS, VM, params, False, 0, False, 0.2)
+
+    # No error when steering comes back on, so no torque
+    CS.steeringAngleDeg = 0
+    torque, _, _ = controller.update(True, CS, VM, params, False, 0, False, 0.2)
+    assert torque == 0
