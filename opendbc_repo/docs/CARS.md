@@ -274,7 +274,7 @@
 |Lexus|ES Hybrid 2019-25|All|[Upstream](#upstream)|
 |Lexus|GS F 2016|All|[Upstream](#upstream)|
 |Lexus|IS 2017-19|All|[Upstream](#upstream)|
-|Lexus|IS 2022-24|All|[Upstream](#upstream)|
+|Lexus|IS 2022-25|All|[Upstream](#upstream)|
 |Lexus|LC 2024-25|All|[Upstream](#upstream)|
 |Lexus|LS 2018|All except Lexus Safety System+ A|[Upstream](#upstream)|
 |Lexus|NS 2022-25|All|[Not compatible](#can-bus-security)|
