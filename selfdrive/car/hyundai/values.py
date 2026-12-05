@@ -39,6 +39,12 @@ class CarControllerParams:
       self.STEER_DELTA_UP = 2
       self.STEER_DELTA_DOWN = 3
 
+      # these cars turn significantly more for the same torque than most CAN FD cars
+      if CP.flags & HyundaiFlags.ALT_LIMITS_2:
+        self.STEER_MAX = 170
+        self.STEER_DELTA_UP = 1
+        self.STEER_DELTA_DOWN = 2
+
       if CP.flags & HyundaiFlags.CANFD_ANGLE_STEERING and CP.flags & HyundaiFlags.CCNC:
         # the most the ADAS ECU sends the MDPS in the same message on the HDA2 cars
         self.ANGLE_LIMITS = AngleSteeringLimitsVM(119.9, MAX_ANGLE_RATE=1)
@@ -106,6 +112,8 @@ class HyundaiFlags(IntFlag):
   MIN_STEER_32_MPH = 2 ** 23
 
   FCEV = 2 ** 25
+
+  ALT_LIMITS_2 = 2 ** 26
 
   # these cars take LFAHDA_MFC at 8 bytes
   CAN_REFRESH_MSGS = 2 ** 28
@@ -447,6 +455,12 @@ class CAR(Platforms):
       HyundaiCarDocs("Hyundai Tucson Plug-in Hybrid 2024", "All", car_parts=CarParts.common([CarHarness.hyundai_n])),
     ],
     CarSpecs(mass=1630, wheelbase=2.756, steerRatio=13.7, tireStiffnessFactor=0.385),
+  )
+  HYUNDAI_TUCSON_4TH_GEN_US = HyundaiCanFDPlatformConfig(
+    [HyundaiCarDocs("Hyundai Tucson (built in Alabama) 2022-24", car_parts=CarParts.common([CarHarness.hyundai_n]))],
+    HYUNDAI_TUCSON_4TH_GEN.specs,
+    # openpilot longitudinal hasn't been tried on this car
+    flags=HyundaiFlags.ALT_LIMITS_2 | HyundaiFlags.CANFD_NO_RADAR_DISABLE,
   )
   HYUNDAI_TUCSON_2025 = HyundaiCanFDPlatformConfig(
     [HyundaiCarDocs("Hyundai Tucson (without HDA II) 2025-26", car_parts=CarParts.common([CarHarness.hyundai_n]))],

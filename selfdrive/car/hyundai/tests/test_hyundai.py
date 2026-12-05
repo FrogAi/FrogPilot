@@ -404,7 +404,7 @@ class TestHyundaiFingerprint:
     # Tucson having Santa Cruz camera and EPS for example
     for car_model, ecus in FW_VERSIONS.items():
       with subtests.test(car_model=car_model.value):
-        if car_model == CAR.HYUNDAI_SANTA_CRUZ_1ST_GEN:
+        if car_model in (CAR.HYUNDAI_SANTA_CRUZ_1ST_GEN, CAR.HYUNDAI_TUCSON_4TH_GEN_US):
           pytest.skip("Skip checking Santa Cruz for its parts")
 
         for code, _ in get_platform_codes(ecus[(Ecu.fwdCamera, 0x7c4, None)]):
@@ -765,7 +765,8 @@ class TestHyundaiLongitudinal:
     assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
 
   @pytest.mark.parametrize("candidate", [CAR.GENESIS_G70_2026, CAR.GENESIS_G80_2ND_GEN, CAR.HYUNDAI_ELANTRA_2024, CAR.HYUNDAI_ELANTRA_HEV_2024,
-                                         CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.KIA_CEED_PHEV, CAR.KIA_CEED_SPORTSWAGON, CAR.KIA_NIRO_PLUS_EV, CAR.KIA_SELTOS_2023])
+                                         CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.HYUNDAI_TUCSON_4TH_GEN_US, CAR.KIA_CEED_PHEV, CAR.KIA_CEED_SPORTSWAGON,
+                                         CAR.KIA_NIRO_PLUS_EV, CAR.KIA_SELTOS_2023])
   def test_held_out(self, candidate):
     assert not CarInterface.get_params(candidate, gen_empty_fingerprint(), [], True, False).openpilotLongitudinalControl
 
@@ -815,9 +816,9 @@ class TestHyundaiRelease:
   @parameterized.expand([(CAR.GENESIS_G70_2026,), (CAR.GENESIS_G80_2ND_GEN,), (CAR.HYUNDAI_ELANTRA_2024,), (CAR.HYUNDAI_ELANTRA_HEV_2024,),
                          (CAR.HYUNDAI_KONA_2ND_GEN,), (CAR.HYUNDAI_KONA_HEV_2ND_GEN,), (CAR.HYUNDAI_PALISADE_2023,), (CAR.HYUNDAI_SANTA_CRUZ_2025,),
                          (CAR.HYUNDAI_SONATA_2024,), (CAR.HYUNDAI_SONATA_HEV_2024,), (CAR.HYUNDAI_SONATA_LF_HYBRID,), (CAR.HYUNDAI_TUCSON_2025,),
-                         (CAR.HYUNDAI_TUCSON_HEV_2025,), (CAR.HYUNDAI_TUCSON_PHEV_2025,), (CAR.KIA_CARNIVAL_2025,), (CAR.KIA_CEED_SPORTSWAGON,),
-                         (CAR.KIA_K4_2025,), (CAR.KIA_K5_2025,), (CAR.KIA_K5_HEV_2024,), (CAR.KIA_NIRO_PLUS_EV,), (CAR.KIA_SELTOS_2023,),
-                         (CAR.KIA_SORENTO_2024,)])
+                         (CAR.HYUNDAI_TUCSON_4TH_GEN_US,), (CAR.HYUNDAI_TUCSON_HEV_2025,), (CAR.HYUNDAI_TUCSON_PHEV_2025,), (CAR.KIA_CARNIVAL_2025,),
+                         (CAR.KIA_CEED_SPORTSWAGON,), (CAR.KIA_K4_2025,), (CAR.KIA_K5_2025,), (CAR.KIA_K5_HEV_2024,), (CAR.KIA_NIRO_PLUS_EV,),
+                         (CAR.KIA_SELTOS_2023,), (CAR.KIA_SORENTO_2024,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)
@@ -869,6 +870,27 @@ class TestHyundaiRelease:
     # a release steers these without the new versions
     radar = b"\xf1\x00TM__ SCC F-CUP      1.00 1.00 99110-S1200         "
     assert not self.records(mocker, CAR.HYUNDAI_SANTA_FE, Ecu.fwdRadar, radar, True, messages=FINGERPRINTS[CAR.HYUNDAI_SANTA_FE][0])
+
+
+class TestHyundaiSteering:
+  def test_canfd_alternate_limits_2(self):
+    CP = CarInterface.get_params(CAR.HYUNDAI_TUCSON_4TH_GEN_US, gen_empty_fingerprint(), [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+    parser = CANParser(DBC[CP.carFingerprint]["pt"], [("LFA", 0)], CanBus(CP).ECAN)
+
+    CC = car.CarControl.new_message(latActive=True)
+    CI.update(CC, [])
+
+    # full torque and back, one frame at a time
+    torques = []
+    for frame in range(285):
+      CC.actuators.steer = float(frame < 200)
+      _, sends = CI.apply(CC.as_reader(), 0)
+      parser.update_strings([can_list_to_can_capnp(sends)])
+      torques.append(parser.vl["LFA"]["TORQUE_REQUEST"])
+
+    assert CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HYUNDAI_ALT_LIMITS_2
+    assert torques == [*range(1, 171), *[170] * 30, *range(168, -1, -2)]
 
 
 class TestHyundaiCanfdBlindspots:
