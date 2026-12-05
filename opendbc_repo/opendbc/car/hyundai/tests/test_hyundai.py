@@ -472,6 +472,26 @@ class TestHyundaiFingerprint(unittest.TestCase):
     for car_model in CAR:
       CP = CarInterface.get_params(car_model, fingerprint, [], False, False, False)
       assert bool(CP.flags & HyundaiFlags.ALT_LIMITS) == bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.ALT_LIMITS)
+      assert bool(CP.flags & HyundaiFlags.ALT_LIMITS_2) == bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.ALT_LIMITS_2)
+      if CP.flags & HyundaiFlags.ALT_LIMITS_2:
+        assert CP.dashcamOnly == (car_model != CAR.HYUNDAI_TUCSON_4TH_GEN_US)
+
+  def test_canfd_alternate_limits_2(self):
+    # full torque and back, one frame at a time
+    CP = CarInterface.get_params(CAR.HYUNDAI_TUCSON_4TH_GEN_US, gen_empty_fingerprint(), [], False, False, False)
+    CI = CarInterface(CP)
+    CI.update([])
+    parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("LFA", 0)], CanBus(CP).ECAN)
+
+    CC = CarControl(latActive=True)
+    torques = []
+    for frame in range(285):
+      CC.actuators.torque = float(frame < 200)
+      _, sendcan = CI.apply(CC.as_reader(), 1)
+      parser.update([(1, sendcan)])
+      torques.append(parser.vl["LFA"]["StrTqReqVal"])
+
+    assert torques == [*range(1, 171), *[170] * 30, *range(168, -1, -2)]
 
   def test_niro_phev_2020_features(self):
     fingerprint = gen_empty_fingerprint()
@@ -561,7 +581,7 @@ class TestHyundaiFingerprint(unittest.TestCase):
     # Tucson having Santa Cruz camera and EPS for example
     for car_model, ecus in FW_VERSIONS.items():
       with self.subTest(car_model=car_model.value):
-        if car_model == CAR.HYUNDAI_SANTA_CRUZ_1ST_GEN:
+        if car_model in (CAR.HYUNDAI_SANTA_CRUZ_1ST_GEN, CAR.HYUNDAI_TUCSON_4TH_GEN_US):
           raise unittest.SkipTest("Skip checking Santa Cruz for its parts")
 
         for code, _ in get_platform_codes(ecus[(Ecu.fwdCamera, 0x7c4, None)]):

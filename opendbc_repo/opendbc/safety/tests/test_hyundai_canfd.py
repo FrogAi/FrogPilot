@@ -210,6 +210,16 @@ class TestHyundaiCanfdLFASteeringAltButtons(TestHyundaiCanfdLFASteeringAltButton
   pass
 
 
+# e.g. the 2022-24 Hyundai Tucson built in Alabama
+class TestHyundaiCanfdLFASteeringAltLimits2(TestHyundaiCanfdLFASteeringAltButtonsBase):
+
+  GAS_MSG = ("ACCELERATOR_BRAKE_ALT", "ACCELERATOR_PEDAL_PRESSED")
+  EXTRA_SAFETY_PARAM = HyundaiSafetyFlags.CAMERA_SCC | HyundaiSafetyFlags.ALT_LIMITS_2
+
+  MAX_RATE_DOWN = 2
+  MAX_TORQUE_LOOKUP = [0], [170]
+
+
 # ccNC with LFA steering, e.g. the 2024 Hyundai Sonata without HDA II: camera SCC,
 # the camera's cluster HUD and the MDPS status it receives are replaced
 class TestHyundaiCanfdLFASteeringCcncBase(TestHyundaiCanfdLFASteeringBase):

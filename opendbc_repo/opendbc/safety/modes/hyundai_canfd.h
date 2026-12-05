@@ -166,11 +166,12 @@ static bool hyundai_canfd_angle_cmd_checks(int desired_angle, uint8_t angle_acti
 }
 
 static bool hyundai_canfd_tx_hook(const CANPacket_t *msg) {
+  // cars with the alt limits turn significantly more for the same torque
   const TorqueSteeringLimits HYUNDAI_CANFD_STEERING_LIMITS = {
-    .max_torque = 270,
+    .max_torque = safety_setup.hyundai_alt_limits_2 ? 170 : 270,
     .max_rt_delta = 112,
     .max_rate_up = 2,
-    .max_rate_down = 3,
+    .max_rate_down = safety_setup.hyundai_alt_limits_2 ? 2 : 3,
     .driver_torque_allowance = 250,
     .driver_torque_multiplier = 2,
     .type = TorqueDriverLimited,
