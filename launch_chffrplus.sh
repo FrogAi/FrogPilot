@@ -27,12 +27,22 @@ function agnos_init {
     # FrogPilot variables
     if grep -qsE "comma (tici|tizi)" /sys/firmware/devicetree/base/model; then
       MANIFEST="$DIR/system/hardware/tici/c3_agnos.json"
+
+      if [ "$(< /sys/devices/soc0/soc_id)" == "348" ]; then
+        $DIR/frogpilot/system/ui/frogpilot_text.py unsupported_processor
+        while true; do sleep 1; done
+      fi
     fi
 
     if $AGNOS_PY --verify $MANIFEST; then
       sudo reboot
     fi
     $DIR/system/hardware/tici/updater $AGNOS_PY $MANIFEST
+
+    # FrogPilot variables
+    $DIR/frogpilot/system/ui/frogpilot_text.py agnos_update &
+    $AGNOS_PY --swap $MANIFEST
+    sudo reboot
   fi
 }
 

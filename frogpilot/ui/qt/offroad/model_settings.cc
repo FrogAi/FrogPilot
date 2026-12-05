@@ -252,27 +252,33 @@ QStringList FrogPilotModelPanel::modelNames(const QStringList &modelIds) {
 }
 
 void FrogPilotModelPanel::refreshModels() {
-  defaultModel = "cheddar-model";
-  defaultModelName = "Cheddar Model";
+  defaultModel = "crumbly-cheddar-model";
+  defaultModelName = "Crumbly Cheddar Model";
   modelsDir.setPath("/data/models/openpilot-0_10_3");
 
   availableModels.clear();
   const QJsonObject models = frogpilotUIState()->frogpilot_scene.frogpilot_toggles.value("available_models").toObject();
-  for (const QString &modelId : models.keys()) {
-    availableModels.insert(modelId, models.value(modelId).toString());
+  for (const QString &model_id : models.keys()) {
+    availableModels.insert(model_id, models.value(model_id).toString());
   }
 
   downloadedModels.clear();
-  for (const QString &modelId : availableModels.keys()) {
-    if (modelsDir.exists(modelId)) {
-      downloadedModels.append(modelId);
+  for (const QString &model_id : availableModels.keys()) {
+    if (modelsDir.exists(model_id)) {
+      downloadedModels.append(model_id);
     }
   }
 
   hasDeletableModels = !deletableModels().isEmpty();
 
-  QString selectedModel = QString::fromStdString(params.get("DrivingModel"));
-  selectedModelName = downloadedModels.contains(selectedModel) ? availableModels.value(selectedModel) : defaultModelName + " (Default)";
+  QString selected_model = QString::fromStdString(params.get("DrivingModel"));
+
+  if (downloadedModels.contains(selected_model)) {
+    selectedModelName = availableModels.value(selected_model);
+  } else {
+    selectedModelName = defaultModelName + " (Default)";
+  }
+
   selectModelButton->setValue(selectedModelName);
 }
 

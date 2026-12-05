@@ -104,10 +104,10 @@ GIT_PROGRESS_PATTERN = re.compile(r"(?:remote: )?(?P<phase>\w+ \w+): +(?P<percen
 GIT_PROGRESS_SUMMARY_PATTERN = re.compile(r"remote: (?:\w+ \w+: \d+, done\.|Total \d+ )")
 UPDATER_PROCESS = "system.updated.updated"
 
-ACTION_DELAY_MODELS = {"cd210-model", "cheddar-model", "pop-model"}
+ACTION_DELAY_MODELS = {"cd210-model", "cheddar-model", "crumbly-cheddar-model", "pop-model", "smoked-cheddar-model"}
 COMBINED_MODEL_FILES = ("driving_metadata.pkl", "driving_tinygrad.pkl")
 CURRENT_SPEED_STOP_MODELS = {"cd210-model", "pop-model"}
-DEFAULT_MODEL = {"id": "cheddar-model", "lat_smooth_seconds": 0.0, "name": "Cheddar Model"}
+DEFAULT_MODEL = {"id": "crumbly-cheddar-model", "lat_smooth_seconds": 0.0, "name": "Crumbly Cheddar Model"}
 LEAD_TRAJECTORY_OUTPUT_SIZE = 144
 MIN_STABLE_DELAY_MODELS = {"cd210-model"}
 PRE_TOMB_RAIDER_MODELS = {"alabama", "certified-herbalist", "dragon-rider", "duck-amigo", "filet-o-fish", "kerrygold", "last-horizon", "liquid-crystal",

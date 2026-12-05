@@ -148,53 +148,72 @@ void FrogPilotModelReview::mousePressEvent(QMouseEvent *e) {
 }
 
 void FrogPilotModelReview::showEvent(QShowEvent *event) {
-  QStringList blacklistedModels = QString::fromStdString(params.get("BlacklistedModels")).split(",", QString::SkipEmptyParts);
-  QDir modelsDir("/data/models/openpilot-0_10_3");
+  QStringList blacklisted_models = QString::fromStdString(params.get("BlacklistedModels")).split(",", QString::SkipEmptyParts);
 
-  int selectableModels = blacklistedModels.contains("cheddar-model") ? 0 : 1;
-  for (const QString &modelId : frogpilotUIState()->frogpilot_scene.frogpilot_toggles.value("available_models").toObject().keys()) {
-    if (modelsDir.exists(modelId) && !blacklistedModels.contains(modelId)) {
-      selectableModels++;
+  QDir models_dir("/data/models/openpilot-0_10_3");
+
+  int selectable_models;
+  if (blacklisted_models.contains("crumbly-cheddar-model")) {
+    selectable_models = 0;
+  } else {
+    selectable_models = 1;
+  }
+
+  for (const QString &model_id : frogpilotUIState()->frogpilot_scene.frogpilot_toggles.value("available_models").toObject().keys()) {
+    if (models_dir.exists(model_id) && !blacklisted_models.contains(model_id)) {
+      selectable_models++;
     }
   }
 
-  blacklistButton->setVisible(selectableModels > 1);
-  blacklistLabel->setVisible(selectableModels > 1);
+  blacklistButton->setVisible(selectable_models > 1);
+  blacklistLabel->setVisible(selectable_models > 1);
 }
 
 void FrogPilotModelReview::rateDrive(int rating) {
-  QJsonObject modelDrivesAndScores = QJsonDocument::fromJson(QByteArray::fromStdString(params.get("ModelDrivesAndScores"))).object();
-  QJsonObject modelData = modelDrivesAndScores.value(driveModelName).toObject();
+  QJsonObject model_drives_and_scores = QJsonDocument::fromJson(QByteArray::fromStdString(params.get("ModelDrivesAndScores"))).object();
+  QJsonObject model_data = model_drives_and_scores.value(driveModelName).toObject();
 
-  int drives = modelData.value("Drives").toInt() + 1;
-  double score = (modelData.value("Score").toDouble() * (drives - 1) + rating) / drives;
+  int drives = model_data.value("Drives").toInt() + 1;
+  double score = (model_data.value("Score").toDouble() * (drives - 1) + rating) / drives;
 
-  modelData["Drives"] = drives;
-  modelData["Score"] = score;
-  modelDrivesAndScores[driveModelName] = modelData;
+  model_data["Drives"] = drives;
+  model_data["Score"] = score;
+  model_drives_and_scores[driveModelName] = model_data;
 
-  params.put("ModelDrivesAndScores", QJsonDocument(modelDrivesAndScores).toJson(QJsonDocument::Compact).toStdString());
+  params.put("ModelDrivesAndScores", QJsonDocument(model_drives_and_scores).toJson(QJsonDocument::Compact).toStdString());
 
-  QStringList models = {"Cheddar Model"};
+  QStringList models = {"Crumbly Cheddar Model"};
   for (const QJsonValue &model : frogpilotUIState()->frogpilot_scene.frogpilot_toggles.value("available_models").toObject()) {
     models.append(model.toString());
   }
 
   int rank = 1;
-  int totalDrives = 0;
+  int total_drives = 0;
   for (const QString &model : models) {
-    QJsonObject data = modelDrivesAndScores.value(model).toObject();
-    double modelScore = data.value("Score").toDouble();
-    if (modelScore > score || (modelScore == score && model < driveModelName)) {
+    QJsonObject data = model_drives_and_scores.value(model).toObject();
+    double model_score = data.value("Score").toDouble();
+
+    if (model_score > score || (model_score == score && model < driveModelName)) {
       rank++;
     }
-    totalDrives += data.value("Drives").toInt();
+
+    total_drives += data.value("Drives").toInt();
   }
 
   modelRankLabel->setText(tr("#%1").arg(rank));
   modelRatingLabel->setText(tr("%1%").arg(qRound(score)));
-  modelDrivesLabel->setText(drives == 1 ? tr("%1 Drive").arg(drives) : tr("%1 Drives").arg(drives));
-  totalDrivesLabel->setText(totalDrives == 1 ? tr("%1 Total Drive").arg(totalDrives) : tr("%1 Total Drives").arg(totalDrives));
+
+  if (drives == 1) {
+    modelDrivesLabel->setText(tr("%1 Drive").arg(drives));
+  } else {
+    modelDrivesLabel->setText(tr("%1 Drives").arg(drives));
+  }
+
+  if (total_drives == 1) {
+    totalDrivesLabel->setText(tr("%1 Total Drive").arg(total_drives));
+  } else {
+    totalDrivesLabel->setText(tr("%1 Total Drives").arg(total_drives));
+  }
 
   resultLabel->setVisible(false);
   statsWidget->setVisible(true);
