@@ -148,7 +148,7 @@ class LongitudinalPlanner:
 
     if not experimental_mode:
       steer_angle_without_offset = sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg
-      self.a_cruise = get_cruise_accel(v_cruise, v_ego, self.a_cruise, self.output_a_target,
+      self.a_cruise = get_cruise_accel(v_cruise, self.v_desired_filter.x, self.a_cruise, self.output_a_target,
                                        steer_angle_without_offset, self.CP, self.dt, a_cruise_min)
 
       if self.a_cruise < output_a_target:
