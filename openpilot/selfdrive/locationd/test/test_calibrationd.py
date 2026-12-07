@@ -2,10 +2,13 @@ import random
 
 import numpy as np
 
+from opendbc.car.structs import car
+from opendbc.car.vin import VIN_UNKNOWN
 from openpilot.common.test import OpenpilotTestCase
 import openpilot.cereal.messaging as messaging
 from openpilot.cereal import log
 from openpilot.common.params import Params
+from openpilot.selfdrive.locationd import calibrationd
 from openpilot.selfdrive.locationd.calibrationd import Calibrator, INPUTS_NEEDED, INPUTS_WANTED, BLOCK_SIZE, MIN_SPEED_FILTER, \
                                                          MAX_YAW_RATE_FILTER, SMOOTH_CYCLES, HEIGHT_INIT, MAX_ALLOWED_PITCH_SPREAD, MAX_ALLOWED_YAW_SPREAD, \
                                                          YAW_LIMITS, LIMIT_HYSTERESIS
@@ -136,3 +139,18 @@ class TestCalibrationd(OpenpilotTestCase):
       msg.extrinsicsCalibration.calStatus = status
       Params().put("CalibrationParams", msg.to_bytes(), block=True)
       assert Calibrator(param_put=True).cal_status == status
+
+  def test_another_car_starts_fresh(self, mocker):
+    mocker.patch.object(calibrationd, "config_realtime_process")
+    mocker.patch.object(messaging, "PubMaster")
+    mocker.patch.object(messaging, "SubMaster").return_value.update.side_effect = KeyboardInterrupt
+
+    params = Params()
+    params.put("CarParamsPrevRoute", car.CarParams(carFingerprint="HONDA_CIVIC", carVin="TESTVIN0000000001").to_bytes(), block=True)
+    for vin, kept in (("TESTVIN0000000001", True), (VIN_UNKNOWN, True), ("TESTVIN0000000002", False)):
+      params.put("CalibrationParams", messaging.new_message('extrinsicsCalibration').to_bytes(), block=True)
+      params.put("CarParams", car.CarParams(carFingerprint="HONDA_CIVIC", carVin=vin).to_bytes(), block=True)
+
+      with self.assertRaises(KeyboardInterrupt):
+        calibrationd.main()
+      assert (params.get("CalibrationParams") is not None) == kept, vin

@@ -20,6 +20,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import config_realtime_process
 from openpilot.common.transformations.orientation import rot_from_euler, euler_from_rot
 from openpilot.common.swaglog import cloudlog
+from openpilot.selfdrive.locationd.helpers import same_vehicle
 
 MIN_SPEED_FILTER = 15 * CV.MPH_TO_MS
 MAX_VEL_ANGLE_STD = np.radians(0.25)
@@ -280,7 +281,7 @@ def main() -> NoReturn:
   last_carparams_data = params_reader.get("CarParamsPrevRoute")
   if last_carparams_data is not None:
     with car.CarParams.from_bytes(last_carparams_data) as last_CP:
-      if last_CP.carFingerprint != CP.carFingerprint and "mock" not in (last_CP.brand, CP.brand):
+      if not same_vehicle(last_CP, CP) and "mock" not in (last_CP.brand, CP.brand):
         params_reader.remove("CalibrationParams")
 
   calibrator = Calibrator(param_put=True)

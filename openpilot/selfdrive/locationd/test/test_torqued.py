@@ -68,6 +68,17 @@ class TestTorqued(OpenpilotTestCase):
     msg = est.get_msg()
     assert msg.lateralTorqueParameters.calPerc == 100
 
+  def test_another_car_starts_fresh(self):
+    CP = car.CarParams.new_message(carFingerprint="HONDA_CIVIC", carVin="TESTVIN0000000001")
+    CP.lateralTuning.init('torque')
+    CP.lateralTuning.torque.latAccelFactor = 2.0
+    CP.lateralTuning.torque.friction = 0.1
+    save_learned_params(CP, 2.5)
+
+    for vin, lat_accel_factor in (("TESTVIN0000000001", 2.5), ("TESTVIN0000000002", 2.0)):
+      CP.carVin = vin
+      self.assertAlmostEqual(TorqueEstimator(CP).filtered_params['latAccelFactor'].x, lat_accel_factor, places=4)
+
   @parameterized.expand([
     (CAR.TOYOTA_COROLLA_TSS2, 3.2, False, 1.225),
     (CAR.TOYOTA_RAV4_TSS2, 3., False, 1.4),
