@@ -6,6 +6,7 @@ import pytest
 import cereal.messaging as messaging
 from cereal import car, log
 from openpilot.common.params import Params
+from openpilot.selfdrive.car.vin import VIN_UNKNOWN
 from openpilot.selfdrive.locationd.calibrationd import Calibrator, INPUTS_NEEDED, INPUTS_WANTED, BLOCK_SIZE, MIN_SPEED_FILTER, \
                                                          MAX_YAW_RATE_FILTER, SMOOTH_CYCLES, HEIGHT_INIT, MAX_ALLOWED_PITCH_SPREAD, MAX_ALLOWED_YAW_SPREAD, \
                                                          YAW_LIMITS, LIMIT_HYSTERESIS, main
@@ -137,6 +138,22 @@ class TestCalibrationd:
       msg.liveCalibration.calStatus = status
       Params().put("CalibrationParams", msg.to_bytes())
       assert Calibrator(param_put=True).cal_status == status
+
+
+  def test_another_car_starts_fresh(self, mocker):
+    mocker.patch("openpilot.selfdrive.locationd.calibrationd.Calibrator", side_effect=SystemExit)
+    mocker.patch("openpilot.selfdrive.locationd.calibrationd.gc")
+
+    params = Params()
+    params.put("CarParamsPrevRoute", car.CarParams.new_message(carFingerprint="HONDA_CIVIC", carVin="TESTVIN0000000001").to_bytes())
+    for vin, kept in (("TESTVIN0000000001", True), (VIN_UNKNOWN, True), ("TESTVIN0000000002", False)):
+      params.put("CalibrationParams", messaging.new_message('liveCalibration').to_bytes())
+      params.put("CarParams", car.CarParams.new_message(carFingerprint="HONDA_CIVIC", carVin=vin).to_bytes())
+
+      with pytest.raises(SystemExit):
+        main()
+
+      assert (params.get("CalibrationParams") is not None) == kept, vin
 
 
   def test_car_change(self, mocker):

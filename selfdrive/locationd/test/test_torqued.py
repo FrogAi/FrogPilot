@@ -1,12 +1,13 @@
 import numpy as np
 import pytest
 
+import cereal.messaging as messaging
 from cereal import car, log
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.car.toyota.interface import CarInterface
 from openpilot.selfdrive.car.toyota.values import CAR
-from openpilot.selfdrive.locationd.torqued import HISTORY, TorqueEstimator
+from openpilot.selfdrive.locationd.torqued import HISTORY, VERSION, TorqueEstimator
 
 END = 2 * HISTORY
 
@@ -49,6 +50,26 @@ def learned_factor(candidate, strength):
 
 
 class TestTorqued:
+  def test_another_car_starts_fresh(self):
+    params = Params()
+
+    CP = car.CarParams.new_message(carFingerprint="HONDA_CIVIC", carVin="TESTVIN0000000001")
+    CP.lateralTuning.init('torque')
+    CP.lateralTuning.torque.latAccelFactor = 2.0
+    CP.lateralTuning.torque.friction = 0.1
+    params.put("CarParamsPrevRoute", CP.to_bytes())
+
+    msg = messaging.new_message('liveTorqueParameters')
+    msg.liveTorqueParameters.latAccelFactorFiltered = 2.5
+    msg.liveTorqueParameters.frictionCoefficientFiltered = 0.12
+    msg.liveTorqueParameters.liveValid = True
+    msg.liveTorqueParameters.version = VERSION
+    params.put("LiveTorqueParameters", msg.to_bytes())
+
+    for vin, lat_accel_factor in (("TESTVIN0000000001", 2.5), ("TESTVIN0000000002", 2.0)):
+      CP.carVin = vin
+      assert TorqueEstimator(CP).filtered_params['latAccelFactor'].x == pytest.approx(lat_accel_factor), vin
+
   @pytest.mark.parametrize("flag", ["calibrated", "inputsOK", "posenetOK", "sensorsOK"])
   def test_bad_reading(self, flag):
     assert len(points_after(**{flag: False})) == 0

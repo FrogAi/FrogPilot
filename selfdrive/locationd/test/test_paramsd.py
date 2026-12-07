@@ -1,13 +1,19 @@
+import json
 import numpy as np
 import pytest
 
 from cereal import car, log
+from openpilot.common.params import Params
 from openpilot.selfdrive.car.honda.interface import CarInterface
 from openpilot.selfdrive.car.honda.values import CAR
+from openpilot.selfdrive.car.vin import VIN_UNKNOWN
+from openpilot.selfdrive.locationd.helpers import same_vehicle
 from openpilot.selfdrive.locationd.models.car_kf import States
-from openpilot.selfdrive.locationd.paramsd import ParamsLearner
+from openpilot.selfdrive.locationd.paramsd import ParamsLearner, main
 
 GearShifter = car.CarState.GearShifter
+
+VIN_A, VIN_B = "TESTVIN0000000001", "TESTVIN0000000002"
 
 
 def drive(learner, seconds, gear, v_ego, yaw_rate=0.):
@@ -19,6 +25,10 @@ def drive(learner, seconds, gear, v_ego, yaw_rate=0.):
   for t in np.arange(0., seconds, 0.05):
     learner.handle_log(t, "carState", car.CarState.new_message(gearShifter=gear, steeringAngleDeg=2., vEgo=v_ego))
     learner.handle_log(t, "liveLocationKalman", location)
+
+
+def make_car_params(vin, fingerprint="HONDA_CIVIC", name="honda"):
+  return car.CarParams.new_message(carFingerprint=fingerprint, carName=name, carVin=vin, steerRatio=15.)
 
 
 @pytest.fixture
@@ -49,3 +59,47 @@ class TestParamsd:
 
     # It counts as going straight, give or take 10 degrees a second, so the learner finds the wheel's center slowly
     assert 0.1 < offset(learner) < 1.
+
+
+class TestSameVehicle:
+  def test_same_vehicle(self):
+    assert same_vehicle(make_car_params(VIN_A), make_car_params(VIN_A))
+    assert not same_vehicle(make_car_params(VIN_A), make_car_params(VIN_B))
+    assert not same_vehicle(make_car_params(VIN_A), make_car_params(VIN_A, fingerprint="MOCK"))
+
+  def test_unknown_vin_matches_platform(self):
+    # a failed VIN query on either route falls back to matching the platform
+    for vins in ((VIN_UNKNOWN, VIN_A), (VIN_A, VIN_UNKNOWN), ("", VIN_A), (VIN_UNKNOWN, VIN_UNKNOWN)):
+      assert same_vehicle(make_car_params(vins[0]), make_car_params(vins[1])), vins
+
+
+class TestParamsdVin:
+  @pytest.fixture(autouse=True)
+  def saved_params(self, mocker):
+    self.learner = mocker.patch("openpilot.selfdrive.locationd.paramsd.ParamsLearner", side_effect=SystemExit)
+    mocker.patch("openpilot.selfdrive.locationd.paramsd.config_realtime_process")
+
+    saved = {"angleOffsetAverageDeg": 2., "carFingerprint": "HONDA_CIVIC", "steerRatio": 16., "stiffnessFactor": 1.}
+    Params().put("LiveParameters", json.dumps(saved))
+
+  def start(self, last_CP, CP):
+    params = Params()
+    params.put("CarParams", CP.to_bytes())
+    params.put("CarParamsPrevRoute", last_CP.to_bytes())
+
+    with pytest.raises(SystemExit):
+      main()
+
+    _, steer_ratio, _, angle_offset, _ = self.learner.call_args.args
+    return steer_ratio, pytest.approx(np.degrees(angle_offset))
+
+  def test_vin_change_resets(self):
+    assert self.start(make_car_params(VIN_A), make_car_params(VIN_B)) == (15., 0.)
+
+    assert self.start(make_car_params(VIN_B), make_car_params(VIN_B)) == (15., 0.)
+
+  def test_same_vin_restores(self):
+    assert self.start(make_car_params(VIN_A), make_car_params(VIN_A)) == (16., 2.)
+
+  def test_unrecognized_last_drive_restores(self):
+    assert self.start(make_car_params(VIN_UNKNOWN, fingerprint="MOCK", name="mock"), make_car_params(VIN_A)) == (16., 2.)

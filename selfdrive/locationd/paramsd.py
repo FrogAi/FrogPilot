@@ -11,6 +11,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import config_realtime_process, DT_MDL
 from openpilot.selfdrive.locationd.models.car_kf import CarKalman, ObservationKind, States
 from openpilot.selfdrive.locationd.models.constants import GENERATED_DIR
+from openpilot.selfdrive.locationd.helpers import same_vehicle
 from openpilot.common.swaglog import cloudlog
 
 
@@ -133,13 +134,21 @@ def main():
   min_sr, max_sr = 0.5 * CP.steerRatio, 2.0 * CP.steerRatio
 
   params = params_reader.get("LiveParameters")
+  last_carparams_data = params_reader.get("CarParamsPrevRoute")
 
-  # Check if car model matches
+  # Check if car model and VIN match
   if params is not None:
     params = json.loads(params)
     if params.get('carFingerprint', None) != CP.carFingerprint:
       cloudlog.info("Parameter learner found parameters for wrong car.")
       params = None
+
+  if params is not None and last_carparams_data is not None:
+    with car.CarParams.from_bytes(last_carparams_data) as last_CP:
+      if not same_vehicle(last_CP, CP) and "mock" not in (last_CP.carName, CP.carName):
+        cloudlog.info("Parameter learner found parameters for another vehicle.")
+        params_reader.remove("LiveParameters")
+        params = None
 
   # Check if starting values are sane
   if params is not None:

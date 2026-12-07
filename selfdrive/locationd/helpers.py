@@ -4,6 +4,16 @@ from typing import Any
 from functools import cache
 
 from cereal import log
+from openpilot.selfdrive.car.vin import VIN_UNKNOWN
+
+
+def same_vehicle(last_CP, CP) -> bool:
+  """Whether values learned on the previous route apply to this one: same platform and, when both VINs are known,
+  the same VIN. Several vehicles can share a platform, and one device can move between them."""
+  if last_CP.carFingerprint != CP.carFingerprint:
+    return False
+  vins = (last_CP.carVin, CP.carVin)
+  return any(vin in ("", VIN_UNKNOWN) for vin in vins) or vins[0] == vins[1]
 
 
 @cache

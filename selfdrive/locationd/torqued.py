@@ -10,7 +10,7 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.car.toyota.values import CAR as TOYOTA
 from openpilot.selfdrive.controls.lib.vehicle_model import ACCELERATION_DUE_TO_GRAVITY
-from openpilot.selfdrive.locationd.helpers import PointBuckets, ParameterEstimator
+from openpilot.selfdrive.locationd.helpers import PointBuckets, ParameterEstimator, same_vehicle
 
 HISTORY = 5  # secs
 POINTS_PER_BUCKET = 1500
@@ -111,7 +111,7 @@ class TorqueEstimator(ParameterEstimator):
         with car.CarParams.from_bytes(params_cache) as msg:
           cache_CP = msg
         # a start that ends before anything is saved leaves the values of the drive before it, which may have steered another way
-        if self.get_restore_key(cache_CP, cache_ltp.version) == self.get_restore_key(CP, VERSION) and \
+        if same_vehicle(cache_CP, CP) and self.get_restore_key(cache_CP, cache_ltp.version) == self.get_restore_key(CP, VERSION) and \
            cache_ltp.useParams == self.use_params:
           if cache_ltp.liveValid:
             initial_params = {
