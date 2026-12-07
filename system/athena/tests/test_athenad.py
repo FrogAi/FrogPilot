@@ -212,6 +212,13 @@ class TestAthenadMethods:
     # Upload same file again, but with different signature
     url2 = f"{host}/qlog.bz2?sig=sig2"
     resp = dispatcher["uploadFileToUrl"]("qlog.bz2", url2, {})
+    assert resp['enqueued'] == 1
+    assert [item['url'] for item in dispatcher["listUploadQueue"]()] == [url2]
+
+    # Skipped while it's uploading
+    athenad.upload_queue = queue.Queue()
+    athenad.cur_upload_items[threading.get_ident()] = replace(athenad.UploadItem.from_dict(resp['items'][0]), current=True)
+    resp = dispatcher["uploadFileToUrl"]("qlog.bz2", f"{host}/qlog.bz2?sig=sig3", {})
     assert resp == {'enqueued': 0, 'items': []}
 
   def test_upload_file_to_url_does_not_exist(self, host):
