@@ -16,6 +16,7 @@ import openpilot.system.sentry as sentry
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from openpilot.system.hardware import AGNOS
 
 WATCHDOG_FN = "/dev/shm/wd_"
 ENABLE_WATCHDOG = os.getenv("NO_WATCHDOG") is None
@@ -23,7 +24,16 @@ ENABLE_WATCHDOG = os.getenv("NO_WATCHDOG") is None
 MIN_RESTART_INTERVAL = 30  # s
 
 
+def allow_oom_kill() -> None:
+  # AGNOS never kills manager to free memory. Processes inherit that, and the device would freeze if one of them leaked
+  if AGNOS:
+    with open('/proc/self/oom_score_adj', 'w') as f:
+      f.write('0')
+
+
 def launcher(proc: str, name: str) -> None:
+  allow_oom_kill()
+
   try:
     # import the process
     mod = importlib.import_module(proc)
@@ -50,6 +60,8 @@ def launcher(proc: str, name: str) -> None:
 
 
 def nativelauncher(pargs: list[str], cwd: str, name: str) -> None:
+  allow_oom_kill()
+
   os.environ['MANAGER_DAEMON'] = name
 
   # exec the process

@@ -3,6 +3,8 @@ import pytest
 import signal
 import time
 
+from pathlib import Path
+
 from parameterized import parameterized
 
 from cereal import car
@@ -78,6 +80,30 @@ class TestManager:
 
 
 class TestProcess:
+  def test_processes_can_be_killed_for_memory(self, mocker):
+    mocker.patch.object(process, "AGNOS", True)
+    mocker.patch.object(process.importlib, "import_module").return_value.main = signal.pause
+
+    # raising it is all that's allowed here, and AGNOS's is lower
+    score = Path("/proc/self/oom_score_adj")
+    before = score.read_text()
+    score.write_text("100")
+
+    procs = (process.NativeProcess("native", ".", ["sleep", "60"], None), process.PythonProcess("python", "python", None))
+    try:
+      for proc in procs:
+        proc.start()
+        deadline = time.monotonic() + 5
+        while (proc_score := int(Path(f"/proc/{proc.get_process_state_msg().pid}/oom_score_adj").read_text())) != 0 and time.monotonic() < deadline:
+          time.sleep(0.01)
+        assert proc_score == 0, proc.name
+
+      assert int(score.read_text()) == 100
+    finally:
+      for proc in procs:
+        proc.stop(sig=signal.SIGKILL)
+      score.write_text(before)
+
   def test_restarts_after_crash(self, mocker):
     python = process.PythonProcess("python", "python", lambda *_: True, restart_if_crash=True)
     mocker.patch.object(python, "launcher", lambda *_: signal.pause())
