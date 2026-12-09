@@ -725,8 +725,10 @@ class CAR(Platforms):
     CarSpecs(mass=2087, wheelbase=3.09, steerRatio=14.23),
     flags=HyundaiFlags.RADAR_SCC,
   )
+  # 2025 refresh with ccNC, SCC moved from the radar to the camera
   KIA_CARNIVAL_2025 = HyundaiCanFDPlatformConfig(
     [
+      HyundaiCarDocs("Kia Carnival (without HDA II) 2026", "Highway Driving Assist", car_parts=CarParts.common([CarHarness.hyundai_k])),
       HyundaiCarDocs("Kia Carnival Hybrid (with HDA II) 2026", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_q])),
     ],
     # mass: average from https://www.kiamedia.com/us/en/models/carnival/2026/specifications
