@@ -247,7 +247,7 @@ class TestHyundaiCanfdLFASteeringCcnc(TestHyundaiCanfdLFASteeringCcncBase):
   pass
 
 
-# the same without CRUISE_BUTTONS
+# e.g. the 2026 Kia Carnival without HDA II
 @parameterized_class([c for c in ALL_GAS_EV_HYBRID_COMBOS if c["SCC_BUS"] == 2])
 class TestHyundaiCanfdLFASteeringCcncAltButtons(TestHyundaiCanfdLFASteeringCcncBase, TestHyundaiCanfdLFASteeringAltButtonsBase):
 
