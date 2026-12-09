@@ -270,6 +270,7 @@ SetupWidget::SetupWidget(QWidget* parent) : QFrame(parent) {
     RequestRepeater* repeater = new RequestRepeater(this, url, "ApiCache_Device", 5);
 
     QObject::connect(repeater, &RequestRepeater::requestDone, this, &SetupWidget::replyFinished);
+    QObject::connect(uiState(), &UIState::devicePanelShown, repeater, &RequestRepeater::startOnroadFetchWindow);
   }
 }
 

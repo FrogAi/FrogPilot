@@ -4,9 +4,9 @@
 #include <QDir>
 #include <QNetworkProxy>
 
-#include "common/params.h"
+#include "selfdrive/ui/qt/offroad/settings.h"
+#include "selfdrive/ui/qt/request_repeater.h"
 #include "selfdrive/ui/qt/widgets/prime.h"
-#include "selfdrive/ui/ui.h"
 
 struct Unpaired {
   Unpaired() {
@@ -42,6 +42,18 @@ struct Unpaired {
   UIState *s = uiState();
 };
 
+// A request's other timer runs once
+bool asks(RequestRepeater *repeater) {
+  for (QTimer *timer : repeater->findChildren<QTimer *>()) {
+    if (!timer->isSingleShot()) {
+      QTimerEvent timeout(timer->timerId());
+      QCoreApplication::sendEvent(timer, &timeout);
+    }
+  }
+
+  return repeater->active();
+}
+
 TEST_CASE("PairingPopup: closes once paired") {
   Unpaired unpaired;
   QWidget page;
@@ -53,6 +65,20 @@ TEST_CASE("PairingPopup: closes once paired") {
 
   REQUIRE(shown);
   REQUIRE_FALSE(popup.isVisible());
+}
+
+TEST_CASE("SetupWidget: pairing checked onroad") {
+  Unpaired unpaired;
+  SetupWidget setup;
+  RequestRepeater *repeater = static_cast<RequestRepeater *>(setup.findChild<HttpRequest *>());
+  DevicePanel panel(nullptr);
+  unpaired.s->scene.started = true;
+
+  bool asked_before = asks(repeater);
+  panel.show();
+
+  REQUIRE_FALSE(asked_before);
+  REQUIRE(asks(repeater));
 }
 
 TEST_CASE("SetupWidget: uploads ignored") {

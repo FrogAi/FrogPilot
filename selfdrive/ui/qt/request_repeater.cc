@@ -5,7 +5,9 @@ RequestRepeater::RequestRepeater(QObject *parent, const QString &requestURL, con
   timer = new QTimer(this);
   timer->setTimerType(Qt::VeryCoarseTimer);
   QObject::connect(timer, &QTimer::timeout, [=]() {
-    if ((!uiState()->scene.started || while_onroad) && device()->isAwake() && !active()) {
+    // without comma power the device is only on while onroad, so also check after the device panel is shown
+    bool in_onroad_fetch_window = seconds_since_boot() - onroad_fetch_window_start < ONROAD_FETCH_WINDOW;
+    if ((!uiState()->scene.started || while_onroad || in_onroad_fetch_window) && device()->isAwake() && !active()) {
       sendRequest(requestURL);
     }
   });

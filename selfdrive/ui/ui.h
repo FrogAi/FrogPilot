@@ -135,6 +135,7 @@ signals:
   void engagedChanged(bool engaged);
   void primeChanged(bool prime);
   void primeTypeChanged(PrimeType prime_type);
+  void devicePanelShown();
 
 private slots:
   void update();

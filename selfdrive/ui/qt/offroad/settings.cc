@@ -507,6 +507,7 @@ void DevicePanel::poweroff() {
 void DevicePanel::showEvent(QShowEvent *event) {
   pair_device->setVisible(uiState()->primeType() == PrimeType::UNPAIRED);
   ListWidget::showEvent(event);
+  emit uiState()->devicePanelShown();
 }
 
 void SettingsWindow::showEvent(QShowEvent *event) {
