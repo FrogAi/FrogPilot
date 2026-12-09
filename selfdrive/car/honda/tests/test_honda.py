@@ -232,6 +232,27 @@ class TestHondaCanfd:
     assert CS.steeringPressed
 
 
+class TestHondaCruiseFault:
+  def test_bosch_stock_acc(self):
+    CP = CarInterface.get_params(CAR.HONDA_ACCORD, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+    packer = CANPacker(DBC[CAR.HONDA_ACCORD]["pt"])
+
+    for acc_faulted, acc_problem, fcm_problem, fault in (
+      (1, 0, 0, False),  # radar starting up
+      (1, 1, 0, True),
+      (1, 0, 1, True),
+      (0, 1, 1, False),
+    ):
+      CI = CarInterface(CP, CarController, CarState)
+      can = [
+        packer.make_can_msg("ACC_CONTROL", CanBus(CP).pt, {"ACC_FAULTED": acc_faulted}),
+        packer.make_can_msg("ACC_HUD", CanBus(CP).pt, {"ACC_PROBLEM": acc_problem, "FCM_PROBLEM": fcm_problem}),
+      ]
+      CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+      assert CS.accFaulted == fault, (acc_faulted, acc_problem, fcm_problem)
+
+
 class TestHondaDistanceBars:
   def test_shown(self):
     CP = CarInterface.get_params(CAR.HONDA_ACCORD, gen_empty_fingerprint(), [], docs=False, experimental_long=True)
