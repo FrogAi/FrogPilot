@@ -46,9 +46,8 @@ class RadarInterface(RadarInterfaceBase):
 
     self.rcp = None if CP.radarUnavailable else _create_radar_can_parser(CP.carFingerprint, self.use_ars510)
     self.trigger_msg = self.RADAR_B_MSGS[-1]
-    self.ars510_cycle = 0
+    self.ars510_cycle = None
     self.ars510_fault_cycles = 0
-    self.ars510_target_id = None  # the radar's TARGET_ID of the published track, to tell a new target from the same one
     self.updated_messages = set()
 
   def update(self, can_strings):
@@ -82,40 +81,41 @@ class RadarInterface(RadarInterfaceBase):
     cycle = self.rcp.vl['ACC_TARGET_3']['TIMESTAMP']
     if cycle == self.ars510_cycle:
       return None
-    if self.rcp.can_valid and not {0x235, 0x237} <= updated_messages:
+
+    can_valid = self.rcp.can_valid
+    if can_valid and not (0x235 in updated_messages and 0x237 in updated_messages):
       return None  # wait for this cycle's ACC_TARGET_1 / 2; they repeat every 20 ms
     self.ars510_cycle = cycle
 
     ret = RadarData()
-    points = []
-    if not self.rcp.can_valid:
+    if not can_valid:
       ret.errors.canError = True
+      self.pts.clear()
     elif self.ars510_fault_cycles >= 2:
       ret.errors.radarUnavailableTemporary = True
+      self.pts.clear()
     else:
-      points = self._ars510_points()
-      ret.points = points
-    if not points:
-      self.ars510_target_id = None
-    return ret
+      target, position = self.rcp.vl['ACC_TARGET_1'], self.rcp.vl['ACC_TARGET_2']
+      if target['STATE'] == 5 and position['PRESENT']:  # 1 = idle, with every field zero
+        # a new track for a new target or after a cycle without one; the radar's 6-bit TARGET_ID is reused
+        target_id = int(target['TARGET_ID'])
+        if target_id not in self.pts:
+          pt = RadarData.RadarPoint()
+          pt.trackId = self.track_id
+          self.track_id += 1
+          pt.aRel = float('nan')
+          pt.yvRel = float('nan')
+          pt.measured = True
+          self.pts = {target_id: pt}
+        pt = self.pts[target_id]
+        pt.dRel = position['LONG_DIST']
+        pt.yRel = position['LAT_DIST']
+        pt.vRel = target['REL_SPEED']
+      else:
+        self.pts.clear()
 
-  def _ars510_points(self):
-    target, position = self.rcp.vl["ACC_TARGET_1"], self.rcp.vl["ACC_TARGET_2"]
-    if not (target["STATE"] == 5 and position["PRESENT"]):  # 1 = idle, with every field zero
-      return []
-    # a new track for a new target or after a cycle without one; the radar's 6-bit TARGET_ID is reused
-    if int(target["TARGET_ID"]) != self.ars510_target_id:
-      self.ars510_target_id = int(target["TARGET_ID"])
-      self.track_id += 1
-    pt = RadarData.RadarPoint()
-    pt.trackId = self.track_id
-    pt.dRel = position["LONG_DIST"]
-    pt.yRel = position["LAT_DIST"]
-    pt.vRel = target["REL_SPEED"]
-    pt.aRel = float('nan')
-    pt.yvRel = float('nan')
-    pt.measured = True
-    return [pt]
+    ret.points = list(self.pts.values())
+    return ret
 
   def _update(self, updated_messages):
     ret = RadarData()
