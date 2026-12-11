@@ -56,6 +56,10 @@ def manager_init() -> None:
     if params.get(k) is None:
       params.put(k, v)
 
+  # a personality another branch saved, which this one doesn't have
+  if params.get("LongitudinalPersonality") not in [str(p).encode() for p in log.LongitudinalPersonality.schema.enumerants.values()]:
+    params.put("LongitudinalPersonality", str(log.LongitudinalPersonality.standard))
+
   # Create folders needed for msgq
   try:
     os.mkdir("/dev/shm")

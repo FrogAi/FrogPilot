@@ -79,6 +79,20 @@ class TestManager:
         assert exit_code in exit_codes, f"{p.name} died with {exit_code}"
 
 
+class TestManagerInit:
+  def test_unknown_personality_goes_back_to_default(self, mocker):
+    mocker.patch.object(manager, "managed_processes", {})
+    mocker.patch.object(manager, "register", return_value="0123456789abcdef")
+    mocker.patch.object(manager, "save_bootlog")
+    mocker.patch.object(manager.sentry, "init")
+
+    params = Params()
+    for saved, personality in (("0", b"0"), ("2", b"2"), ("3", b"1"), ("4", b"1")):
+      params.put("LongitudinalPersonality", saved)
+      manager.manager_init()
+      assert params.get("LongitudinalPersonality") == personality, saved
+
+
 class TestProcess:
   def test_processes_can_be_killed_for_memory(self, mocker):
     mocker.patch.object(process, "AGNOS", True)
