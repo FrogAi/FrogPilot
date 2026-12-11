@@ -46,6 +46,14 @@ class TestManager(OpenpilotTestCase):
     assert params.get("OpenpilotEnabledToggle")
     assert params.get("RouteCount") == 0
 
+  def test_unknown_personality_goes_back_to_default(self):
+    params = Params()
+    for saved, kept in ((4, False), (0, True), (2, True)):
+      params.put("LongitudinalPersonality", saved, block=True)
+      os.environ['PREPAREONLY'] = '1'
+      manager.main()
+      assert params.get("LongitudinalPersonality") == (saved if kept else params.get_default_value("LongitudinalPersonality"))
+
   def test_release_turns_off_navigation(self, mocker):
     params = Params()
     params.put_bool("NavigationEnabled", True, block=True)
