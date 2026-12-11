@@ -98,6 +98,7 @@ FW_VERSIONS = {
       b'57114-TWA-B520\x00\x00',
       b'57114-TWA-C510\x00\x00',
       b'57114-TWB-H030\x00\x00',
+      b'57114-TWD-A030\x00\x00',
     ],
     (Ecu.eps, 0x18da30f1, None): [
       b'39990-TBX-H120\x00\x00',
@@ -108,6 +109,7 @@ FW_VERSIONS = {
       b'39990-TVA-X030\x00\x00',
       b'39990-TVA-X040\x00\x00',
       b'39990-TVE-H130\x00\x00',
+      b'39990-TVL-U030\x00\x00',
       b'39990-TWB-H120\x00\x00',
     ],
     (Ecu.srs, 0x18da53f1, None): [
@@ -120,6 +122,7 @@ FW_VERSIONS = {
       b'77959-TWA-A440\x00\x00',
       b'77959-TWA-L420\x00\x00',
       b'77959-TWB-H220\x00\x00',
+      b'77959-TWD-Z020\x00\x00',
     ],
     (Ecu.hud, 0x18da61f1, None): [
       b'78209-TVA-A010\x00\x00',
@@ -142,6 +145,7 @@ FW_VERSIONS = {
       b'36802-TWA-A220\x00\x00',
       b'36802-TWA-A330\x00\x00',
       b'36802-TWB-H060\x00\x00',
+      b'36802-TWD-T020\x00\x00',
     ],
     (Ecu.fwdCamera, 0x18dab5f1, None): [
       b'36161-TBX-H130\x00\x00',
@@ -152,6 +156,7 @@ FW_VERSIONS = {
       b'36161-TWA-A070\x00\x00',
       b'36161-TWA-A330\x00\x00',
       b'36161-TWB-H040\x00\x00',
+      b'36161-TWD-T030\x00\x00',
     ],
     (Ecu.gateway, 0x18daeff1, None): [
       b'38897-TVA-A010\x00\x00',
