@@ -411,6 +411,13 @@ class TestHondaMinEnableSpeed:
 
     assert CP.minEnableSpeed == pytest.approx(30 * CV.KPH_TO_MS)
 
+  @parameterized.expand([(CAR.ACURA_RLX, True), (CAR.HONDA_CIVIC, True), (CAR.HONDA_ODYSSEY_TWN, False)])
+  def test_stop_and_go_nidec(self, candidate, stop_and_go):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], docs=False, experimental_long=False)
+
+    assert CP.autoResumeSng == stop_and_go
+    assert (CP.minEnableSpeed < 0) == stop_and_go
+
 
 class TestHondaMinSteerSpeed:
   def test_alert(self):
@@ -457,9 +464,14 @@ class TestHondaNidecHybrid:
 
     return CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
 
-  @parameterized.expand([(0, 100, 0), (HondaFlags.HYBRID, 100, 0), (HondaFlags.NIDEC_HYBRID, 0, 100)])
-  def test_brake_command(self, flags, brake, brake_hybrid):
-    CP = CarInterface.get_non_essential_params(CAR.HONDA_ODYSSEY_TWN)
+  @parameterized.expand([
+    (CAR.ACURA_RLX, 0, 0, 100),
+    (CAR.HONDA_ODYSSEY_TWN, 0, 100, 0),
+    (CAR.HONDA_ODYSSEY_TWN, HondaFlags.HYBRID, 100, 0),
+    (CAR.HONDA_ODYSSEY_TWN, HondaFlags.NIDEC_HYBRID, 0, 100),
+  ])
+  def test_brake_command(self, candidate, flags, brake, brake_hybrid):
+    CP = CarInterface.get_non_essential_params(candidate)
     CP.flags |= int(flags)
     parser = CANParser(DBC[CP.carFingerprint]["pt"], [("BRAKE_COMMAND", 0)], 0)
 
@@ -490,16 +502,18 @@ class TestHondaNidecHybrid:
     assert not CP.flags & HondaFlags.NIDEC_HYBRID
 
   @parameterized.expand([
-    ((), False, False),
-    ((0x223,), False, False),
-    ((0x184,), True, False),
-    ((0x184, 0x223), True, True),
+    (CAR.ACURA_RLX, (), True, False),
+    (CAR.ACURA_RLX, (0x223,), True, True),
+    (CAR.HONDA_ODYSSEY_TWN, (), False, False),
+    (CAR.HONDA_ODYSSEY_TWN, (0x223,), False, False),
+    (CAR.HONDA_ODYSSEY_TWN, (0x184,), True, False),
+    (CAR.HONDA_ODYSSEY_TWN, (0x184, 0x223), True, True),
   ])
-  def test_nidec_hybrid(self, messages, hybrid_brake, alt_brakehold):
+  def test_nidec_hybrid(self, candidate, messages, hybrid_brake, alt_brakehold):
     fingerprint = gen_empty_fingerprint()
     fingerprint[0] = dict.fromkeys(messages, 8)
 
-    CP = CarInterface.get_params(CAR.HONDA_ODYSSEY_TWN, fingerprint, [], docs=False, experimental_long=False)
+    CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=False)
 
     assert bool(CP.flags & HondaFlags.HYBRID_ALT_BRAKEHOLD) == alt_brakehold
     assert bool(CP.safetyConfigs[-1].safetyParam & Panda.FLAG_HONDA_NIDEC_HYBRID) == hybrid_brake
@@ -626,7 +640,7 @@ class TestHondaRdx:
 
 
 class TestHondaRelease:
-  @parameterized.expand([(CAR.ACURA_INTEGRA,), (CAR.HONDA_CRV_SA,), (CAR.HONDA_FIT_4G,), (CAR.HONDA_NVAN,), (CAR.HONDA_ODYSSEY_RC5,)])
+  @parameterized.expand([(CAR.ACURA_INTEGRA,), (CAR.ACURA_RLX,), (CAR.HONDA_CRV_SA,), (CAR.HONDA_FIT_4G,), (CAR.HONDA_NVAN,), (CAR.HONDA_ODYSSEY_RC5,)])
   def test_records(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)

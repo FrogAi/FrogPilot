@@ -477,6 +477,12 @@ class CAR(Platforms):
     dbc_dict('honda_civic_touring_2016_can_generated', 'acura_ilx_2016_nidec'),
     flags=HondaFlags.HAS_ALL_DOOR_STATES
   )
+  ACURA_RLX = HondaNidecPlatformConfig(
+    [HondaCarDocs("Acura RLX Hybrid 2018", "All")],
+    CarSpecs(mass=4380 * CV.LB_TO_KG, wheelbase=2.85, steerRatio=19.1, centerToFrontRatio=0.43),  # spec is 13.9, but real cars learn higher
+    dbc_dict('honda_odyssey_twn_2018_generated', 'acura_ilx_2016_nidec'),
+    flags=HondaFlags.HYBRID | HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.SCM_CAR_STATE,
+  )
 
 
 HONDA_NIDEC_ALT_PCM_ACCEL = CAR.with_flags(HondaFlags.NIDEC_ALT_PCM_ACCEL)

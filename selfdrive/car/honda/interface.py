@@ -37,7 +37,7 @@ class CarInterface(CarInterfaceBase):
     ret.carName = "honda"
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.ACURA_INTEGRA, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5):
+    if candidate in (CAR.ACURA_INTEGRA, CAR.ACURA_RLX, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     CAN = CanBus(ret, fingerprint)
@@ -73,7 +73,7 @@ class CarInterface(CarInterfaceBase):
       ret.flags |= HondaFlags.HYBRID.value
 
     # The other Nidec DBCs don't have the hybrid brake request
-    if candidate == CAR.HONDA_ODYSSEY_TWN and ret.flags & HondaFlags.HYBRID:
+    if candidate in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN) and ret.flags & HondaFlags.HYBRID:
       ret.flags |= HondaFlags.NIDEC_HYBRID.value
 
     if ret.flags & HondaFlags.NIDEC_HYBRID and 0x223 in fingerprint[CAN.pt]:
@@ -247,6 +247,11 @@ class CarInterface(CarInterfaceBase):
       ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 3840], [0, 3840]]
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
+    elif candidate == CAR.ACURA_RLX:
+      ret.steerActuatorDelay = 0.15
+      ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 32767], [0, 32767]]  # TODO: determine if there is a dead zone at the top end
+      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+
     elif candidate == CAR.HONDA_NVAN:
       ret.steerActuatorDelay = 0.15
       ret.lateralParams.torqueBP, ret.lateralParams.torqueV = [[0, 4096], [0, 4096]]  # TODO: determine if there is a dead zone at the top end
@@ -288,7 +293,7 @@ class CarInterface(CarInterfaceBase):
     if (candidate == CAR.HONDA_FIT_4G or ret.transmissionType == TransmissionType.manual) and not ret.openpilotLongitudinalControl:
       ret.autoResumeSng = False
     else:
-      ret.autoResumeSng = candidate in (HONDA_BOSCH | {CAR.HONDA_CIVIC})
+      ret.autoResumeSng = candidate in (HONDA_BOSCH | {CAR.ACURA_RLX, CAR.HONDA_CIVIC})
     if ret.autoResumeSng:
       ret.minEnableSpeed = -1.
     elif candidate == CAR.HONDA_ODYSSEY_TWN:
