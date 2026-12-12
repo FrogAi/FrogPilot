@@ -725,14 +725,17 @@ FW_VERSIONS = {
   CAR.KIA_CEED: {
     (Ecu.fwdRadar, 0x7d0, None): [
       b'\xf1\x00CD__ SCC F-CUP      1.00 1.00 99110-J7500         ',
+      b'\xf1\x00CD__ SCC F-CUP      1.00 1.00 99110-J7610         ',
       b'\xf1\x00CD__ SCC F-CUP      1.00 1.02 99110-J7000         ',
     ],
     (Ecu.eps, 0x7d4, None): [
+      b'\xf1\x00CD  MDPS C 1.00 1.02 56310-XX000 4CPEC102',
       b'\xf1\x00CD  MDPS C 1.00 1.06 56310-XX000 4CDEC106',
       b'\xf1\x00CDT MDPS C 1.00 1.00 56310-XX000 4CDTC100',
     ],
     (Ecu.fwdCamera, 0x7c4, None): [
       b'\xf1\x00CD  LKAS AT EUR LHD 1.00 1.01 99211-J7000 B40',
+      b'\xf1\x00CDT LKAS AT EUR LHD 1.00 1.00 99211-J7220 522',
       b'\xf1\x00CDT LKAS AT EUR LHD 1.00 1.01 99211-J7210 521',
     ],
     (Ecu.abs, 0x7d1, None): [
