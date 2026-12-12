@@ -79,8 +79,8 @@ class TestHondaOdysseyRC5(unittest.TestCase):
 
 
 class TestHondaNidecHybrid(unittest.TestCase):
-  def _get_params(self, flags):
-    CP = CarInterface.get_non_essential_params(CAR.HONDA_ODYSSEY_TWN)
+  def _get_params(self, flags, car=CAR.HONDA_ODYSSEY_TWN):
+    CP = CarInterface.get_non_essential_params(car)
     CP.flags |= flags.value
     return CP
 
@@ -92,9 +92,14 @@ class TestHondaNidecHybrid(unittest.TestCase):
     return CS
 
   def test_brake_command(self):
-    for flags, brake, brake_hybrid in ((HondaFlags(0), 100, 0), (HondaFlags.HYBRID, 0, 100)):
-      with self.subTest(flags=flags):
-        CP = self._get_params(flags)
+    cases = (
+      (CAR.ACURA_RLX, HondaFlags(0), 0, 100),
+      (CAR.HONDA_ODYSSEY_TWN, HondaFlags(0), 100, 0),
+      (CAR.HONDA_ODYSSEY_TWN, HondaFlags.HYBRID, 0, 100),
+    )
+    for car, flags, brake, brake_hybrid in cases:
+      with self.subTest(car=car, flags=flags):
+        CP = self._get_params(flags, car)
         dbc = DBC[CP.carFingerprint][Bus.pt]
         command = create_brake_command(CANPacker(dbc), CanBus(CP), 100, True, True, False, False, CP, {"CHIME": 0})
         parser = CANParser(dbc, [("BRAKE_COMMAND", 0)], 0)
@@ -156,6 +161,7 @@ class TestHondaInterface(unittest.TestCase):
   def test_nidec_hybrid(self):
     cases = (
       # car, messages, hybrid brake, alternate brake hold
+      (CAR.ACURA_RLX, (), True, False),
       (CAR.HONDA_ODYSSEY_TWN, (), False, False),
       (CAR.HONDA_ODYSSEY_TWN, (0x223,), False, False),
       (CAR.HONDA_ODYSSEY_TWN, (0x184,), True, False),
@@ -196,6 +202,13 @@ class TestHondaInterface(unittest.TestCase):
       if car != CAR.ACURA_RDX_3G_MMR:
         with self.subTest(car=car):
           self.assertEqual(self.get_car_params(car, VIN_UNKNOWN, is_release=True).dashcamOnly, self.get_params(car, is_release=True).dashcamOnly)
+
+  def test_stop_and_go_nidec(self):
+    for car, stop_and_go in ((CAR.ACURA_RLX, True), (CAR.HONDA_CIVIC, True), (CAR.HONDA_ODYSSEY_TWN, False)):
+      with self.subTest(car=car):
+        CP = self.get_params(car, 0x1A3)
+        self.assertEqual(CP.autoResumeSng, stop_and_go)
+        self.assertEqual(CP.minEnableSpeed < 0, stop_and_go)
 
   def test_untested_parts(self):
     cases = (

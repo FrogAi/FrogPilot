@@ -183,7 +183,7 @@ class CarInterface(CarInterfaceBase):
     else:
       ret.steerActuatorDelay = 0.15
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
-    if candidate in (CAR.ACURA_INTEGRA, CAR.HONDA_ODYSSEY_RC5) and is_release:
+    if candidate in (CAR.ACURA_INTEGRA, CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_RC5) and is_release:
       ret.dashcamOnly = True
 
     # These cars use alternate user brake msg (0x1BE)
@@ -212,7 +212,7 @@ class CarInterface(CarInterfaceBase):
     if (candidate == CAR.HONDA_FIT_4G or (ret.transmissionType == TransmissionType.manual and not docs)) and not ret.openpilotLongitudinalControl:
       ret.autoResumeSng = False
     else:
-      ret.autoResumeSng = bool(ret.flags & HondaFlags.BOSCH) or candidate == CAR.HONDA_CIVIC
+      ret.autoResumeSng = bool(ret.flags & HondaFlags.BOSCH) or candidate in (CAR.ACURA_RLX, CAR.HONDA_CIVIC)
     if ret.autoResumeSng:
       ret.minEnableSpeed = -1.
     elif candidate == CAR.HONDA_ODYSSEY_TWN:

@@ -57,7 +57,7 @@ class CarControllerParams:
                                CAR.HONDA_NBOX_2G, CAR.HONDA_NVAN, CAR.HONDA_E, CAR.HONDA_E_ADVANCE, CAR.HONDA_PRELUDE_6G, CAR.HONDA_ODYSSEY_RC5):
       # TODO: determine if there is a dead zone at the top end (except HONDA_FREED, HONDA_HRV, HONDA_HRV_3G)
       self.STEER_MAX = 4096
-    elif CP.carFingerprint == CAR.HONDA_ODYSSEY_TWN:
+    elif CP.carFingerprint in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN):
       self.STEER_MAX = 32767  # TODO: determine if there is a dead zone at the top end
     elif CP.carFingerprint == CAR.HONDA_PILOT_4G_MMR:
       self.STEER_MAX = 3628
@@ -477,6 +477,12 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.70, centerToFrontRatio=0.4, steerRatio=15.38),  # 10.93 is end-to-end spec
     radar_dbc_dict('honda_civic_touring_2016_can_generated'),
     flags=HondaFlags.HAS_ALL_DOOR_STATES
+  )
+  ACURA_RLX = HondaNidecPlatformConfig(
+    [HondaCarDocs("Acura RLX Hybrid 2018", "All")],
+    CarSpecs(wheelbase=2.85, steerRatio=19.1, centerToFrontRatio=0.43),  # spec is 13.9, but real cars learn higher
+    radar_dbc_dict('honda_odyssey_twn_2018_generated'),
+    flags=HondaFlags.HYBRID | HondaFlags.NIDEC_ALT_SCM_MESSAGES,
   )
 
 
