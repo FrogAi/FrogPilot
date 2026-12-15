@@ -79,7 +79,7 @@ class TorqueEstimator(ParameterEstimator):
     self.use_params = CP.brand in ALLOWED_CARS and CP.lateralTuning.which() == 'torque'
 
     # Releases leave it out, since no log shows a strong-steering RAV4 holding its lane with it
-    if CP.carFingerprint in (TOYOTA.TOYOTA_RAV4_TSS2, TOYOTA.TOYOTA_RAV4_TSS2_2022) and not Params().get_bool("IsReleaseBranch"):
+    if CP.carFingerprint.removesuffix("_MODIFIED") in (TOYOTA.TOYOTA_RAV4_TSS2, TOYOTA.TOYOTA_RAV4_TSS2_2022) and not Params().get_bool("IsReleaseBranch"):
       self.max_lat_acc = LAT_ACC_THRESHOLD_RAV4
       factor_sanity_max = FACTOR_SANITY_MAX_RAV4
     else:

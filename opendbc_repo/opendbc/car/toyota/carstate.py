@@ -63,8 +63,10 @@ class CarState(CarStateBase):
 
     self.cluster_set_speed = 0.0
 
+    self.acc_held_back = bool(CP.flags & ToyotaFlags.RADAR_FILTER)
     self.dsu_harness = bool(CP.flags & ToyotaFlags.DSU_HARNESS)
     self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
+    self.needs_full_range = bool(CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl)
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -179,7 +181,10 @@ class CarState(CarStateBase):
 
     if self.CP.flags & ToyotaFlags.TSS2 and not self.CP.flags & ToyotaFlags.DISABLE_RADAR.value:
       # FrogPilot variables
-      self.acc_type = cp_acc.vl["ACC_CONTROL"]["ACC_TYPE"]
+      # A radar CAN filter holds this message back once openpilot sends its own
+      if not self.acc_held_back:
+        self.acc_type = cp_acc.vl["ACC_CONTROL"]["ACC_TYPE"]
+
       ret.stockFcw = bool(cp_acc.vl["PCS_HUD"]["FCW"])
 
     # some TSS2 cars have low speed lockout permanently set, so ignore on those cars
@@ -248,6 +253,10 @@ class CarState(CarStateBase):
 
       self.pcm_acc_status = pcm_acc_status
 
+    if self.needs_full_range:
+      # Where the radar sends 2, the brakes may not answer at low speeds
+      ret.accFaulted |= cp.vl["ACC_CONTROL_COPY"]["ACC_TYPE"] != 1
+
     return ret
 
   @staticmethod
@@ -267,6 +276,9 @@ class CarState(CarStateBase):
 
     if CP.flags & ToyotaFlags.HAS_PEDAL:
       pt_messages.append(("GAS_SENSOR", 50))
+
+    if CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl:
+      pt_messages.append(("ACC_CONTROL_COPY", float("nan")))
 
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, 0),

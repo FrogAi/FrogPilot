@@ -31,6 +31,9 @@ BO_ 35 SECONDARY_STEER_ANGLE: 8 XXX
 
 CM_ "BO_ SECONDARY_STEER_ANGLE: ZSS is a high-precision steering angle sensor that can replace the lower resolution sensor in most TSS1 Toyotas. Learn more: https://github.com/commaai/openpilot/wiki/Toyota-Lexus#zorro-steering-sensor-zss";
 
+BO_ 682 ACC_CONTROL_COPY: 8 XXX
+ SG_ ACC_TYPE : 23|2@0+ (1,0) [0|3] "" XXX
+
 BO_ 767 SDSU: 8 XXX
  SG_ FD_BUTTON : 7|1@0+ (1,0) [0|1] "" XXX
  SG_ STATE : 23|4@0+ (1,0) [0|15] "" XXX

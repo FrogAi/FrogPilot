@@ -122,6 +122,20 @@ class CarInterface(CarInterfaceBase):
 
       ret.carFingerprint = MODIFIED_CARS[candidate]
 
+    if 0x2AA in fingerprint[0] and candidate in MODIFIED_CARS and ret.flags & ToyotaFlags.NO_DSU:
+      ret.alphaLongitudinalAvailable = True
+
+      ret.openpilotLongitudinalControl = alpha_long
+
+      ret.flags &= ~ToyotaFlags.DISABLE_RADAR.value
+      ret.flags |= ToyotaFlags.RADAR_FILTER.value
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+
+      # Releases need it, since no drive shows a Camry whose radar sends 2 slowing below 15 mph as openpilot asks
+      if candidate == CAR.TOYOTA_CAMRY and is_release:
+        ret.flags |= ToyotaFlags.NEEDS_FULL_RANGE.value
+
     ret.autoResumeSng = ret.openpilotLongitudinalControl
 
     if not ret.openpilotLongitudinalControl:
