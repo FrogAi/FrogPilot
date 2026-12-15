@@ -167,12 +167,19 @@ class SelfdriveD:
     # FrogPilot variables
     self.frogpilot_events_prev = []
 
+    if self.startup_event is None:
+      self.steering_only_note_frame = 0
+    else:
+      self.steering_only_note_frame = int(frogpilot_variables.STEERING_ONLY_NOTE_DELAY / DT_CTRL)
+
     # some comma three with NVMe experience NVMe dropouts mid-drive that
     # cause loggerd to crash on write, so ignore it only on that platform
     self.ignored_processes = set()
     nvme_expected = os.path.exists('/dev/nvme0n1') or (not os.path.isfile("/persist/comma/living-in-the-moment"))
     if HARDWARE.get_device_type() == 'tici' and nvme_expected:
       self.ignored_processes = {'loggerd', }
+
+    self.holds_one_speed = frogpilot_utilities.holds_one_speed(self.CP)
 
     self.frogpilot_car_events = FrogPilotCarEvents(self.CP)
     self.frogpilot_events = FrogPilotEvents()
@@ -193,6 +200,13 @@ class SelfdriveD:
 
     # FrogPilot variables
     self.frogpilot_events.clear()
+
+    if self.holds_one_speed:
+      if CS.cruiseState.enabled and self.CP.dashcamOnly and not self.CS_prev.cruiseState.enabled:
+        self.frogpilot_events.add(FrogPilotEventName.dashcamCruiseOn)
+
+      if not self.CP.passive and self.sm.frame == self.steering_only_note_frame:
+        self.frogpilot_events.add(FrogPilotEventName.steeringOnly)
 
     if self.sm['controlsState'].lateralControlState.which() == 'debugState':
       self.events.add(EventName.joystickDebug)

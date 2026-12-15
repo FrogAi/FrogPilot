@@ -5,7 +5,7 @@ from openpilot.cereal import custom, log
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.selfdrived.events import ET, Alert, AlertCallbackType, AlertSize, AlertStatus, AudibleAlert, EngagementAlert, Events, \
-                                                  ImmediateDisableAlert, NoEntryAlert, NormalPermanentAlert, Priority, VisualAlert, \
+                                                  ImmediateDisableAlert, NoEntryAlert, NormalPermanentAlert, Priority, StartupAlert, VisualAlert, \
                                                   process_not_running_alert, soft_disable_alert
 
 from openpilot.frogpilot.common import frogpilot_variables
@@ -114,6 +114,10 @@ FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
     ET.PERMANENT: cruise_still_on_alert,
   },
 
+  EventName.dashcamCruiseOn: {
+    ET.PERMANENT: NoEntryAlert("The car's cruise is on. You steer and brake.", alert_text_1="openpilot does not steer this car yet", keep_title=True),
+  },
+
   EventName.openpilotCrashed: {
     ET.NO_ENTRY: openpilot_crashed_alert(),
     ET.PERMANENT: openpilot_crashed_alert(permanent=True),
@@ -149,6 +153,10 @@ FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
       "Not Enough Regen",
       AlertStatus.critical, AlertSize.full,
       Priority.HIGH, VisualAlert.fcw, AudibleAlert.warningSoft, 1., creation_delay=frogpilot_variables.REGEN_LIMITED_DELAY),
+  },
+
+  EventName.steeringOnly: {
+    ET.PERMANENT: StartupAlert("openpilot only steers", "The car's cruise holds its speed. Brake for slower cars."),
   },
 }
 
