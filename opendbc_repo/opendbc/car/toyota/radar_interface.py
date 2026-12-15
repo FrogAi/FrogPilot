@@ -34,7 +34,7 @@ class RadarInterface(RadarInterfaceBase):
     self.use_ars510 = CP.carFingerprint in RADAR_ACC_CAR
     if self.use_ars510:
       self.RADAR_A_MSGS = []
-      self.RADAR_B_MSGS = [0x239]
+      self.RADAR_B_MSGS = [0x239]  # ACC_TARGET_3 carries the radar's cycle clock
     elif CP.carFingerprint in TSS2_CAR:
       self.RADAR_A_MSGS = list(range(0x180, 0x190))
       self.RADAR_B_MSGS = list(range(0x190, 0x1a0))
@@ -57,13 +57,6 @@ class RadarInterface(RadarInterfaceBase):
     vls = self.rcp.update(can_strings)
     self.updated_messages.update(vls)
 
-    if self.use_ars510:
-      # ACC_TARGET_3 (0x239), the last of the ACC target frames, carries the radar's cycle clock
-      if 0x239 not in self.updated_messages:
-        return None
-      updated, self.updated_messages = self.updated_messages, set()
-      return self._update_ars510(updated)
-
     if self.trigger_msg not in self.updated_messages:
       return None
 
@@ -72,52 +65,48 @@ class RadarInterface(RadarInterfaceBase):
 
     return rr
 
-  def _update_ars510(self, updated_messages):
+  def _update_ars510(self, rcp, updated_messages):
     if 0x196 in updated_messages:
-      # RADAR_FAULT is held while the radar declares itself blocked, and set on one cycle at power-up
-      self.ars510_fault_cycles = self.ars510_fault_cycles + 1 if self.rcp.vl['EVENT_STATE']['RADAR_FAULT'] else 0
+      # Ignore the single fault at power-up. A blocked radar holds the flag.
+      self.ars510_fault_cycles = self.ars510_fault_cycles + 1 if rcp.vl['EVENT_STATE']['RADAR_FAULT'] else 0
 
-    # the ACC target frames repeat at 50 Hz; publish once per radar cycle (16.7 Hz), when the radar's clock advances
-    cycle = self.rcp.vl['ACC_TARGET_3']['TIMESTAMP']
-    if cycle == self.ars510_cycle:
+    # The 50 Hz frames repeat until the radar recomputes the target (~60 ms).
+    clock = rcp.vl['ACC_TARGET_3']
+    if clock['TIMESTAMP'] == self.ars510_cycle:
       return None
 
-    can_valid = self.rcp.can_valid
-    if can_valid and not (0x235 in updated_messages and 0x237 in updated_messages):
-      return None  # wait for this cycle's ACC_TARGET_1 / 2; they repeat every 20 ms
-    self.ars510_cycle = cycle
+    target, position = rcp.vl['ACC_TARGET_1'], rcp.vl['ACC_TARGET_2']
+    can_valid = rcp.can_valid
+    # Messages can span batches. Match the three frames by their shared 50 Hz counter.
+    if can_valid and not (target['COUNTER'] == position['COUNTER'] == clock['COUNTER']):
+      return None
+    self.ars510_cycle = clock['TIMESTAMP']
 
     ret = RadarData()
     if not can_valid:
       ret.errors.canError = True
-      self.pts.clear()
     elif self.ars510_fault_cycles >= 2:
       ret.errors.radarUnavailableTemporary = True
-      self.pts.clear()
-    else:
-      target, position = self.rcp.vl['ACC_TARGET_1'], self.rcp.vl['ACC_TARGET_2']
-      if target['STATE'] == 5 and position['PRESENT']:  # 1 = idle, with every field zero
-        # a new track for a new target or after a cycle without one; the radar's 6-bit TARGET_ID is reused
-        target_id = int(target['TARGET_ID'])
-        if target_id not in self.pts:
-          pt = RadarData.RadarPoint()
-          pt.trackId = self.track_id
-          self.track_id += 1
-          pt.aRel = float('nan')
-          pt.yvRel = float('nan')
-          pt.measured = True
-          self.pts = {target_id: pt}
-        pt = self.pts[target_id]
-        pt.dRel = position['LONG_DIST']
-        pt.yRel = position['LAT_DIST']
-        pt.vRel = target['REL_SPEED']
-      else:
-        self.pts.clear()
+    elif target['STATE'] == 5 and position['PRESENT']:
+      # The radar reuses TARGET_ID. Start a new track on a switch or after a gap.
+      target_id = int(target['TARGET_ID'])
+      if target_id not in self.pts:
+        self.pts = {target_id: RadarData.RadarPoint(trackId=self.track_id, aRel=float('nan'), yvRel=float('nan'), measured=True)}
+        self.track_id += 1
+      pt = self.pts[target_id]
+      pt.dRel = position['LONG_DIST']
+      pt.yRel = position['LAT_DIST']
+      pt.vRel = target['REL_SPEED']
+      ret.points = [pt]
+      return ret
 
-    ret.points = list(self.pts.values())
+    self.pts.clear()
     return ret
 
   def _update(self, updated_messages):
+    if self.use_ars510:
+      return self._update_ars510(self.rcp, updated_messages)
+
     ret = RadarData()
     if not self.rcp.can_valid:
       ret.errors.canError = True
