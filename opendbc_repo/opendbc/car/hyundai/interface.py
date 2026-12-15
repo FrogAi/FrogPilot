@@ -1,6 +1,6 @@
 from opendbc.car import Bus, get_safety_config, structs, uds
 from opendbc.car.hyundai.hyundaicanfd import CanBus
-from opendbc.car.hyundai.values import HyundaiFlags, CAR, CCNC_CAR, DBC, HyundaiSafetyFlags
+from opendbc.car.hyundai.values import HyundaiFlags, CAR, CCNC_CAR, DBC, MODIFIED_CARS, STOCK_CARS, HyundaiSafetyFlags
 from opendbc.car.hyundai.radar_interface import RADAR_START_ADDR
 from opendbc.car.interfaces import CarInterfaceBase
 from opendbc.car.disable_ecu import disable_ecu
@@ -25,6 +25,7 @@ class CarInterface(CarInterfaceBase):
   @staticmethod
   def _get_params(ret: structs.CarParams, candidate, fingerprint, car_fw, alpha_long, is_release, docs) -> structs.CarParams:
     # FrogPilot variables
+    candidate = STOCK_CARS.get(candidate, candidate)
 
     ret.brand = "hyundai"
 
@@ -211,6 +212,14 @@ class CarInterface(CarInterfaceBase):
       ret.dashcamOnly = True
 
     # FrogPilot variables
+    # Only a smartMDPS sends 0x2AA
+    # Releases keep the minimum, since no drive shows one steering down to a stop
+    if 0x2AA in fingerprint[0] and candidate in MODIFIED_CARS:
+      if not is_release:
+        ret.minSteerSpeed = 0.
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+
     # Releases only record on it, since no drive shows FrogPilot steering one at freeway speed and controlling its gas and brakes to a stop
     if candidate == CAR.HYUNDAI_AZERA_DIESEL_6TH_GEN:
       ret.dashcamOnly = is_release
