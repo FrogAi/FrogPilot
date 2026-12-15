@@ -2,7 +2,7 @@ from opendbc.car import Bus, structs, get_safety_config, uds
 from opendbc.car.toyota.carstate import CarState
 from opendbc.car.toyota.carcontroller import CarController
 from opendbc.car.toyota.radar_interface import RadarInterface
-from opendbc.car.toyota.values import Ecu, CAR, DBC, MODIFIED_CARS, ToyotaFlags, CarControllerParams, MIN_ACC_SPEED, \
+from opendbc.car.toyota.values import Ecu, CAR, DBC, MODIFIED_CARS, UNPLUGGED_DSU_CAR, ToyotaFlags, CarControllerParams, MIN_ACC_SPEED, \
                                                   EPS_SCALE, ToyotaSafetyFlags
 from opendbc.car.disable_ecu import disable_ecu
 from opendbc.car.interfaces import CarInterfaceBase
@@ -147,6 +147,15 @@ class CarInterface(CarInterfaceBase):
 
       ret.flags &= ~(ToyotaFlags.DISABLE_RADAR | ToyotaFlags.DSU_HARNESS).value
       ret.flags |= ToyotaFlags.SMART_DSU.value
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+    elif 0x283 not in fingerprint[0] and candidate in UNPLUGGED_DSU_CAR and car_fw and not docs and Ecu.dsu not in found_ecus:
+      # Only the DSU sends 0x283, through a harness too, and it does so even when it misses the firmware query
+      ret.openpilotLongitudinalControl = True
+      stop_and_go = True
+
+      ret.flags &= ~ToyotaFlags.DSU_HARNESS.value
+      ret.flags |= ToyotaFlags.UNPLUGGED_DSU.value
 
       ret.carFingerprint = MODIFIED_CARS[candidate]
 

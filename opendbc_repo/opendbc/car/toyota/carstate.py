@@ -57,6 +57,8 @@ class CarState(CarStateBase):
     self.secoc_synchronization = None
 
     # FrogPilot variables
+    self.dsu_silent = False
+
     self.accel_button = 0
     self.decel_button = 0
     self.pcm_acc_status = 0
@@ -68,6 +70,7 @@ class CarState(CarStateBase):
     self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
     self.needs_full_range = bool(CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl)
     self.smart_dsu = bool(CP.flags & ToyotaFlags.SMART_DSU)
+    self.unplugged_dsu = bool(CP.flags & ToyotaFlags.UNPLUGGED_DSU)
 
     self.false_standstill = CP.carFingerprint in FALSE_STANDSTILL_CAR
     self.secoc_distance_button = CP.carFingerprint in SECOC_DISTANCE_BUTTON_CAR
@@ -98,7 +101,7 @@ class CarState(CarStateBase):
     else:
       ret.gasPressed = cp.vl["PCM_CRUISE"]["GAS_RELEASED"] == 0
       can_gear = int(cp.vl["GEAR_PACKET"]["GEAR"])
-      if not self.CP.flags & ToyotaFlags.DISABLE_RADAR.value:
+      if not self.CP.flags & ToyotaFlags.DISABLE_RADAR.value and not self.unplugged_dsu:
         ret.stockAeb = bool(cp_acc.vl["PRE_COLLISION"]["PRECOLLISION_ACTIVE"] and cp_acc.vl["PRE_COLLISION"]["FORCE"] < -1e-5)
 
     wheel_speeds = [cp.vl["WHEEL_SPEEDS"][f"WHEEL_SPEED_{whl}"] for whl in ("FL", "FR", "RL", "RR")]
@@ -278,6 +281,12 @@ class CarState(CarStateBase):
 
       self.fp_ret.smartDSUOutdated = cp.ts_nanos["SDSU"]["STATE_COUNTER_CHECKSUM"] != 0 and cp.vl["SDSU"]["STATE_COUNTER_CHECKSUM"] == 0
 
+    if self.unplugged_dsu:
+      # One message from the car's own DSU shows that it's there after all
+      self.dsu_silent = cp.ts_nanos["PRE_COLLISION"]["FORCE"] == 0
+
+      ret.accFaulted |= not self.dsu_silent
+
     return ret
 
   @staticmethod
@@ -306,6 +315,9 @@ class CarState(CarStateBase):
 
     if CP.flags & ToyotaFlags.SMART_DSU:
       pt_messages.append(("SDSU", float("nan")))
+
+    if CP.flags & ToyotaFlags.UNPLUGGED_DSU:
+      pt_messages.append(("PRE_COLLISION", float("nan")))
 
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, 0),

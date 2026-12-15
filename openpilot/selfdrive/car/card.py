@@ -20,6 +20,7 @@ from opendbc.car.car_helpers import get_car, interfaces
 from opendbc.car.chrysler.values import ChryslerFlags
 from opendbc.car.gm.values import CC_ONLY_CAR, GMFlags
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
+from opendbc.car.toyota.values import ToyotaFlags
 from openpilot.selfdrive.pandad import can_capnp_to_list, can_list_to_can_capnp
 from openpilot.selfdrive.car.cruise import VCruiseHelper
 
@@ -313,6 +314,9 @@ class Car:
                    self.sm.seen['onroadEvents'])
 
     # FrogPilot variables
+    # Without openpilot's messages in its first few seconds, this car's cruise control locks itself for the whole drive
+    if not initialized and self.CP.brand == "toyota" and self.CP.flags & ToyotaFlags.UNPLUGGED_DSU:
+      initialized = self.frogpilot_toggles is not None and self.sm.seen["carControl"]
 
     if not self.CP.passive and initialized:
       self.controls_update(CS, self.sm['carControl'])

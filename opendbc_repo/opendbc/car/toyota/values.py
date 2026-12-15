@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from enum import Enum, IntFlag
 
 from opendbc.car import Bus, CarSpecs, PlatformConfig, Platforms
+from opendbc.car.can_definitions import CanData
 from opendbc.car.lateral import AngleSteeringLimits
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarParams
@@ -110,6 +111,7 @@ class ToyotaFlags(IntFlag):
   NEEDS_FULL_RANGE = 16384
   RADAR_FILTER = 32768
   SMART_DSU = 65536
+  UNPLUGGED_DSU = 131072
 
 
 def dbc_dict(pt, radar):
@@ -669,6 +671,40 @@ SECOC_DISTANCE_BUTTON_CAR = {CAR.TOYOTA_RAV4_PRIME, CAR.TOYOTA_SIENNA_4TH_GEN}
 
 # The cars whose own cruise control needs the pedal only to let go of a stop, each added once real drives show it
 STOP_AND_GO_CAR: set[CAR] = set()
+
+UNPLUGGED_DSU_CAR = {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_AVALON, CAR.TOYOTA_AVALON_2019, CAR.TOYOTA_COROLLA,
+                     CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_PRIUS, CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_RAV4, CAR.TOYOTA_RAV4H, CAR.TOYOTA_SIENNA}
+
+# comma's copies of what a DSU sends, each with how many frames apart it goes out and the cars that get it.
+# On real drives, the Avalon 2019's own DSU sends each one it gets here
+UNPLUGGED_DSU_MESSAGES = [
+  (CanData(0x128, b"\x03\x00\x20\x00\x00\x52", 1), 3, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_SIENNA}),
+  (CanData(0x128, b"\xf4\x01\x90\x83\x00\x37", 1), 3, {CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_AVALON, CAR.TOYOTA_COROLLA, CAR.TOYOTA_PRIUS,
+                                                       CAR.TOYOTA_RAV4, CAR.TOYOTA_RAV4H}),
+  (CanData(0x128, b"\xf9\x40\xc0\x00\x00\x28", 1), 3, {CAR.TOYOTA_AVALON_2019}),
+  (CanData(0x141, b"\x00\x00\x00\x46", 1), 2, UNPLUGGED_DSU_CAR),
+  (CanData(0x160, b"\x00\x00\x08\x12\x01\x31\x9c\x51", 1), 7, UNPLUGGED_DSU_CAR),
+  (CanData(0x161, b"\x00\x1e\x00\x00\x00\x80\x07", 1), 7, {CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_AVALON, CAR.TOYOTA_AVALON_2019,
+                                                           CAR.TOYOTA_COROLLA, CAR.TOYOTA_PRIUS, CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_RAV4,
+                                                           CAR.TOYOTA_RAV4H}),
+  (CanData(0x161, b"\x00\x1e\x00\xd4\x00\x00\x5b", 1), 7, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_SIENNA}),
+  (CanData(0x283, b"\x00\x00\x00\x00\x00\x00\x8c", 0), 3, UNPLUGGED_DSU_CAR),
+  (CanData(0x2E6, b"\xff\xf8\x00\x08\x7f\xe0\x00\x4e", 0), 3, {CAR.LEXUS_RX, CAR.TOYOTA_PRIUS, CAR.TOYOTA_RAV4H}),
+  (CanData(0x2E7, b"\xa8\x9c\x31\x9c\x00\x00\x00\x02", 0), 3, {CAR.LEXUS_RX, CAR.TOYOTA_PRIUS, CAR.TOYOTA_RAV4H}),
+  (CanData(0x33E, b"\x0f\xff\x26\x40\x00\x1f\x00", 0), 20, {CAR.LEXUS_RX, CAR.TOYOTA_PRIUS, CAR.TOYOTA_RAV4H}),
+  (CanData(0x344, b"\x00\x00\x01\x00\x00\x00\x00\x50", 0), 5, UNPLUGGED_DSU_CAR),
+  (CanData(0x365, b"\x00\x00\x00\x80\x03\x00\x08", 0), 20, {CAR.LEXUS_NX, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_PRIUS}),
+  (CanData(0x365, b"\x00\x00\x00\x80\xfc\x00\x08", 0), 20, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.LEXUS_RX, CAR.TOYOTA_AVALON, CAR.TOYOTA_AVALON_2019,
+                                                            CAR.TOYOTA_COROLLA, CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_RAV4, CAR.TOYOTA_RAV4H,
+                                                            CAR.TOYOTA_SIENNA}),
+  (CanData(0x366, b"\x00\x00\x4d\x82\x40\x02\x00", 0), 20, {CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_PRIUS, CAR.TOYOTA_RAV4H}),
+  (CanData(0x366, b"\x00\x00\x4d\x83\x00\x02\x00", 0), 20, {CAR.TOYOTA_AVALON_2019}),
+  (CanData(0x366, b"\x00\x72\x07\xff\x09\xfe\x00", 0), 20, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.TOYOTA_AVALON, CAR.TOYOTA_COROLLA, CAR.TOYOTA_PRIUS_V,
+                                                            CAR.TOYOTA_RAV4, CAR.TOYOTA_SIENNA}),
+  (CanData(0x470, b"\x00\x00\x01\x79", 1), 100, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_RAV4H,
+                                                CAR.TOYOTA_SIENNA}),
+  (CanData(0x470, b"\x00\x00\x02\x7a", 1), 100, {CAR.LEXUS_RX, CAR.TOYOTA_AVALON_2019, CAR.TOYOTA_PRIUS}),
+  (CanData(0x4CB, b"\x0c\x00\x00\x00\x00\x00\x00\x00", 0), 100, UNPLUGGED_DSU_CAR)]
 
 # FrogPilot variables
 EPS_SCALE.update({modified: EPS_SCALE[stock] for stock, modified in MODIFIED_CARS.items()})

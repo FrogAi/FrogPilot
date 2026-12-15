@@ -8,7 +8,7 @@ from opendbc.car.common.pid import PIDController
 from opendbc.car.secoc import add_mac, build_sync_mac
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.toyota import toyotacan
-from opendbc.car.toyota.values import CAR, STOP_AND_GO_CAR, CarControllerParams, ToyotaFlags
+from opendbc.car.toyota.values import CAR, STOP_AND_GO_CAR, UNPLUGGED_DSU_MESSAGES, CarControllerParams, ToyotaFlags
 from opendbc.can import CANPacker
 
 from openpilot.frogpilot.car.frogpilot_toyota_door_locks import FrogPilotDoorLocks
@@ -83,6 +83,11 @@ class CarController(CarControllerBase):
     self.last_standstill = False
 
     self.gas = 0.0
+
+    self.dsu_messages = []
+    for message, frames, cars in UNPLUGGED_DSU_MESSAGES:
+      if CP.carFingerprint.removesuffix("_MODIFIED") in cars:
+        self.dsu_messages.append((message, frames))
 
     self.door_locks = FrogPilotDoorLocks()
     self.reverse_cruise = FrogPilotReverseCruise()
@@ -340,7 +345,7 @@ class CarController(CarControllerBase):
                                                      hud_control.rightLaneVisible, hud_control.leftLaneDepart,
                                                      hud_control.rightLaneDepart, CC.enabled, lkas_status, CS.lkas_hud))
 
-      if (self.frame % 100 == 0 or send_ui) and self.CP.flags & ToyotaFlags.DISABLE_RADAR.value:
+      if (self.frame % 100 == 0 or send_ui) and (CS.dsu_silent or self.CP.flags & ToyotaFlags.DISABLE_RADAR.value):
         can_sends.append(toyotacan.create_fcw_command(self.packer, fcw_alert))
 
     # keep radar disabled
@@ -357,6 +362,9 @@ class CarController(CarControllerBase):
     new_actuators.gas = self.gas
 
     can_sends.extend(self.door_locks.update(CS, self.frame, frogpilot_toggles))
+
+    if CS.dsu_silent:
+      can_sends.extend(message for message, frames in self.dsu_messages if self.frame % frames == 0)
 
     self.frame += 1
     return new_actuators, can_sends
