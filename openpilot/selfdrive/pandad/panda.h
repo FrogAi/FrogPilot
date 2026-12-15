@@ -78,7 +78,13 @@ public:
   void can_reset_communications();
 
   // FrogPilot variables
+  friend struct PandaTest;
+
   bool connected();
+
+  std::atomic<uint8_t> can_buses = 0xFF;  // bits of the buses it sends on
+
+  std::unique_ptr<Panda> device_panda;  // the comma 3's own, when comma's CAN FD kit puts a red panda on the car
 
 protected:
   // for unit tests

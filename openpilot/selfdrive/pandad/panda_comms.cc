@@ -22,6 +22,15 @@ static libusb_context *init_usb_ctx() {
   return context;
 }
 
+static libusb_context *get_list_ctx() {
+  static std::unique_ptr<libusb_context, decltype(&libusb_exit)> context(init_usb_ctx(), libusb_exit);
+  return context.get();
+}
+
+static bool is_red_panda(const libusb_device_descriptor &desc) {
+  return (cereal::PandaState::PandaType)(desc.bcdDevice >> 8) == cereal::PandaState::PandaType::RED_PANDA;
+}
+
 PandaUsbHandle::PandaUsbHandle(std::string serial) {
   // init libusb
   ssize_t num_devices;
@@ -94,14 +103,14 @@ void PandaUsbHandle::cleanup() {
 }
 
 std::vector<std::string> PandaUsbHandle::list() {
-  static std::unique_ptr<libusb_context, decltype(&libusb_exit)> context(init_usb_ctx(), libusb_exit);
+  libusb_context *context = get_list_ctx();
   // init libusb
   ssize_t num_devices;
   libusb_device **dev_list = NULL;
   std::vector<std::string> serials;
   if (!context) { return serials; }
 
-  num_devices = libusb_get_device_list(context.get(), &dev_list);
+  num_devices = libusb_get_device_list(context, &dev_list);
   if (num_devices < 0) {
     LOGE("libusb can't get device list");
     goto finish;
@@ -120,7 +129,12 @@ std::vector<std::string> PandaUsbHandle::list() {
       libusb_close(handle);
       if (ret < 0) { goto finish; }
 
-      serials.push_back(std::string((char *)desc_serial, ret));
+      // comma's CAN FD kit puts its red panda on the car, so that one goes first
+      if (is_red_panda(desc)) {
+        serials.insert(serials.begin(), std::string((char *)desc_serial, ret));
+      } else {
+        serials.push_back(std::string((char *)desc_serial, ret));
+      }
     }
   }
 
@@ -129,6 +143,25 @@ finish:
     libusb_free_device_list(dev_list, 1);
   }
   return serials;
+}
+
+// Opens no panda, unlike list(), since pandad asks while it passes the car's messages on
+bool PandaUsbHandle::has_red_panda() {
+  libusb_device **dev_list = NULL;
+
+  ssize_t num_devices = libusb_get_device_list(get_list_ctx(), &dev_list);
+
+  bool found = false;
+  for (ssize_t i = 0; i < num_devices && !found; ++i) {
+    libusb_device_descriptor desc;
+    libusb_get_device_descriptor(dev_list[i], &desc);
+
+    found = desc.idVendor == 0x3801 && desc.idProduct == 0xddcc && is_red_panda(desc);
+  }
+
+  libusb_free_device_list(dev_list, 1);
+
+  return found;
 }
 
 void PandaUsbHandle::handle_usb_issue(int err, const char func[]) {

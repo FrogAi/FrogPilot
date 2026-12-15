@@ -387,6 +387,7 @@ class HardwareComma(HardwareBase):
     # FrogPilot variables
     if self.get_device_type() == "tici":
       affine_irq(3, "xhci-hcd:usb1")  # internal panda USB (also modem)
+      affine_irq(3, "xhci-hcd:usb3")  # aux panda USB
 
     try:
       pid = subprocess.check_output(["pgrep", "-f", "spi0"], encoding='utf8').strip()

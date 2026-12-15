@@ -44,6 +44,18 @@ void Panda::set_safety_model(cereal::CarParams::SafetyModel safety_model, uint16
   handle->control_write(0xdc, (uint16_t)safety_model, safety_param);
 
   // FrogPilot variables
+  if (device_panda) {
+    // the kit leaves the OBD port on the comma 3's own panda
+    if (safety_model == cereal::CarParams::SafetyModel::ELM327 && safety_param == 0U) {
+      can_buses = 0xFF & ~(1U << 1);
+      device_panda->can_buses = 1U << 1;
+      device_panda->set_safety_model(cereal::CarParams::SafetyModel::ELM327);
+    } else {
+      can_buses = 0xFF;
+      device_panda->can_buses = 0;
+      device_panda->set_safety_model(cereal::CarParams::SafetyModel::NO_OUTPUT);
+    }
+  }
 }
 
 void Panda::set_alternative_experience(uint16_t alternative_experience) {
@@ -128,6 +140,9 @@ void Panda::set_power_saving(bool power_saving) {
   handle->control_write(0xe7, power_saving, 0);
 
   // FrogPilot variables
+  if (device_panda) {
+    device_panda->set_power_saving(power_saving);
+  }
 }
 
 
@@ -135,6 +150,9 @@ void Panda::send_heartbeat(bool engaged) {
   handle->control_write(0xf3, engaged, 0);
 
   // FrogPilot variables
+  if (device_panda) {
+    device_panda->send_heartbeat(engaged);
+  }
 }
 
 
@@ -162,7 +180,7 @@ void Panda::pack_can_buffer(const capnp::List<cereal::CanData>::Reader &can_data
   for (const auto &cmsg : can_data_list) {
     // check if the message is intended for this panda
     uint8_t bus = cmsg.getSrc();
-    if (bus >= PANDA_BUS_OFFSET) {
+    if (bus >= PANDA_BUS_OFFSET || !((can_buses >> bus) & 1U)) {
       continue;
     }
     auto can_data = cmsg.getDat();
@@ -202,6 +220,9 @@ void Panda::can_send(const capnp::List<cereal::CanData>::Reader &can_data_list) 
   });
 
   // FrogPilot variables
+  if (device_panda) {
+    device_panda->can_send(can_data_list);
+  }
 }
 
 bool Panda::can_receive(std::vector<can_frame>& out_vec) {
@@ -222,6 +243,9 @@ bool Panda::can_receive(std::vector<can_frame>& out_vec) {
   }
 
   // FrogPilot variables
+  if (device_panda) {
+    ret &= device_panda->can_receive(out_vec);
+  }
 
   return ret;
 }
@@ -282,5 +306,5 @@ uint8_t Panda::calculate_checksum(uint8_t *data, uint32_t len) {
 
 // FrogPilot variables
 bool Panda::connected() {
-  return handle->connected;
+  return handle->connected && (!device_panda || device_panda->connected());
 }

@@ -293,7 +293,7 @@ class Panda:
               logger.exception("failed to get serial number of panda")
             continue
 
-          if serial is None or this_serial == serial:
+          if (serial is None and device.getbcdDevice() >> 8 != ord(cls.HW_TYPE_RED_PANDA)) or this_serial == serial:
             logger.debug("opening device %s %s", this_serial, hex(device.getProductID()))
 
             usb_serial = this_serial
@@ -324,20 +324,22 @@ class Panda:
     return isinstance(self._handle, PandaUsbHandle)
 
   @classmethod
-  def list(cls, usb_only: bool = False):
-    ret = cls.usb_list()
+  def list(cls, usb_only: bool = False, skip_red: bool = False):
+    ret = cls.usb_list(skip_red)
     if not usb_only:
       ret += cls.spi_list()
     return list(set(ret))
 
   @classmethod
-  def usb_list(cls):
+  def usb_list(cls, skip_red: bool = False):
     ret = []
     try:
       with usb1.USBContext() as context:
         for device in context.getDeviceList(skip_on_error=True):
           if device.getVendorID() in cls.USB_VIDS and device.getProductID() in cls.USB_PIDS:
             # FrogPilot variables
+            if skip_red and device.getbcdDevice() >> 8 == ord(cls.HW_TYPE_RED_PANDA):
+              continue
 
             try:
               serial = device.getSerialNumber()
@@ -506,13 +508,13 @@ class Panda:
   @classmethod
   def wait_for_panda(cls, serial: str | None, timeout: int) -> bool:
     t_start = time.monotonic()
-    serials = cls.list()
+    serials = cls.list(skip_red=serial is None)
     while (serial is None and len(serials) == 0) or (serial is not None and serial not in serials):
       logger.debug("waiting for panda...")
       time.sleep(0.1)
       if timeout is not None and (time.monotonic() - t_start) > timeout:
         return False
-      serials = cls.list()
+      serials = cls.list(skip_red=serial is None)
     return True
 
   def up_to_date(self, fn=None) -> bool:

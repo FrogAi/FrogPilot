@@ -80,6 +80,7 @@ public:
   void cleanup();
 
   static std::vector<std::string> list();
+  static bool has_red_panda();
 
 private:
   libusb_context *ctx = NULL;

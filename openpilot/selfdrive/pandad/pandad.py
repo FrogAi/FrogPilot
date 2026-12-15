@@ -3,6 +3,7 @@
 import os
 import signal
 import subprocess
+import time
 
 from panda import Panda, PandaDFU
 from openpilot.common.basedir import BASEDIR
@@ -79,12 +80,26 @@ def main() -> None:
       HARDWARE.reset_internal_panda()
 
       # FrogPilot variables
+      if HARDWARE.get_device_type() == "tici":
+        # the CAN FD kit's red panda is left in DFU if it loses power while it's flashed
+        for serial in PandaDFU.list():
+          PandaDFU(serial).recover()
+          time.sleep(3)  # wait to come back up
 
       if not panda_ready():
         flash_panda()
         assert panda_ready(), "panda not ready after flashing"
 
       # FrogPilot variables
+      if HARDWARE.get_device_type() == "tici":
+        for serial in Panda.list():
+          with Panda(serial) as p:
+            if not p.is_internal():
+              p.reset()
+              p.flash()
+
+              if p.bootstub:
+                assert p.recover(), "red panda didn't enter DFU"
 
       # run real pandad
       os.environ['MANAGER_DAEMON'] = 'pandad'

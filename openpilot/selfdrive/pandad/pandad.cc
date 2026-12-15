@@ -359,6 +359,12 @@ void pandad_run(Panda *panda) {
   bool is_onroad = false;
 
   // FrogPilot variables
+  Panda *peripheral_panda;
+  if (panda->device_panda) {
+    peripheral_panda = panda->device_panda.get();
+  } else {
+    peripheral_panda = panda;
+  }
 
   // Main loop: receive CAN first, then process lower priority panda and peripheral state.
   while (!do_exit && panda->connected()) {
@@ -366,7 +372,7 @@ void pandad_run(Panda *panda) {
 
     // Process peripheral state at 20 Hz
     if (rk.frame() % 5 == 0) {
-      process_peripheral_state(panda, &pm, no_fan_control, is_onroad);
+      process_peripheral_state(peripheral_panda, &pm, no_fan_control, is_onroad);
     }
 
     // Process panda state at 10 Hz
@@ -382,9 +388,13 @@ void pandad_run(Panda *panda) {
 
     // Send out peripheralState at 2Hz
     if (rk.frame() % 50 == 0) {
-      send_peripheral_state(panda, &pm);
+      send_peripheral_state(peripheral_panda, &pm);
 
       // FrogPilot variables
+      // connect again when comma's CAN FD kit shows up
+      if (panda->hw_type == cereal::PandaState::PandaType::DOS && PandaUsbHandle::has_red_panda()) {
+        do_exit = true;
+      }
     }
 
     // Forward logs from panda to cloudlog if available
@@ -433,6 +443,9 @@ void pandad_main_thread(std::string serial) {
     LOGW("connected to panda");
 
     // FrogPilot variables
+    if (panda->hw_type == cereal::PandaState::PandaType::RED_PANDA) {
+      panda->device_panda = std::make_unique<Panda>(Panda::list().at(1));
+    }
 
     pandad_run(panda);
   }
