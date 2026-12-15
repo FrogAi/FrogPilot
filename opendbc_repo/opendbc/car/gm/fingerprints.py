@@ -160,6 +160,7 @@ FINGERPRINTS[CAR.BUICK_BABYENCLAVE] = [{
 
 # A Smart ASCM, which sends 0x2FF, can be fitted to these cars
 FINGERPRINTS[CAR.CADILLAC_XT4][0][0x2FF] = 4
+FINGERPRINTS[CAR.CHEVROLET_VOLT][0][0x2FF] = 4
 
 # OPGM variables
 # A comma pedal can be fitted to these cars. The Yukon is here so one with a pedal isn't taken for a Suburban without ACC
