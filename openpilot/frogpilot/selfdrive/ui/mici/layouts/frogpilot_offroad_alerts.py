@@ -3,6 +3,7 @@ from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog
 from openpilot.system.ui.lib.application import gui_app
 
 from openpilot.frogpilot.common import frogpilot_utilities
+from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_uninstall import FrogPilotKeepSettingsPage
 
 
 class FrogPilotMiciOffroadAlerts(MiciOffroadAlerts):
@@ -15,6 +16,10 @@ class FrogPilotMiciOffroadAlerts(MiciOffroadAlerts):
   def _confirm_forget_pedal(self):
     icon = gui_app.texture("icons_mici/setup/driver_monitoring/dm_check.png", 64, 64)
     gui_app.push_widget(BigConfirmationDialog("slide to use\nwithout pedal", icon, self._forget_pedal))
+
+  def _confirm_uninstall(self):
+    icon = gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64)
+    gui_app.push_widget(BigConfirmationDialog("slide to\nuninstall", icon, lambda: gui_app.push_widget(FrogPilotKeepSettingsPage())))
 
   def _forget_pedal(self):
     frogpilot_utilities.forget_pedal(self.params)

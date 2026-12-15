@@ -48,3 +48,10 @@ def old_log_roots():
   log_root = Paths.log_root().rstrip("/")
 
   return [f"{log_root}_HD", f"{log_root}_konik"]
+
+
+def settings_copy_dir():
+  if PC:
+    return os.path.join(Paths.comma_home(), "cache/params")
+  else:
+    return "/cache/params" + os.environ.get("OPENPILOT_PREFIX", "")

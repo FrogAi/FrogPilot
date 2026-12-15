@@ -20,12 +20,14 @@ from openpilot.common.swaglog import cloudlog, add_file_handler
 from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware.hw import Paths
 
-from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths, frogpilot_variables
+from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths, frogpilot_settings_copy, frogpilot_variables
 from openpilot.frogpilot.system.manager import frogpilot_helpers
 
 
 def manager_init() -> None:
   # FrogPilot variables
+  frogpilot_settings_copy.sync(Params())
+
   save_bootlog()
 
   build_metadata = get_build_metadata()

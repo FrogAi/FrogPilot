@@ -11,7 +11,7 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.time_helpers import system_time_valid
 
-from openpilot.frogpilot.common import frogpilot_api, frogpilot_stats, frogpilot_variables
+from openpilot.frogpilot.common import frogpilot_api, frogpilot_paths, frogpilot_settings_copy, frogpilot_stats, frogpilot_variables
 from openpilot.frogpilot.system.frogpilot_check_in import FrogPilotCheckIn
 
 
@@ -23,10 +23,11 @@ class FrogPilotD:
     self.drive = None
 
     self.params = Params()
+    self.params_copy = Params(frogpilot_paths.settings_copy_dir())
 
     self.frogpilot_api = frogpilot_api.FrogPilotAPI(self.params)
 
-    self.check_in = FrogPilotCheckIn(self.frogpilot_api, self.params)
+    self.check_in = FrogPilotCheckIn(self.frogpilot_api, self.params, self.params_copy)
 
     self.pm = messaging.PubMaster(["frogpilotToggles"])
     self.sm = messaging.SubMaster(["carParams", "deviceState", "frogpilotUIRequest"])
@@ -99,6 +100,7 @@ class FrogPilotD:
       self.drive = frogpilot_stats.FrogPilotDrive(self.params)
     elif self.drive is not None and not self.started:
       self.drive.save(block=True)
+      frogpilot_settings_copy.update(self.params, self.params_copy)
 
       self.check_in.due = True
       self.check_in.position = self.drive.position or self.check_in.position
@@ -117,6 +119,9 @@ class FrogPilotD:
       msg.frogpilotToggles.toggles = self.toggles_json
 
       self.pm.send("frogpilotToggles", msg)
+
+    if self.sm.updated["frogpilotUIRequest"]:
+      frogpilot_settings_copy.update(self.params, self.params_copy)
 
   def update_toggles(self):
     self.toggles = frogpilot_variables.compute_toggles(self.params)

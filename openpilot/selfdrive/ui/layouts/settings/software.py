@@ -13,7 +13,7 @@ from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
 from openpilot.frogpilot.common import frogpilot_utilities, frogpilot_variables
-from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_error_log, frogpilot_menu
+from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_error_log, frogpilot_menu, frogpilot_uninstall
 
 # TODO: remove this. updater fails to respond on startup if time is not correct
 UPDATED_TIMEOUT = 10  # seconds to wait for updated to respond
@@ -201,7 +201,7 @@ class SoftwareLayout(Widget):
   def _on_uninstall(self):
     def handle_uninstall_confirmation(result: DialogResult):
       if not ui_state.engaged and result == DialogResult.CONFIRM:
-        ui_state.params.put_bool("DoUninstall", True, block=True)
+        frogpilot_uninstall.show_keep_settings_question()
 
     dialog = ConfirmDialog(tr("Are you sure you want to uninstall?"), tr("Uninstall"), callback=handle_uninstall_confirmation)
     gui_app.push_widget(dialog)

@@ -18,6 +18,7 @@ from openpilot.system.ui.widgets.scroller import NavScroller
 from openpilot.frogpilot.common import frogpilot_utilities
 from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_error_log, frogpilot_menu
 from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_error_log import FrogPilotErrorLogPage
+from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_uninstall import FrogPilotKeepSettingsPage
 
 UPDATER_TIMEOUT = 10.0  # seconds to wait for updater to respond
 
@@ -253,11 +254,11 @@ class SoftwareLayoutMici(NavScroller):
     super().__init__()
 
     def uninstall_openpilot_callback():
-      ui_state.params.put_bool("DoUninstall", True, block=True)
+      gui_app.push_widget(FrogPilotKeepSettingsPage())
 
     uninstall_openpilot_btn = EngagedConfirmationButton("uninstall FrogPilot", "uninstall",
                                                         gui_app.texture("icons_mici/settings/device/uninstall.png", 64, 64),
-                                                        uninstall_openpilot_callback, exit_on_confirm=False,
+                                                        uninstall_openpilot_callback,
                                                         description="Remove FrogPilot from this device.",
                                                         description_icon=gui_app.texture("icons_mici/setup/factory_reset.png", 64, 64))
 
