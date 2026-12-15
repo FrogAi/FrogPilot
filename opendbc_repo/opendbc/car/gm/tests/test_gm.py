@@ -68,7 +68,7 @@ class TestGMEscaladeESV(unittest.TestCase):
       (CAR.CADILLAC_ESCALADE_ESV, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], True, False),
       (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], False, False),
       (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], True, True),
-      (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, {}, False, True),
+      (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, {}, False, False),
     ):
       fingerprint = gen_empty_fingerprint()
       fingerprint[CanBus.OBSTACLE] = radar_bus

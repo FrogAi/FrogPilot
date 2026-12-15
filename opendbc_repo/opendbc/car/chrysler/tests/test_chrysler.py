@@ -88,7 +88,13 @@ class TestChryslerFingerprint(unittest.TestCase):
 
           with self.subTest(platform=platform, other=other, ecu=ecu):
             # FrogPilot variables
-            assert match_fw_to_car_fuzzy(live_fw | {ecu[1:]: {other_versions[0]}}, "", FW_VERSIONS) == set()
+            swapped_fw = live_fw | {ecu[1:]: {other_versions[0]}}
+
+            # with this part, it's the other platform if that one lists the rest too
+            other_parts = {(other_ecu[1:], fw[:8]) for other_ecu, other_fws in FW_VERSIONS[other].items() for fw in other_fws}
+
+            is_other = all((fw_ecu[1:], fw[:8]) in other_parts for fw_ecu in fws if fw_ecu[0] in PLATFORM_CODE_ECUS for fw in swapped_fw[fw_ecu[1:]])
+            assert match_fw_to_car_fuzzy(swapped_fw, "", FW_VERSIONS) == ({other} if is_other else set())
 
   def test_unlisted_platform(self):
     # a platform nobody has added isn't taken for the one closest to it

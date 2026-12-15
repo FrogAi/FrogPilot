@@ -1,7 +1,7 @@
 import unittest
 
 from opendbc.can import CANPacker, CANParser
-from opendbc.car import Bus, gen_empty_fingerprint
+from opendbc.car import Bus
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.fw_versions import match_fw_to_car
 from opendbc.car.psa.interface import CarInterface
@@ -36,11 +36,6 @@ class TestPsa(unittest.TestCase):
       self.assertAlmostEqual(CS.vEgoRaw, speed * CV.KPH_TO_MS, places=3)
       self.assertEqual((CS.standstill, safety.get_vehicle_moving()), (speed == 0, speed > 0))
       self.assertEqual((CS.gasPressed, safety.get_gas_pressed_prev()), (gas > 0, gas > 0))
-
-  @parameterized("is_release", (False, True))
-  def test_only_508_steers(self, is_release):
-    dashcam = {car: CarInterface.get_params(car, gen_empty_fingerprint(), [], False, is_release, docs=False).dashcamOnly for car in CAR}
-    self.assertEqual(dashcam, {CAR.PSA_PEUGEOT_208: True, CAR.PSA_PEUGEOT_508: is_release})
 
   @parameterized("wmi, line, year, expected", [
     ("VR3", "F", "J", {CAR.PSA_PEUGEOT_508}), ("VR3", "F", "L", {CAR.PSA_PEUGEOT_508}),

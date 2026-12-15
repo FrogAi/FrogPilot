@@ -211,6 +211,7 @@ class TestGMCarSetup(OpenpilotTestCase):
     (CAR.CHEVROLET_SUBURBAN_CC, False, False, GMSafetyFlags.HW_CAM | GMSafetyFlags.NO_ACC | GMSafetyFlags.NO_ACC_PCM_CRUISE),
 
     # FrogPilot variables
+    (CAR.CHEVROLET_VOLT_CC, False, True, GMSafetyFlags.EV | GMSafetyFlags.HW_CAM | GMSafetyFlags.NO_ACC),
   ])
   def test_no_acc_release(self, candidate, cc_long, dashcam_only, safety_param):
     CP = gm_params(candidate, alpha_long=True, is_release=True)
@@ -280,9 +281,13 @@ class TestGMCCLongButtons(OpenpilotTestCase):
 
     assert [button for _, button in car.press(1, accel)] == presses
 
-  @parameterized.expand([(-0.2501, [CruiseButtons.CANCEL]), (-0.2499, [])])
-  def test_at_floor_gas(self, accel, presses):
-    car = cc_long_car(CAR.CHEVROLET_EQUINOX_CC)
+  @parameterized.expand([
+    (CAR.CHEVROLET_EQUINOX_CC, -0.2501, [CruiseButtons.CANCEL]),
+    (CAR.CHEVROLET_EQUINOX_CC, -0.2499, []),
+    (CAR.CHEVROLET_VOLT_CC, -0.2501, [CruiseButtons.CANCEL]),
+  ])
+  def test_at_floor_gentle(self, candidate, accel, presses):
+    car = cc_long_car(candidate)
     car.set_cruise(24.5, 24.)
 
     assert [button for _, button in car.press(1, accel)] == presses
@@ -398,7 +403,7 @@ class TestGMFallbackFingerprints(OpenpilotTestCase):
   def test_can_fingerprints(self, car_model, fingerprints):
     assert fingerprints
 
-    if car_model in CC_ONLY_CAR:
+    if car_model in {CAR.CHEVROLET_TRAX, *CC_ONLY_CAR}:
       pedal_car_model = car_model
     else:
       pedal_car_model = None
@@ -410,7 +415,7 @@ class TestGMFallbackFingerprints(OpenpilotTestCase):
       assert fingerprinted_car({**without_pedal, PEDAL_SENSOR_ADDRESS: 6}) == pedal_car_model, index
 
   def test_every_car(self):
-    assert set(FALLBACK_FINGERPRINTS) == {CAR.CADILLAC_ESCALADE_ESV_2016_CAD, *CC_ONLY_CAR}
+    assert set(FALLBACK_FINGERPRINTS) == {CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CHEVROLET_TRAX, *CC_ONLY_CAR}
 
   def test_ignored_messages(self):
     bus_0 = {**FALLBACK_FINGERPRINTS[CAR.CHEVROLET_EQUINOX_CC][0], 1880: 8, 0x7df: 8, 0x7e0: 8, 0x7e8: 8, 0x800: 8, 0x18daf110: 8}
@@ -747,6 +752,7 @@ class TestGMPedalStandstill(OpenpilotTestCase):
     ({}, {"ECMEngineStatus": {"BrakePressed": 1}}),
 
     # FrogPilot variables
+    ({}, {"GAS_SENSOR": {"STATE": 1}}),
   ])
   def test_no_tap(self, controls, signals):
     car = held_car(CAR.CHEVROLET_BOLT_EUV)
@@ -758,6 +764,17 @@ class TestGMPedalStandstill(OpenpilotTestCase):
 
     assert not any(message[2][:4])
     assert not decode(message)["ENABLE"]
+
+  def test_release(self):
+    for candidate in (CAR.CHEVROLET_BOLT_EUV, CAR.CHEVROLET_EQUINOX, CAR.CHEVROLET_SILVERADO, CAR.CHEVROLET_TRAILBLAZER, CAR.CHEVROLET_TRAX,
+                      CAR.CHEVROLET_VOLT):
+      for is_release in (False, True):
+        CP = gm_params(candidate, alpha_long=True, is_release=is_release, pedal=True)
+
+        assert CP.carFingerprint == f"{candidate}_MODIFIED", (candidate, is_release)
+        assert bool(CP.flags & GMFlags.HAS_PEDAL) != is_release, (candidate, is_release)
+
+        assert vars(CarControllerParams(CP)) == vars(CarControllerParams(gm_params(candidate, alpha_long=True))), (candidate, is_release)
 
   def test_steering(self):
     modified_car = GMCar(CAR.CHEVROLET_BOLT_EUV_MODIFIED)

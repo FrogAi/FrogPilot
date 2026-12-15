@@ -32,7 +32,7 @@ class TestToyotaInterfaces(unittest.TestCase):
 
   def test_lta_platforms(self):
     # At this time, only RAV4 2023 is expected to use LTA/angle control
-    assert cars_with(ToyotaFlags.ANGLE_CONTROL) == {CAR.TOYOTA_RAV4_TSS2_2023}
+    assert cars_with(ToyotaFlags.ANGLE_CONTROL) == {CAR.TOYOTA_RAV4_TSS2_2023, CAR.TOYOTA_RAV4_TSS2_2023_MODIFIED}
 
   def test_lta_angle_during_override(self):
     # safety only allows the measured angle while not steering

@@ -9,6 +9,7 @@ from opendbc.car.subaru.values import CarControllerParams, SubaruSafetyFlags
 from opendbc.car.structs import CarParams
 from opendbc.car.vehicle_model import VehicleModel
 import opendbc.safety.tests.common as common
+from opendbc.safety.tests.libsafety import libsafety_py
 from functools import partial
 
 
@@ -28,6 +29,7 @@ class SubaruMsg(enum.IntEnum):
   ES_Infotainment   = 0x323
 
   # FrogPilot variables
+  Brake_Pedal       = 0x139
 
 
 SUBARU_MAIN_BUS = 0
@@ -205,6 +207,166 @@ class TestSubaruGen2AngleStockLongitudinalSafety(TestSubaruStockLongitudinalSafe
 
 
 # FrogPilot variables
+class TestSubaruRaisedTorqueSafetyBase(TestSubaruTorqueSafetyBase):
+  def test_raised_torque_release_build(self):
+    self.safety = libsafety_py.ffi.dlopen(libsafety_py._build_libsafety(release=True))
+    self.safety.set_safety_hooks(self.SAFETY_MODEL, self.SAFETY_PARAM)
+
+    self.test_steer_safety_check()
+
+
+class TestSubaruGen1RaisedTorqueSafety(TestSubaruRaisedTorqueSafetyBase, TestSubaruGen1TorqueStockLongitudinalSafety):
+  MAX_TORQUE_LOOKUP = [0], [3071]
+
+  SAFETY_PARAM = SubaruSafetyFlags.RAISED_TORQUE
+
+
+class TestSubaruGen1SNGSafety(TestSubaruGen1TorqueStockLongitudinalSafety):
+  SAFETY_PARAM = SubaruSafetyFlags.SNG
+
+  RELAY_MALFUNCTION_ADDRS = {**TestSubaruSafetyBase.RELAY_MALFUNCTION_ADDRS, SUBARU_CAM_BUS: (SubaruMsg.Brake_Pedal,)}
+
+  TX_MSGS = lkas_tx_msgs(SUBARU_MAIN_BUS) + [[SubaruMsg.Brake_Pedal, SUBARU_CAM_BUS]]
+
+  def _car_msg(self, **values):
+    return self.packer.make_can_msg_safety("Brake_Pedal", SUBARU_MAIN_BUS, values)
+
+  def _copy_msg(self, **values):
+    # packed without a counter, it would use up the one of the car's next message
+    values = {"COUNTER": self.packer.counters[SubaruMsg.Brake_Pedal], "Speed": 3, **values}
+
+    return self.packer.make_can_msg_safety("Brake_Pedal", SUBARU_CAM_BUS, values)
+
+  def _forwards(self, car_msg):
+    fwd_bus = self.safety.safety_fwd_hook(SUBARU_MAIN_BUS, SubaruMsg.Brake_Pedal)
+    self._rx(car_msg)
+
+    return fwd_bus == SUBARU_CAM_BUS
+
+  def test_bad_car_msg(self):
+    self._rx(self._car_msg())
+    self.safety.set_controls_allowed(True)
+    self.assertTrue(self._tx(self._copy_msg()))
+
+    # it uses up the copy's turn like a good one
+    bad_msg = self._car_msg()
+    bad_msg[0].data[0] ^= 1
+
+    self.assertFalse(self._forwards(bad_msg))
+    self.assertTrue(self._forwards(self._car_msg()))
+
+  def test_copy_bits(self):
+    # only the brakes, the counter, and the speed are checked, and every bit of them is
+    sigs = self.packer.dbc.addr_to_msg[SubaruMsg.Brake_Pedal].sigs
+
+    checked_bits = {bit for name in ("Brake_Lights", "Brake_Pedal", "COUNTER", "Speed") for bit in range(sigs[name].lsb, sigs[name].lsb + sigs[name].size)}
+
+    self.safety.set_controls_allowed(True)
+
+    for brakes in ({"Brake_Lights": 1, "Brake_Pedal": 0x5A5}, {"Brake_Lights": 0, "Brake_Pedal": 0xA5A}):
+      self._rx(self._car_msg(**brakes))
+      copy = self._copy_msg(**brakes)
+
+      for bit in range(64):
+        copy[0].data[bit // 8] ^= 1 << (bit % 8)
+        self.assertEqual(bit not in checked_bits, self._tx(copy), (brakes, bit))
+        copy[0].data[bit // 8] ^= 1 << (bit % 8)
+
+  def test_copy_only_when_stopped_and_allowed(self):
+    self._rx(self._car_msg())
+
+    for controls_allowed, speed, allowed in ((False, 0, False), (True, 0, True), (True, 1, False)):
+      self._rx(self._speed_msg(speed))
+      self.safety.set_controls_allowed(controls_allowed)
+
+      self.assertEqual(allowed, self._tx(self._copy_msg()), (controls_allowed, speed))
+
+  def test_copy_replaces_car_msg(self):
+    self.safety.set_controls_allowed(True)
+
+    for copies, forwarded in ((0, True), (1, False), (1, False), (0, True), (2, False), (0, True), (0, True)):
+      for _ in range(copies):
+        self.assertTrue(self._tx(self._copy_msg()))
+
+      self.assertEqual(forwarded, self._forwards(self._car_msg()))
+
+  def test_fwd_hook_after_copy(self):
+    self._rx(self._car_msg())
+    self.safety.set_controls_allowed(True)
+
+    copy = self._copy_msg()
+
+    for bus, fwd_bus, blocked_addrs in ((SUBARU_MAIN_BUS, SUBARU_CAM_BUS, [SubaruMsg.Brake_Pedal]),
+                                        (SUBARU_CAM_BUS, SUBARU_MAIN_BUS, self.FWD_BLACKLISTED_ADDRS[SUBARU_CAM_BUS])):
+      for addr in self.SCANNED_ADDRS:
+        self.assertTrue(self._tx(copy))
+        self.assertEqual(addr not in blocked_addrs, self.safety.safety_fwd_hook(bus, addr) == fwd_bus, (bus, hex(addr)))
+
+  def test_late_copy(self):
+    self._rx(self._car_msg())
+    self.safety.set_controls_allowed(True)
+
+    # once for each counter
+    for _ in range(16):
+      copy = self._copy_msg()
+
+      self.assertTrue(self._tx(copy))
+      self.assertFalse(self._forwards(self._car_msg()))
+      self.assertFalse(self._tx(copy))
+
+  def test_other_cars(self):
+    gen2_angle = SubaruSafetyFlags.GEN2 | SubaruSafetyFlags.LKAS_ANGLE
+
+    for param in (0, SubaruSafetyFlags.GEN2, SubaruSafetyFlags.GEN2 | SubaruSafetyFlags.SNG, gen2_angle, gen2_angle | SubaruSafetyFlags.SNG):
+      self.safety.set_safety_hooks(self.SAFETY_MODEL, param)
+      self._rx(self._car_msg())
+      self.safety.set_controls_allowed(True)
+
+      self.assertFalse(self._tx(self._copy_msg()), param)
+      self.assertTrue(self._forwards(self._car_msg()), param)
+
+  def test_refused_copy(self):
+    self._rx(self._car_msg())
+    self.safety.set_controls_allowed(True)
+
+    self.assertFalse(self._tx(self._copy_msg(Speed=0)))
+    self.assertTrue(self._forwards(self._car_msg()))
+
+    # the one that went out before it still takes its turn
+    self.assertTrue(self._tx(self._copy_msg()))
+    self.assertFalse(self._tx(self._copy_msg(Speed=0)))
+    self.assertFalse(self._forwards(self._car_msg()))
+
+  def test_release_build(self):
+    self.safety = libsafety_py.ffi.dlopen(libsafety_py._build_libsafety(release=True))
+    self.safety.set_safety_hooks(self.SAFETY_MODEL, self.SAFETY_PARAM)
+    self._rx(self._car_msg())
+    self.safety.set_controls_allowed(True)
+
+    self.assertTrue(self._tx(self._copy_msg()))
+    self.assertFalse(self._forwards(self._car_msg()))
+
+  def test_rx_checks(self):
+    checks = {m.addr: (m.len, m.frequency, m.max_counter, m.ignore_checksum) for _, m, _ in self._rx_check_builders()}
+    self.assertEqual((8, 50, 15, False), checks[SubaruMsg.Brake_Pedal])
+
+
+class TestSubaruGen1RaisedTorqueSNGSafety(TestSubaruGen1RaisedTorqueSafety, TestSubaruGen1SNGSafety):
+  SAFETY_PARAM = SubaruSafetyFlags.RAISED_TORQUE | SubaruSafetyFlags.SNG
+
+
+class TestSubaruGen2AngleRaisedTorqueSafety(TestSubaruGen2AngleStockLongitudinalSafety):
+  SAFETY_PARAM = SubaruSafetyFlags.GEN2 | SubaruSafetyFlags.LKAS_ANGLE | SubaruSafetyFlags.RAISED_TORQUE
+
+
+class TestSubaruGen2RaisedTorqueSafety(TestSubaruRaisedTorqueSafetyBase, TestSubaruGen2TorqueStockLongitudinalSafety):
+  MAX_RATE_DOWN = 50
+  MAX_RATE_UP = 35
+
+  MAX_TORQUE_LOOKUP = [0], [1500]
+
+  SAFETY_PARAM = SubaruSafetyFlags.GEN2 | SubaruSafetyFlags.RAISED_TORQUE
+
 
 if __name__ == "__main__":
   unittest.main()

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import itertools
 import unittest
 import numpy as np
 from collections.abc import Callable
@@ -633,6 +634,58 @@ class TestHondaBoschCANFDAltBrakeSafety(HondaPcmEnableBase, TestHondaBoschCANFDS
 
 
 # FrogPilot variables
+class TestHondaInterceptorParams(common.SafetyTestBase):
+  SAFETY_MODEL = CarParams.SafetyModel.hondaNidec
+
+  def _bosch_setup_state(self, param, flag):
+    # The flag must not carry over from a car with a pedal either
+    self.safety.set_safety_hooks(CarParams.SafetyModel.hondaNidec, flag)
+    self.safety.set_safety_hooks(CarParams.SafetyModel.hondaBosch, param | flag)
+
+    setup = libsafety_py.ffi.new("SafetySetup *", self.safety.safety_a.setup)
+    setup.current_safety_param = 0
+
+    return libsafety_py.ffi.buffer(setup)[:]
+
+  def test_bosch(self):
+    for param in range(2 * HondaSafetyFlags.NO_ENGINE_DATA):
+      self.assertEqual(self._bosch_setup_state(param, 0), self._bosch_setup_state(param, HondaSafetyFlags.GAS_INTERCEPTOR), param)
+
+  def test_no_flag(self):
+    for param, data in itertools.product((0, HondaSafetyFlags.NIDEC_ALT), (b"\x00" * 6, b"\x01" * 6)):
+      self.safety.set_safety_hooks(CarParams.SafetyModel.hondaNidec, param)
+      self.safety.set_controls_allowed(True)
+
+      self.assertFalse(self._tx(common.make_msg(0, 0x200, 6, data)), (param, data))
+
+
+class TestHondaNidecInterceptorSafety(common.GasInterceptorBase, HondaButtonEnableBase, TestHondaNidecSafetyBase):
+  # A press is the average of the pedal's two tracks over 492, so with one track at 0 the other has to pass 985
+  GAS_PRESSED_THRESHOLD = 985
+
+  SAFETY_PARAM = HondaSafetyFlags.GAS_INTERCEPTOR
+
+  TX_MSGS = [*HONDA_N_COMMON_TX_MSGS, [0x200, 0]]
+
+  def _car_gas_msg(self, gas):
+    return self._powertrain_data_msg(gas_pressed=gas)
+
+  # openpilot is engaged with the buttons, so the car's own cruise must not engage it
+  def test_enable_control_allowed_from_cruise(self):
+    for enable in (False, True):
+      self._rx(self._pcm_status_msg(enable))
+
+      self.assertFalse(self.safety.get_controls_allowed(), enable)
+
+
+class TestHondaNidecInterceptorAltSafety(TestHondaNidecInterceptorSafety):
+  DBC = "acura_ilx_2016_can_generated"
+
+  SAFETY_PARAM = HondaSafetyFlags.GAS_INTERCEPTOR | HondaSafetyFlags.NIDEC_ALT
+
+  _acc_state_msg = TestHondaNidecPcmAltSafety._acc_state_msg
+  _button_msg = TestHondaNidecPcmAltSafety._button_msg
+
 
 if __name__ == "__main__":
   unittest.main()

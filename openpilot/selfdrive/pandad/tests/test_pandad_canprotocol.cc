@@ -11,6 +11,7 @@ struct PandaTest : public Panda {
   void test_chunked_can_recv();
 
   // FrogPilot variables
+  void test_can_fd_kit();
 
   std::map<int, std::string> test_data;
   int can_list_size = 0;
@@ -112,9 +113,70 @@ void test_can_protocol() {
   }
 
   // FrogPilot variables
+  PandaTest can_fd_kit_test(3, cereal::PandaState::PandaType::RED_PANDA);
+  can_fd_kit_test.test_can_fd_kit();
 }
 
 // FrogPilot variables
+struct TestHandle : public PandaCommsHandle {
+  int control_write(uint8_t request, uint16_t param1, uint16_t param2, unsigned int timeout) {
+    safety_model = param1;
+
+    return 0;
+  }
+
+  int control_read(uint8_t request, uint16_t param1, uint16_t param2, unsigned char *data, uint16_t length, unsigned int timeout) {
+    return 0;
+  }
+
+  int bulk_write(unsigned char endpoint, unsigned char *data, int length, unsigned int timeout) {
+    can_header header;
+
+    for (int pos = 0; pos < length; pos += sizeof(can_header) + dlc_to_len[header.data_len_code]) {
+      memcpy(&header, &data[pos], sizeof(can_header));
+      sent_buses.push_back(header.bus);
+    }
+
+    return length;
+  }
+
+  int bulk_read(unsigned char endpoint, unsigned char *data, int length, unsigned int timeout) {
+    return 0;
+  }
+
+  uint16_t safety_model = 0;
+
+  std::vector<int> sent_buses;
+};
+
+void PandaTest::test_can_fd_kit() {
+  device_panda.reset(new Panda());
+
+  for (auto [safety_model, safety_param] : {
+    std::pair(cereal::CarParams::SafetyModel::ELM327, 0),
+    std::pair(cereal::CarParams::SafetyModel::ELM327, 1),
+    std::pair(cereal::CarParams::SafetyModel::HYUNDAI_CANFD, 0),
+  }) {
+    TestHandle *car_handle = new TestHandle();
+    TestHandle *device_handle = new TestHandle();
+    handle.reset(car_handle);
+    device_panda->handle.reset(device_handle);
+
+    set_safety_model(safety_model, safety_param);
+    can_send(can_data_list);
+
+    CHECK(car_handle->safety_model == (uint16_t)safety_model);
+    if (safety_model == cereal::CarParams::SafetyModel::ELM327 && safety_param == 0) {
+      CHECK(car_handle->sent_buses == std::vector<int>({0, 2}));
+      CHECK(device_handle->safety_model == (uint16_t)cereal::CarParams::SafetyModel::ELM327);
+      CHECK(device_handle->sent_buses == std::vector<int>({1}));
+    } else {
+      CHECK(car_handle->sent_buses == std::vector<int>({0, 1, 2}));
+      CHECK(device_handle->safety_model == (uint16_t)cereal::CarParams::SafetyModel::NO_OUTPUT);
+      CHECK(device_handle->sent_buses.empty());
+    }
+  }
+}
 
 int main() {
   return run_native_test(test_can_protocol);

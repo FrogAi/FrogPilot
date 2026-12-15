@@ -142,20 +142,26 @@ class TestCarInterfaces(unittest.TestCase):
     assert engaged[0] == inactive[0]
     assert engaged[1] != inactive[1]
 
-  @parameterized("car_name", ["ACURA_INTEGRA", "ACURA_RLX", "BYD_ATTO_3", "CHEVROLET_VOLT_ASCM", "FORD_F_150_MK14_5", "GENESIS_G70_2026",
-                              "GENESIS_G80_2ND_GEN", "GENESIS_GV80_2025", "GMC_YUKON", "HONDA_CRV_SA", "HONDA_FIT_4G", "HONDA_NVAN",
-                              "HONDA_ODYSSEY_RC5", "HYUNDAI_ELANTRA_2024", "HYUNDAI_ELANTRA_HEV_2024", "HYUNDAI_IONIQ_5_PE", "HYUNDAI_IONIQ_9",
+  @parameterized("car_name", ["ACURA_INTEGRA", "ACURA_RLX", "BUICK_BABYENCLAVE", "BYD_ATTO_3", "CADILLAC_ATS", "CHEVROLET_TRAX", "CHEVROLET_VOLT",
+                              "CHEVROLET_VOLT_ASCM", "CHEVROLET_VOLT_CC", "FORD_F_150_MK14_5", "FORD_FUSION_MK2", "GENESIS_G70_2026", "GENESIS_G80_2ND_GEN",
+                              "GENESIS_GV80_2025", "GMC_YUKON", "HONDA_CITY_7G_MMR", "HONDA_CRV_SA", "HONDA_FIT_4G", "HONDA_NVAN", "HONDA_ODYSSEY_RC5",
+                              "HYUNDAI_ELANTRA_2024", "HYUNDAI_ELANTRA_HEV_2024", "HYUNDAI_IONIQ_5_PE", "HYUNDAI_IONIQ_9", "HYUNDAI_KONA_2022",
                               "HYUNDAI_KONA_2ND_GEN", "HYUNDAI_KONA_HEV_2ND_GEN", "HYUNDAI_PALISADE_2023", "HYUNDAI_SANTA_CRUZ_2025",
                               "HYUNDAI_SANTA_FE_5TH_GEN", "HYUNDAI_SANTA_FE_HEV_5TH_GEN", "HYUNDAI_SONATA_2024", "HYUNDAI_SONATA_HEV_2024",
                               "HYUNDAI_SONATA_LF_HYBRID", "HYUNDAI_TUCSON_2025", "HYUNDAI_TUCSON_4TH_GEN_US", "HYUNDAI_TUCSON_HEV_2025",
-                              "HYUNDAI_TUCSON_PHEV_2025", "KIA_CARNIVAL_2025", "KIA_CEED_SPORTSWAGON", "KIA_EV6_2025", "KIA_EV9", "KIA_K4_2025",
-                              "KIA_K5_2025", "KIA_K5_HEV_2024", "KIA_NIRO_PLUS_EV", "KIA_SELTOS_2023", "KIA_SORENTO_2024", "LINCOLN_NAVIGATOR_MK4",
-                              "PSA_PEUGEOT_508", "SUBARU_CROSSTREK_2025", "TESLA_MODEL_S_HW1", "TOYOTA_GR_YARIS", "TOYOTA_WILDLANDER"])
+                              "HYUNDAI_TUCSON_PHEV_2025", "KIA_CARNIVAL_2025", "KIA_CEED_SPORTSWAGON", "KIA_EV6_2025", "KIA_EV9", "KIA_K4_2025", "KIA_K5_2025",
+                              "KIA_K5_HEV_2024", "KIA_NIRO_PLUS_EV", "KIA_SELTOS_2023", "KIA_SORENTO_2024", "LINCOLN_NAVIGATOR_MK4", "MAZDA_CX5",
+                              "PSA_PEUGEOT_208", "PSA_PEUGEOT_508", "RAM_HD_5TH_GEN", "SUBARU_CROSSTREK_2025", "SUBARU_FORESTER_PREGLOBAL", "TESLA_MODEL_S_HW1",
+                              "TESLA_MODEL_X", "TOYOTA_GR_YARIS", "TOYOTA_WILDLANDER"])
   def test_dashcam_on_release(self, car_name):
     CarInterface = interfaces[car_name]
     fingerprint = gen_empty_fingerprint()
+    if car_name == "CADILLAC_ATS":
+      fingerprint[1][0x460] = 8  # without its radar any GM car at the ASCM only records on a release
     if car_name == "TESLA_MODEL_S_HW1":
       fingerprint[2][0x488] = 4  # without its camera it always only records
+    if car_name == "TESLA_MODEL_X":
+      fingerprint[2][0x489] = 8  # with older software it always only records
     CP = CarInterface.get_non_essential_params(car_name)
     if CP.brand == "hyundai" and CP.steerControlType == structs.CarParams.SteerControlType.angle:
       # the ones that steer by angle do so on this message from the camera

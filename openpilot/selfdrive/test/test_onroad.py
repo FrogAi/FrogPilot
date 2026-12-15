@@ -558,6 +558,7 @@ class TestChestnutDrive(OpenpilotTestCase):
 
 
 # FrogPilot variables
+PROCS.update({"openpilot.frogpilot.system.frogpilotd": 0})
 
 
 if __name__ == "__main__":

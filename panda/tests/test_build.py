@@ -29,7 +29,8 @@ class TestBuild(unittest.TestCase):
         os.makedirs(os.path.dirname(f"{d}/{f}"), exist_ok=True)
         shutil.copy2(f"{ROOT}/{f}", f"{d}/{f}")
       release_env = {"RELEASE": "1", "CERT": f"{d}/board/crypto/certs/debug"} if release else {}
-      subprocess.check_call(["scons", "-u", "board/obj/panda_h7.bin.signed", "board/obj/bootstub.panda_h7.bin"], cwd=d, env=env | release_env,
+      subprocess.check_call(["scons", "-u", "board/obj/panda_h7.bin.signed", "board/obj/bootstub.panda_h7.bin",
+                             "board/obj/panda.bin.signed", "board/obj/bootstub.panda.bin"], cwd=d, env=env | release_env,
                             stdout=subprocess.DEVNULL)
 
   @classmethod
@@ -64,6 +65,9 @@ class TestBuild(unittest.TestCase):
         assert not any(word(k) in self._read(release, fn) for k in OPT_KEYS), (release, fn)
 
   # FrogPilot variables
+  def test_comma_3_bootstub_fits_sector_0(self):
+    for release in (False, True):
+      assert len(self._read(release, "bootstub.panda.bin")) <= 0x4000, release
 
 
 if __name__ == "__main__":

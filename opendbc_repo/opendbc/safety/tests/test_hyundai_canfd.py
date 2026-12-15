@@ -143,6 +143,30 @@ class TestHyundaiCanfdBase(TestHyundaiCanfdCommonBase, common.DriverTorqueSteeri
     return self.packer.make_can_msg_safety(self.STEER_MSG, self.STEER_BUS, values)
 
   # FrogPilot variables
+  def test_taco_torque_hack_speed(self):
+    comma_param = self.SAFETY_PARAM & ~HyundaiSafetyFlags.CANFD_TACO_TORQUE_HACK
+    taco_param = self.SAFETY_PARAM | HyundaiSafetyFlags.CANFD_TACO_TORQUE_HACK
+
+    # the cars with the alt limits don't have the setting
+    if self.SAFETY_PARAM & HyundaiSafetyFlags.ALT_LIMITS_2:
+      cases = [(comma_param, 1499, 170, 2), (comma_param, 1500, 170, 2)]
+    else:
+      cases = [(comma_param, 1499, 270, 2), (comma_param, 1500, 270, 2), (taco_param, 1499, 384, 10), (taco_param, 1500, 330, 2)]
+
+    # one wheel a little faster than the rest puts the average just below 13 m/s, then just above it
+    for fast_wheel in ("FL", "FR", "RL", "RR"):
+      for param, wheel_speed, max_torque, max_rate_up in cases:
+        values = {f"WHL_Spd{wheel}Val": 1497 * 0.03125 for wheel in ("FL", "FR", "RL", "RR")}
+        values[f"WHL_Spd{fast_wheel}Val"] = wheel_speed * 0.03125
+
+        self.safety.set_safety_hooks(self.SAFETY_MODEL, param)
+        self.safety.set_controls_allowed(True)
+        self._rx(self.packer.make_can_msg_safety("WHEEL_SPEEDS", self.PT_BUS, values))
+
+        for torque_last, torque, allowed in ((max_torque, max_torque, True), (max_torque, max_torque + 1, False),
+                                             (0, max_rate_up, True), (0, max_rate_up + 1, False)):
+          self._set_prev_torque(torque_last)
+          self.assertEqual(allowed, self._tx(TestHyundaiCanfdBase._torque_cmd_msg(self, torque)), (fast_wheel, param, wheel_speed, torque))
 
 
 class TestHyundaiCanfdLFASteeringBase(TestHyundaiCanfdBase):
@@ -679,6 +703,43 @@ class TestHyundaiCanfdLFASteeringLongAltButtons(TestHyundaiCanfdLFASteeringLongB
 
 
 # FrogPilot variables
+class TestHyundaiCanfdTacoTorqueHack(TestHyundaiCanfdLKASteeringEV):
+  DRIVER_TORQUE_ALLOWANCE = 350
+  WHEEL_SPEED = 1498
+
+  MAX_TORQUE_LOOKUP = [0], [330]
+
+  SAFETY_PARAM = TestHyundaiCanfdLKASteeringEV.SAFETY_PARAM | HyundaiSafetyFlags.CANFD_TACO_TORQUE_HACK
+
+  # the suite's own tests stand still
+  def _torque_cmd_msg(self, torque, steer_req=1):
+    self._rx(self._speed_msg(self.WHEEL_SPEED))
+
+    return super()._torque_cmd_msg(torque, steer_req)
+
+  # the suite's own test stops one short of the limit
+  def test_realtime_limit_reached(self):
+    self.safety.set_controls_allowed(True)
+
+    for torque in range(self.MAX_RT_DELTA + 1):
+      self.assertTrue(self._tx(self._torque_cmd_msg(torque)))
+
+
+class TestHyundaiCanfdTacoTorqueHackLowSpeed(TestHyundaiCanfdTacoTorqueHack):
+  MAX_RATE_UP = 10
+  MAX_RT_DELTA = 375
+  WHEEL_SPEED = 1497
+
+  MAX_TORQUE_LOOKUP = [0], [384]
+
+  def test_release_build(self):
+    self.safety = libsafety_py.ffi.dlopen(libsafety_py._build_libsafety(release=True))
+    self.safety.set_safety_hooks(self.SAFETY_MODEL, self.SAFETY_PARAM)
+    self.safety.set_controls_allowed(True)
+
+    self._set_prev_torque(self.MAX_TORQUE)
+    self.assertTrue(self._tx(self._torque_cmd_msg(self.MAX_TORQUE)))
+
 
 if __name__ == "__main__":
   unittest.main()

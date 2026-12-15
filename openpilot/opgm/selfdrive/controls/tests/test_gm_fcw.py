@@ -89,6 +89,7 @@ class TestGMPlannerFCW(OpenpilotTestCase):
     (CAR.CHEVROLET_BOLT_CC, False, True, -2.),
     (CAR.CHEVROLET_BOLT_CC, True, False, -0.9),
     (CAR.CHEVROLET_EQUINOX_CC, True, False, -0.3),
+    (CAR.CHEVROLET_VOLT_CC, True, False, -0.3),
   ])
   def test_braking_limit(self, candidate, alpha_long, pedal, hardest):
     plans = approach(gm_params(candidate, alpha_long, pedal=pedal), STEADY_LEAD_SPEED)

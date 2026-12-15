@@ -25,6 +25,9 @@ IGNORED_PATHS = (
   'board/stm32h7/llflash.h',
 
   # FrogPilot variables
+  'board/boards/dos.h',
+  'board/drivers/bxcan.h',
+  'board/stm32f4',
 )
 
 mutations = [

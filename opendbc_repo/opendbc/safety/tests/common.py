@@ -1594,3 +1594,73 @@ class CarSafetyTest(SafetyTest):
 
 
 # FrogPilot variables
+class GasInterceptorBase(CarSafetyTest):
+  # The most each of the command's two values may ask for
+  MAX_GAS_COMMAND = 0xFFFF
+  MAX_GAS_COMMAND2 = 0xFFFF
+
+  @abc.abstractmethod
+  def _car_gas_msg(self, gas):
+    pass
+
+  def _check_gas_command(self, regen=False):
+    no_gas = (b"\x00\x00\x00\x00\x00\x00", b"\x00\x00\x00\x00\xff\xff")
+
+    gas_bits = [(1 << bit).to_bytes(4, "little") + b"\x00\x00" for bit in range(32)]
+
+    for brake, controls_allowed, gas in itertools.product((False, True), repeat=3):
+      self._rx(self._user_brake_msg(brake))
+      self._rx(self._user_gas_msg((self.GAS_PRESSED_THRESHOLD + 1) * gas))
+      self.safety.set_controls_allowed(controls_allowed)
+
+      for data in no_gas:
+        self.assertTrue(self._tx(make_msg(0, 0x200, 6, data)), (brake, controls_allowed, gas, regen, data))
+
+      allowed = not brake and controls_allowed and not gas and not regen
+      for data in (*gas_bits, b"\xff\xff\xff\xff\x00\x00"):
+        within_limits = int.from_bytes(data[:2]) <= self.MAX_GAS_COMMAND and int.from_bytes(data[2:4]) <= self.MAX_GAS_COMMAND2
+        self.assertEqual(allowed and within_limits, self._tx(make_msg(0, 0x200, 6, data)), (brake, controls_allowed, gas, regen, data))
+
+  def _gas_sensor_msg(self, gas, gas2):
+    return self.packer.make_can_msg_safety("GAS_SENSOR", 0, {"INTERCEPTOR_GAS": gas, "INTERCEPTOR_GAS2": gas2})
+
+  def _user_gas_msg(self, gas):
+    return self._gas_sensor_msg(gas, 0)
+
+  def test_gas_command(self):
+    self._check_gas_command()
+
+  def test_gas_pressed_second_sensor_bits(self):
+    self._test_signal_bits(lambda gas: self._gas_sensor_msg(0, gas), self.safety.get_gas_pressed_prev, self.GAS_PRESSED_THRESHOLD)
+
+  def test_gas_sensor_average(self):
+    average = self.GAS_PRESSED_THRESHOLD // 2
+
+    for gas, gas2, pressed in ((average, average, False), (average, average + 1, False), (average, average + 2, True), (average + 2, average, True),
+                               (0xFFFF, 0xFFFF, True)):
+      self._rx(self._gas_sensor_msg(gas, gas2))
+
+      self.assertEqual(pressed, self.safety.get_gas_pressed_prev(), (gas, gas2))
+
+  def test_gas_sensor_checks(self):
+    # Stock's checksum and counter tests also pass with a message's checks switched off
+    bad_checksum = self._user_gas_msg(0)
+    bad_checksum[0].data[5] ^= 0xFF
+
+    self.assertFalse(self._rx(bad_checksum))
+
+    repeated = self._user_gas_msg(0)
+
+    for _ in range(MAX_WRONG_COUNTERS + 1):
+      valid = self._rx(repeated)
+
+    self.assertFalse(valid)
+
+  def test_gas_source(self):
+    for pressed in (False, True):
+      self._rx(self._user_gas_msg((self.GAS_PRESSED_THRESHOLD + 1) * pressed))
+
+      for car_gas in range(2):
+        self._rx(self._car_gas_msg(car_gas))
+
+        self.assertEqual(pressed, self.safety.get_gas_pressed_prev(), car_gas)

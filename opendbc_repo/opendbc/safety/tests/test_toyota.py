@@ -126,6 +126,18 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
                                   self.safety.get_vehicle_speed_min, self.safety.get_vehicle_speed_max)
 
   # FrogPilot variables
+  def test_door_messages(self):
+    for controls_allowed, msg in itertools.product((True, False), (b"\x40\x05\x30\x11\x00\x40\x00\x00", b"\x40\x05\x30\x11\x00\x80\x00\x00")):
+      self.safety.set_controls_allowed(controls_allowed)
+
+      for bit in range(64):
+        changed = bytearray(msg)
+        changed[bit // 8] ^= 1 << (bit % 8)
+
+        self.assertFalse(self._tx(libsafety_py.make_CANPacket(0x750, 0, bytes(changed))), changed)
+
+      for bus in range(4):
+        self.assertEqual(bus == 0, self._tx(libsafety_py.make_CANPacket(0x750, bus, msg)), (bus, msg))
 
 
 class TestToyotaSafetyTorque(TestToyotaSafetyBase, common.MotorTorqueSteeringSafetyTest, common.SteerRequestCutSafetyTest):
@@ -386,6 +398,57 @@ class TestToyotaSecOcSafety(TestToyotaSecOcSafetyBase):
 
 
 # FrogPilot variables
+class TestToyotaInterceptorParams(common.SafetyTestBase):
+  SAFETY_MODEL = CarParams.SafetyModel.toyota
+
+  # Every mix of the other flags
+  PARAMS = range(0, ToyotaSafetyFlags.GAS_INTERCEPTOR, ToyotaSafetyFlags.ALT_BRAKE)
+
+  def _setup_state(self, param):
+    self.safety.set_safety_hooks(self.SAFETY_MODEL, param)
+
+    setup = libsafety_py.ffi.new("SafetySetup *", self.safety.safety_a.setup)
+    setup.current_safety_param = 0
+
+    return libsafety_py.ffi.buffer(setup)[:]
+
+  def test_flag_ignored(self):
+    for param in self.PARAMS:
+      if param & (ToyotaSafetyFlags.SECOC | ToyotaSafetyFlags.STOCK_LONGITUDINAL):
+        self.assertEqual(self._setup_state(param), self._setup_state(param | ToyotaSafetyFlags.GAS_INTERCEPTOR), param)
+
+  def test_no_flag(self):
+    for param, data in itertools.product(self.PARAMS, (b"\x00" * 6, b"\x01" * 6)):
+      self.safety.set_safety_hooks(self.SAFETY_MODEL, param)
+      self.safety.set_controls_allowed(True)
+
+      self.assertFalse(self._tx(common.make_msg(0, 0x200, 6, data)), (param, data))
+
+
+class TestToyotaInterceptorSafetyBase(common.GasInterceptorBase, TestToyotaSafetyBase):
+  # A press is the average of the pedal's two tracks over 805, so with one track at 0 the other has to pass 1611
+  GAS_PRESSED_THRESHOLD = 1611
+
+  TX_MSGS = [*TestToyotaSafetyBase.TX_MSGS, [0x200, 0]]
+
+  _car_gas_msg = TestToyotaSafetyBase._user_gas_msg
+
+  @property
+  def SAFETY_PARAM(self):
+    return super().SAFETY_PARAM | ToyotaSafetyFlags.GAS_INTERCEPTOR
+
+
+class TestToyotaInterceptorAltBrakeSafety(TestToyotaInterceptorSafetyBase, TestToyotaAltBrakeSafety):
+  pass
+
+
+class TestToyotaInterceptorSafetyAngle(TestToyotaInterceptorSafetyBase, TestToyotaSafetyAngle):
+  pass
+
+
+class TestToyotaInterceptorSafetyTorque(TestToyotaInterceptorSafetyBase, TestToyotaSafetyTorque):
+  pass
+
 
 if __name__ == "__main__":
   unittest.main()

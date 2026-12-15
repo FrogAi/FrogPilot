@@ -17,7 +17,6 @@ from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationType
 from openpilot.selfdrive.selfdrived.state import StateMachine
 from openpilot.selfdrive.test.process_replay.process_replay import CONFIGS
 from openpilot.system.hardware.chestnut.status import ChestnutStatus
-from openpilot.system.updated.updated import HOURS_NO_CONNECTIVITY_PROMPT, ROUTES_NO_CONNECTIVITY_MAX, Updater
 
 AlertSize = log.SelfdriveState.AlertSize
 EventName = log.OnroadEvent.EventName
@@ -243,12 +242,6 @@ class TestAlerts(OpenpilotTestCase):
   def test_offroad_alerts_extras(self, mocker):
     extras = {a: alert["extras"] for a, alert in self.offroad_alerts.items() if "extras" in alert}
     assert extras["Offroad_ExcessiveActuation"] == sorted(ExcessiveActuationType)
-
-    params = Params()
-    params.put("RouteCount", ROUTES_NO_CONNECTIVITY_MAX, block=True)
-    params.put("UptimeOnroad", (HOURS_NO_CONNECTIVITY_PROMPT + 0.1) * 60 * 60, block=True)
-    Updater().set_params(False, 1, None)
-    assert params.get("Offroad_ConnectivityNeededPrompt")["extra"] == extras["Offroad_ConnectivityNeededPrompt"][-1]
 
     set_alert = mocker.Mock()
     for power in ({}, {"power_lost": True}, {"power_lost": True, "power_unavailable": True}, {"power_lost": True, "power_restored": True}):

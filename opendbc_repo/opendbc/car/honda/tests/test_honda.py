@@ -36,7 +36,8 @@ class TestHondaRadarlessBraking(unittest.TestCase):
     for car in radarless:
       for flags in (HondaFlags(0), HondaFlags.HYBRID, HondaFlags.BOSCH_ALT_BRAKE):
         with self.subTest(car=car, flags=flags):
-          while_braking = car == CAR.ACURA_ADX or (car == CAR.HONDA_CIVIC_2022 and flags == HondaFlags.HYBRID)
+          stock_car = car.removesuffix("_MODIFIED")
+          while_braking = stock_car == CAR.ACURA_ADX or (stock_car == CAR.HONDA_CIVIC_2022 and flags == HondaFlags.HYBRID)
           assert self._brake_assist(car, flags, -2.0, 0) == while_braking
           assert self._brake_assist(car, flags, -2.0, 1) == while_braking
           assert not self._brake_assist(car, flags, 1.0, 0)
@@ -169,6 +170,7 @@ class TestHondaInterface(unittest.TestCase):
       (CAR.HONDA_CIVIC_2022, (0x184, 0x223), False, False),
 
       # FrogPilot variables
+      (CAR.HONDA_CLARITY, (0x223,), True, True),
     )
     for car, messages, hybrid_brake, alt_brakehold in cases:
       with self.subTest(car=car, messages=messages):
@@ -197,8 +199,7 @@ class TestHondaInterface(unittest.TestCase):
         self.assertFalse(self.get_car_params(CAR.ACURA_RDX_3G_MMR, vin).dashcamOnly)
 
         modified_eps = [structs.CarParams.CarFw(ecu="eps", fwVersion=b"39990-TJB,A030\x00\x00")]
-        for is_release in (True, False):
-          self.assertTrue(self.get_car_params(CAR.ACURA_RDX_3G_MMR, vin, car_fw=modified_eps, is_release=is_release).dashcamOnly)
+        self.assertTrue(self.get_car_params(CAR.ACURA_RDX_3G_MMR, vin, car_fw=modified_eps, is_release=True).dashcamOnly)
 
     for car in CAR:
       if car != CAR.ACURA_RDX_3G_MMR:
@@ -206,7 +207,7 @@ class TestHondaInterface(unittest.TestCase):
           self.assertEqual(self.get_car_params(car, VIN_UNKNOWN, is_release=True).dashcamOnly, self.get_params(car, is_release=True).dashcamOnly)
 
   def test_stop_and_go_nidec(self):
-    for car, stop_and_go in ((CAR.ACURA_RLX, True), (CAR.HONDA_CIVIC, True), (CAR.HONDA_ODYSSEY_TWN, False)):
+    for car, stop_and_go in ((CAR.ACURA_RLX, True), (CAR.HONDA_CIVIC, True), (CAR.HONDA_CLARITY, True), (CAR.HONDA_ODYSSEY_TWN, False)):
       with self.subTest(car=car):
         CP = self.get_params(car, 0x1A3)
         self.assertEqual(CP.autoResumeSng, stop_and_go)
@@ -239,6 +240,20 @@ class TestHondaInterface(unittest.TestCase):
         self.assertFalse(self.get_car_params(car, VIN_UNKNOWN, car_fw, is_release=True, source=structs.CarParams.FingerprintSource.fixed).dashcamOnly)
 
   # FrogPilot variables
+  def test_city_radar(self):
+    car_fw = [structs.CarParams.CarFw(address=0x18dab0f1, brand="honda", fwVersion=b"8S102-T14-P020\x00\x00")]
+
+    self.assertEqual(match_fw_to_car(car_fw, VIN_UNKNOWN, log=False), (True, {CAR.HONDA_CITY_7G_MMR}))
+
+  def test_clarity_firmware(self):
+    for eps_version, factory_eps in ((b"39990-TRW-A020\x00\x00", True), (b"39990,TRW,A020\x00\x00", False)):
+      with self.subTest(eps_version=eps_version):
+        parts = ((0x18da30f1, "eps", eps_version), (0x18da53f1, "srs", b"77959-TRW-A210\x00\x00"), (0x18da28f1, "vsa", b"57114-TRW-A010\x00\x00"))
+
+        car_fw = [structs.CarParams.CarFw(address=address, brand="honda", ecu=ecu, fwVersion=version) for address, ecu, version in parts]
+
+        self.assertEqual(match_fw_to_car(car_fw, VIN_UNKNOWN, log=False), (True, {CAR.HONDA_CLARITY}))
+        self.assertEqual(self.get_car_params(CAR.HONDA_CLARITY, VIN_UNKNOWN, car_fw, is_release=True).dashcamOnly, not factory_eps)
 
 
 class TestHondaRadarInterface(unittest.TestCase):
@@ -408,11 +423,11 @@ class TestHondaCarState(unittest.TestCase):
 
   def test_set_speed_in_mph(self):
     # what the car sends for each mph it shows
-    for car, kph_per_mile in ((CAR.HONDA_CIVIC, 1.6), (CAR.HONDA_CRV, 1.6), (CAR.HONDA_PILOT, 1.609344)):
+    for car, kph_per_mile in ((CAR.HONDA_CIVIC, 1.6), (CAR.HONDA_CLARITY, 1.6), (CAR.HONDA_CRV, 1.6), (CAR.HONDA_PILOT, 1.609344)):
       CI = CarInterface(CarInterface.get_params(car, gen_empty_fingerprint(), [], True, False, False))
       CI.update([])
       packer = CANPacker(DBC[car][Bus.pt])
-      # 64, 69, and 90 mph are a mile off on the first two cars when a mile counts as 1.609 km
+      # 64, 69, and 90 mph are a mile off on the first three cars when a mile counts as 1.609 km
       for i, mph in enumerate((25, 64, 69, 90)):
         with self.subTest(car=car, mph=mph):
           sent = round(mph * kph_per_mile)

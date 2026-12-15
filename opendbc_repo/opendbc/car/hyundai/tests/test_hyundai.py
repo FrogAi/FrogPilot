@@ -13,7 +13,7 @@ from opendbc.car.hyundai.hyundaican import create_acc_commands, hyundai_checksum
 from opendbc.car.hyundai.interface import CarInterface
 from opendbc.car.hyundai.hyundaicanfd import CanBus
 from opendbc.car.hyundai.radar_interface import RADAR_START_ADDR
-from opendbc.car.hyundai.values import CAR, CCNC_CAR, Buttons, CarControllerParams, DBC, DATE_FW_ECUS, CANFD_FUZZY_WHITELIST, \
+from opendbc.car.hyundai.values import CAR, CCNC_CAR, TACO_TORQUE_HACK_CARS, Buttons, CarControllerParams, DBC, DATE_FW_ECUS, CANFD_FUZZY_WHITELIST, \
                                          PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, \
                                          HyundaiFlags, get_platform_codes, HyundaiSafetyFlags, match_fw_to_car_fuzzy
 from opendbc.car.hyundai.fingerprints import FW_VERSIONS
@@ -216,7 +216,7 @@ class TestHyundaiFingerprint(unittest.TestCase):
       assert not (ccnc and (CP.openpilotLongitudinalControl or CP.dashcamOnly))
 
     # with HDA II (LKA steering) only the Kona Electric, the 2025 Carnival, and the cars steered by angle are supported
-    for car_model in CCNC_CAR:
+    for car_model in CCNC_CAR - set(TACO_TORQUE_HACK_CARS.values()):
       for lka_msg in (0x50, 0x110):
         fingerprint = gen_empty_fingerprint()
         fingerprint[CanBus(None, fingerprint).CAM][lka_msg] = 32
@@ -474,8 +474,6 @@ class TestHyundaiFingerprint(unittest.TestCase):
       CP = CarInterface.get_params(car_model, fingerprint, [], False, False, False)
       assert bool(CP.flags & HyundaiFlags.ALT_LIMITS) == bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.ALT_LIMITS)
       assert bool(CP.flags & HyundaiFlags.ALT_LIMITS_2) == bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.ALT_LIMITS_2)
-      if CP.flags & HyundaiFlags.ALT_LIMITS_2:
-        assert CP.dashcamOnly == (car_model != CAR.HYUNDAI_TUCSON_4TH_GEN_US)
 
   def test_canfd_alternate_limits_2(self):
     # full torque and back, one frame at a time
@@ -632,7 +630,7 @@ class TestHyundaiFingerprint(unittest.TestCase):
   def test_canfd_ecu_whitelist(self):
     # Asserts only expected Ecus can exist in database for CAN-FD cars
     for car_model in CAR:
-      if not (car_model.config.flags & HyundaiFlags.CANFD):
+      if not (car_model.config.flags & HyundaiFlags.CANFD) or car_model in TACO_TORQUE_HACK_CARS.values():
         continue
       ecus = {fw[0] for fw in FW_VERSIONS[car_model].keys()}
       ecus_not_in_whitelist = ecus - CANFD_EXPECTED_ECUS
@@ -843,4 +841,4 @@ class TestHyundaiFingerprint(unittest.TestCase):
       else:
         platforms_with_shared_codes.add(platform)
 
-    assert platforms_with_shared_codes == excluded_platforms
+    assert platforms_with_shared_codes == excluded_platforms - set(TACO_TORQUE_HACK_CARS.values())

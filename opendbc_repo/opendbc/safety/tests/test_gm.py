@@ -276,40 +276,14 @@ class TestGmIgnition(common.CanIgnitionSafetyTest):
 
 
 # OPGM variables
-class GmInterceptorBase(common.CarSafetyTest):
+class GmInterceptorBase(common.GasInterceptorBase):
   # A press is the average of the pedal's two sensors over 550, so with one sensor at 0 the other has to pass 1101
   GAS_PRESSED_THRESHOLD = 1101
 
-  MAX_GAS_COMMAND: int
-  MAX_GAS_COMMAND2: int
-
   MAX_PEDAL: float
 
-  def _check_gas_command(self, regen=False):
-    no_gas = (b"\x00\x00\x00\x00\x00\x00", b"\x00\x00\x00\x00\xff\xff")
-    gas_bits = [(1 << bit).to_bytes(4, "little") + b"\x00\x00" for bit in range(32)]
-
-    for brake, controls_allowed, gas in itertools.product((False, True), repeat=3):
-      self._rx(self._user_brake_msg(brake))
-      self._rx(self._user_gas_msg((self.GAS_PRESSED_THRESHOLD + 1) * gas))
-      self.safety.set_controls_allowed(controls_allowed)
-
-      for data in no_gas:
-        self.assertTrue(self._tx(common.make_msg(0, 0x200, 6, data)), (brake, controls_allowed, gas, regen, data))
-
-      allowed = not brake and controls_allowed and not gas and not regen
-      for data in gas_bits:
-        within_limits = int.from_bytes(data[:2]) <= self.MAX_GAS_COMMAND and int.from_bytes(data[2:4]) <= self.MAX_GAS_COMMAND2
-        self.assertEqual(allowed and within_limits, self._tx(common.make_msg(0, 0x200, 6, data)), (brake, controls_allowed, gas, regen, data))
-
-  def _gas_sensor_msg(self, gas, gas2):
-    return self.packer.make_can_msg_safety("GAS_SENSOR", 0, {"INTERCEPTOR_GAS": gas, "INTERCEPTOR_GAS2": gas2})
-
-  def _user_gas_msg(self, gas):
-    return self._gas_sensor_msg(gas, 0)
-
-  def test_gas_command(self):
-    self._check_gas_command()
+  def _car_gas_msg(self, gas):
+    return self.packer.make_can_msg_safety("AcceleratorPedal2", 0, {"AcceleratorPedal2": gas})
 
   def test_gas_command_limits(self):
     self.safety.set_controls_allowed(True)
@@ -322,38 +296,6 @@ class GmInterceptorBase(common.CarSafetyTest):
                                                (0, self.MAX_GAS_COMMAND2 + 1, False)):
       data = gas_command.to_bytes(2) + gas_command2.to_bytes(2) + b"\x00\x00"
       self.assertEqual(allowed, self._tx(common.make_msg(0, 0x200, 6, data)), (gas_command, gas_command2))
-
-  def test_gas_pressed_second_sensor_bits(self):
-    self._test_signal_bits(lambda gas: self._gas_sensor_msg(0, gas), self.safety.get_gas_pressed_prev, self.GAS_PRESSED_THRESHOLD)
-
-  def test_gas_sensor_average(self):
-    for gas, gas2, pressed in ((550, 550, False), (550, 551, False), (550, 552, True), (552, 550, True), (0xFFFF, 0xFFFF, True)):
-      self._rx(self._gas_sensor_msg(gas, gas2))
-
-      self.assertEqual(pressed, self.safety.get_gas_pressed_prev(), (gas, gas2))
-
-  def test_gas_sensor_checks(self):
-    # Stock's checksum and counter tests also pass with a message's checks switched off
-    bad_checksum = self._user_gas_msg(0)
-    bad_checksum[0].data[5] ^= 0xFF
-
-    self.assertFalse(self._rx(bad_checksum))
-
-    repeated = self._user_gas_msg(0)
-
-    for _ in range(common.MAX_WRONG_COUNTERS + 1):
-      valid = self._rx(repeated)
-
-    self.assertFalse(valid)
-
-  def test_gas_source(self):
-    for pressed in (False, True):
-      self._rx(self._user_gas_msg((self.GAS_PRESSED_THRESHOLD + 1) * pressed))
-
-      for car_gas in range(2):
-        self._rx(self.packer.make_can_msg_safety("AcceleratorPedal2", 0, {"AcceleratorPedal2": car_gas}))
-
-        self.assertEqual(pressed, self.safety.get_gas_pressed_prev(), car_gas)
 
 
 class GmInterceptorEVBase(GmInterceptorBase):
