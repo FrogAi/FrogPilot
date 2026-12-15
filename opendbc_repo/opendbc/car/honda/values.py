@@ -130,6 +130,7 @@ class HondaFlags(IntFlag):
 
   # FrogPilot variables
   HAS_PEDAL = 8192
+  NIDEC_BRAKE_TUNE = 65536
 
 
 # Car button codes

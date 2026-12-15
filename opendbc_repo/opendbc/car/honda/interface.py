@@ -255,6 +255,10 @@ class CarInterface(CarInterfaceBase):
 
       ret.carFingerprint = MODIFIED_CARS[candidate]
 
+    # Releases leave it off, since no drive shows FrogPilot braking firmly on one of these
+    if candidate in (CAR.HONDA_CIVIC, CAR.HONDA_CRV, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE) and not is_release:
+      ret.flags |= HondaFlags.NIDEC_BRAKE_TUNE.value
+
     return ret
 
   @staticmethod
