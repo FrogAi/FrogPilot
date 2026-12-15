@@ -110,6 +110,9 @@ def pedal_car():
   car.CI.CC.frame = START_FRAME
 
   # FrogPilot variables
+  # With no value set they read as far past full regen
+  car.set_signals("DriverTorqueRequest", DriverTorqueFloor=0, DriverTorqueRequest=0)
+  car.set_signals("MotorTorque", MotorTorque=0)
 
   return car
 
@@ -149,7 +152,7 @@ class GMCar:
 
     return frames
 
-  def control(self, accel=0., cancel=False, driver_monitoring_escalation=False, enabled=False, long_active=False, resume=False):
+  def control(self, accel=0., cancel=False, driver_monitoring_escalation=False, enabled=False, long_active=False, pitch=None, resume=False):
     CC = structs.CarControl()
     CC.cruiseControl.cancel = cancel
     CC.cruiseControl.resume = resume
@@ -160,6 +163,8 @@ class GMCar:
     CC.actuators.accel = accel
 
     # FrogPilot variables
+    if pitch is not None:
+      CC.orientationNED = [0., pitch, 0.]
 
     frame = self.CI.CC.frame
     self.actuators_output, sends = self.CI.apply(CC.as_reader(), self.nanos)
@@ -301,7 +306,7 @@ class TestGMCCLongButtons(OpenpilotTestCase):
 
     car.set_signals("ASCMSteeringButton", ACCButtons=CruiseButtons.UNPRESS)
 
-    assert car.press(24, -3.) == [(START_FRAME + 28, CruiseButtons.DECEL_SET)]
+    assert car.press(24, -3.) == [(START_FRAME + 24, CruiseButtons.DECEL_SET)]
 
   @parameterized.expand([(25., []), (26., [(START_FRAME, CruiseButtons.DECEL_SET)])])
   def test_forced_slowdown(self, set_speed, presses):
@@ -322,30 +327,6 @@ class TestGMCCLongButtons(OpenpilotTestCase):
     car.set_cruise(60., 60.)
 
     assert not button_presses(car.run(8, accel=-1., enabled=True))
-
-  @parameterized.expand([
-    (-1., 56.99, CruiseButtons.DECEL_SET, 24),
-    (-1., 57.01, CruiseButtons.DECEL_SET, 48),
-    (-1., 60., CruiseButtons.DECEL_SET, 48),
-    (-3., 60., CruiseButtons.DECEL_SET, 24),
-    (1., 60., CruiseButtons.RES_ACCEL, 48),
-    (1., 63.01, CruiseButtons.RES_ACCEL, 24),
-  ])
-  def test_press_period(self, accel, speed, button, period):
-    car = cc_long_car()
-    car.set_cruise(speed, 60.)
-
-    assert car.press(52, accel)[:2] == [(START_FRAME, button), (START_FRAME + period, button)]
-
-  @parameterized.expand([
-    (-0.3, 39.5, 40., [(START_FRAME, CruiseButtons.DECEL_SET), (START_FRAME + 96, CruiseButtons.DECEL_SET)]),
-    (0.3, 100., 100., [(START_FRAME, CruiseButtons.RES_ACCEL), (START_FRAME + 96, CruiseButtons.RES_ACCEL)]),
-  ])
-  def test_press_period_kph(self, accel, speed, set_speed, presses):
-    car = cc_long_car()
-    car.set_cruise_kph(speed, set_speed)
-
-    assert car.press(100, accel)[:2] == presses
 
   def test_repeat_cancel(self):
     car = cc_long_car()
@@ -613,32 +594,6 @@ class TestGMPedal(OpenpilotTestCase):
     assert not car.read().gasPressed
 
     assert not sent_to(car.run(8, accel=1., enabled=True, long_active=True), PEDAL_COMMAND_ADDRESS)
-
-  # OPGM's pedal: what holds each speed plus 0.6 for each m/s^2, held between no gas and 65%
-  @parameterized.expand([
-    (-4., 25., 0.),
-    (-0.3, 6., 0.06),
-    (0., 0., 0.1),
-    (0., 4., 0.19667),
-    (0., 35., 0.24),
-    (0.5, 1.5, 0.4375),
-    (0.68, 20., 0.648),
-    (1., 10., 0.65),
-  ])
-  def test_command(self, accel, speed, pedal):
-    car = pedal_car()
-    car.v_ego = speed
-
-    (message,) = sent_to(car.run(1, accel=accel, enabled=True, long_active=True), PEDAL_COMMAND_ADDRESS)
-
-    command = decode(message)
-    if pedal > 0.:
-      self.assertAlmostEqual(command["GAS_COMMAND"], pedal * 255., delta=0.07)
-      self.assertAlmostEqual(command["GAS_COMMAND2"], pedal * 255., delta=0.13)
-    else:
-      assert not any(message[2][:4])
-
-    assert command["ENABLE"] == (pedal > 0.)
 
   @parameterized.expand([(551, False), (552, True)])
   def test_gas_pressed(self, gas2, pressed):

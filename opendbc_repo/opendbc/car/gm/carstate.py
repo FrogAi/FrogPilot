@@ -6,6 +6,8 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
 from opendbc.car.gm.values import CAR, CC_ONLY_CAR, DBC, DISTANCE_MENU_CAR, AccState, CruiseButtons, STEER_THRESHOLD, SDGM_CAR, ALT_ACCS, ASCM_INT, GMFlags
 
+from openpilot.frogpilot.car.tunes import frogpilot_gm_tune
+
 ButtonType = structs.CarState.ButtonEvent.Type
 TransmissionType = structs.CarParams.TransmissionType
 NetworkLocation = structs.CarParams.NetworkLocation
@@ -199,6 +201,10 @@ class CarState(CarStateBase):
       self.single_pedal_mode = pt_cp.vl["EVDriveMode"]["SinglePedalModeActive"] == 1
 
       # FrogPilot variables
+      self.motor_accel = pt_cp.vl["MotorTorque"]["MotorTorque"] * frogpilot_gm_tune.MOTOR_ACCEL_PER_COUNT
+      self.motor_accel_floor = pt_cp.vl["DriverTorqueRequest"]["DriverTorqueFloor"] * frogpilot_gm_tune.MOTOR_ACCEL_PER_COUNT
+      self.motor_accel_request = pt_cp.vl["DriverTorqueRequest"]["DriverTorqueRequest"] * frogpilot_gm_tune.MOTOR_ACCEL_PER_COUNT
+      self.pedal_position = pt_cp.vl["AcceleratorPedal2"]["AcceleratorPedal2"] / 254
 
     return ret
 

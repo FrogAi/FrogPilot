@@ -94,7 +94,7 @@ class TestGMPlannerFCW(OpenpilotTestCase):
   def test_braking_limit(self, candidate, alpha_long, pedal, hardest):
     plans = approach(gm_params(candidate, alpha_long, pedal=pedal), STEADY_LEAD_SPEED)
 
-    self.assertAlmostEqual(min(accel for _, _, accel, _ in plans), hardest, delta=0.05)
+    self.assertAlmostEqual(min(accel for fcw, _, accel, _ in plans if not fcw), hardest, delta=0.05)
 
   # openpilot turns on with the plan it made while off
   @parameterized.expand([(False, True), (True, False)])
@@ -109,7 +109,7 @@ class TestGMPlannerFCW(OpenpilotTestCase):
 
     assert any(fcw for fcw, *_ in plans)
 
-  @parameterized.expand([(False, -0.9), (True, -2.)])
+  @parameterized.expand([(False, -0.9), (True, -3.)])
   def test_model_plan(self, pedal, expected_accel):
     (plan,) = approach(gm_params(CAR.CHEVROLET_BOLT_CC, alpha_long=True, pedal=pedal), STEADY_LEAD_SPEED, frames=1, model_accel=-3., model_stop=True)
 

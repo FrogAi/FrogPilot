@@ -4,8 +4,10 @@ from opendbc.car import Bus, create_gas_interceptor_command, DT_CTRL, structs
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.gm import gmcan
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.gm.values import CC_ONLY_CAR, DBC, GENTLE_CRUISE_CAR, PEDAL_MAX, CanBus, CarControllerParams, CruiseButtons, GMFlags
+from opendbc.car.gm.values import CC_ONLY_CAR, DBC, GENTLE_CRUISE_CAR, CanBus, CarControllerParams, CruiseButtons, GMFlags
 from opendbc.car.interfaces import CarControllerBase
+
+from openpilot.frogpilot.car.tunes import frogpilot_gm_tune
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
 NetworkLocation = structs.CarParams.NetworkLocation
@@ -22,15 +24,6 @@ GAS_CANCEL_ACCEL = -0.25      # m/s^2, simulated: 0.15 and 0.2 cancel more often
 
 CANCEL_INTERVAL = 0.04    # s, comma's shortest wait before CANCEL
 SET_SPEED_INTERVAL = 0.2  # s, OPGM's shortest wait between presses of SET or RES
-
-# OPGM's: a set speed that trails the car's by more than this is pressed as fast as SET_SPEED_INTERVAL allows, and a nearer one once for each unit of
-# speed asked for
-SET_SPEED_CATCH_UP = 3  # mph or km/h
-
-# OPGM's pedal: what holds the speed, plus PEDAL_PER_ACCEL for each m/s^2 asked for
-PEDAL_HOLD_BP = [0., 3., 6., 30.]  # m/s
-PEDAL_HOLD_V = [0.1, 0.175, 0.24, 0.24]
-PEDAL_PER_ACCEL = 0.6
 
 STANDSTILL_PEDAL = 18 / 255  # OPGM's tap that has the car's own cruise let go of a stop
 
@@ -61,6 +54,7 @@ class CarController(CarControllerBase):
     self.was_engaged = False
 
     # FrogPilot variables
+    self.pedal_controller = frogpilot_gm_tune.FrogPilotPedalController(self.CP.longitudinalActuatorDelay)
 
   def update(self, CC, CS, now_nanos, frogpilot_toggles):
     actuators = CC.actuators
@@ -152,6 +146,8 @@ class CarController(CarControllerBase):
                                                             hud_v_cruise * CV.MS_TO_KPH, hud_control, send_fcw))
 
       # FrogPilot variables
+      if self.frame % 4 == 0 and self.CP.flags & GMFlags.PEDAL_LONG:
+        self.pedal_controller.update_load(CC, CS)
 
       # OPGM variables
       if self.frame % 4 == 0:
@@ -162,10 +158,11 @@ class CarController(CarControllerBase):
           # The panda blocks gas in both, and a pedal that gets no commands holds its last one, then faults
           if CC.longActive and not CS.fp_ret.pedalFaulted and not CS.out.brakePressed and not CS.out.regenBraking and self.CP.flags & GMFlags.PEDAL_LONG:
             # FrogPilot variables
-            pedal_hold = np.interp(CS.out.vEgo, PEDAL_HOLD_BP, PEDAL_HOLD_V)
-            pedal_gas = float(np.clip(pedal_hold + actuators.accel * PEDAL_PER_ACCEL, 0., PEDAL_MAX))
+            pedal_gas = self.pedal_controller.update(CC, CS)
           elif not CS.fp_ret.pedalFaulted and taps_pedal_at_stop(self.CP, CC, CS.out):
             pedal_gas = STANDSTILL_PEDAL
+          else:
+            self.pedal_controller.reset()
 
           can_sends.append(create_gas_interceptor_command(self.packer_pt, pedal_gas, self.frame // 4))
 
@@ -190,7 +187,6 @@ class CarController(CarControllerBase):
           floor = round(self.CP.minEnableSpeed * ms_to_cruise_unit)
           set_speed = round(CS.out.cruiseState.speed * ms_to_cruise_unit)
 
-          accel = actuators.accel * ms_to_cruise_unit
           speed = CS.out.vEgo * ms_to_cruise_unit
           time_since_press = (self.frame - self.last_button_frame) * DT_CTRL
 
@@ -207,14 +203,9 @@ class CarController(CarControllerBase):
 
           if at_floor and hands_back_to_slow(self.CP, CC) and time_since_press > CANCEL_INTERVAL:
             button = CruiseButtons.CANCEL
-          elif time_since_press > SET_SPEED_INTERVAL:
+          elif time_since_press >= SET_SPEED_INTERVAL:
             # FrogPilot variables
-            if accel > 0 and (set_speed < speed - SET_SPEED_CATCH_UP or time_since_press > 1 / accel):
-              button = CruiseButtons.RES_ACCEL
-            elif accel < 0 and set_speed > lowest_set_speed and (set_speed > speed + SET_SPEED_CATCH_UP or time_since_press > -1 / accel):
-              button = CruiseButtons.DECEL_SET
-            elif accel < 0 and set_speed < lowest_set_speed:
-              button = CruiseButtons.RES_ACCEL
+            button = frogpilot_gm_tune.get_cruise_button(actuators.accel, speed, set_speed, lowest_set_speed, ms_to_cruise_unit)
 
           if button is not None:
             self.last_button_frame = self.frame

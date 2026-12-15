@@ -159,6 +159,14 @@ class LongitudinalPlanner:
     self.v_desired_filter.x = self.v_desired_filter.x + self.dt * (self.output_a_target + a_prev) / 2.0
 
     # FrogPilot variables
+    if self.fcw and self.pedal_long:
+      # About to hit the car ahead, so use all the regen there is
+      self.requested_a_target = ACCEL_MIN
+    elif self.pedal_long:
+      # Some Bolts slow harder than the plan counts on, so ask for as much as the driving model does
+      self.requested_a_target = np.clip(output_a_target, ACCEL_MIN, ACCEL_MAX)
+    else:
+      self.requested_a_target = self.output_a_target
 
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')
@@ -178,7 +186,7 @@ class LongitudinalPlanner:
     longitudinalPlan.longitudinalPlanSource = self.mpc.source
     longitudinalPlan.fcw = self.fcw
 
-    longitudinalPlan.aTarget = float(self.output_a_target)
+    longitudinalPlan.aTarget = float(self.requested_a_target)
     longitudinalPlan.shouldStop = bool(self.output_should_stop)
     longitudinalPlan.allowBrake = True
 

@@ -11,6 +11,8 @@ from opendbc.car.gm.values import CAR, CC_LONG_CAR, CC_ONLY_CAR, MODIFIED_CARS, 
                                   EV_CAR, CAMERA_ACC_CAR, SDGM_CAR, ALT_ACCS, ASCM_INT, CanBus, GMFlags, GMSafetyFlags
 from opendbc.car.interfaces import CarInterfaceBase, TorqueFromLateralAccelCallbackType, LateralAccelFromTorqueCallbackType
 
+from openpilot.frogpilot.car.tunes import frogpilot_gm_tune
+
 TransmissionType = structs.CarParams.TransmissionType
 NetworkLocation = structs.CarParams.NetworkLocation
 
@@ -272,7 +274,7 @@ class CarInterface(CarInterfaceBase):
         ret.flags |= GMFlags.CC_LONG.value
 
         ret.longitudinalTuning.kiBP = [0.]
-        ret.longitudinalTuning.kiV = [0.1]
+        ret.longitudinalTuning.kiV = frogpilot_gm_tune.CRUISE_KI_V
       else:
         ret.safetyConfigs[0].safetyParam &= ~GMSafetyFlags.HW_CAM_LONG.value
 
@@ -287,8 +289,8 @@ class CarInterface(CarInterfaceBase):
 
         ret.flags |= GMFlags.PEDAL_LONG.value
 
-        ret.longitudinalTuning.kiBP = [0., 3., 6., 35.]
-        ret.longitudinalTuning.kiV = [0.125, 0.175, 0.225, 0.33]
+        ret.longitudinalTuning.kiBP = [0.]
+        ret.longitudinalTuning.kiV = [0.]
 
       if candidate == CAR.CHEVROLET_VOLT:
         # openpilot sends the Volt's own ACC commands through the camera harness, under the ASCM Volt's gas, regen, and brake limits
