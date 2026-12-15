@@ -1,0 +1,51 @@
+name: Update FrogPilot Branch
+run-name: Check scheduled FrogPilot release
+
+on:
+  schedule:
+    - cron: "30 7-18 * * *"
+      timezone: America/New_York
+  workflow_dispatch:
+
+jobs:
+  update:
+    if: github.repository == 'FrogAi/FrogPilot'
+    runs-on: ubuntu-latest
+
+    env:
+      BRANCH_PREVIOUS: ${{ vars.BRANCH_PREVIOUS }}
+      BRANCH_RELEASE: ${{ vars.BRANCH_RELEASE }}
+      BRANCH_STAGING: ${{ vars.BRANCH_STAGING }}
+      TZ: America/New_York
+
+    steps:
+      - name: Release the beta
+        run: |
+          git init
+          git remote add origin "https://x-access-token:${{ secrets.PERSONAL_ACCESS_TOKEN }}@github.com/$GITHUB_REPOSITORY"
+
+          scheduled=$(git ls-remote --tags origin "release-on-*")
+          read -r tag_commit tag <<< "$scheduled"
+          day=${tag#refs/tags/release-on-}
+
+          if [[ -z "$day" || "$day" > "$(date +%F)" ]]; then
+            exit 0
+          fi
+
+          git fetch --depth=2 origin "$BRANCH_PREVIOUS" "$BRANCH_RELEASE" "$BRANCH_STAGING"
+
+          if git diff --quiet "origin/$BRANCH_RELEASE" "origin/$BRANCH_STAGING"; then
+            git push origin ":$tag"
+            exit 0
+          fi
+
+          git config user.email "${{ vars.GIT_EMAIL }}"
+          git config user.name "${{ vars.GIT_NAME }}"
+
+          # Noon UTC falls on that day in nearly every time zone, and devices show it in their own
+          export GIT_AUTHOR_DATE="${day}T12:00:00Z"
+          export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"
+          build=$(git commit-tree -m "${{ vars.COMPILE_COMMIT }}" -p "origin/$BRANCH_STAGING^" "origin/$BRANCH_STAGING^{tree}")
+
+          git push --atomic --force-with-lease --force-with-lease="$tag:$tag_commit" origin \
+            "origin/$BRANCH_RELEASE:refs/heads/$BRANCH_PREVIOUS" "$build:refs/heads/$BRANCH_RELEASE" "$build:refs/heads/$BRANCH_STAGING" ":$tag"

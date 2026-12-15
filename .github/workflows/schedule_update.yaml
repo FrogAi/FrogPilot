@@ -1,0 +1,32 @@
+name: Schedule FrogPilot Update
+run-name: Schedule FrogPilot update for ${{ inputs.day }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: Day the beta goes out, as YYYY-MM-DD
+        required: true
+        type: string
+
+jobs:
+  schedule:
+    if: github.repository == 'FrogAi/FrogPilot'
+    runs-on: ubuntu-latest
+
+    env:
+      DAY: ${{ inputs.day }}
+      TZ: America/New_York
+
+    steps:
+      - name: Refuse a day that isn't real or is in the past
+        run: |
+          [ "$(date --date="$DAY" +%F)" = "$DAY" ]
+          [[ ! "$DAY" < "$(date +%F)" ]]
+
+      - name: Keep the day as a tag
+        run: |
+          git clone --bare --depth=1 --no-tags "https://x-access-token:${{ secrets.PERSONAL_ACCESS_TOKEN }}@github.com/$GITHUB_REPOSITORY" .
+
+          git tag "release-on-$DAY"
+          git push --force --prune origin "refs/tags/release-on-*:refs/tags/release-on-*"

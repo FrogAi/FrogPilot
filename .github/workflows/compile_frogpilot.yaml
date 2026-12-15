@@ -1,0 +1,126 @@
+name: Compile FrogPilot
+run-name: >-
+  Compile ${{ inputs.publish_custom_branch ||
+    inputs.publish_frogpilot && vars.BRANCH_RELEASE ||
+    inputs.publish_staging && vars.BRANCH_STAGING ||
+    inputs.publish_testing && vars.BRANCH_TESTING ||
+    github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        default: c3
+        description: Device to compile on
+        options:
+          - c3
+          - c3x
+        type: choice
+      publish_frogpilot:
+        description: Push to FrogPilot
+        type: boolean
+      publish_staging:
+        description: Push to FrogPilot-Staging
+        type: boolean
+      publish_testing:
+        description: Push to FrogPilot-Testing
+        type: boolean
+      publish_custom_branch:
+        description: Custom target branch
+        type: string
+
+jobs:
+  compile:
+    runs-on: ${{ inputs.device }}
+
+    steps:
+      - name: Refuse a source branch
+        run: |
+          [[ "$GITHUB_REF_NAME" != FrogPilot-Development* ]]
+
+      - name: Lift the runner's memory limit
+        run: |
+          # AGNOS holds each background service to 128 MB and all of them together to 512 MB. This lasts until the device restarts
+          echo max | sudo tee "/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)/memory.max" /sys/fs/cgroup/system.slice/memory.max
+
+      - name: Check out the branch
+        run: |
+          git clone --branch "$GITHUB_REF_NAME" --depth=1 "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/openpilot"
+
+      - name: Refuse a device on another AGNOS version
+        run: |
+          source "$RUNNER_TEMP/openpilot/launch_env.sh"
+          [ "$(< /VERSION)" = "$AGNOS_VERSION" ]
+
+      - name: Refuse a device that isn't parked
+        run: |
+          [ "$(< /data/params/d/IsOffroad)" = 1 ]
+
+      - name: Stop openpilot
+        run: sudo systemctl stop comma
+
+      - name: Build
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir home
+
+          # openpilot turns the fast cores off while a parked device's screen is dark
+          echo 1 | sudo tee /sys/devices/system/cpu/cpu[4-7]/online
+
+          # Cancelling a run only signals this shell, so the build gets a process group to stop
+          set -m
+          trap 'sudo kill -- -$!' INT TERM
+
+          # tinygrad writes its cache to the home folder
+          sudo unshare --mount bash -ec '
+            mount --bind home ~comma
+            mount --bind openpilot /data/openpilot
+            sudo --user=comma bash -lc "
+              cd /data/openpilot &&
+              bash -n launch_chffrplus.sh &&
+              scons --cache-disable &&
+              PYTHONPATH=.:msgq_repo:opendbc_repo:rednose_repo:teleoprtc_repo:tinygrad_repo openpilot/frogpilot/tools/release/frogpilot_check_build.py
+            "
+          ' &
+          wait $!
+
+      - name: Start openpilot
+        if: always()
+        run: sudo systemctl start comma
+
+      - name: Finish the build
+        working-directory: ${{ runner.temp }}/openpilot
+        run: openpilot/frogpilot/tools/release/frogpilot_finish_build.sh
+
+      - name: Push the build
+        working-directory: ${{ runner.temp }}/openpilot
+        run: |
+          git config user.email "${{ vars.GIT_EMAIL }}"
+          git config user.name "${{ vars.GIT_NAME }}"
+
+          git add --force .
+          git commit --message "${{ vars.COMPILE_COMMIT }}"
+          git push "https://x-access-token:${{ secrets.PERSONAL_ACCESS_TOKEN }}@github.com/$GITHUB_REPOSITORY" HEAD
+
+  publish:
+    if: inputs.publish_custom_branch || inputs.publish_frogpilot || inputs.publish_staging || inputs.publish_testing
+    needs: compile
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get the build
+        run: |
+          git clone --bare --branch "$GITHUB_REF_NAME" --single-branch "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" .
+
+      - name: Publish the build
+        env:
+          CUSTOM_BRANCH: ${{ inputs.publish_custom_branch }}
+          PUBLIC_REPO: ${{ vars.PUBLIC_REPO }}
+        run: |
+          targets=()
+          [[ -n "$CUSTOM_BRANCH" ]] && targets+=("HEAD:refs/heads/$CUSTOM_BRANCH")
+          ${{ inputs.publish_frogpilot }} && targets+=("HEAD:refs/heads/${{ vars.BRANCH_RELEASE }}")
+          ${{ inputs.publish_staging }} && targets+=("HEAD:refs/heads/${{ vars.BRANCH_STAGING }}")
+          ${{ inputs.publish_testing }} && targets+=("HEAD:refs/heads/${{ vars.BRANCH_TESTING }}")
+
+          git push --atomic --force "https://x-access-token:${{ secrets.PERSONAL_ACCESS_TOKEN }}@${PUBLIC_REPO#https://}" "${targets[@]}"

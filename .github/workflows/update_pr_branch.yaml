@@ -1,0 +1,59 @@
+name: Update PR Branch
+run-name: Update ${{ vars.BRANCH_PR_TARGET }}
+
+on:
+  push:
+    branches:
+      - FrogPilot-Testing
+  workflow_dispatch:
+
+concurrency: update-pr-branch
+
+jobs:
+  update:
+    if: github.repository == 'FrogAi/FrogPilot'
+    runs-on: ubuntu-latest
+
+    env:
+      BRANCH_PR_TARGET: ${{ vars.BRANCH_PR_TARGET }}
+      BRANCH_TESTING: ${{ vars.BRANCH_TESTING }}
+      TZ: America/New_York
+
+    steps:
+      - name: Get the branches
+        run: |
+          git init
+          git remote add origin "https://x-access-token:${{ secrets.PERSONAL_ACCESS_TOKEN }}@github.com/$GITHUB_REPOSITORY"
+          git fetch --depth=2 origin "$BRANCH_PR_TARGET" "$BRANCH_TESTING"
+
+      - name: Refuse a branch without a build on top
+        run: |
+          [ "$(git log --format=%s --max-count=1 "origin/$BRANCH_TESTING")" = "${{ vars.COMPILE_COMMIT }}" ]
+
+      - name: Add the new source
+        run: |
+          if git diff --quiet "origin/$BRANCH_PR_TARGET" "origin/$BRANCH_TESTING^"; then
+            exit 0
+          fi
+
+          case $(date +%-d) in
+            1 | 21 | 31) suffix=st ;;
+            2 | 22) suffix=nd ;;
+            3 | 23) suffix=rd ;;
+            *) suffix=th ;;
+          esac
+
+          message=$(date "+%B %-d$suffix, %Y Update")
+
+          # A second update on one day takes the first one's place
+          if [ "$(git log --format=%s --max-count=1 "origin/$BRANCH_PR_TARGET")" = "$message" ]; then
+            parent="origin/$BRANCH_PR_TARGET^"
+          else
+            parent="origin/$BRANCH_PR_TARGET"
+          fi
+
+          git config user.email "${{ vars.GIT_EMAIL }}"
+          git config user.name "${{ vars.GIT_NAME }}"
+
+          update=$(git commit-tree -m "$message" -p "$parent" "origin/$BRANCH_TESTING^^{tree}")
+          git push --force-with-lease origin "$update:refs/heads/$BRANCH_PR_TARGET"
