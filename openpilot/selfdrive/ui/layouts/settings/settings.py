@@ -8,18 +8,19 @@ from openpilot.selfdrive.ui.layouts.settings.firehose import FirehoseLayout
 from openpilot.selfdrive.ui.layouts.settings.software import SoftwareLayout
 from openpilot.selfdrive.ui.layouts.settings.toggles import TogglesLayout
 from openpilot.selfdrive.ui.ui_state import ui_state
-from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos
+from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.wifi_manager import WifiManager
 from openpilot.system.ui.widgets import Widget
+from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.widgets.network import NetworkUI
 
 from openpilot.frogpilot.selfdrive.ui.layouts.settings.frogpilot_layout import FrogPilotLayout
 
 # Constants
 SIDEBAR_WIDTH = 500
-CLOSE_BTN_SIZE = 200
+CLOSE_BTN_SIZE = rl.Vector2(300, 125)
 CLOSE_ICON_SIZE = 70
 NAV_BTN_HEIGHT = 110
 PANEL_MARGIN = 50
@@ -28,7 +29,7 @@ PANEL_MARGIN = 50
 SIDEBAR_COLOR = rl.BLACK
 PANEL_COLOR = rl.Color(41, 41, 41, 255)
 CLOSE_BTN_COLOR = rl.Color(41, 41, 41, 255)
-CLOSE_BTN_PRESSED = rl.Color(59, 59, 59, 255)
+CLOSE_BTN_PRESSED = rl.Color(173, 173, 173, 255)
 TEXT_NORMAL = rl.Color(128, 128, 128, 255)
 TEXT_SELECTED = rl.WHITE
 
@@ -101,29 +102,13 @@ class SettingsLayout(Widget):
 
     # Close button
     close_btn_rect = rl.Rectangle(
-      rect.x + (rect.width - CLOSE_BTN_SIZE) / 2, rect.y + 60, CLOSE_BTN_SIZE, CLOSE_BTN_SIZE
+      rect.x + rect.width - 100 - CLOSE_BTN_SIZE.x, rect.y + 60, CLOSE_BTN_SIZE.x, CLOSE_BTN_SIZE.y
     )
 
     pressed = (rl.is_mouse_button_down(rl.MouseButton.MOUSE_BUTTON_LEFT) and
                rl.check_collision_point_rec(rl.get_mouse_position(), close_btn_rect))
     close_color = CLOSE_BTN_PRESSED if pressed else CLOSE_BTN_COLOR
-    rl.draw_rectangle_rounded(close_btn_rect, 1.0, 20, close_color)
-
-    icon_color = rl.Color(255, 255, 255, 255) if not pressed else rl.Color(220, 220, 220, 255)
-    icon_dest = rl.Rectangle(
-      close_btn_rect.x + (close_btn_rect.width - self._close_icon.width) / 2,
-      close_btn_rect.y + (close_btn_rect.height - self._close_icon.height) / 2,
-      self._close_icon.width,
-      self._close_icon.height,
-    )
-    rl.draw_texture_pro(
-      self._close_icon,
-      rl.Rectangle(0, 0, self._close_icon.width, self._close_icon.height),
-      icon_dest,
-      rl.Vector2(0, 0),
-      0,
-      icon_color,
-    )
+    rl.draw_rectangle_rounded(close_btn_rect, 0.4, 20, close_color)
 
     # Store close button rect for click detection
     self._close_btn_rect = close_btn_rect
@@ -161,6 +146,7 @@ class SettingsLayout(Widget):
       y += button_height
 
     # FrogPilot variables
+    gui_label(close_btn_rect, tr("← Back"), 50, rl.WHITE, FontWeight.MEDIUM, TextAlignment.CENTER)
 
   def _draw_current_panel(self, rect: rl.Rectangle):
     rl.draw_rectangle_rounded(
