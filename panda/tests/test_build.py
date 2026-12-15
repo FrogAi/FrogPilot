@@ -63,6 +63,8 @@ class TestBuild(unittest.TestCase):
       for fn in ("panda_h7/main.bin", "bootstub.panda_h7.bin"):
         assert not any(word(k) in self._read(release, fn) for k in OPT_KEYS), (release, fn)
 
+  # FrogPilot variables
+
 
 if __name__ == "__main__":
   unittest.main()

@@ -10,6 +10,7 @@
 #define SPI_BUF_SIZE 4096
 
 
+// FrogPilot variables
 class PandaSpiHandle {
 public:
   std::string hw_serial;
@@ -50,3 +51,5 @@ private:
   spi_header header;
   uint32_t xfer_count = 0;
 };
+
+// FrogPilot variables

@@ -87,6 +87,7 @@ class TestChryslerFingerprint(unittest.TestCase):
             continue
 
           with self.subTest(platform=platform, other=other, ecu=ecu):
+            # FrogPilot variables
             assert match_fw_to_car_fuzzy(live_fw | {ecu[1:]: {other_versions[0]}}, "", FW_VERSIONS) == set()
 
   def test_unlisted_platform(self):

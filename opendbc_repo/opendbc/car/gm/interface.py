@@ -148,6 +148,8 @@ class CarInterface(CarInterfaceBase):
     ret.dashcamOnly = candidate in {CAR.CADILLAC_ATS, CAR.HOLDEN_ASTRA, CAR.CHEVROLET_MALIBU, CAR.BUICK_REGAL} or \
                       (ret.networkLocation == NetworkLocation.gateway and ret.radarUnavailable)
 
+    # FrogPilot variables
+
     # Start with a baseline tuning for all GM vehicles. Override tuning as needed in each model section below.
     ret.lateralTuning.pid.kiBP, ret.lateralTuning.pid.kpBP = [[0.], [0.]]
     ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.2], [0.00]]
@@ -254,6 +256,9 @@ class CarInterface(CarInterfaceBase):
       if candidate == CAR.CHEVROLET_SUBURBAN_CC:
         ret.safetyConfigs[0].safetyParam |= GMSafetyFlags.NO_ACC_PCM_CRUISE.value
 
+      # FrogPilot variables
+
+      # OPGM variables
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
       if cc_long:
@@ -318,6 +323,8 @@ class CarInterface(CarInterfaceBase):
     if candidate in (CAR.CADILLAC_CT6_CC, CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CADILLAC_XT5_CC, CAR.CHEVROLET_MALIBU_CC, CAR.CHEVROLET_TRAILBLAZER_CC,
                      CAR.CHEVROLET_VOLT_ASCM, CAR.GMC_YUKON) and is_release:
       ret.dashcamOnly = True
+
+    # FrogPilot variables
 
     return ret
 

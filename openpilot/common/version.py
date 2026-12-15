@@ -13,6 +13,8 @@ from openpilot.common.git import get_commit, get_origin, get_branch, get_short_b
 RELEASE_BRANCHES = ['release-tizi-staging', 'release-mici-staging', 'release-tizi', 'release-mici', 'nightly', 'nightly-chestnut']
 TESTED_BRANCHES = RELEASE_BRANCHES + ['devel-staging', 'nightly-dev', 'nightly-chestnut-dev']
 
+# FrogPilot variables
+
 BUILD_METADATA_FILENAME = "build.json"
 
 training_version: str = "2"

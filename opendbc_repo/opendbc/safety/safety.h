@@ -345,6 +345,7 @@ static const safety_hook_config safety_hook_registry[] = {
   {SAFETY_CHRYSLER, &chrysler_hooks},
   {SAFETY_SUBARU, &subaru_hooks},
   {SAFETY_VOLKSWAGEN_MQB, &volkswagen_mqb_hooks},
+// FrogPilot variables
   {SAFETY_VOLKSWAGEN_MEB, &volkswagen_meb_hooks},
   {SAFETY_NISSAN, &nissan_hooks},
   {SAFETY_NOOUTPUT, &nooutput_hooks},
@@ -354,6 +355,7 @@ static const safety_hook_config safety_hook_registry[] = {
   {SAFETY_FORD, &ford_hooks},
   {SAFETY_RIVIAN, &rivian_hooks},
   {SAFETY_TESLA, &tesla_hooks},
+// FrogPilot variables
   {SAFETY_HYUNDAI_CANFD, &hyundai_canfd_hooks},
 #ifdef ALLOW_DEBUG
   {SAFETY_MG, &mg_hooks},

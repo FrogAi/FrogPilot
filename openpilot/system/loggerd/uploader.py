@@ -250,6 +250,9 @@ def main(exit_event: threading.Event | None = None) -> None:
     sm.update(0)
     offroad = params.get_bool("IsOffroad")
     network_type = sm['deviceState'].networkType if not force_wifi else NetworkType.wifi
+
+    # FrogPilot variables
+
     if network_type == NetworkType.none:
       if allow_sleep:
         time.sleep(60 if offroad else 5)

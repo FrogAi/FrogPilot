@@ -38,6 +38,8 @@ class CarController(CarControllerBase):
     if CP.flags & SubaruFlags.LKAS_ANGLE:
       self.VM = VehicleModel(get_safety_CP())
 
+    # FrogPilot variables
+
   def update_angle_steering(self, CC, CS):
     if (self.frame % self.p.STEER_STEP) != 0:
       return []
@@ -179,4 +181,7 @@ class CarController(CarControllerBase):
     new_actuators.torqueOutputCan = self.apply_torque_last
 
     self.frame += 1
+
+    # FrogPilot variables
+
     return new_actuators, can_sends

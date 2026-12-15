@@ -48,6 +48,8 @@ class AugmentedRoadView(CameraView):
     self.alert_renderer = AlertRenderer()
     self.driver_state_renderer = DriverStateRenderer()
 
+    # FrogPilot variables
+
   def _render(self, rect):
     # Only render when system is started to avoid invalid data access
     if not ui_state.started:
@@ -80,8 +82,14 @@ class AugmentedRoadView(CameraView):
 
     # Draw all UI overlays
     self.model_renderer.render(self._content_rect)
+
+    # FrogPilot variables
+
     self._hud_renderer.render(self._content_rect)
     self.alert_renderer.render(self._content_rect)
+
+    # FrogPilot variables
+
     self.driver_state_renderer.render(self._content_rect)
 
     # Custom UI extension point - add custom overlays here

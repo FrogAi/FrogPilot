@@ -69,6 +69,8 @@ CONFIG = [
   AmpConfig("Volume adjustment smoothing disabled", 0b1, 0x49, 6, 0b01000000),
 ]
 
+# FrogPilot variables
+
 class Amplifier:
   AMP_I2C_BUS = 0
   AMP_ADDRESS = 0x10
@@ -119,5 +121,7 @@ class Amplifier:
 
 
 if __name__ == "__main__":
+  # FrogPilot variables
+
   amp = Amplifier()
   amp.initialize_configuration()

@@ -24,6 +24,8 @@ class CarInterface(CarInterfaceBase):
 
   @staticmethod
   def _get_params(ret: structs.CarParams, candidate, fingerprint, car_fw, alpha_long, is_release, docs) -> structs.CarParams:
+    # FrogPilot variables
+
     ret.brand = "hyundai"
 
     if ret.flags & HyundaiFlags.CANFD:
@@ -207,6 +209,8 @@ class CarInterface(CarInterfaceBase):
     # Without HDA II, the other cars have the same firmware but take their steering angle in LFA_ALT, which openpilot only sends to the Santa Fe
     if ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING and not (ret.flags & (HyundaiFlags.CANFD_LKA_STEER_MSG_ALT | HyundaiFlags.CCNC)) and not docs:
       ret.dashcamOnly = True
+
+    # FrogPilot variables
 
     return ret
 

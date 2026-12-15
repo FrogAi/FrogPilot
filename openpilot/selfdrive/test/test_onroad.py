@@ -557,5 +557,8 @@ class TestChestnutDrive(OpenpilotTestCase):
           raise AssertionError(f"no modelV2 after {(now - start) / 60:.1f} minutes, exited: {exited}")
 
 
+# FrogPilot variables
+
+
 if __name__ == "__main__":
   unittest.main()

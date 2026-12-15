@@ -22,6 +22,7 @@ from openpilot.common.hardware.hw import Paths
 
 
 def manager_init() -> None:
+  # FrogPilot variables
   save_bootlog()
 
   build_metadata = get_build_metadata()
@@ -58,6 +59,8 @@ def manager_init() -> None:
   except PermissionError:
     print(f"WARNING: failed to make {Paths.shm_path()}")
 
+  # FrogPilot variables
+
   # set params
   serial = HARDWARE.get_serial()
   params.put("Version", build_metadata.openpilot.version, block=True)
@@ -92,6 +95,8 @@ def manager_init() -> None:
                        dirty=build_metadata.openpilot.is_dirty,
                        device=HARDWARE.get_device_type())
 
+  # FrogPilot variables
+
 def manager_cleanup() -> None:
   # send signals to kill all procs
   for p in managed_processes.values():
@@ -114,6 +119,8 @@ def manager_thread() -> None:
   ignore: list[str] = []
   if params.get("DongleId") in (None, UNREGISTERED_DONGLE_ID):
     ignore += ["manage_athenad", "uploader"]
+
+    # FrogPilot variables
   if os.getenv("NOBOARD") is not None:
     ignore.append("pandad")
   ignore += [x for x in os.getenv("BLOCK", "").split(",") if len(x) > 0]
@@ -196,12 +203,17 @@ def main() -> None:
   except Exception:
     traceback.print_exc()
     cloudlog.exception("crash")
+
+    # FrogPilot variables
   finally:
     manager_cleanup()
 
   params = Params()
   if params.get_bool("DoUninstall"):
     cloudlog.warning("uninstalling")
+
+    # FrogPilot variables
+
     HARDWARE.uninstall()
   elif params.get_bool("DoReboot"):
     cloudlog.warning("reboot")
@@ -221,6 +233,8 @@ if __name__ == "__main__":
   except Exception:
     add_file_handler(cloudlog)
     cloudlog.exception("Manager failed to start")
+
+    # FrogPilot variables
 
     try:
       managed_processes['ui'].stop()

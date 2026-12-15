@@ -19,6 +19,7 @@ PRESERVE_ATTR_NAME = 'user.preserve'
 PRESERVE_ATTR_VALUE = b'1'
 PRESERVE_COUNT = 5
 
+# FrogPilot variables
 
 def list_recording_dirs(root: str) -> tuple[list[str], set[str]]:
   dirs, preserved = [], set()
@@ -27,6 +28,8 @@ def list_recording_dirs(root: str) -> tuple[list[str], set[str]]:
       # loggerd sets this from its own process on userBookmark, so a cached value can be stale
       if getxattr_uncached(os.path.join(root, d), PRESERVE_ATTR_NAME) == PRESERVE_ATTR_VALUE:
         preserved.add(d)
+
+      # FrogPilot variables
       dirs.append(d)
     except FileNotFoundError:
       continue
@@ -67,6 +70,8 @@ def deleter_step() -> tuple[bool, str | None]:
 
   dirs, preserved_recordings = list_recording_dirs(Paths.log_root())
   preserved_dirs = get_preserved_segments(dirs, preserved_recordings)
+
+  # FrogPilot variables
 
   def delete_priority(d: str) -> int:
     if d in preserved_dirs:

@@ -6,6 +6,7 @@ import numpy as np
 import openpilot.cereal.messaging as messaging
 from msgq.visionipc import VisionIpcServer
 from openpilot.cereal.visionipc import VisionStreamType
+from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.navigation.helpers import latest_gps_source

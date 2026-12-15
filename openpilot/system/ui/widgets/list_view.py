@@ -271,6 +271,8 @@ class MultipleButtonAction(ItemAction):
 
 
 class ListItem[A: ItemAction | None](Widget):
+  # FrogPilot variables
+
   def __init__(self, title: str | Callable[[], str] = "", icon: str | None = None, description: str | Callable[[], str] | None = None,
                description_visible: bool = False, callback: Callable | None = None, *, action_item: A):
     super().__init__()

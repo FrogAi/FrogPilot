@@ -46,7 +46,11 @@ class CarControllerParams:
   STEER_DELTA_DOWN = 3
   STEER_GLOBAL_MIN_SPEED = 3 * CV.MPH_TO_MS
 
+  # FrogPilot variables
+
   def __init__(self, CP):
+    # FrogPilot variables
+
     if CP.carFingerprint in (CAR.HONDA_CRV, CAR.HONDA_CRV_EU, CAR.HONDA_CRV_SA, CAR.ACURA_RDX):
       self.STEER_MAX = 1000  # TODO: determine if there is a dead zone at the top end
     elif CP.carFingerprint in (CAR.ACURA_ILX, CAR.HONDA_CRV_5G, CAR.ACURA_RDX_3G, CAR.ACURA_TLX_2G_MMR, CAR.ACURA_MDX_4G,
@@ -78,6 +82,8 @@ class CarControllerParams:
       # At walking pace this car ignores requests weaker than about -0.75, so it would creep and never stop
       self.BOSCH_STOP_ACCEL = -1.0
 
+    # FrogPilot variables
+
 
 class HondaSafetyFlags(IntFlag):
   ALT_BRAKE = 1
@@ -87,6 +93,8 @@ class HondaSafetyFlags(IntFlag):
   BOSCH_CANFD = 16
   NIDEC_HYBRID = 64
   NO_ENGINE_DATA = 128
+
+  # FrogPilot variables
 
 
 class HondaFlags(IntFlag):
@@ -111,6 +119,8 @@ class HondaFlags(IntFlag):
   HYBRID = 2048
   BOSCH_TJA_CONTROL = 4096
   HYBRID_ALT_BRAKEHOLD = 16384  # Some Nidec hybrids use a different brake hold message
+
+  # FrogPilot variables
 
 
 # Car button codes
@@ -485,6 +495,10 @@ class CAR(Platforms):
     flags=HondaFlags.HYBRID | HondaFlags.NIDEC_ALT_SCM_MESSAGES,
   )
 
+  # FrogPilot variables
+
+
+# FrogPilot variables
 
 DBC = CAR.create_dbc_map()
 
@@ -567,3 +581,5 @@ FW_QUERY_CONFIG = FwQueryConfig(
     # (Ecu.unknown, 0x18DAB3F1, None),
   ],
 )
+
+# FrogPilot variables

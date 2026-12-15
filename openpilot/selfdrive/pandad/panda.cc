@@ -13,6 +13,7 @@
 const bool PANDAD_MAXOUT = getenv("PANDAD_MAXOUT") != nullptr;
 
 Panda::Panda(std::string serial) {
+  // FrogPilot variables
   handle = std::make_unique<PandaSpiHandle>(serial);
   LOGW("connected to %s over SPI", serial.c_str());
 
@@ -25,11 +26,15 @@ std::string Panda::hw_serial() {
 }
 
 std::vector<std::string> Panda::list() {
+  // FrogPilot variables
+
   return PandaSpiHandle::list();
 }
 
 void Panda::set_safety_model(cereal::CarParams::SafetyModel safety_model, uint16_t safety_param) {
   handle->control_write(0xdc, (uint16_t)safety_model, safety_param);
+
+  // FrogPilot variables
 }
 
 void Panda::set_alternative_experience(uint16_t alternative_experience) {
@@ -112,11 +117,15 @@ bool Panda::up_to_date() {
 
 void Panda::set_power_saving(bool power_saving) {
   handle->control_write(0xe7, power_saving, 0);
+
+  // FrogPilot variables
 }
 
 
 void Panda::send_heartbeat(bool engaged) {
   handle->control_write(0xf3, engaged, 0);
+
+  // FrogPilot variables
 }
 
 
@@ -182,6 +191,8 @@ void Panda::can_send(const capnp::List<cereal::CanData>::Reader &can_data_list) 
   pack_can_buffer(can_data_list, [=](uint8_t* data, size_t size) {
     handle->bulk_write(3, data, size);
   });
+
+  // FrogPilot variables
 }
 
 bool Panda::can_receive(std::vector<can_frame>& out_vec) {
@@ -200,6 +211,9 @@ bool Panda::can_receive(std::vector<can_frame>& out_vec) {
     receive_buffer_size += recv;
     ret = unpack_can_buffer(receive_buffer, receive_buffer_size, out_vec);
   }
+
+  // FrogPilot variables
+
   return ret;
 }
 
@@ -256,3 +270,5 @@ uint8_t Panda::calculate_checksum(uint8_t *data, uint32_t len) {
   }
   return checksum;
 }
+
+// FrogPilot variables

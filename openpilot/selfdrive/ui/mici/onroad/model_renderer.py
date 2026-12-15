@@ -258,6 +258,8 @@ class ModelRenderer(BaseModelRenderer):
     path_pts = self._path.projected_points + self._draw_offset()
 
     if not ui_state.has_longitudinal_control:
+      # FrogPilot variables
+
       draw_polygon(self._rect, path_pts, gradient=_faded(STOCK_PATH_GRADIENT, self._visible))
     elif len(self._path_gradient.colors) > 1:
       draw_polygon(self._rect, path_pts, gradient=_faded(self._path_gradient, self._visible))

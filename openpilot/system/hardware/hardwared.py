@@ -429,6 +429,9 @@ def hardware_thread(end_event, hw_queue) -> None:
 
     # Offroad power monitoring
     voltage = None if peripheralState.pandaType == log.PandaState.PandaType.unknown else peripheralState.voltage
+
+    # FrogPilot variables
+
     power_monitor.calculate(voltage, onroad_conditions["ignition"])
     msg.deviceState.offroadPowerUsageUwh = power_monitor.get_power_used()
     msg.deviceState.carBatteryCapacityUwh = max(0, power_monitor.get_car_battery_capacity())
@@ -464,6 +467,9 @@ def hardware_thread(end_event, hw_queue) -> None:
         'location': (strip_deprecated_keys(sm["gpsLocationExternal"].to_dict()) if sm.alive["gpsLocationExternal"] else None),
         'deviceState': strip_deprecated_keys(msg.to_dict())
       }
+
+      # FrogPilot variables
+
       cloudlog.event("STATUS_PACKET", **dat)
 
       # save last one before going onroad

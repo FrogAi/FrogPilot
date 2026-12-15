@@ -33,6 +33,8 @@ class CarEvents:
     # OPGM variables
     self.resume_frames = 0
 
+    # FrogPilot variables
+
   def update(self, CS: car.CarState, CS_prev: car.CarState, CC: car.CarControl):
     if self.CP.brand in ('body', 'mock'):
       return Events()
@@ -113,6 +115,8 @@ class CarEvents:
 
       if self.resume_frames * DT_CTRL > RESUME_ALERT_DELAY:
         events.add(EventName.resumeRequired)
+
+      # FrogPilot variables
 
     elif self.CP.brand == 'volkswagen':
       if self.CP.openpilotLongitudinalControl:

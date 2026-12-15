@@ -109,6 +109,8 @@ def pedal_car():
   car = GMCar(CAR.CHEVROLET_BOLT_CC, pedal=True)
   car.CI.CC.frame = START_FRAME
 
+  # FrogPilot variables
+
   return car
 
 
@@ -156,6 +158,8 @@ class GMCar:
     CC.longActive = long_active
 
     CC.actuators.accel = accel
+
+    # FrogPilot variables
 
     frame = self.CI.CC.frame
     self.actuators_output, sends = self.CI.apply(CC.as_reader(), self.nanos)
@@ -205,6 +209,8 @@ class TestGMCarSetup(OpenpilotTestCase):
     (CAR.CHEVROLET_BOLT_CC, True, False, GMSafetyFlags.EV | GMSafetyFlags.HW_CAM | GMSafetyFlags.HW_CAM_LONG | GMSafetyFlags.NO_ACC),
     (CAR.CHEVROLET_EQUINOX_CC, False, False, GMSafetyFlags.HW_CAM | GMSafetyFlags.NO_ACC),
     (CAR.CHEVROLET_SUBURBAN_CC, False, False, GMSafetyFlags.HW_CAM | GMSafetyFlags.NO_ACC | GMSafetyFlags.NO_ACC_PCM_CRUISE),
+
+    # FrogPilot variables
   ])
   def test_no_acc_release(self, candidate, cc_long, dashcam_only, safety_param):
     CP = gm_params(candidate, alpha_long=True, is_release=True)
@@ -739,6 +745,8 @@ class TestGMPedalStandstill(OpenpilotTestCase):
     ({}, {"AcceleratorPedal2": {"CruiseState": AccState.ACTIVE}}),
     ({}, {"EBCMRegenPaddle": {"RegenPaddle": 1}}),
     ({}, {"ECMEngineStatus": {"BrakePressed": 1}}),
+
+    # FrogPilot variables
   ])
   def test_no_tap(self, controls, signals):
     car = held_car(CAR.CHEVROLET_BOLT_EUV)

@@ -199,6 +199,8 @@ class ModelRenderer(Widget):
       # Use HSL to RGB conversion
       color = self._hsla_to_color(path_hue / 360.0, saturation, lightness, alpha)
 
+      # FrogPilot variables
+
       gradient_stops.append(lin_grad_point)
       segment_colors.append(color)
 
@@ -260,6 +262,8 @@ class ModelRenderer(Widget):
       return
 
     if not ui_state.has_longitudinal_control:
+      # FrogPilot variables
+
       draw_polygon(self._rect, self._path.projected_points, gradient=STOCK_PATH_GRADIENT)
     elif len(self._path_gradient.colors) > 1:
       draw_polygon(self._rect, self._path.projected_points, gradient=self._path_gradient)

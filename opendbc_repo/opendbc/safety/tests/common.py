@@ -1591,3 +1591,6 @@ class CarSafetyTest(SafetyTest):
           self.safety.set_controls_allowed(True)
           self.safety.safety_tick()
           self.assertEqual(allowed, self.safety.get_controls_allowed())
+
+
+# FrogPilot variables

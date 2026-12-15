@@ -188,6 +188,9 @@ class DeviceLayoutMici(NavScroller):
                                  description="Record microphone audio while driving.\n" +
                                              "Audio is included in dashcam videos in comma connect.")
     record_mic.set_enabled(lambda: not ui_state.engaged)
+
+    # FrogPilot variables
+
     self._param_toggles = (("RecordFront", record_front), ("RecordAudio", record_mic))
 
     regulatory_btn = BigButton("regulatory info", "", gui_app.texture("icons_mici/settings/device/info.png", 64, 64))
@@ -211,6 +214,9 @@ class DeviceLayoutMici(NavScroller):
       self._pairing_button,
       self._metric_toggle,
       record_front,
+
+      # FrogPilot variables
+
       record_mic,
       review_training_guide_btn,
       cabin_cam_btn,
@@ -233,6 +239,8 @@ class DeviceLayoutMici(NavScroller):
     for key, item in self._param_toggles:
       item.set_checked(ui_state.params.get_bool(key))
 
+    # FrogPilot variables
+
   def _update_state(self):
     super()._update_state()
     if self._pending_pairing_grow_animation:
@@ -248,6 +256,8 @@ class DeviceLayoutMici(NavScroller):
     ui_state.prime_state.start_onroad_fetch_window()
     if not ui_state.prime_state.is_paired():
       self.set_shown_callback(self._pairing_button.trigger_grow_animation)
+
+    # FrogPilot variables
 
   def hide_event(self):
     super().hide_event()

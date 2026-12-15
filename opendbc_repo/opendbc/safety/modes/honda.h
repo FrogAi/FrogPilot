@@ -149,6 +149,8 @@ static void honda_rx_hook(const CANPacket_t *msg) {
     // only stop forwarding when AEB event is over
     safety.honda_fwd_brake = honda_stock_aeb && (safety.honda_fwd_brake || (honda_stock_brake >= safety.honda_brake));
   }
+
+  // FrogPilot variables
 }
 
 static bool honda_tx_hook(const CANPacket_t *msg) {
@@ -276,6 +278,8 @@ static bool honda_tx_hook(const CANPacket_t *msg) {
     }
   }
 
+  // FrogPilot variables
+
   return tx;
 }
 
@@ -324,6 +328,8 @@ static safety_config honda_nidec_init(uint16_t param) {
   }
 
   SET_TX_MSGS(HONDA_N_TX_MSGS, ret);
+
+  // FrogPilot variables
 
   return ret;
 }
@@ -472,6 +478,9 @@ static safety_config honda_bosch_init(uint16_t param) {
       SET_TX_MSGS(HONDA_BOSCH_TX_MSGS, ret);
     }
   }
+
+  // FrogPilot variables
+
   return ret;
 }
 
@@ -486,6 +495,8 @@ static bool honda_nidec_fwd_hook(int bus_num, int addr) {
 
   return block_msg;
 }
+
+// FrogPilot variables
 
 static const safety_hooks honda_nidec_hooks = {
   .init = honda_nidec_init,

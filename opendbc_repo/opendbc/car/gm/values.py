@@ -80,6 +80,8 @@ class GMFlags(IntFlag):
   NO_CAMERA = 8
   PEDAL_LONG = 16
 
+  # FrogPilot variables
+
 
 class Footnote(Enum):
   SETUP = CarFootnote(
@@ -306,6 +308,8 @@ class CAR(Platforms):
     specs=GMCarSpecs(wheelbase=2.694, steerRatio=17.7, centerToFrontRatio=0.4, tireStiffnessFactor=0.75),
   )
 
+  # FrogPilot variables
+
 
 class CruiseButtons:
   INIT = 0
@@ -418,6 +422,8 @@ MODIFIED_CARS = {
 }
 STOCK_CARS = {modified: stock for stock, modified in MODIFIED_CARS.items()}
 
+# FrogPilot variables
+
 STEER_THRESHOLD = 1.0
 
 # OPGM variables
@@ -434,3 +440,5 @@ DBC = CAR.create_dbc_map()
 # The Volt with a pedal keeps the ASCM Volt's gas and regen limits, the same ones its panda mode allows
 CAMERA_ACC_CAR.update((CC_ONLY_CAR | set(MODIFIED_CARS.values())) - {CAR.CHEVROLET_VOLT_MODIFIED})
 EV_CAR.update({CAR.CHEVROLET_BOLT_2017, CAR.CHEVROLET_BOLT_2018, CAR.CHEVROLET_BOLT_CC, CAR.CHEVROLET_BOLT_EUV_MODIFIED, CAR.CHEVROLET_VOLT_MODIFIED})
+
+# FrogPilot variables

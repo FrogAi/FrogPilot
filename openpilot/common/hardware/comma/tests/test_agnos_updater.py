@@ -25,6 +25,8 @@ class TestAgnosUpdater(OpenpilotTestCase):
       if not img['sparse']:
         assert img['hash'] == img['hash_raw']
 
+  # FrogPilot variables
+
 
 class TestAgnosResume(OpenpilotTestCase):
   def download(self, drops, resumes=True):

@@ -74,6 +74,9 @@ class Scroller(Widget):
       # Update item state
       item.set_position(x, y)
       item.set_parent_rect(self._rect)
+
+      # FrogPilot variables
+
       item.render()
 
     rl.end_scissor_mode()

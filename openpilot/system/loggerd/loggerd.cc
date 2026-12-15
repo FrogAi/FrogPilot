@@ -28,6 +28,9 @@ void logger_rotate(LoggerdState *s) {
   s->ready_to_rotate = 0;
   s->last_rotate_tms = millis_since_boot();
   LOGW((s->logger.segment() == 0) ? "logging to %s" : "rotated to %s", s->logger.segmentPath().c_str());
+
+  // FrogPilot variables
+  Params params;
 }
 
 void rotate_if_needed(LoggerdState *s) {

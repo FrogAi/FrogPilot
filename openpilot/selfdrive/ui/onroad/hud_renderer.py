@@ -7,6 +7,8 @@ from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 
+from openpilot.frogpilot.selfdrive.ui.onroad import frogpilot_hud_renderer
+
 # Constants
 SET_SPEED_NA = 255
 KM_TO_MILE = 0.621371

@@ -148,6 +148,8 @@ FALLBACK_FINGERPRINTS = {
   }],
 }
 
+# FrogPilot variables
+
 # OPGM variables
 # A comma pedal can be fitted to these cars. The Yukon is here so one with a pedal isn't taken for a Suburban without ACC
 for car, fingerprints in (FINGERPRINTS | FALLBACK_FINGERPRINTS).items():

@@ -174,6 +174,8 @@ class DeveloperLayoutMici(NavScroller):
 
     self._alpha_long_toggle.set_long_press_callback(show_alpha_long_description)
 
+    # FrogPilot variables
+
   def _update_state(self):
     super()._update_state()
     self._ssh_fetcher.update()
@@ -181,6 +183,8 @@ class DeveloperLayoutMici(NavScroller):
   def show_event(self):
     super().show_event()
     self._update_toggles()
+
+    # FrogPilot variables
 
   def _update_toggles(self):
     ui_state.update_params()

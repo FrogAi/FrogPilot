@@ -426,3 +426,5 @@ non_tested_cars.extend(CC_ONLY_CAR | set(MODIFIED_CARS.values()))
 
 # RealFast variables
 non_tested_cars.append(CHRYSLER.RAM_1500_5TH_GEN)
+
+# FrogPilot variables

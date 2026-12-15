@@ -100,3 +100,5 @@ public:
   float getExposureScore(float desired_ev, int exp_t, int exp_g_idx, float exp_gain, int gain_idx) const override;
   int getSlaveAddress(int port) const override;
 };
+
+// FrogPilot variables

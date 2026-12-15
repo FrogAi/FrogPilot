@@ -257,11 +257,19 @@ class SoftwareLayoutMici(NavScroller):
                                                         description="Remove openpilot from this device.",
                                                         description_icon=gui_app.texture("icons_mici/setup/factory_reset.png", 64, 64))
 
+    # FrogPilot variables
+
     check_update_btn = CheckUpdateButton()
     self._scroller.add_widgets([
       SoftwareInfoLayoutMici(),
       check_update_btn,
       InstallUpdateButton(),
+
+      # FrogPilot variables
       TargetBranchButton(check_update_btn),
       uninstall_openpilot_btn,
     ])
+
+    # FrogPilot variables
+
+  # FrogPilot variables

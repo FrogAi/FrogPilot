@@ -77,6 +77,8 @@ public:
   bool can_receive(std::vector<can_frame>& out_vec);
   void can_reset_communications();
 
+  // FrogPilot variables
+
 protected:
   // for unit tests
   uint8_t receive_buffer[RECV_SIZE + sizeof(can_header) + 64];

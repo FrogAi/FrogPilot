@@ -191,6 +191,10 @@ std::optional<bool> send_panda_states(PubMaster *pm, Panda *panda, bool is_onroa
 
   // set safety mode to NO_OUTPUT when car is off or we're not onroad. ELM327 is an alternative if we want to leverage athenad/connect
   bool should_close_relay = !ignition_local || !is_onroad;
+
+  // FrogPilot variables
+  static Params params;
+
   if (should_close_relay && (health.safety_mode_pkt != (uint8_t)(cereal::CarParams::SafetyModel::NO_OUTPUT))) {
     panda->set_safety_model(cereal::CarParams::SafetyModel::NO_OUTPUT);
   }
@@ -354,6 +358,8 @@ void pandad_run(Panda *panda) {
   bool engaged = false;
   bool is_onroad = false;
 
+  // FrogPilot variables
+
   // Main loop: receive CAN first, then process lower priority panda and peripheral state.
   while (!do_exit) {
     can_recv(panda, &pm);
@@ -377,6 +383,8 @@ void pandad_run(Panda *panda) {
     // Send out peripheralState at 2Hz
     if (rk.frame() % 50 == 0) {
       send_peripheral_state(panda, &pm);
+
+      // FrogPilot variables
     }
 
     // Forward logs from panda to cloudlog if available
@@ -423,6 +431,9 @@ void pandad_main_thread(std::string serial) {
 
   if (!do_exit) {
     LOGW("connected to panda");
+
+    // FrogPilot variables
+
     pandad_run(panda);
   }
 

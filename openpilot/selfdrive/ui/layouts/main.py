@@ -45,6 +45,8 @@ class MainLayout(Widget):
 
     gui_app.push_widget(self)
 
+    # FrogPilot variables
+
     # Start onboarding if terms or training not completed, make sure to push after self
     self._onboarding_window = OnboardingWindow()
     if not self._onboarding_window.completed:
@@ -83,6 +85,7 @@ class MainLayout(Widget):
     # An open dialog would cover the road view
     if ui_state.started:
       gui_app.pop_widgets_to(self)
+    # FrogPilot variables
     self._set_mode_for_state()
 
   def _set_mode_for_state(self):
@@ -134,3 +137,5 @@ class MainLayout(Widget):
 
     content_rect = self._content_rect if self._sidebar.is_visible else self._rect
     self._layouts[self._current_mode].render(content_rect)
+
+  # FrogPilot variables

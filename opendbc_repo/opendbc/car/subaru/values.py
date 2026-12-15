@@ -35,6 +35,8 @@ class CarControllerParams:
     else:
       self.STEER_MAX = 2047
 
+    # FrogPilot variables
+
   THROTTLE_MIN = 808
   THROTTLE_MAX = 3400
 
@@ -65,6 +67,8 @@ class SubaruSafetyFlags(IntFlag):
   PREGLOBAL_REVERSED_DRIVER_TORQUE = 4
   LKAS_ANGLE = 8
 
+  # FrogPilot variables
+
 
 class SubaruFlags(IntFlag):
   # Detected flags
@@ -81,6 +85,8 @@ class SubaruFlags(IntFlag):
   PREGLOBAL = 16
   HYBRID = 32
   LKAS_ANGLE = 64
+
+  # FrogPilot variables
 
 
 GLOBAL_ES_ADDR = 0x787
@@ -225,6 +231,8 @@ class CAR(Platforms):
     flags=SubaruFlags.LKAS_ANGLE,
   )
 
+  # FrogPilot variables
+
 
 def match_fw_to_car_fuzzy(live_fw_versions, vin, offline_fw_versions) -> set[str]:
   """Matches on the brakes, steering, and camera, which tell the platforms apart without the engine and transmission"""
@@ -319,3 +327,5 @@ FW_QUERY_CONFIG = FwQueryConfig(
 )
 
 DBC = CAR.create_dbc_map()
+
+# FrogPilot variables

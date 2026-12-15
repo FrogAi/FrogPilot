@@ -160,10 +160,14 @@ class SelfdriveD:
 
     set_offroad_alert("Offroad_PedalLong", not self.CP.passive and self.pedal_long and not self.params.get_bool("PedalLongNoticeDismissed"))
 
+    # FrogPilot variables
+
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
 
     self.events.clear()
+
+    # FrogPilot variables
 
     if self.sm['controlsState'].lateralControlState.which() == 'debugState':
       self.events.add(EventName.joystickDebug)
@@ -209,6 +213,7 @@ class SelfdriveD:
       return
 
     # Check for user bookmark press
+    # FrogPilot variables
     if self.sm.updated['userBookmark']:
       prime_type = self.params.get("PrimeType")
       paired = prime_type is not None and int(prime_type) >= 0
@@ -273,6 +278,8 @@ class SelfdriveD:
         self.startup_cruise_checked = True
         if CS.cruiseState.enabled and not self.events.contains(ET.ENABLE) and not REPLAY and self.CP.carFingerprint not in CC_ONLY_CAR:
           self.events.add(EventName.startupCruiseCanceled)
+
+      # FrogPilot variables
 
     # Create events for temperature, disk space, and memory
     if self.sm['deviceState'].thermalStatus >= ThermalStatus.overheated:
@@ -375,6 +382,8 @@ class SelfdriveD:
       self.not_running_prev = not_running
     if self.sm.recv_frame['managerState'] and not_running:
       self.events.add(EventName.processNotRunning)
+
+      # FrogPilot variables
     else:
       if not SIMULATION and not self.rk.lagging:
         if not self.sm.all_alive(self.camera_packets):
@@ -394,6 +403,8 @@ class SelfdriveD:
       self.events.add(EventName.canBusMissing)
     elif not CS.canValid:
       self.events.add(EventName.canError)
+
+      # FrogPilot variables
 
     # generic catch-all. ideally, a more specific event should be added above instead
     has_disable_events = self.events.contains(ET.NO_ENTRY) and (self.events.contains(ET.SOFT_DISABLE) or self.events.contains(ET.IMMEDIATE_DISABLE))
@@ -488,6 +499,7 @@ class SelfdriveD:
 
     # Decrement personality on distance button press
     if self.CP.openpilotLongitudinalControl:
+      # FrogPilot variables
       if any(not be.pressed and be.type == ButtonType.gapAdjustCruise for be in CS.buttonEvents):
         self.personality = (self.personality - 1) % 3
         self.params.put('LongitudinalPersonality', self.personality)
@@ -501,6 +513,8 @@ class SelfdriveD:
   def data_sample(self):
     _car_state = messaging.recv_one(self.car_state_sock)
     CS = _car_state.carState if _car_state else self.CS_prev
+
+    # FrogPilot variables
 
     self.sm.update(0)
 
@@ -586,6 +600,8 @@ class SelfdriveD:
       ce_send.onroadEvents = self.events.to_msg()
       self.pm.send('onroadEvents', ce_send)
     self.events_prev = self.events.names.copy()
+
+    # FrogPilot variables
 
   def step(self):
     CS = self.data_sample()

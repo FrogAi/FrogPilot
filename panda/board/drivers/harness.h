@@ -67,6 +67,7 @@ bool harness_check_ignition(void) {
 
 static uint8_t harness_detect_orientation(void) {
   uint8_t ret = harness.status;
+  // FrogPilot variables
   static uint32_t adc_mismatches = 0U;
   static uint16_t sbu1_adc2_mV = 0U;
 
@@ -81,6 +82,7 @@ static uint8_t harness_detect_orientation(void) {
     harness.sbu2_voltage_mV = adc_get_mV(&current_board->harness_config->adc_signal_SBU2);
     uint16_t detection_threshold = current_board->avdd_mV / 2U;
 
+    // FrogPilot variables
     // ADC_SM_4: SBU1 is on ADC1 and ADC2
     if (!adc2_busy) {
       adc_signal_t sbu1_adc2 = current_board->harness_config->adc_signal_SBU1;
@@ -115,6 +117,7 @@ static uint8_t harness_detect_orientation(void) {
   }
   #endif
 
+  // FrogPilot variables
   // after the ADC lock, the safe state drives the relay
   if (adc_mismatches >= 8U) {
     fault_occurred_value(FAULT_ADC, ((uint32_t)harness.sbu1_voltage_mV << 16) | sbu1_adc2_mV);

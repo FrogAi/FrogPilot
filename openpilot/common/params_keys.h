@@ -147,4 +147,6 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     // OPGM variables
     {"Offroad_PedalLong", {PERSISTENT, JSON}},
     {"PedalLongNoticeDismissed", {PERSISTENT, BOOL}},
+
+    // FrogPilot variables
 };

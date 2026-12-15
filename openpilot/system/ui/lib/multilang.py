@@ -51,6 +51,9 @@ def _parse_quoted(s: str) -> str:
   if not (s.startswith('"') and s.endswith('"')):
     raise ValueError(f"Expected quoted string: {s!r}")
   s = s[1:-1]
+
+  # FrogPilot variables
+
   result: list[str] = []
   i = 0
   while i < len(s):
@@ -205,6 +208,8 @@ class Multilang:
       if lang in self.codes:
         self._language = lang
 
+
+# FrogPilot variables
 
 multilang = Multilang()
 multilang.setup()

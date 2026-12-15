@@ -10,6 +10,8 @@ struct PandaTest : public Panda {
   void test_can_recv(uint32_t chunk_size = 0);
   void test_chunked_can_recv();
 
+  // FrogPilot variables
+
   std::map<int, std::string> test_data;
   int can_list_size = 0;
   int total_pakets_size = 0;
@@ -108,7 +110,11 @@ void test_can_protocol() {
       chunked_receive_test.test_can_recv(0x40);
     }
   }
+
+  // FrogPilot variables
 }
+
+// FrogPilot variables
 
 int main() {
   return run_native_test(test_can_protocol);

@@ -253,6 +253,8 @@ class CarInterfaceBase(ABC):
       if cp is not None:
         cp.update(can_packets)
 
+    # FrogPilot variables
+
     # get CarState
     ret = self.CS.update(self.can_parsers)
 
@@ -276,6 +278,8 @@ class CarInterfaceBase(ABC):
 
     # save for next iteration
     self.CS.out = ret
+
+    # FrogPilot variables
 
     return ret
 
@@ -312,6 +316,8 @@ class CarStateBase(ABC):
     self.steering_available = True
 
     self.min_steer_speed = 0.0
+
+    # FrogPilot variables
 
   @abstractmethod
   def update(self, can_parsers) -> structs.CarState:

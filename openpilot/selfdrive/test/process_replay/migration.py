@@ -315,6 +315,8 @@ def migrate_pandaStates(msgs):
   # TODO: get new Ford route
   safety_param_migration |= dict.fromkeys({p for p in FORD if not (p.config.flags & FordFlags.CANFD)}, FordSafetyFlags.LONG_CONTROL)
 
+  # FrogPilot variables
+
   # Migrate safety param base on carParams
   CP = next((m.carParams for _, m in msgs if m.which() == 'carParams'), None)
   assert CP is not None, "carParams message not found"

@@ -21,6 +21,8 @@ class CarControllerParams:
     MAX_ANGLE_RATE=1,  # deg/frame, comfort rate limit
   )
 
+  # FrogPilot variables
+
   def __init__(self, CP):
     self.STEER_DELTA_UP = 3
     self.STEER_DELTA_DOWN = 7
@@ -71,6 +73,10 @@ class CarControllerParams:
     else:
       self.STEER_MAX = 384
 
+    # FrogPilot variables
+
+  # FrogPilot variables
+
 
 class HyundaiSafetyFlags(IntFlag):
   EV_GAS = 1
@@ -88,6 +94,8 @@ class HyundaiSafetyFlags(IntFlag):
   CAN_CANFD_BLENDED = 4096
   CANFD_ANGLE_STEERING = 8192
   SEND_MDPS12 = 32768
+
+  # FrogPilot variables
 
 
 # Hyundai/Kia/Genesis SCC (Smart Cruise Control) and steering architecture:
@@ -844,6 +852,8 @@ class CAR(Platforms):
     flags=HyundaiFlags.CANFD_ANGLE_STEERING,
   )
 
+  # FrogPilot variables
+
 
 class Buttons:
   NONE = 0
@@ -958,6 +968,8 @@ CCNC_CAR = {CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.HYUNDAI_K
             CAR.HYUNDAI_TUCSON_2025, CAR.HYUNDAI_TUCSON_HEV_2025, CAR.HYUNDAI_TUCSON_PHEV_2025, CAR.KIA_CARNIVAL_2025, CAR.KIA_K4_2025,
             CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024}
 
+# FrogPilot variables
+
 # List of ECUs expected to have platform codes, camera and radar should exist on all cars
 # TODO: use abs, it has the platform code and part number on many platforms
 PLATFORM_CODE_ECUS = [Ecu.fwdRadar, Ecu.fwdCamera, Ecu.eps]
@@ -1038,3 +1050,5 @@ FW_QUERY_CONFIG = FwQueryConfig(
 )
 
 DBC = CAR.create_dbc_map()
+
+# FrogPilot variables

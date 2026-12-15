@@ -58,6 +58,7 @@ kj::Array<capnp::word> logger_build_init_data(bool route_log) {
   for (auto& [key, value] : params_map) {
     auto lentry = lparams[j];
     lentry.setKey(key);
+    // FrogPilot variables
     if ( !(params.getKeyFlag(key) & DONT_LOG) ) {
       lentry.setValue(capnp::Data::Reader((const kj::byte*)value.data(), value.size()));
     }

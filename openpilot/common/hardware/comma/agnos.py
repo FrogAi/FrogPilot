@@ -15,6 +15,8 @@ SPARSE_CHUNK_FMT = struct.Struct('H2xI4x')
 
 AGNOS_MANIFEST_FILE = "openpilot/system/hardware/comma/agnos.json"
 
+# FrogPilot variables
+
 
 class StreamingDecompressor:
   # give up after this long without receiving any data
@@ -281,6 +283,9 @@ def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, st
 def verify_agnos_update(manifest_path: str, target_slot_number: int) -> bool:
   update = json.load(open(manifest_path))
   return all(verify_partition(target_slot_number, partition) for partition in update)
+
+
+# FrogPilot variables
 
 
 if __name__ == "__main__":

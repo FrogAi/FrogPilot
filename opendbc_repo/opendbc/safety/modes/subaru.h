@@ -38,6 +38,8 @@
 #define SUBARU_MAIN_BUS 0U
 #define SUBARU_ALT_BUS  1U
 
+// FrogPilot variables
+
 #define SUBARU_BASE_TX_MSGS(alt_bus, lkas_msg) \
   {(lkas_msg),                   SUBARU_MAIN_BUS, 8, .check_relay = true},  \
   {MSG_SUBARU_ES_DashStatus,     SUBARU_MAIN_BUS, 8, .check_relay = true},  \
@@ -70,6 +72,8 @@ static uint32_t subaru_compute_checksum(const CANPacket_t *msg) {
   }
   return checksum;
 }
+
+// FrogPilot variables
 
 static void subaru_rx_hook(const CANPacket_t *msg) {
   const unsigned int alt_main_bus = safety_setup.subaru_gen2 ? SUBARU_ALT_BUS : SUBARU_MAIN_BUS;
@@ -114,6 +118,8 @@ static void subaru_rx_hook(const CANPacket_t *msg) {
   if (msg_matches(msg, MSG_SUBARU_Throttle, SUBARU_MAIN_BUS)) {
     safety.gas_pressed = msg->data[4] != 0U;
   }
+
+  // FrogPilot variables
 }
 
 static bool subaru_tx_hook(const CANPacket_t *msg) {
@@ -162,6 +168,8 @@ static bool subaru_tx_hook(const CANPacket_t *msg) {
     bool steer_req = GET_BIT(msg, 29U);
 
     const TorqueSteeringLimits limits = safety_setup.subaru_gen2 ? SUBARU_GEN2_STEERING_LIMITS : SUBARU_STEERING_LIMITS;
+
+    // FrogPilot variables
     violation = steer_torque_cmd_checks(desired_torque, steer_req, limits);
   }
 
@@ -179,8 +187,12 @@ static bool subaru_tx_hook(const CANPacket_t *msg) {
     tx = false;
   }
 
+  // FrogPilot variables
+
   return tx;
 }
+
+// FrogPilot variables
 
 static safety_config subaru_init(uint16_t param) {
   static const CanMsg SUBARU_TX_MSGS[] = {
@@ -229,6 +241,9 @@ static safety_config subaru_init(uint16_t param) {
     };
     ret = BUILD_SAFETY_CFG(subaru_rx_checks, SUBARU_TX_MSGS);
   }
+
+  // FrogPilot variables
+
   return ret;
 }
 
@@ -239,6 +254,8 @@ static const safety_hooks subaru_hooks = {
   .get_counter = subaru_get_counter,
   .get_checksum = subaru_get_checksum,
   .compute_checksum = subaru_compute_checksum,
+
+  // FrogPilot variables
 };
 
 #endif  // SAFETY_MODES_SUBARU_H

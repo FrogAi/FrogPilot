@@ -119,3 +119,5 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 
 # RealFast variables
 "RAM_1500_5TH_GEN_MODIFIED" = "RAM_1500_5TH_GEN"
+
+# FrogPilot variables

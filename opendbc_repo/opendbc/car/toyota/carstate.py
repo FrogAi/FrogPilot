@@ -23,6 +23,8 @@ TEMP_STEER_FAULTS = (0, 9, 11, 21, 25)
 # - prolonged high driver torque: 17 (permanent)
 PERM_STEER_FAULTS = (3, 17)
 
+# FrogPilot variables
+
 
 class CarState(CarStateBase):
   def __init__(self, CP):
@@ -52,6 +54,8 @@ class CarState(CarStateBase):
     self.lkas_hud = {}
     self.gvc = 0.0
     self.secoc_synchronization = None
+
+    # FrogPilot variables
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -165,6 +169,7 @@ class CarState(CarStateBase):
       ret.cruiseState.speedCluster = cluster_set_speed * conversion_factor
 
     if self.CP.flags & ToyotaFlags.TSS2 and not self.CP.flags & ToyotaFlags.DISABLE_RADAR.value:
+      # FrogPilot variables
       self.acc_type = cp_acc.vl["ACC_CONTROL"]["ACC_TYPE"]
       ret.stockFcw = bool(cp_acc.vl["PCS_HUD"]["FCW"])
 
@@ -214,6 +219,9 @@ class CarState(CarStateBase):
         buttonEvents += create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
 
     ret.buttonEvents = buttonEvents
+
+    # FrogPilot variables
+
     return ret
 
   @staticmethod
@@ -227,6 +235,8 @@ class CarState(CarStateBase):
     # extra messages on gear changes would be learned as a faster rate
     if CP.transmissionType == TransmissionType.manual:
       pt_messages.append(("GEAR_PACKET_MANUAL", 1))
+
+    # FrogPilot variables
 
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, 0),

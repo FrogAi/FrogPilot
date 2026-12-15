@@ -2,7 +2,7 @@ import time
 import raylib_nb as rl
 from enum import IntEnum
 from openpilot.common.params import Params
-from openpilot.selfdrive.ui.widgets.offroad_alerts import UpdateAlert, OffroadAlert
+from openpilot.selfdrive.ui.widgets.offroad_alerts import UpdateAlert
 from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
 from openpilot.selfdrive.ui.widgets.setup import SetupWidget
 from openpilot.system.ui.lib.text_measure import measure_text_cached
@@ -10,6 +10,8 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, T
 from openpilot.system.ui.lib.multilang import tr, trn
 from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.widgets import Widget
+
+from openpilot.frogpilot.selfdrive.ui.widgets.frogpilot_offroad_alerts import FrogPilotOffroadAlert
 
 HEADER_HEIGHT = 80
 HEAD_BUTTON_FONT_SIZE = 40
@@ -21,6 +23,8 @@ CONTENT_MARGIN = 40
 SPACING = 25
 RIGHT_COLUMN_WIDTH = 750
 REFRESH_INTERVAL = 10.0
+
+# FrogPilot variables
 
 
 class HomeLayoutState(IntEnum):
@@ -35,7 +39,7 @@ class HomeLayout(Widget):
     self.params = Params()
 
     self.update_alert = UpdateAlert()
-    self.offroad_alert = OffroadAlert()
+    self.offroad_alert = FrogPilotOffroadAlert()
 
     self._layout_widgets = {HomeLayoutState.UPDATE: self.update_alert, HomeLayoutState.ALERTS: self.offroad_alert}
 
@@ -61,6 +65,8 @@ class HomeLayout(Widget):
     self._setup_widget = SetupWidget()
 
     self._setup_callbacks()
+
+    # FrogPilot variables
 
   def show_event(self):
     super().show_event()
@@ -178,6 +184,8 @@ class HomeLayout(Widget):
                                 version_text_width, self.header_rect.height)
     gui_label(version_rect, self._version_text, 48, rl.WHITE, alignment=TextAlignment.RIGHT)
 
+    # FrogPilot variables
+
   def _render_home_content(self):
     self._render_left_column()
     self._render_right_column()
@@ -219,6 +227,8 @@ class HomeLayout(Widget):
 
     notifications = self.params.get("Notifications")
     self._notification_image = notifications[0]["image"] if notifications else None
+
+    # FrogPilot variables
 
   def _get_version_text(self) -> str:
     brand = "openpilot"

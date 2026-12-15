@@ -142,6 +142,8 @@ class TestHyundaiCanfdBase(TestHyundaiCanfdCommonBase, common.DriverTorqueSteeri
     values = {"StrTqReqVal": torque, "ActToiSta": steer_req}
     return self.packer.make_can_msg_safety(self.STEER_MSG, self.STEER_BUS, values)
 
+  # FrogPilot variables
+
 
 class TestHyundaiCanfdLFASteeringBase(TestHyundaiCanfdBase):
 
@@ -675,6 +677,8 @@ class TestHyundaiCanfdLFASteeringLongAltButtons(TestHyundaiCanfdLFASteeringLongB
     # Alt buttons does not use SCC_CONTROL to cancel if longitudinal
     pass
 
+
+# FrogPilot variables
 
 if __name__ == "__main__":
   unittest.main()

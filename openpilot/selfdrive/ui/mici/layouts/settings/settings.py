@@ -72,3 +72,5 @@ class SettingsLayout(NavScroller):
   def _on_pairing_shown(self):
     self.set_visible(True)
     self._device_panel.scroll_to_pairing()
+
+  # FrogPilot variables

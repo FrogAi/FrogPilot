@@ -124,6 +124,7 @@ static void tick_handler(void) {
 
     heartbeat_tick_counter += 1U;
 
+    // FrogPilot variables
     // start the siren early on power loss while engaged
     if (safety.heartbeat_engaged && (heartbeat_tick_counter > 2U) && (current_board->read_voltage_mV() < 6000U)) {
       siren_countdown = 3U;
@@ -354,6 +355,7 @@ int main(void) {
   }
   fault_cookie = 0U;
   // cleared so the next boot shows only its own reset
+  // FrogPilot variables
   print("RSR 0x"); puth(RCC->RSR); print("\n");
   RCC->RSR |= RCC_RSR_RMVF;
 

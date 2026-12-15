@@ -84,6 +84,8 @@ class Car:
 
     is_release = self.params.get_bool("IsReleaseBranch")
 
+    # FrogPilot variables
+
     if CI is None:
       # wait for one pandaState and one CAN packet
       print("Waiting for CAN messages...")
@@ -141,6 +143,9 @@ class Car:
     controller_available = self.CI.CC is not None and openpilot_enabled_toggle and not self.CP.dashcamOnly
     # without its key the car rejects our messages and faults
     controller_available = controller_available and (self.CP.secOcKeyAvailable or not self.CP.secOcRequired)
+
+    # FrogPilot variables
+
     self.CP.passive = not controller_available or self.CP.dashcamOnly
     if self.CP.passive:
       safety_config = structs.CarParams.SafetyConfig()
@@ -180,6 +185,8 @@ class Car:
     # RealFast variables
     self.newer_eps = self.CP.brand == "chrysler" and self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS
 
+    # FrogPilot variables
+
   def state_update(self) -> tuple[car.CarState, structs.RadarDataT | None]:
     """carState update loop, driven by can"""
 
@@ -211,6 +218,8 @@ class Car:
     # TODO: mirror the carState.cruiseState struct?
     CS.vCruise = float(self.v_cruise_helper.v_cruise_kph)
     CS.vCruiseCluster = float(self.v_cruise_helper.v_cruise_cluster_kph)
+
+    # FrogPilot variables
 
     return CS, RD
 
@@ -244,6 +253,8 @@ class Car:
       realfast_send.realfastCarState.minSteerSpeed = self.CI.CS.min_steer_speed
       realfast_send.realfastCarState.steeringAvailable = self.CI.CS.steering_available
       self.pm.send("realfastCarState", realfast_send)
+
+    # FrogPilot variables
 
     # kick off controlsd step while we actuate the latest carControl packet
     cs_send = messaging.new_message('carState')
@@ -285,6 +296,9 @@ class Car:
 
     initialized = (not any(e.name == EventName.selfdriveInitializing for e in self.sm['onroadEvents']) and
                    self.sm.seen['onroadEvents'])
+
+    # FrogPilot variables
+
     if not self.CP.passive and initialized:
       self.controls_update(CS, self.sm['carControl'])
 

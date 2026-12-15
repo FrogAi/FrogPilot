@@ -65,12 +65,17 @@ class LongitudinalPlanner:
       else:
         self.mpc.accel_min = GAS_CRUISE_ACCEL_MIN
 
+    # FrogPilot variables
+
   def update(self, sm):
     v_ego = sm['carState'].vEgo
     personality = sm['selfdriveState'].personality
     v_cruise_kph = min(sm['carState'].vCruise, V_CRUISE_MAX)
     v_cruise = v_cruise_kph * CV.KPH_TO_MS
     a_cruise_min = A_CRUISE_MIN
+
+    # FrogPilot variables
+
     if sm['controlsState'].forceDecel:
       v_cruise = 0.0
       a_cruise_min = A_FORCE_DECEL_MIN
@@ -143,6 +148,8 @@ class LongitudinalPlanner:
     self.output_a_target = np.clip(output_a_target, self.mpc.accel_min, ACCEL_MAX)
 
     self.v_desired_filter.x = self.v_desired_filter.x + self.dt * (self.output_a_target + a_prev) / 2.0
+
+    # FrogPilot variables
 
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')

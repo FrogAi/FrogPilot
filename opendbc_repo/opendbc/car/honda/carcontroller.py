@@ -153,6 +153,8 @@ class CarController(CarControllerBase):
                                 self.params.STEER_DELTA_UP * DT_CTRL)
     self.last_torque = limited_torque
 
+    # FrogPilot variables
+
     # *** apply brake hysteresis ***
     pre_limit_brake, self.braking, self.brake_steady = actuator_hysteresis(brake, self.braking, self.brake_steady)
 
@@ -166,6 +168,8 @@ class CarController(CarControllerBase):
 
     # steer torque is converted back to CAN reference (positive when steering right)
     apply_torque = int(np.clip(-limited_torque, -1.0, 1.0) * self.params.STEER_MAX)
+
+    # FrogPilot variables
 
     # Send CAN commands
     can_sends = []
@@ -233,6 +237,9 @@ class CarController(CarControllerBase):
                                                         self.stopping_counter, self.CP, min_gas_accel))
         else:
           apply_brake = np.clip(self.brake_last - wind_brake, 0.0, 1.0)
+
+          # FrogPilot variables
+
           apply_brake = int(np.clip(apply_brake * self.params.NIDEC_BRAKE_MAX, 0, self.params.NIDEC_BRAKE_MAX - 1))
           pump_on, self.last_pump_ts = brake_pump_hysteresis(apply_brake, self.apply_brake_last, self.last_pump_ts, ts)
 
@@ -241,6 +248,8 @@ class CarController(CarControllerBase):
                                                          pcm_override, pcm_cancel_cmd, alert_fcw, self.CP, CS.stock_brake))
           self.apply_brake_last = apply_brake
           self.brake = apply_brake / self.params.NIDEC_BRAKE_MAX
+
+          # FrogPilot variables
 
     # Send dashboard UI commands.
     if self.frame % 10 == 0:

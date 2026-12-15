@@ -330,6 +330,8 @@ typedef struct {
 
   uint8_t hyundai_last_button_interaction;  // button messages since the user pressed an enable button
 
+  // FrogPilot variables
+
   bool tesla_stock_aeb;
   // Only rising edges while controls are not allowed are considered for these systems:
   // TODO: Only LKAS (non-emergency) is currently supported since we've only seen it
@@ -372,6 +374,8 @@ typedef struct {
   bool honda_nidec_hybrid;
   HondaHw honda_hw;
 
+  // FrogPilot variables
+
   bool hyundai_ev_gas_signal;
   bool hyundai_hybrid_gas_signal;
   bool hyundai_longitudinal;
@@ -387,11 +391,15 @@ typedef struct {
   bool hyundai_canfd_lka_steer_msg_alt;
   bool hyundai_canfd_angle_steering;
 
+  // FrogPilot variables
+
   bool nissan_alt_eps;
 
   bool subaru_gen2;
   bool subaru_lkas_angle;
   bool subaru_pg_reversed_driver_torque;
+
+  // FrogPilot variables
 
   bool tesla_hw1;
   bool tesla_longitudinal;
@@ -401,6 +409,8 @@ typedef struct {
   bool toyota_stock_longitudinal;
   bool toyota_lta;
   int toyota_dbc_eps_torque_factor;   // conversion factor for STEER_TORQUE_EPS in %: see dbc file
+
+  // FrogPilot variables
 
   bool volkswagen_longitudinal;
   bool volkswagen_meb_alt_crc;

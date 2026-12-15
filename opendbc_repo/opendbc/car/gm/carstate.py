@@ -148,6 +148,8 @@ class CarState(CarStateBase):
         if self.CP.pcmCruise and self.CP.carFingerprint not in ASCM_INT:
           # openpilot controls nonAdaptive when not pcmCruise. A Volt before 2019 has no non-adaptive mode and always reads 0
           ret.cruiseState.nonAdaptive = cam_cp.vl["ASCMActiveCruiseControlStatus"]["ACCCruiseState"] not in (2, 3)
+
+        # FrogPilot variables
       elif self.CP.carFingerprint in (ALT_ACCS | CC_ONLY_CAR):
         ret.cruiseState.speed = pt_cp.vl["ECMCruiseControl"]["CruiseSetSpeed"] * CV.KPH_TO_MS
 
@@ -188,8 +190,12 @@ class CarState(CarStateBase):
     if self.CP.flags & GMFlags.HAS_PEDAL:
       ret.gasPressed = (pt_cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS"] + pt_cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS2"]) // 2 > PEDAL_PRESSED_THRESHOLD
 
+      # FrogPilot variables
+
     if self.CP.flags & GMFlags.PEDAL_LONG:
       self.single_pedal_mode = pt_cp.vl["EVDriveMode"]["SinglePedalModeActive"] == 1
+
+      # FrogPilot variables
 
     return ret
 
@@ -200,6 +206,8 @@ class CarState(CarStateBase):
       pt_messages += [
         ("ASCMLKASteeringCmd", float('nan')),
       ]
+
+    # FrogPilot variables
 
     loopback_messages = [
       ("ASCMLKASteeringCmd", float('nan')),

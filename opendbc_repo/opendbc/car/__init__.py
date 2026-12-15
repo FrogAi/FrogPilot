@@ -193,6 +193,8 @@ class PlatformConfigBase(Freezable, Generic[CarDocsT]):
     pass
 
   def __post_init__(self):
+    # FrogPilot variables
+
     self.init()
 
 

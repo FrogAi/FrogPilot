@@ -66,6 +66,8 @@ class TextWindow(Widget):
     button_text = "Exit" if PC else "Reboot"
     self._button = Button(button_text, click_callback=self._on_button_clicked, button_style=ButtonStyle.TRANSPARENT_WHITE_BORDER, font_size=FONT_SIZE)
 
+    # FrogPilot variables
+
   @staticmethod
   def _on_button_clicked():
     gui_app.request_close()
@@ -84,6 +86,10 @@ class TextWindow(Widget):
 
     button_bounds = rl.Rectangle(rect.width - MARGIN - BUTTON_SIZE.x - SPACING, rect.height - MARGIN - BUTTON_SIZE.y, BUTTON_SIZE.x, BUTTON_SIZE.y)
     self._button.render(button_bounds)
+
+    # FrogPilot variables
+
+  # FrogPilot variables
 
 
 if __name__ == "__main__":

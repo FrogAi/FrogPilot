@@ -70,18 +70,26 @@ class SoftwareLayout(Widget):
     self._branch_btn.action_item.set_value(ui_state.params.get("UpdaterTargetBranch") or "")
     self._branch_dialog: MultiOptionDialog | None = None
 
+    # FrogPilot variables
+
     self._scroller = Scroller([
       self._onroad_label,
       self._version_item,
+
+      # FrogPilot variables
       self._download_btn,
       self._install_btn,
       self._branch_btn,
       button_item(lambda: tr("Uninstall"), lambda: tr("UNINSTALL"), callback=self._on_uninstall, enabled=lambda: not ui_state.engaged),
+
+      # FrogPilot variables
     ], line_separator=True, spacing=0)
 
   def show_event(self):
     super().show_event()
     self._scroller.show_event()
+
+    # FrogPilot variables
 
   def _render(self, rect):
     self._scroller.render(rect)

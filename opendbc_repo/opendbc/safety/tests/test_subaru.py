@@ -27,6 +27,8 @@ class SubaruMsg(enum.IntEnum):
   ES_LKAS_State     = 0x322
   ES_Infotainment   = 0x323
 
+  # FrogPilot variables
+
 
 SUBARU_MAIN_BUS = 0
 SUBARU_ALT_BUS  = 1
@@ -201,6 +203,8 @@ class TestSubaruGen2AngleStockLongitudinalSafety(TestSubaruStockLongitudinalSafe
     self.assertEqual((8, 20, 15, False), checks[SubaruMsg.ES_Status])
     self.assertEqual((8, 50, 15, False), checks[SubaruMsg.Steering_2])
 
+
+# FrogPilot variables
 
 if __name__ == "__main__":
   unittest.main()

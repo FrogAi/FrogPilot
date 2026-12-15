@@ -77,9 +77,14 @@ def main() -> None:
       count += 1
 
       HARDWARE.reset_internal_panda()
+
+      # FrogPilot variables
+
       if not panda_ready():
         flash_panda()
         assert panda_ready(), "panda not ready after flashing"
+
+      # FrogPilot variables
 
       # run real pandad
       os.environ['MANAGER_DAEMON'] = 'pandad'

@@ -122,6 +122,8 @@ class DeveloperLayout(Widget):
     # Toggles should be not available to change in onroad state
     ui_state.add_offroad_transition_callback(self._update_toggles)
 
+    # FrogPilot variables
+
   def _render(self, rect):
     self._scroller.render(rect)
 
@@ -129,6 +131,8 @@ class DeveloperLayout(Widget):
     super().show_event()
     self._scroller.show_event()
     self._update_toggles()
+
+    # FrogPilot variables
 
   def _update_toggles(self):
     ui_state.update_params()
@@ -228,3 +232,5 @@ class DeveloperLayout(Widget):
       self._params.put_bool("AlphaLongitudinalEnabled", False, block=True)
       self._params.put_bool("OnroadCycleRequested", True, block=True)
       self._update_toggles()
+
+  # FrogPilot variables

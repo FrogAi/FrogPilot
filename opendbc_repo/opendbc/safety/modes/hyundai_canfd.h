@@ -233,6 +233,7 @@ static bool hyundai_canfd_tx_hook(const CANPacket_t *msg) {
       const bool torque_violation = steer_req || (desired_torque != 0);
 
       violation = hyundai_canfd_angle_cmd_checks(desired_angle, angle_active, msg->data[12], torque_violation, HYUNDAI_CANFD_ANGLE_STEERING_LIMITS);
+    // FrogPilot variables
     } else {
       violation = steer_torque_cmd_checks(desired_torque, steer_req, HYUNDAI_CANFD_STEERING_LIMITS);
     }
@@ -525,6 +526,8 @@ static safety_config hyundai_canfd_init(uint16_t param) {
       }
     }
   }
+
+  // FrogPilot variables
 
   return ret;
 }

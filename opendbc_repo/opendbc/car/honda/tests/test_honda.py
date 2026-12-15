@@ -167,6 +167,8 @@ class TestHondaInterface(unittest.TestCase):
       (CAR.HONDA_ODYSSEY_TWN, (0x184,), True, False),
       (CAR.HONDA_ODYSSEY_TWN, (0x184, 0x223), True, True),
       (CAR.HONDA_CIVIC_2022, (0x184, 0x223), False, False),
+
+      # FrogPilot variables
     )
     for car, messages, hybrid_brake, alt_brakehold in cases:
       with self.subTest(car=car, messages=messages):
@@ -235,6 +237,8 @@ class TestHondaInterface(unittest.TestCase):
 
         # picked by hand
         self.assertFalse(self.get_car_params(car, VIN_UNKNOWN, car_fw, is_release=True, source=structs.CarParams.FingerprintSource.fixed).dashcamOnly)
+
+  # FrogPilot variables
 
 
 class TestHondaRadarInterface(unittest.TestCase):

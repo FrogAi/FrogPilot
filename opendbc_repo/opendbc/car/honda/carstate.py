@@ -16,6 +16,8 @@ BUTTONS_DICT = {CruiseButtons.RES_ACCEL: ButtonType.accelCruise, CruiseButtons.D
                 CruiseButtons.MAIN: ButtonType.mainCruise, CruiseButtons.CANCEL: ButtonType.cancel}
 SETTINGS_BUTTONS_DICT = {CruiseSettings.DISTANCE: ButtonType.gapAdjustCruise, CruiseSettings.LKAS: ButtonType.lkas}
 
+# FrogPilot variables
+
 
 class CarState(CarStateBase):
   def __init__(self, CP):
@@ -251,6 +253,8 @@ class CarState(CarStateBase):
       *create_button_events(self.cruise_setting, prev_cruise_setting, SETTINGS_BUTTONS_DICT),
     ]
 
+    # FrogPilot variables
+
     return ret
 
   def get_can_parsers(self, CP):
@@ -258,6 +262,8 @@ class CarState(CarStateBase):
     if CP.carFingerprint in (CAR.ACURA_INTEGRA,):
       # TODO: this can be removed once we add dynamic support to vl_all
       pt_messages.append(("STANDSTILL", 50))
+
+    # FrogPilot variables
 
     parsers = {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, CanBus(CP).pt),

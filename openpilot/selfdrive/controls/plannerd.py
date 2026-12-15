@@ -22,8 +22,13 @@ def main():
   sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'radarState', 'modelV2', 'selfdriveState', 'vehicleParameters'],
                            poll='modelV2')
 
+  # FrogPilot variables
+
   while True:
     sm.update()
+
+    # FrogPilot variables
+
     if sm.updated['modelV2']:
       longitudinal_planner.update(sm)
       longitudinal_planner.publish(sm, pm)
@@ -34,6 +39,8 @@ def main():
       msg.driverAssistance.leftLaneDeparture = ldw.left
       msg.driverAssistance.rightLaneDeparture = ldw.right
       pm.send('driverAssistance', msg)
+
+      # FrogPilot variables
 
 
 if __name__ == "__main__":

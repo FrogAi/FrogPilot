@@ -94,6 +94,9 @@ class RouteEngine:
 
   def calculate_route(self, destination):
     assert self.last_position is not None
+
+    # FrogPilot variables
+
     cloudlog.warning(f"Calculating route {self.last_position} -> {destination}")
     self.nav_destination = destination
 

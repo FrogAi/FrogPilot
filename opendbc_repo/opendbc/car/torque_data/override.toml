@@ -157,3 +157,5 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 # OPGM variables
 "CHEVROLET_MALIBU_CC" = [1.85, 1.85, 0.075]
 "CHEVROLET_SUBURBAN_CC" = [1.2, 0.95, 0.26]
+
+# FrogPilot variables

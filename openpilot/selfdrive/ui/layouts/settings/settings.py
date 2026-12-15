@@ -38,6 +38,8 @@ class PanelType(IntEnum):
   FIREHOSE = 4
   DEVELOPER = 5
 
+  # FrogPilot variables
+
 
 @dataclass
 class PanelInfo:
@@ -55,6 +57,8 @@ class SettingsLayout(Widget):
     wifi_manager = WifiManager()
     wifi_manager.set_active(False)
 
+    # FrogPilot variables
+
     self._panels = {
       PanelType.DEVICE: PanelInfo(tr_noop("Device"), DeviceLayout()),
       PanelType.NETWORK: PanelInfo(tr_noop("Network"), NetworkUI(wifi_manager)),
@@ -69,6 +73,8 @@ class SettingsLayout(Widget):
 
     # Callbacks
     self._close_callback: Callable | None = None
+
+    # FrogPilot variables
 
   def set_callbacks(self, on_close: Callable):
     self._close_callback = on_close
@@ -116,7 +122,12 @@ class SettingsLayout(Widget):
 
     # Navigation buttons
     y = rect.y + 300
+
+    # FrogPilot variables
+
     for panel_type, panel_info in self._panels.items():
+      # FrogPilot variables
+
       button_rect = rl.Rectangle(rect.x + 50, y, rect.width - 150, NAV_BTN_HEIGHT)
 
       # Button styling
@@ -135,6 +146,8 @@ class SettingsLayout(Widget):
 
       y += NAV_BTN_HEIGHT
 
+    # FrogPilot variables
+
   def _draw_current_panel(self, rect: rl.Rectangle):
     rl.draw_rectangle_rounded(
       rl.Rectangle(rect.x + 10, rect.y + 10, rect.width - 20, rect.height - 20), 0.04, 30, PANEL_COLOR
@@ -148,6 +161,8 @@ class SettingsLayout(Widget):
   def _handle_mouse_release(self, mouse_pos: MousePos) -> None:
     # Check close button
     if rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._close_btn_rect):
+      # FrogPilot variables
+
       if self._close_callback:
         self._close_callback()
       return
@@ -168,6 +183,10 @@ class SettingsLayout(Widget):
     super().show_event()
     self._panels[self._current_panel].instance.show_event()
 
+    # FrogPilot variables
+
   def hide_event(self):
     super().hide_event()
     self._panels[self._current_panel].instance.hide_event()
+
+    # FrogPilot variables

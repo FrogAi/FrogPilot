@@ -267,3 +267,5 @@ FW_VERSIONS: OfflineFwVersions = {
     ],
   },
 }
+
+# FrogPilot variables

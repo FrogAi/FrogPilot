@@ -138,12 +138,16 @@ def main() -> NoReturn:
   clear_apport_folder()
   initial_tombstones = set(get_tombstones())
 
+  # FrogPilot variables
+
   while True:
     now_tombstones = set(get_tombstones())
 
     for fn, _ in (now_tombstones - initial_tombstones):
       # clear logs if we're not interested in them
       if not should_report:
+        # FrogPilot variables
+
         try:
           os.remove(fn)
         except Exception:

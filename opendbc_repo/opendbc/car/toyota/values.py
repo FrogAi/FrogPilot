@@ -35,6 +35,8 @@ class CarControllerParams:
 
   MAX_LTA_DRIVER_TORQUE_ALLOWANCE = 150  # slightly above steering pressed allows some resistance when changing lanes
 
+  # FrogPilot variables
+
   def __init__(self, CP):
     if CP.flags & ToyotaFlags.RAISED_ACCEL_LIMIT:
       self.ACCEL_MAX = 2.0
@@ -49,6 +51,8 @@ class CarControllerParams:
       self.STEER_DELTA_UP = 10       # 1.5s time to peak torque
       self.STEER_DELTA_DOWN = 25     # always lower than 45 otherwise the Rav4 faults (Prius seems ok with 50)
 
+    # FrogPilot variables
+
 
 class ToyotaSafetyFlags(IntFlag):
   # first byte is for EPS scaling factor
@@ -56,6 +60,8 @@ class ToyotaSafetyFlags(IntFlag):
   STOCK_LONGITUDINAL = (2 << 8)
   LTA = (4 << 8)
   SECOC = (8 << 8)
+
+  # FrogPilot variables
 
 
 class ToyotaFlags(IntFlag):
@@ -80,6 +86,8 @@ class ToyotaFlags(IntFlag):
   SNG_WITHOUT_DSU_DEPRECATED = 512
   # no resume button press required
   NO_STOP_TIMER_DEPRECATED = 256
+
+  # FrogPilot variables
 
 
 def dbc_dict(pt, radar):
@@ -411,6 +419,8 @@ class CAR(Platforms):
     dbc_dict('toyota_nodsu_pt_generated', 'toyota_adas'),
   )
 
+  # FrogPilot variables
+
 
 def get_platform_codes(fw_versions: list[bytes]) -> dict[bytes, set[bytes]]:
   # Returns sub versions in a dict so comparisons can be made within part-platform-major_version combos
@@ -599,3 +609,7 @@ EPS_SCALE = defaultdict(lambda: 73,
                         {CAR.TOYOTA_PRIUS: 66, CAR.TOYOTA_COROLLA: 88, CAR.LEXUS_IS: 77, CAR.LEXUS_RC: 77, CAR.LEXUS_CTH: 100, CAR.TOYOTA_PRIUS_V: 100})
 
 DBC = CAR.create_dbc_map()
+
+# FrogPilot variables
+
+# FrogPilot variables

@@ -136,6 +136,8 @@ class Panda:
   HW_TYPE_CUATRO = b'\x0a'
   HW_TYPE_BODY = b'\xb1'
 
+  # FrogPilot variables
+
   CAN_PACKET_VERSION = compute_version_hash(os.path.join(opendbc.INCLUDE_PATH, "opendbc/safety/can.h"))
   HEALTH_PACKET_VERSION = compute_version_hash(os.path.join(BASEDIR, "board/health.h"))
   HEALTH_STRUCT = _parse_c_struct(os.path.join(BASEDIR, "board/health.h"), "health_t")
@@ -334,6 +336,8 @@ class Panda:
       with usb1.USBContext() as context:
         for device in context.getDeviceList(skip_on_error=True):
           if device.getVendorID() in cls.USB_VIDS and device.getProductID() in cls.USB_PIDS:
+            # FrogPilot variables
+
             try:
               serial = device.getSerialNumber()
               if len(serial) == 24:
@@ -832,3 +836,5 @@ class Panda:
   def read_som_gpio(self) -> bool:
     r = self._handle.controlRead(Panda.REQUEST_IN, 0xc6, 0, 0, 1)
     return r[0] == 1
+
+  # FrogPilot variables

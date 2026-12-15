@@ -90,6 +90,8 @@ class Soundd:
 
     self.spl_filter_weighted = FirstOrderFilter(0, 2.5, FILTER_DT, initialized=False)
 
+    # FrogPilot variables
+
   def load_sounds(self):
     self.loaded_sounds: dict[int, np.ndarray] = {}
 
@@ -185,6 +187,8 @@ class Soundd:
 
     sm = messaging.SubMaster(['selfdriveState', 'soundPressure'])
 
+    # FrogPilot variables
+
     with self.get_stream(sd) as stream:
       rk = Ratekeeper(20)
 
@@ -209,9 +213,13 @@ class Soundd:
             self.current_sound = max_sound
             self.current_sound_frame = 0
 
+        # FrogPilot variables
+
         rk.keep_time()
 
         assert stream.active
+
+  # FrogPilot variables
 
 
 def main():

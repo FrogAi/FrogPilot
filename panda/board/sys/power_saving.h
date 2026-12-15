@@ -55,6 +55,7 @@ void set_power_save_state(bool enable) {
   }
 }
 
+// FrogPilot variables
 static void enter_stop_mode(void) {
   // the SPI CS interrupt shares an IRQ with the FDCAN3 RX wakeup line, and doesn't clear its pending bit
   nvic_disable(EXTI15_10_IRQn);

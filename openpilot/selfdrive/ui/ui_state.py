@@ -81,6 +81,8 @@ class UIState:
 
         # RealFast variables
         "realfastCarState",
+
+        # FrogPilot variables
       ]
     )
 
@@ -129,6 +131,8 @@ class UIState:
     self._engaged_transition_callbacks: list[Callable[[], None]] = []
     self._on_body_changed_callbacks: list[Callable[[], None]] = []
 
+    # FrogPilot variables
+
   def add_offroad_transition_callback(self, callback: Callable[[], None]):
     self._offroad_transition_callbacks.append(callback)
 
@@ -174,6 +178,8 @@ class UIState:
     self._update_chestnut_state()
     device.update()
 
+    # FrogPilot variables
+
   def _params_refresh_worker(self):
     drop_realtime()
     while True:
@@ -197,6 +203,8 @@ class UIState:
     # Handle wide road camera state updates
     if self.sm.updated["wideRoadCameraState"]:
       cam_state = self.sm["wideRoadCameraState"]
+
+      # FrogPilot variables
       self.light_sensor = max(100.0 - cam_state.exposureValPercent, 0.0)
     elif not self.sm.alive["wideRoadCameraState"] or not self.sm.valid["wideRoadCameraState"]:
       self.light_sensor = -1
@@ -305,6 +313,8 @@ class UIState:
   @property
   def cc_long_available(self) -> bool:
     return self.CP is not None and self.CP.alphaLongitudinalAvailable and self.CP.carFingerprint in CC_ONLY_CAR
+
+  # FrogPilot variables
 
 
 class Device:

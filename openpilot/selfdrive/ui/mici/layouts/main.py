@@ -3,7 +3,6 @@ import raylib_nb as rl
 import openpilot.cereal.messaging as messaging
 from openpilot.selfdrive.ui.mici.layouts.home import MiciHomeLayout
 from openpilot.selfdrive.ui.mici.layouts.settings.settings import SettingsLayout
-from openpilot.selfdrive.ui.mici.layouts.offroad_alerts import MiciOffroadAlerts
 from openpilot.selfdrive.ui.mici.onroad.augmented_road_view import AugmentedRoadView
 from openpilot.selfdrive.ui.ui_state import device, ui_state
 from openpilot.selfdrive.ui.mici.layouts.onboarding import OnboardingWindow
@@ -11,6 +10,8 @@ from openpilot.selfdrive.ui.body.layouts.onroad import BodyLayout
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.scroller import Scroller
 from openpilot.system.ui.lib.application import gui_app
+
+from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_offroad_alerts import FrogPilotMiciOffroadAlerts
 
 
 ONROAD_DELAY = 2.5  # seconds
@@ -31,7 +32,7 @@ class MiciMainLayout(Scroller):
 
     # Initialize widgets
     self._home_layout = MiciHomeLayout()
-    self._alerts_layout = MiciOffroadAlerts()
+    self._alerts_layout = FrogPilotMiciOffroadAlerts()
     self._settings_layout = SettingsLayout()
     self._car_onroad_layout = AugmentedRoadView(bookmark_callback=self._on_bookmark_clicked)
     self._body_onroad_layout = BodyLayout()
@@ -41,6 +42,8 @@ class MiciMainLayout(Scroller):
                    self._car_onroad_layout, self._body_onroad_layout):
       # TODO: set parent rect and use it if never passed rect from render (like in Scroller)
       widget.set_rect(rl.Rectangle(0, 0, gui_app.width, gui_app.height))
+
+    # FrogPilot variables
 
     self._scroller.add_widgets([
       self._home_layout,
@@ -65,6 +68,8 @@ class MiciMainLayout(Scroller):
 
     # initialize correct onroad layout
     self._on_body_changed()
+
+    # FrogPilot variables
 
   @property
   def _onroad_layout(self) -> Widget:
@@ -113,6 +118,8 @@ class MiciMainLayout(Scroller):
         self._onroad_time_delay = None
         self._scroll_to(self._home_layout)
 
+        # FrogPilot variables
+
     # FIXME: these two pops can interrupt user interacting in the settings
     if self._onroad_time_delay is not None and rl.get_time() - self._onroad_time_delay >= ONROAD_DELAY:
       gui_app.pop_widgets_to(self, lambda: self._scroll_to(self._onroad_layout))
@@ -128,6 +135,8 @@ class MiciMainLayout(Scroller):
     # Don't pop if onboarding
     if gui_app.widget_in_stack(self._onboarding_window):
       return
+
+    # FrogPilot variables
 
     if ui_state.started:
       # Don't pop if at standstill
@@ -146,3 +155,5 @@ class MiciMainLayout(Scroller):
   def _on_body_changed(self):
     self._car_onroad_layout.set_visible(not ui_state.is_body)
     self._body_onroad_layout.set_visible(bool(ui_state.is_body))
+
+  # FrogPilot variables

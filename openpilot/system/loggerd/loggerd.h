@@ -30,6 +30,7 @@ inline int livestream_width() {
   switch (Hardware::get_device_type()) {
     case cereal::InitData::DeviceType::TIZI: return 1152;
     case cereal::InitData::DeviceType::MICI: return 1280;
+    // FrogPilot variables
     default: return -1;
   }
 }
@@ -38,12 +39,15 @@ inline int livestream_height() {
   switch (Hardware::get_device_type()) {
     case cereal::InitData::DeviceType::TIZI:
     case cereal::InitData::DeviceType::MICI: return 720;
+    // FrogPilot variables
     default: return -1;
   }
 }
 
 constexpr char PRESERVE_ATTR_NAME[] = "user.preserve";
 constexpr char PRESERVE_ATTR_VALUE = '1';
+
+// FrogPilot variables
 
 struct EncoderSettings {
   cereal::EncodeIndex::Type encode_type;

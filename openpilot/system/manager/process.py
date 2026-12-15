@@ -47,6 +47,9 @@ def launcher(proc: str, name: str) -> None:
     # can't install the crash handler because sys.excepthook doesn't play nice
     # with threads, so catch it here.
     cloudlog.exception("crash")
+
+    # FrogPilot variables
+
     raise
 
 

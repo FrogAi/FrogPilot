@@ -24,6 +24,7 @@ class CarInterface(CarInterfaceBase):
   def get_pid_accel_limits(CP, current_speed, cruise_speed):
     if CP.flags & HondaFlags.BOSCH:
       return CarControllerParams.BOSCH_ACCEL_MIN, CarControllerParams.BOSCH_ACCEL_MAX
+    # FrogPilot variables
     else:
       # NIDECs don't allow acceleration near cruise_speed,
       # so limit limits of pid to prevent windup
@@ -36,6 +37,8 @@ class CarInterface(CarInterfaceBase):
     ret.brand = "honda"
 
     CAN = CanBus(ret, fingerprint)
+
+    # FrogPilot variables
 
     if ret.flags & HondaFlags.BOSCH:
       cfgs = [get_safety_config(structs.CarParams.SafetyModel.hondaBosch)]
@@ -99,6 +102,7 @@ class CarInterface(CarInterfaceBase):
     # Disable control if EPS mod detected
     for fw in car_fw:
       if fw.ecu == "eps" and b"," in fw.fwVersion:
+        # FrogPilot variables
         ret.dashcamOnly = True
 
     if candidate == CAR.HONDA_CIVIC:
@@ -227,6 +231,8 @@ class CarInterface(CarInterfaceBase):
 
     ret.steerLimitTimer = 0.8
     ret.radarDelay = 0.1
+
+    # FrogPilot variables
 
     return ret
 

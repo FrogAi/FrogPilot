@@ -130,6 +130,8 @@ class BookmarkIcon(Widget):
         if self._state == BookmarkState.HIDDEN and not self._swipe_expired:
           self._state = BookmarkState.DRAGGING
 
+          # FrogPilot variables
+
     elif mouse_event.left_released:
       if self._is_swiping and self._state == BookmarkState.DRAGGING:
         swipe_distance = self._swipe_start_x - self._swipe_current_x
@@ -140,6 +142,8 @@ class BookmarkIcon(Widget):
           self._triggered_time = rl.get_time()
           self._triggered_duration = 1.5
           self._bookmark_callback()
+
+          # FrogPilot variables
         else:
           # Otherwise, transition back to hidden
           self._state = BookmarkState.HIDDEN
@@ -153,6 +157,9 @@ class BookmarkIcon(Widget):
     if self._offset_filter.x > 0:
       icon_x = self.rect.x + self.rect.width - round(self._offset_filter.x)
       icon_y = self.rect.y + (self.rect.height - self._icon.height) / 2  # Vertically centered
+
+      # FrogPilot variables
+
       for icon, alpha in ((self._icon, 1.0 - self._active_alpha.x), (self._filled_icon, self._active_alpha.x)):
         rl.draw_texture_ex(icon, rl.Vector2(icon_x, icon_y), 0.0, 1.0, rl.Color(255, 255, 255, round(255 * alpha)))
 
@@ -192,6 +199,8 @@ class AugmentedRoadView(CameraView):
                                           alignment=TextAlignment.LEFT)
 
     self._fade_texture = gui_app.texture("icons_mici/onroad/onroad_fade.png")
+
+    # FrogPilot variables
 
   def is_swiping_left(self) -> bool:
     """Check if currently swiping left (for scroller to disable)."""
@@ -273,6 +282,9 @@ class AugmentedRoadView(CameraView):
                                                              alert_to_render.visual_alert == VisualAlert.steerRequired)
     self._hud_renderer.set_wheel_critical_icon(warning and event not in DM_ALERTS and not (event == 'belowSteerSpeed' and ui_state.too_slow_to_steer))
     self._driver_state_renderer.set_warning(warning and event in DM_ALERTS and (ui_state.status != UIStatus.DISENGAGED or ui_state.always_on_dm))
+
+    # FrogPilot variables
+
     self._alert_renderer.render(self._content_rect)
     self._hud_renderer.render(self._content_rect)
 
@@ -324,6 +336,8 @@ class AugmentedRoadView(CameraView):
     self._long_indicator.set_should_draw(not show_navigation or not self._hud_renderer.drawing_top_icons())
     self._long_indicator.set_has_lead(ui_state.started and self._model_renderer.has_lead)
     self._long_indicator.render(left_rect)
+
+    # FrogPilot variables
     self._hud_renderer.render_steering_wheel(left_rect)
 
   def close(self):

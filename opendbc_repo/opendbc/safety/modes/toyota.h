@@ -6,6 +6,7 @@
 // Stock longitudinal
 #define TOYOTA_BASE_TX_MSGS \
   {0x191, 0, 8, .check_relay = true}, {0x412, 0, 8, .check_relay = true}, {0x1D2, 0, 8, .check_relay = false},  /* LKAS + LTA + PCM cancel cmd */  \
+  /* FrogPilot variables */ \
 
 #define TOYOTA_COMMON_TX_MSGS \
   TOYOTA_BASE_TX_MSGS \
@@ -63,6 +64,9 @@ static uint32_t toyota_compute_checksum(const CANPacket_t *msg) {
   for (uint32_t i = 0U; (i + 1U) < len; i++) {
     checksum += (uint8_t)msg->data[i];
   }
+
+  // FrogPilot variables
+
   return checksum;
 }
 
@@ -161,6 +165,8 @@ static void toyota_rx_hook(const CANPacket_t *msg) {
 
     UPDATE_VEHICLE_SPEED((float)speed / 4.0f * 0.01f * KPH_TO_MS);
   }
+
+  // FrogPilot variables
 }
 
 // true if both the smallest and largest recent samples are beyond +/-limit
@@ -334,10 +340,15 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
   if (msg->addr == 0x750U) {
     // this address is sub-addressed. only allow tester present to radar (0xF)
     bool invalid_uds_msg = GET_BYTES_64_LE(msg, 0, 8) != 0x00000000003E020FULL;
+
+    // FrogPilot variables
+
     if (invalid_uds_msg) {
       tx = false;
     }
   }
+
+  // FrogPilot variables
 
   return tx;
 }
@@ -421,6 +432,8 @@ static safety_config toyota_init(uint16_t param) {
     }
   }
 
+  // FrogPilot variables
+
   return ret;
 }
 
@@ -431,6 +444,8 @@ static const safety_hooks toyota_hooks = {
   .get_checksum = toyota_get_checksum,
   .compute_checksum = toyota_compute_checksum,
   .get_quality_flag_valid = toyota_get_quality_flag_valid,
+
+  // FrogPilot variables
 };
 
 #endif  // SAFETY_MODES_TOYOTA_H
