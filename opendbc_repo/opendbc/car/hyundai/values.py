@@ -853,6 +853,11 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  HYUNDAI_AZERA_DIESEL_6TH_GEN = HyundaiPlatformConfig(
+    [HyundaiCarDocs("Hyundai Azera Diesel 2018", "All", car_parts=CarParts.common([CarHarness.hyundai_c]))],
+    CarSpecs(wheelbase=2.845, steerRatio=15.4, tireStiffnessFactor=0.3),  # wheelbase from Hyundai, the rest measured on its two public drives
+    flags=HyundaiFlags.CLUSTER_GEARS | HyundaiFlags.MANDO_RADAR,
+  )
 
 
 class Buttons:
