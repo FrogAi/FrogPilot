@@ -475,7 +475,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   EventName.startup: {
-    ET.PERMANENT: StartupAlert("Be ready to take over at any time")
+    ET.PERMANENT: StartupAlert("Hop in and buckle up!", "Human-tested, frog-approved")
   },
 
   EventName.startupMaster: {

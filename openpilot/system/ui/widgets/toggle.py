@@ -3,7 +3,9 @@ from collections.abc import Callable
 from openpilot.system.ui.lib.application import MousePos
 from openpilot.system.ui.widgets import Widget
 
-ON_COLOR = rl.Color(51, 171, 76, 255)
+from openpilot.frogpilot.common import frogpilot_colors
+
+ON_COLOR = rl.Color(*frogpilot_colors.ACCENT_GREEN)
 OFF_COLOR = rl.Color(0x39, 0x39, 0x39, 255)
 KNOB_COLOR = rl.WHITE
 DISABLED_ON_COLOR = rl.Color(0x22, 0x77, 0x22, 255)  # Dark green when disabled + on

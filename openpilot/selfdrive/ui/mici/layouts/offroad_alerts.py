@@ -389,8 +389,8 @@ class MiciOffroadAlerts(NavScroller):
       if update_available:
         # format: "version / branch / commit / date"
         parts = (pending_params["UpdaterNewDescription"] or "").split(" / ")
-        version = f"openpilot {parts[0]} ({parts[3]}) is ready to install. " if len(parts) > 3 else ""
-        update_alert_data.text = f"Update available. {version}Tap to update. Read the release notes at blog.comma.ai."
+        version = f"FrogPilot {parts[0]} ({parts[3]}) is ready to install. " if len(parts) > 3 else ""
+        update_alert_data.text = f"Update available. {version}Tap to update. Read the release notes at FrogPilot.com/blog."
         update_alert_data.visible = True
         active_count += 1
       else:

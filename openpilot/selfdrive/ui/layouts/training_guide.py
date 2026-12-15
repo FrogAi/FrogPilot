@@ -387,7 +387,7 @@ class TrainingGuide(Widget):
     nxt = self._next
     loader = TextureLoader()
 
-    welcome = HeroStep("bg_welcome", tr_noop("Welcome to openpilot"),
+    welcome = HeroStep("bg_welcome", tr_noop("Welcome to FrogPilot"),
                        tr_noop("Let's review the functionality and limitations of openpilot before getting started."),
                        loader)
     welcome.add_control(GuideButton(tr_noop("Begin Training"), nxt, rl.WHITE), BEGIN_RECT)

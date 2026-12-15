@@ -231,6 +231,6 @@ class HomeLayout(Widget):
     # FrogPilot variables
 
   def _get_version_text(self) -> str:
-    brand = "openpilot"
+    brand = "FrogPilot"
     description = self.params.get("UpdaterCurrentDescription")
     return f"{brand} {description}" if description else brand

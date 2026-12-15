@@ -246,7 +246,7 @@ class TrainingGuideAttentionNotice(Scroller):
     continue_button.set_click_callback(continue_callback)
 
     self._scroller.add_widgets([
-      GreyBigButton("welcome to openpilot", "scroll to continue",
+      GreyBigButton("welcome to FrogPilot", "scroll to continue",
                     gui_app.texture("icons_mici/setup/green_info.png", 64, 64)),
       GreyBigButton("", "openpilot is a driver assistance system."),
       GreyBigButton("", "It can assist with steering, accelerating, and braking."),

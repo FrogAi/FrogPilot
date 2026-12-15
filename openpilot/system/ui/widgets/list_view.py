@@ -13,6 +13,8 @@ from openpilot.system.ui.widgets.toggle import Toggle, WIDTH as TOGGLE_WIDTH, HE
 from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.widgets.html_render import HtmlRenderer, ElementType
 
+from openpilot.frogpilot.common import frogpilot_colors
+
 ITEM_BASE_WIDTH = 600
 ITEM_BASE_HEIGHT = 170
 ITEM_PADDING = 20
@@ -238,7 +240,7 @@ class MultipleButtonAction(ItemAction):
 
       # Button colors
       if is_selected:
-        bg_color = rl.Color(51, 171, 76, 255)  # Green
+        bg_color = rl.Color(*frogpilot_colors.ACCENT_GREEN)  # Green
       elif is_pressed:
         bg_color = BUTTON_PRESSED_BACKGROUND_COLORS[ButtonStyle.PILL]
       else:
