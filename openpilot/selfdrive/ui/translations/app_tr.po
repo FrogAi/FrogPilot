@@ -58,6 +58,10 @@ msgstr ""
 msgid "\"Taco Bell Run\" Steering Torque Hack"
 msgstr "“Taco Bell Run” Direksiyon Torku Hilesi"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "%1"
+msgstr "%1"
+
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid ","
 msgstr "."
@@ -70,9 +74,17 @@ msgstr "--"
 msgid "."
 msgstr ","
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "1 hour"
+msgstr "1 saat"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "1 year of drive storage"
 msgstr "1 yıl sürüş depolaması"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "2 hours"
+msgstr "2 saat"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
@@ -82,9 +94,17 @@ msgstr "7/24 LTE bağlantısı"
 msgid "2G"
 msgstr "2G"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "3 hours"
+msgstr "3 saat"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
 msgstr "3G"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "4 hours"
+msgstr "4 saat"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "5G"
@@ -311,6 +331,10 @@ msgstr "İptal"
 msgid "Car Model"
 msgstr "Araç Modeli"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Car not recognized. openpilot was unable to identify your car. It's either unsupported or its ECUs are not recognized. Please submit a pull request to add the firmware versions to the proper vehicle. Need help? Join discord.comma.ai."
+msgstr "Araç tanınamadı. openpilot aracınızı tanımlayamadı. Aracınız ya desteklenmiyor ya da ECU'ları tanınmıyor. Donanım yazılımı sürümlerini doğru araca eklemek için bir pull request gönderin. Yardıma mı ihtiyacınız var? discord.comma.ai'ye katılın."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Cellular Metered"
 msgstr "Sayaçlı Hücresel"
@@ -324,6 +348,46 @@ msgstr "Dili Değiştir"
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr " Bu ayarı değiştirmek, araç çalışıyorsa openpilot'u yeniden başlatacaktır."
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut GPU unavailable. Check the GPU is securely seated, then restart the car."
+msgstr "Chestnut GPU'su kullanılamıyor. GPU'nun yuvasına sıkıca oturup oturmadığını kontrol edin, ardından aracı kapatıp yeniden çalıştırın."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut USB link is slow. Check the USB cable. The current speed is %1."
+msgstr "Chestnut USB bağlantısı yavaş. USB kablosunu kontrol edin. Mevcut hız: %1."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut detected! Switch to the nightly-chestnut branch to use chestnut-class models."
+msgstr "Chestnut algılandı! Chestnut sınıfı modelleri kullanmak için nightly-chestnut dalına geçin."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut model error. Restart the car to retry."
+msgstr "Chestnut model hatası. Tekrar denemek için aracı kapatıp yeniden çalıştırın."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut not detected. Check USB and 12V connections, then restart the car."
+msgstr "Chestnut algılanamadı. USB ve 12 V bağlantılarını kontrol edin, ardından aracı kapatıp yeniden çalıştırın."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut overheated. Ensure good airflow."
+msgstr "Chestnut aşırı ısındı. İyi havalandırıldığından emin olun."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power disconnected. Check the 12V connection, then restart the car."
+msgstr "Chestnut güç bağlantısı yok. 12 V bağlantısını kontrol edin, ardından aracı kapatıp yeniden çalıştırın."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power lost. Check the 12V connection, then restart the car."
+msgstr "Chestnut'a gelen güç kesildi. 12 V bağlantısını kontrol edin, ardından aracı kapatıp yeniden çalıştırın."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power restored. Restart the car to retry."
+msgstr "Chestnut'a yeniden güç geliyor. Tekrar denemek için aracı kapatıp yeniden çalıştırın."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut update failed. Check the USB cable."
+msgstr "Chestnut güncellemesi başarısız oldu. USB kablosunu kontrol edin."
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "\"add new device\" düğmesine tıklayın ve sağdaki QR kodunu tarayın"
@@ -335,6 +399,10 @@ msgstr "Kapat"
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid "Collision Alerts"
 msgstr "Çarpışma Uyarısı Sayısı"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Connect to the internet. openpilot won't automatically start until it connects to the internet to check for updates."
+msgstr "İnternete bağlanın. openpilot, güncellemeleri kontrol etmek için internete bağlanana kadar otomatik olarak başlamayacak."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
@@ -392,6 +460,18 @@ msgstr "Cihaz"
 msgid "Device Settings"
 msgstr "Cihaz Ayarları"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device mount changed. openpilot detected a change in the device's mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield."
+msgstr "Cihazın montajı değişti. openpilot, cihazın montaj konumunda bir değişiklik algıladı. Cihazın tutucuya tam oturduğundan ve tutucunun ön cama sıkıca sabitlendiğinden emin olun."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device not registered. This device failed to register with comma.ai, so it won't connect or upload to comma.ai servers and receives no support. If you purchased it at comma.ai/shop, open a ticket at comma.ai/support."
+msgstr "Cihaz kayıtlı değil. Bu cihaz comma.ai'ye kaydedilemedi. Bu nedenle comma.ai sunucularına bağlanmayacak, veri yüklemeyecek ve destek almayacak. Cihazı comma.ai/shop adresinden satın aldıysanız comma.ai/support adresinden destek talebi oluşturun."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device overheated. The system is cooling down before starting. Current internal component temperature: %1."
+msgstr "Cihaz aşırı ısındı. Sistemin başlamadan önce soğuması bekleniyor. İç bileşenlerin mevcut sıcaklığı: %1."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Disengage on Accelerator Pedal"
 msgstr "Gaz Pedalında Devreden Çık"
@@ -431,6 +511,10 @@ msgstr "Geri Viteste Katedilen Mesafe"
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid "Distance and Time"
 msgstr "Mesafe ve Süre"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Do Not Show Again"
+msgstr "Bir Daha Gösterme"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
@@ -541,6 +625,10 @@ msgstr "Hata"
 msgid "Error Log"
 msgstr "Hata Günlüğü"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Excessive %1 actuation. This was detected on your last drive. Please contact comma.ai/support and share your device's Dongle ID for troubleshooting."
+msgstr "Aşırı %1 müdahale. Bu durum son sürüşünüzde algılandı. Sorunun giderilmesi için comma.ai/support adresinden iletişime geçin ve cihazınızın Dongle kimliğini paylaşın."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "UNUTULUYOR..."
@@ -556,6 +644,10 @@ msgstr "Şubat"
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "Kurulumu Bitir"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes."
+msgstr "Kurulumu bitirin. Son sürüşlerinizi ve yer işareti eklediğiniz rotaları görüntülemek için cihazınızı comma connect ile eşleştirin."
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Firehose"
@@ -901,6 +993,10 @@ msgstr "Yüklemeleri Duraklat"
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "İlk eşleştirmeyi tamamlamak için lütfen Wi‑Fi'a bağlanın"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Poor driver visibility. Ensure the device has a clear view of the driver, which can be checked in the device settings. Extreme lighting conditions or unconventional mounting positions may also trigger this alert."
+msgstr "Sürücü net görülemiyor. Cihazın sürücüyü net bir şekilde görebildiğinden emin olun. Bunu cihaz ayarlarından kontrol edebilirsiniz. Çok zorlu ışık koşulları veya alışılmadık montaj konumları da bu uyarıyı tetikleyebilir."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "Kapat"
@@ -1241,6 +1337,14 @@ msgstr "Bilinmiyor"
 msgid "Unlock"
 msgstr "Kilidi Aç"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update check needed. Connect to the internet to check for updates. If you don't connect, openpilot won't engage in %1."
+msgstr "Güncelleme kontrolü gerekiyor. Güncellemeleri kontrol etmek için internete bağlanın. Bağlanmazsanız openpilot %1 sonra artık devreye girmeyecek."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update failed. Ensure the software is correctly installed. Uninstall and re-install if this error persists, or reflash the device at flash.comma.ai."
+msgstr "Güncelleme başarısız oldu. Yazılımın doğru şekilde yüklendiğinden emin olun. Bu hata devam ederse yazılımı kaldırıp yeniden yükleyin veya cihazın işletim sistemini flash.comma.ai adresinden baştan kurun."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Updates are only downloaded while the car is off."
 msgstr "Güncellemeler yalnızca araç kapalıyken indirilir."
@@ -1256,6 +1360,10 @@ msgstr ""
 #: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_setup.py
 msgid "Uploads Paused"
 msgstr "Yüklemeler Duraklatıldı"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Uploads ignored. Uploads are being ignored due to a potential safety policy violation. Contact comma.ai/support if you believe this was made in error."
+msgstr "Veri yüklemeleri yok sayılıyor. Bunun nedeni olası bir güvenlik politikası ihlalidir. Bir hata olduğunu düşünüyorsanız comma.ai/support adresinden iletişime geçin."
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Use Metric System"
@@ -1404,6 +1512,10 @@ msgstr "\"{}\" için"
 msgid "km/h"
 msgstr "km/h"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "lateral"
+msgstr "yanal"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
 msgstr "otomatik yapılandırma için boş bırakın"
@@ -1411,6 +1523,10 @@ msgstr "otomatik yapılandırma için boş bırakın"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "sol"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "longitudinal"
+msgstr "boylamsal"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
@@ -1444,6 +1560,10 @@ msgstr "openpilot aracınızı tanımadığı için yalnızca sürüşlerinizi k
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
 msgstr "openpilot, cihazın sağa/sola 4° ve yukarı 5° veya aşağı 9° içinde monte edilmesini gerektirir."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "openpilot slows this car without using the brakes. This is normal for this car. openpilot lets off the accelerator instead, which slows this car less than hard braking. It may slow less when the battery is nearly full or cold. It can slow for curves and stop for traffic, red lights, and stop signs, but it can miss any of them. It often slows too late to stop at a red light, or when the car ahead brakes hard, so you must brake. Do not wait for a warning. Pressing the brake pedal or using the regen paddle turns openpilot off, steering included."
+msgstr "openpilot bu aracı frenleri kullanmadan yavaşlatır. Bu durum bu araç için normaldir. openpilot fren yapmak yerine gazı bırakır; bu da aracı sert frenlemeye göre daha az yavaşlatır. Batarya soğukken veya neredeyse doluyken araç daha az yavaşlayabilir. openpilot virajlarda yavaşlayabilir; öndeki trafik durduğunda, kırmızı ışıklarda ve dur levhalarında durabilir, ancak bunlardan herhangi birini gözden kaçırabilir. openpilot, kırmızı ışıklarda veya öndeki araç sert fren yaptığında sıklıkla duramayacak kadar geç yavaşlar. Bu nedenle frene siz basmalısınız. Uyarı gelmesini beklemeyin. Fren pedalına bastığınızda veya rejeneratif frenleme kulakçığını kullandığınızda openpilot, direksiyon kontrolü dahil tamamen kapanır."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid ""

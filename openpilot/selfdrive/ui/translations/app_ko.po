@@ -58,6 +58,10 @@ msgstr ""
 msgid "\"Taco Bell Run\" Steering Torque Hack"
 msgstr "“Taco Bell Run” 스티어링 토크 조정"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "%1"
+msgstr "%1"
+
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid ","
 msgstr ","
@@ -70,9 +74,17 @@ msgstr "--"
 msgid "."
 msgstr "."
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "1 hour"
+msgstr "1시간"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "1 year of drive storage"
 msgstr "주행 데이터 1년 보관"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "2 hours"
+msgstr "2시간"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
@@ -82,9 +94,17 @@ msgstr "연중무휴 LTE 연결"
 msgid "2G"
 msgstr "2G"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "3 hours"
+msgstr "3시간"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
 msgstr "3G"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "4 hours"
+msgstr "4시간"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "5G"
@@ -311,6 +331,10 @@ msgstr "취소"
 msgid "Car Model"
 msgstr "차량 모델"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Car not recognized. openpilot was unable to identify your car. It's either unsupported or its ECUs are not recognized. Please submit a pull request to add the firmware versions to the proper vehicle. Need help? Join discord.comma.ai."
+msgstr "차량이 인식되지 않습니다. openpilot이 차량을 식별하지 못했습니다. 지원되지 않는 차량이거나 차량의 ECU가 인식되지 않은 경우입니다. 해당 차량에 펌웨어 버전을 추가하는 풀 리퀘스트를 제출하세요. 도움이 필요하시면 discord.comma.ai에 참여하세요."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Cellular Metered"
 msgstr "종량제 셀룰러"
@@ -324,6 +348,46 @@ msgstr "언어 변경"
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr "차량 전원이 켜져 있으면 이 설정을 변경할 때 openpilot이 재시작됩니다."
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut GPU unavailable. Check the GPU is securely seated, then restart the car."
+msgstr "Chestnut GPU를 사용할 수 없습니다. GPU가 단단히 장착되어 있는지 확인한 후 차량 전원을 껐다가 다시 켜세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut USB link is slow. Check the USB cable. The current speed is %1."
+msgstr "Chestnut의 USB 연결 속도가 느립니다. USB 케이블을 확인하세요. 현재 속도는 %1입니다."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut detected! Switch to the nightly-chestnut branch to use chestnut-class models."
+msgstr "Chestnut이 감지되었습니다. Chestnut급 모델을 사용하려면 nightly-chestnut 브랜치로 전환하세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut model error. Restart the car to retry."
+msgstr "Chestnut 모델 오류가 발생했습니다. 다시 시도하려면 차량 전원을 껐다가 다시 켜세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut not detected. Check USB and 12V connections, then restart the car."
+msgstr "Chestnut이 감지되지 않습니다. USB 및 12V 연결을 확인한 후 차량 전원을 껐다가 다시 켜세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut overheated. Ensure good airflow."
+msgstr "Chestnut이 과열되었습니다. 통풍이 잘되도록 하세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power disconnected. Check the 12V connection, then restart the car."
+msgstr "Chestnut 전원이 연결되어 있지 않습니다. 12V 연결을 확인한 후 차량 전원을 껐다가 다시 켜세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power lost. Check the 12V connection, then restart the car."
+msgstr "Chestnut 전원이 끊겼습니다. 12V 연결을 확인한 후 차량 전원을 껐다가 다시 켜세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power restored. Restart the car to retry."
+msgstr "Chestnut 전원이 복구되었습니다. 다시 시도하려면 차량 전원을 껐다가 다시 켜세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut update failed. Check the USB cable."
+msgstr "Chestnut 업데이트에 실패했습니다. USB 케이블을 확인하세요."
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "\"add new device\"를 눌러 오른쪽의 QR 코드를 스캔하세요"
@@ -335,6 +399,10 @@ msgstr "닫기"
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid "Collision Alerts"
 msgstr "충돌 경고 횟수"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Connect to the internet. openpilot won't automatically start until it connects to the internet to check for updates."
+msgstr "인터넷에 연결하세요. openpilot은 업데이트 확인을 위해 인터넷에 연결될 때까지 자동으로 시작되지 않습니다."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
@@ -392,6 +460,18 @@ msgstr "장치"
 msgid "Device Settings"
 msgstr "장치 설정"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device mount changed. openpilot detected a change in the device's mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield."
+msgstr "장치 장착 상태가 변경되었습니다. openpilot이 장치의 장착 위치가 바뀐 것을 감지했습니다. 장치가 마운트에 완전히 장착되어 있고 마운트가 앞유리에 단단히 고정되어 있는지 확인하세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device not registered. This device failed to register with comma.ai, so it won't connect or upload to comma.ai servers and receives no support. If you purchased it at comma.ai/shop, open a ticket at comma.ai/support."
+msgstr "장치가 등록되지 않았습니다. 이 장치는 comma.ai 등록에 실패하여 comma.ai 서버에 연결하지도, 데이터를 업로드하지도 않으며, 지원도 받지 못합니다. comma.ai/shop에서 구매한 장치라면 comma.ai/support에서 지원 티켓을 제출하세요."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device overheated. The system is cooling down before starting. Current internal component temperature: %1."
+msgstr "장치가 과열되었습니다. 시작하기 전에 시스템을 냉각하고 있습니다. 현재 내부 구성 요소 온도: %1."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Disengage on Accelerator Pedal"
 msgstr "가속 페달로 해제"
@@ -431,6 +511,10 @@ msgstr "후진 주행 거리"
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid "Distance and Time"
 msgstr "거리 및 시간"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Do Not Show Again"
+msgstr "다시 표시 안 함"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
@@ -541,6 +625,10 @@ msgstr "오류"
 msgid "Error Log"
 msgstr "오류 로그"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Excessive %1 actuation. This was detected on your last drive. Please contact comma.ai/support and share your device's Dongle ID for troubleshooting."
+msgstr "과도한 %1 작동이 발생했습니다. 마지막 주행에서 감지되었습니다. 문제 해결을 위해 comma.ai/support에 문의하고 장치의 동글 ID를 알려 주세요."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "삭제 중..."
@@ -556,6 +644,10 @@ msgstr "2월"
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "설정 완료"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes."
+msgstr "설정을 완료하세요. 최근 주행과 북마크한 주행을 보려면 장치를 comma connect와 페어링하세요."
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Firehose"
@@ -901,6 +993,10 @@ msgstr "업로드 일시 중지"
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "초기 페어링을 완료하려면 Wi‑Fi에 연결하세요"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Poor driver visibility. Ensure the device has a clear view of the driver, which can be checked in the device settings. Extreme lighting conditions or unconventional mounting positions may also trigger this alert."
+msgstr "장치에서 운전자가 잘 보이지 않습니다. 운전자가 또렷하게 보이도록 장치의 시야를 확보하세요. 시야는 장치 설정에서 확인할 수 있습니다. 극단적인 조명 환경이나 일반적이지 않은 장착 위치로 인해 이 알림이 표시될 수도 있습니다."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "전원 끄기"
@@ -1241,6 +1337,14 @@ msgstr "알수없음"
 msgid "Unlock"
 msgstr "잠금 해제"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update check needed. Connect to the internet to check for updates. If you don't connect, openpilot won't engage in %1."
+msgstr "업데이트 확인이 필요합니다. 인터넷에 연결하여 업데이트를 확인하세요. 연결하지 않으면 %1 후에는 openpilot 제어를 시작할 수 없습니다."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update failed. Ensure the software is correctly installed. Uninstall and re-install if this error persists, or reflash the device at flash.comma.ai."
+msgstr "업데이트에 실패했습니다. 소프트웨어가 올바르게 설치되어 있는지 확인하세요. 이 오류가 계속되면 소프트웨어를 제거한 후 다시 설치하거나 flash.comma.ai에서 장치를 다시 플래시하세요."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Updates are only downloaded while the car is off."
 msgstr "업데이트는 차량 전원이 꺼져 있을 때만 다운로드됩니다."
@@ -1256,6 +1360,10 @@ msgstr ""
 #: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_setup.py
 msgid "Uploads Paused"
 msgstr "업로드 일시 중지됨"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Uploads ignored. Uploads are being ignored due to a potential safety policy violation. Contact comma.ai/support if you believe this was made in error."
+msgstr "업로드가 무시됩니다. 안전 정책 위반 가능성이 있어 업로드가 무시되고 있습니다. 착오라고 생각되면 comma.ai/support에 문의하세요."
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Use Metric System"
@@ -1404,6 +1512,10 @@ msgstr "\"{}\"용"
 msgid "km/h"
 msgstr "km/h"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "lateral"
+msgstr "횡방향"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
 msgstr "자동 구성을 사용하려면 비워 두세요"
@@ -1411,6 +1523,10 @@ msgstr "자동 구성을 사용하려면 비워 두세요"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "왼쪽"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "longitudinal"
+msgstr "롱컨"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
@@ -1444,6 +1560,10 @@ msgstr "openpilot이 차량을 인식하지 못해 주행을 기록하기만 합
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
 msgstr "openpilot은 장치를 좌우 4°, 위쪽 5°, 아래쪽 9° 이내로 장착해야 합니다."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "openpilot slows this car without using the brakes. This is normal for this car. openpilot lets off the accelerator instead, which slows this car less than hard braking. It may slow less when the battery is nearly full or cold. It can slow for curves and stop for traffic, red lights, and stop signs, but it can miss any of them. It often slows too late to stop at a red light, or when the car ahead brakes hard, so you must brake. Do not wait for a warning. Pressing the brake pedal or using the regen paddle turns openpilot off, steering included."
+msgstr "openpilot은 브레이크를 사용하지 않고 이 차량을 감속시킵니다. 이 차량에서는 정상적인 동작입니다. openpilot은 브레이크를 밟는 대신 가속 페달을 놓는데, 이때의 감속은 브레이크를 세게 밟을 때보다 약합니다. 배터리가 차갑거나 거의 가득 차 있으면 감속이 더 약해질 수 있습니다. openpilot은 커브에서 감속하고 앞차, 빨간 신호등, 정지 표지판에 맞춰 정차할 수 있지만, 이 중 어느 것이든 놓칠 수 있습니다. 빨간 신호등 앞에서 제때 정차하지 못할 만큼 늦게 감속하거나, 앞차가 브레이크를 세게 밟을 때 너무 늦게 감속하는 경우가 많으므로 직접 브레이크를 밟아야 합니다. 경고를 기다리지 마세요. 브레이크 페달을 밟거나 리젠 온 디맨드 패들을 사용하면 openpilot이 꺼지고 조향도 중단됩니다."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid ""

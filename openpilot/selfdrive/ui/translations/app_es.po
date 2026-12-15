@@ -58,6 +58,10 @@ msgstr ""
 msgid "\"Taco Bell Run\" Steering Torque Hack"
 msgstr "Truco de par de dirección «Taco Bell Run»"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "%1"
+msgstr "%1"
+
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid ","
 msgstr "."
@@ -70,9 +74,17 @@ msgstr "--"
 msgid "."
 msgstr ","
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "1 hour"
+msgstr "1 hora"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "1 year of drive storage"
 msgstr "1 año de almacenamiento de conducción"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "2 hours"
+msgstr "2 horas"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
@@ -82,9 +94,17 @@ msgstr "Conectividad LTE 24/7"
 msgid "2G"
 msgstr "2G"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "3 hours"
+msgstr "3 horas"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
 msgstr "3G"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "4 hours"
+msgstr "4 horas"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "5G"
@@ -311,6 +331,10 @@ msgstr "Cancelar"
 msgid "Car Model"
 msgstr "Modelo del coche"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Car not recognized. openpilot was unable to identify your car. It's either unsupported or its ECUs are not recognized. Please submit a pull request to add the firmware versions to the proper vehicle. Need help? Join discord.comma.ai."
+msgstr "No se ha reconocido tu coche. openpilot no ha podido identificarlo: o no es compatible, o no se reconocen sus ECU. Envía un pull request para añadir las versiones de firmware al vehículo correspondiente. ¿Necesitas ayuda? Únete a discord.comma.ai."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Cellular Metered"
 msgstr "Red celular medida"
@@ -324,6 +348,46 @@ msgstr "Cambiar idioma"
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr " Cambiar esta configuración reiniciará openpilot si el coche está encendido."
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut GPU unavailable. Check the GPU is securely seated, then restart the car."
+msgstr "La GPU de Chestnut no está disponible. Comprueba que la GPU esté bien encajada. Después, apaga y vuelve a encender el coche."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut USB link is slow. Check the USB cable. The current speed is %1."
+msgstr "La conexión USB de Chestnut es lenta. Comprueba el cable USB. La velocidad actual es de %1."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut detected! Switch to the nightly-chestnut branch to use chestnut-class models."
+msgstr "¡Se ha detectado Chestnut! Cambia a la rama nightly-chestnut para usar los modelos de clase chestnut."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut model error. Restart the car to retry."
+msgstr "Error del modelo en Chestnut. Apaga y vuelve a encender el coche para reintentarlo."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut not detected. Check USB and 12V connections, then restart the car."
+msgstr "No se ha detectado Chestnut. Comprueba las conexiones USB y de 12 V. Después, apaga y vuelve a encender el coche."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut overheated. Ensure good airflow."
+msgstr "Chestnut se ha sobrecalentado. Asegúrate de que tenga buena ventilación."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power disconnected. Check the 12V connection, then restart the car."
+msgstr "La alimentación de Chestnut está desconectada. Comprueba la conexión de 12 V. Después, apaga y vuelve a encender el coche."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power lost. Check the 12V connection, then restart the car."
+msgstr "Chestnut se ha quedado sin alimentación. Comprueba la conexión de 12 V. Después, apaga y vuelve a encender el coche."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power restored. Restart the car to retry."
+msgstr "Se ha restablecido la alimentación de Chestnut. Apaga y vuelve a encender el coche para reintentarlo."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut update failed. Check the USB cable."
+msgstr "La actualización de Chestnut ha fallado. Comprueba el cable USB."
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "Haz clic en \"add new device\" y escanea el código QR de la derecha"
@@ -335,6 +399,10 @@ msgstr "Cerrar"
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid "Collision Alerts"
 msgstr "Alertas de colisión"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Connect to the internet. openpilot won't automatically start until it connects to the internet to check for updates."
+msgstr "Conéctate a internet. openpilot no se iniciará automáticamente hasta que se conecte a internet para buscar actualizaciones."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
@@ -392,6 +460,18 @@ msgstr "Dispositivo"
 msgid "Device Settings"
 msgstr "Ajustes del dispositivo"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device mount changed. openpilot detected a change in the device's mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield."
+msgstr "El montaje del dispositivo ha cambiado. openpilot ha detectado un cambio en la posición de montaje del dispositivo. Asegúrate de que el dispositivo esté completamente asentado en el soporte y de que el soporte esté firmemente sujeto al parabrisas."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device not registered. This device failed to register with comma.ai, so it won't connect or upload to comma.ai servers and receives no support. If you purchased it at comma.ai/shop, open a ticket at comma.ai/support."
+msgstr "El dispositivo no está registrado. No se ha podido registrar en comma.ai, así que no se conectará ni subirá datos a los servidores de comma.ai y no recibe soporte. Si lo compraste en comma.ai/shop, abre un ticket en comma.ai/support."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device overheated. The system is cooling down before starting. Current internal component temperature: %1."
+msgstr "El dispositivo se ha sobrecalentado. El sistema se está enfriando antes de iniciarse. Temperatura actual de los componentes internos: %1."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Disengage on Accelerator Pedal"
 msgstr "Desactivar con el pedal del acelerador"
@@ -431,6 +511,10 @@ msgstr "Distancia recorrida marcha atrás"
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid "Distance and Time"
 msgstr "Distancia y tiempo"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Do Not Show Again"
+msgstr "No volver a mostrar"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
@@ -541,6 +625,10 @@ msgstr "Fallo"
 msgid "Error Log"
 msgstr "Registro de errores"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Excessive %1 actuation. This was detected on your last drive. Please contact comma.ai/support and share your device's Dongle ID for troubleshooting."
+msgstr "Actuación %1 excesiva. Se ha detectado en tu último viaje. Contacta con el soporte en comma.ai/support y comparte el ID del dongle de tu dispositivo para que puedan diagnosticar el problema."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "OLVIDANDO..."
@@ -556,6 +644,10 @@ msgstr "febrero"
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "Finalizar configuración"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes."
+msgstr "Finaliza la configuración. Empareja tu dispositivo con comma connect para ver tus viajes recientes y las rutas guardadas en marcadores."
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Firehose"
@@ -901,6 +993,10 @@ msgstr "Pausar las subidas"
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Conéctate a Wi‑Fi para completar el emparejamiento inicial"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Poor driver visibility. Ensure the device has a clear view of the driver, which can be checked in the device settings. Extreme lighting conditions or unconventional mounting positions may also trigger this alert."
+msgstr "No se ve bien al conductor. Asegúrate de que el dispositivo vea al conductor con claridad; puedes comprobarlo en la configuración del dispositivo. Esta alerta también puede deberse a condiciones de iluminación extremas o a posiciones de montaje poco convencionales."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "Apagar"
@@ -1241,6 +1337,14 @@ msgstr "Desconocido"
 msgid "Unlock"
 msgstr "Desbloquear"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update check needed. Connect to the internet to check for updates. If you don't connect, openpilot won't engage in %1."
+msgstr "Es necesario comprobar si hay actualizaciones. Conéctate a internet para buscarlas. Si no te conectas, dentro de %1 openpilot ya no se activará."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update failed. Ensure the software is correctly installed. Uninstall and re-install if this error persists, or reflash the device at flash.comma.ai."
+msgstr "La actualización ha fallado. Asegúrate de que el software esté instalado correctamente. Si el error persiste, desinstala el software y vuelve a instalarlo, o flashea de nuevo el dispositivo en flash.comma.ai."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Updates are only downloaded while the car is off."
 msgstr "Las actualizaciones solo se descargan cuando el coche está apagado."
@@ -1256,6 +1360,10 @@ msgstr ""
 #: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_setup.py
 msgid "Uploads Paused"
 msgstr "Subidas en pausa"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Uploads ignored. Uploads are being ignored due to a potential safety policy violation. Contact comma.ai/support if you believe this was made in error."
+msgstr "Se están ignorando tus cargas de datos. El motivo es un posible incumplimiento de la política de seguridad. Si crees que se trata de un error, contacta con el soporte en comma.ai/support."
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Use Metric System"
@@ -1404,6 +1512,10 @@ msgstr "para \"{}\""
 msgid "km/h"
 msgstr "km/h"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "lateral"
+msgstr "lateral"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
 msgstr "dejar en blanco para configuración automática"
@@ -1411,6 +1523,10 @@ msgstr "dejar en blanco para configuración automática"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "izquierda"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "longitudinal"
+msgstr "longitudinal"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
@@ -1444,6 +1560,10 @@ msgstr "openpilot no reconoce tu coche, así que solo graba tus viajes. Si en la
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
 msgstr "openpilot requiere que el dispositivo esté montado dentro de 4° a izquierda o derecha y dentro de 5° hacia arriba o 9° hacia abajo."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "openpilot slows this car without using the brakes. This is normal for this car. openpilot lets off the accelerator instead, which slows this car less than hard braking. It may slow less when the battery is nearly full or cold. It can slow for curves and stop for traffic, red lights, and stop signs, but it can miss any of them. It often slows too late to stop at a red light, or when the car ahead brakes hard, so you must brake. Do not wait for a warning. Pressing the brake pedal or using the regen paddle turns openpilot off, steering included."
+msgstr "openpilot reduce la velocidad de este coche sin usar los frenos. Esto es normal en este coche. En lugar de frenar, openpilot suelta el acelerador, lo que reduce la velocidad menos que una frenada fuerte. Puede que la reduzca aún menos cuando la batería está fría o casi llena. openpilot puede reducir la velocidad en las curvas y detener el coche ante el tráfico, los semáforos en rojo y las señales de stop, pero cualquiera de ellos se le puede pasar por alto. A menudo reduce la velocidad demasiado tarde para detenerse ante un semáforo en rojo o cuando el coche de delante frena con fuerza, así que debes frenar tú. No esperes a recibir un aviso. Al pisar el pedal del freno o usar la leva de frenado regenerativo, openpilot se desactiva, incluida la dirección."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid ""

@@ -58,6 +58,10 @@ msgstr ""
 msgid "\"Taco Bell Run\" Steering Torque Hack"
 msgstr "Хак крутного моменту керма «Taco Bell Run»"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "%1"
+msgstr "%1"
+
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid ","
 msgstr " "
@@ -70,9 +74,17 @@ msgstr "--"
 msgid "."
 msgstr ","
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "1 hour"
+msgstr "1 годину"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "1 year of drive storage"
 msgstr "1 рік зберігання поїздок"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "2 hours"
+msgstr "2 години"
 
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "24/7 LTE connectivity"
@@ -82,9 +94,17 @@ msgstr "Підключення LTE 24/7"
 msgid "2G"
 msgstr "2G"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "3 hours"
+msgstr "3 години"
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "3G"
 msgstr "3G"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "4 hours"
+msgstr "4 години"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "5G"
@@ -311,6 +331,10 @@ msgstr "Скасувати"
 msgid "Car Model"
 msgstr "Модель автомобіля"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Car not recognized. openpilot was unable to identify your car. It's either unsupported or its ECUs are not recognized. Please submit a pull request to add the firmware versions to the proper vehicle. Need help? Join discord.comma.ai."
+msgstr "Автомобіль не розпізнано. openpilot не зміг його ідентифікувати. Автомобіль або не підтримується, або його ECU не розпізнано. Надішліть pull request, щоб додати версії прошивки для відповідного автомобіля. Потрібна допомога? Приєднуйтеся до discord.comma.ai."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Cellular Metered"
 msgstr "Лімітне стільникове з'єднання"
@@ -324,6 +348,46 @@ msgstr "Змінити мову"
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr "Зміна цього параметра призведе до перезапуску openpilot, якщо автомобіль увімкнено."
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut GPU unavailable. Check the GPU is securely seated, then restart the car."
+msgstr "GPU Chestnut недоступний. Перевірте, чи надійно вставлено GPU, а потім перезапустіть автомобіль."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut USB link is slow. Check the USB cable. The current speed is %1."
+msgstr "Повільне USB-з'єднання з Chestnut. Перевірте USB-кабель. Поточна швидкість: %1."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut detected! Switch to the nightly-chestnut branch to use chestnut-class models."
+msgstr "Виявлено Chestnut. Перейдіть на гілку nightly-chestnut, щоб використовувати моделі класу Chestnut."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut model error. Restart the car to retry."
+msgstr "Помилка моделі Chestnut. Перезапустіть автомобіль, щоб повторити спробу."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut not detected. Check USB and 12V connections, then restart the car."
+msgstr "Chestnut не виявлено. Перевірте підключення USB і 12 В, а потім перезапустіть автомобіль."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut overheated. Ensure good airflow."
+msgstr "Chestnut перегрівся. Забезпечте належну циркуляцію повітря."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power disconnected. Check the 12V connection, then restart the car."
+msgstr "Живлення Chestnut не підключено. Перевірте підключення 12 В, а потім перезапустіть автомобіль."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power lost. Check the 12V connection, then restart the car."
+msgstr "Зникло живлення Chestnut. Перевірте підключення 12 В, а потім перезапустіть автомобіль."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power restored. Restart the car to retry."
+msgstr "Живлення Chestnut відновлено. Перезапустіть автомобіль, щоб повторити спробу."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut update failed. Check the USB cable."
+msgstr "Не вдалося оновити Chestnut. Перевірте USB-кабель."
+
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Click \"add new device\" and scan the QR code on the right"
 msgstr "Натисніть «add new device» і відскануйте QR-код праворуч."
@@ -335,6 +399,10 @@ msgstr "Закрити"
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid "Collision Alerts"
 msgstr "Попередження про зіткнення"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Connect to the internet. openpilot won't automatically start until it connects to the internet to check for updates."
+msgstr "Підключіться до інтернету. openpilot не запуститься автоматично, доки не підключиться до інтернету для перевірки оновлень."
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
@@ -392,6 +460,18 @@ msgstr "Пристрій"
 msgid "Device Settings"
 msgstr "Налаштування пристрою"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device mount changed. openpilot detected a change in the device's mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield."
+msgstr "Положення пристрою змінилося. openpilot виявив зміну монтажного положення пристрою. Переконайтеся, що пристрій повністю вставлено в кріплення, а кріплення надійно зафіксовано на лобовому склі."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device not registered. This device failed to register with comma.ai, so it won't connect or upload to comma.ai servers and receives no support. If you purchased it at comma.ai/shop, open a ticket at comma.ai/support."
+msgstr "Пристрій не зареєстровано. Цей пристрій не вдалося зареєструвати на comma.ai, тому він не підключатиметься до серверів comma.ai, не завантажуватиме на них дані й не отримуватиме підтримки. Якщо ви придбали його на comma.ai/shop, створіть звернення на comma.ai/support."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device overheated. The system is cooling down before starting. Current internal component temperature: %1."
+msgstr "Пристрій перегрівся. Система охолоджується перед запуском. Поточна температура внутрішніх компонентів: %1."
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Disengage on Accelerator Pedal"
 msgstr "Вимкнення при натисканні на педаль газу"
@@ -431,6 +511,10 @@ msgstr "Відстань, пройдена заднім ходом"
 #: openpilot/frogpilot/common/frogpilot_stats.py
 msgid "Distance and Time"
 msgstr "Відстань і час"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Do Not Show Again"
+msgstr "Більше не показувати"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Dongle ID"
@@ -541,6 +625,10 @@ msgstr "Помилка"
 msgid "Error Log"
 msgstr "Журнал помилок"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Excessive %1 actuation. This was detected on your last drive. Please contact comma.ai/support and share your device's Dongle ID for troubleshooting."
+msgstr "Надмірне спрацьовування %1 керування. Це виявлено під час останньої поїздки. Зверніться на comma.ai/support і повідомте ID ключа пристрою для усунення проблеми."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "FORGETTING..."
 msgstr "ЗАБУВАЮ..."
@@ -556,6 +644,10 @@ msgstr "лютого"
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Finish Setup"
 msgstr "Завершити налаштування"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes."
+msgstr "Завершіть налаштування. Підключіть пристрій до comma connect, щоб переглядати нещодавні поїздки та маршрути, додані до закладок."
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Firehose"
@@ -901,6 +993,10 @@ msgstr "Призупинити надсилання"
 msgid "Please connect to Wi-Fi to complete initial pairing"
 msgstr "Будь ласка, підключіться до Wi-Fi, щоб завершити початкове сполучення."
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Poor driver visibility. Ensure the device has a clear view of the driver, which can be checked in the device settings. Extreme lighting conditions or unconventional mounting positions may also trigger this alert."
+msgstr "Водія погано видно. Переконайтеся, що пристрій добре бачить водія: перевірити це можна в налаштуваннях пристрою. Це сповіщення також може з'являтися через екстремальні умови освітлення або нестандартне монтажне положення пристрою."
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Power Off"
 msgstr "Вимкнути"
@@ -1241,6 +1337,14 @@ msgstr "Невідомо"
 msgid "Unlock"
 msgstr "Відмикати"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update check needed. Connect to the internet to check for updates. If you don't connect, openpilot won't engage in %1."
+msgstr "Потрібна перевірка оновлень. Підключіться до інтернету, щоб перевірити наявність оновлень. Якщо не підключитися, через %1 openpilot перестане вмикатися."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update failed. Ensure the software is correctly installed. Uninstall and re-install if this error persists, or reflash the device at flash.comma.ai."
+msgstr "Не вдалося виконати оновлення. Переконайтеся, що програмне забезпечення встановлено правильно. Якщо помилка не зникає, видаліть його та встановіть знову або перепрошийте пристрій на сайті flash.comma.ai."
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Updates are only downloaded while the car is off."
 msgstr "Оновлення завантажуються лише тоді, коли автомобіль вимкнено."
@@ -1256,6 +1360,10 @@ msgstr ""
 #: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_setup.py
 msgid "Uploads Paused"
 msgstr "Надсилання призупинено"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Uploads ignored. Uploads are being ignored due to a potential safety policy violation. Contact comma.ai/support if you believe this was made in error."
+msgstr "Завантажені на сервер дані ігноруються. Причина: можливе порушення правил безпеки. Зверніться на comma.ai/support, якщо вважаєте, що це помилка."
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Use Metric System"
@@ -1404,6 +1512,10 @@ msgstr "для \"{}\""
 msgid "km/h"
 msgstr "км/год"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "lateral"
+msgstr "поперечного"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "leave blank for automatic configuration"
 msgstr "залиште порожнім для автоматичного налаштування"
@@ -1411,6 +1523,10 @@ msgstr "залиште порожнім для автоматичного нал
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "вліво"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "longitudinal"
+msgstr "поздовжнього"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "metered"
@@ -1444,6 +1560,10 @@ msgstr "openpilot не розпізнає ваш автомобіль, тому 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
 msgstr "Для роботи openpilot потрібно, щоб пристрій був встановлений з нахилом не більше 4° вліво або вправо та не більше 5° вгору або 9° вниз. openpilot постійно калібрується, тому скидання калібрування потрібне рідко."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "openpilot slows this car without using the brakes. This is normal for this car. openpilot lets off the accelerator instead, which slows this car less than hard braking. It may slow less when the battery is nearly full or cold. It can slow for curves and stop for traffic, red lights, and stop signs, but it can miss any of them. It often slows too late to stop at a red light, or when the car ahead brakes hard, so you must brake. Do not wait for a warning. Pressing the brake pedal or using the regen paddle turns openpilot off, steering included."
+msgstr "openpilot сповільнює цей автомобіль, не використовуючи гальм. Для цього автомобіля це нормально. Замість того щоб гальмувати, openpilot відпускає педаль газу, і це сповільнює автомобіль слабше, ніж різке гальмування. Коли батарея холодна або майже повністю заряджена, сповільнення може бути слабшим. openpilot може сповільнюватися перед поворотами й зупинятися перед іншим транспортом, червоним світлом і знаками «Стоп», але може й не помітити будь-чого з переліченого. Він часто не встигає зупинитися на червоне світло або запізно сповільнюється, коли автомобіль попереду різко гальмує, тому ви повинні самі гальмувати. Не чекайте на попередження. Коли ви натискаєте педаль гальма або користуєтеся підкермовим перемикачем рекуперативного гальмування, openpilot вимикається й перестає кермувати."
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid ""
