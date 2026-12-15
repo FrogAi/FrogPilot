@@ -7,6 +7,8 @@ import sys
 import time
 import traceback
 
+from pathlib import Path
+
 from openpilot.cereal import log
 import openpilot.cereal.messaging as messaging
 from openpilot.common.utils import atomic_write
@@ -30,6 +32,18 @@ from openpilot.frogpilot.system.updated import frogpilot_restore
 def manager_init() -> None:
   # FrogPilot variables
   frogpilot_restore.save_settings(Params())
+
+  # an older version saved Konik's ID over comma's, so the device signs up with comma again
+  konik_dongle_id_path = Path(Params().get_param_path("KonikDongleId"))
+
+  if konik_dongle_id_path.is_file() and Params().get("DongleId") == konik_dongle_id_path.read_text():
+    # athenad would send these to comma
+    for text_log in Path(Paths.swaglog_root()).glob("swaglog.[0-9]*"):
+      text_log.unlink()
+
+    # its files would still go to Konik
+    Params().remove("AthenadUploadQueue")
+    Params().remove("DongleId")
 
   # comma's IDs are hexadecimal, and any other one was made up by an older version for a device comma refused
   if re.search("[^0-9a-f]", Params().get("DongleId") or ""):
