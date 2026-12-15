@@ -14,6 +14,8 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, T
 from openpilot.selfdrive.ui.ui_state import ui_state, ChestnutState
 from openpilot.common.version import RELEASE_BRANCHES
 
+from openpilot.frogpilot.selfdrive.ui.mici.widgets.frogpilot_settings_icon import FrogPilotSettingsIcon
+
 HEAD_BUTTON_FONT_SIZE = 40
 HOME_PADDING = 8
 ALERTS_ZONE_WIDTH = 180
@@ -145,7 +147,7 @@ class MiciHomeLayout(Widget):
     self._alerts_pill = AlertsPill()
 
     self._status_bar_layout = HBoxLayout([
-      IconWidget("icons_mici/settings.png", (48, 48), opacity=0.9),
+      FrogPilotSettingsIcon("icons_mici/settings.png", (48, 48), opacity=0.9),
       NetworkIcon(),
       self._usb_icon,
       self._chestnut_icon,

@@ -1,8 +1,9 @@
 import colorsys
 import numpy as np
 import raylib_nb as rl
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from openpilot.selfdrive.locationd.calibrationd import HEIGHT_INIT
+from openpilot.selfdrive.ui.mici.onroad.status import lerp_color
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.polygon import draw_polygon, Gradient
 from openpilot.system.ui.widgets import Widget
@@ -200,6 +201,8 @@ class ModelRenderer(Widget):
       color = self._hsla_to_color(path_hue / 360.0, saturation, lightness, alpha)
 
       # FrogPilot variables
+      if ui_state.theme is not None:
+        color = lerp_color(ui_state.theme.get_color("Path", color.a), color, saturation)
 
       gradient_stops.append(lin_grad_point)
       segment_colors.append(color)
@@ -246,7 +249,7 @@ class ModelRenderer(Widget):
         continue
 
       alpha = np.clip(self._lane_line_probs[i], 0.0, 0.7)
-      color = rl.Color(255, 255, 255, int(alpha * 255))
+      color = ui_state.theme_color("LaneLines", rl.Color(255, 255, 255, int(alpha * 255)))
       draw_polygon(self._rect, lane_line.projected_points, color)
 
     for i, road_edge in enumerate(self._road_edges):
@@ -263,12 +266,16 @@ class ModelRenderer(Widget):
 
     if not ui_state.has_longitudinal_control:
       # FrogPilot variables
+      if ui_state.theme is not None:
+        gradient = replace(STOCK_PATH_GRADIENT, colors=ui_state.theme.path_colors)
+      else:
+        gradient = STOCK_PATH_GRADIENT
 
-      draw_polygon(self._rect, self._path.projected_points, gradient=STOCK_PATH_GRADIENT)
+      draw_polygon(self._rect, self._path.projected_points, gradient=gradient)
     elif len(self._path_gradient.colors) > 1:
       draw_polygon(self._rect, self._path.projected_points, gradient=self._path_gradient)
     else:
-      draw_polygon(self._rect, self._path.projected_points, rl.Color(255, 255, 255, 30))
+      draw_polygon(self._rect, self._path.projected_points, ui_state.theme_color("Path", rl.Color(255, 255, 255, 30)))
 
   def _draw_lead_indicator(self):
     # Draw lead vehicles if available
@@ -277,7 +284,7 @@ class ModelRenderer(Widget):
         continue
 
       rl.draw_triangle_fan(lead.glow, len(lead.glow), rl.Color(218, 202, 37, 255))
-      rl.draw_triangle_fan(lead.chevron, len(lead.chevron), rl.Color(201, 34, 49, lead.fill_alpha))
+      rl.draw_triangle_fan(lead.chevron, len(lead.chevron), ui_state.theme_color("LeadMarker", rl.Color(201, 34, 49, lead.fill_alpha)))
 
   @staticmethod
   def _get_path_length_idx(pos_x_array: np.ndarray, path_distance: float) -> int:

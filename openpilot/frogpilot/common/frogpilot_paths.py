@@ -12,6 +12,7 @@ FROGPILOT_DIR = os.path.join(BASEDIR, "openpilot/frogpilot")
 FROGPILOT_ICONS_DIR = os.path.join(BASEDIR, "openpilot/frogpilot/selfdrive/assets/icons")
 SSL_CERTS_DIR = "/etc/ssl/certs"
 STOCK_BOOT_LOGO_PATH = os.path.join(BASEDIR, "openpilot/frogpilot/selfdrive/assets/images/stock_bg.png")
+THEME_DIR = os.path.join(BASEDIR, "openpilot/frogpilot/selfdrive/assets/themes/frog")
 
 
 def api_lock_path():

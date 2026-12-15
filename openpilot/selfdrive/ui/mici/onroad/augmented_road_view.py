@@ -22,6 +22,8 @@ from openpilot.common.transformations.camera import DEVICE_CAMERAS, DeviceCamera
 from openpilot.common.transformations.orientation import rot_from_euler
 from enum import IntEnum
 
+from openpilot.frogpilot.selfdrive.ui.mici.onroad.frogpilot_turn_signal_renderer import FrogPilotTurnSignalRenderer
+
 OpState = log.SelfdriveState.OpenpilotState
 CALIBRATED = log.ExtrinsicsCalibration.Status.calibrated
 NARROW_ROAD_CAM = VisionStreamType.VISION_STREAM_NARROW_ROAD
@@ -131,6 +133,8 @@ class BookmarkIcon(Widget):
           self._state = BookmarkState.DRAGGING
 
           # FrogPilot variables
+          if ui_state.theme is not None:
+            ui_state.theme.home_button.reset()
 
     elif mouse_event.left_released:
       if self._is_swiping and self._state == BookmarkState.DRAGGING:
@@ -144,6 +148,8 @@ class BookmarkIcon(Widget):
           self._bookmark_callback()
 
           # FrogPilot variables
+          if ui_state.theme is not None:
+            ui_state.theme.home_button.tap()
         else:
           # Otherwise, transition back to hidden
           self._state = BookmarkState.HIDDEN
@@ -159,6 +165,9 @@ class BookmarkIcon(Widget):
       icon_y = self.rect.y + (self.rect.height - self._icon.height) / 2  # Vertically centered
 
       # FrogPilot variables
+      if ui_state.theme is not None:
+        ui_state.theme.home_button.draw(True, rl.WHITE, icon_x, icon_y)
+        return
 
       for icon, alpha in ((self._icon, 1.0 - self._active_alpha.x), (self._filled_icon, self._active_alpha.x)):
         rl.draw_texture_ex(icon, rl.Vector2(icon_x, icon_y), 0.0, 1.0, rl.Color(255, 255, 255, round(255 * alpha)))
@@ -201,6 +210,7 @@ class AugmentedRoadView(CameraView):
     self._fade_texture = gui_app.texture("icons_mici/onroad/onroad_fade.png")
 
     # FrogPilot variables
+    self._turn_signal_renderer = FrogPilotTurnSignalRenderer()
 
   def is_swiping_left(self) -> bool:
     """Check if currently swiping left (for scroller to disable)."""
@@ -284,11 +294,15 @@ class AugmentedRoadView(CameraView):
     self._driver_state_renderer.set_warning(warning and event in DM_ALERTS and (ui_state.status != UIStatus.DISENGAGED or ui_state.always_on_dm))
 
     # FrogPilot variables
+    self._hud_renderer.turn_signal_shown = bool(self._turn_signal_renderer.render(self._content_rect))
+
+    if self._hud_renderer.turn_signal_shown:
+      self._hud_renderer.set_torque_bar_hidden(True)
 
     self._alert_renderer.render(self._content_rect)
     self._hud_renderer.render(self._content_rect)
 
-    self._confidence_ball.set_hidden(show_navigation or (alert_to_render is not None and not not_animating_out))
+    self._confidence_ball.set_hidden(show_navigation or self._hud_renderer.turn_signal_shown or (alert_to_render is not None and not not_animating_out))
     self._confidence_ball.render(self._content_rect)
 
     # Draw fake rounded border
@@ -338,7 +352,8 @@ class AugmentedRoadView(CameraView):
     self._long_indicator.render(left_rect)
 
     # FrogPilot variables
-    self._hud_renderer.render_steering_wheel(left_rect)
+    if not self._hud_renderer.turn_signal_shown or not show_navigation:
+      self._hud_renderer.render_steering_wheel(left_rect)
 
   def close(self):
     self._navigation.close()

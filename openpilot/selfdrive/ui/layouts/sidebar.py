@@ -121,7 +121,7 @@ class Sidebar(Widget):
     thermal_status = device_state.thermalStatus
 
     if thermal_status == ThermalStatus.ok:
-      self._temp_status.update(tr_noop("TEMP"), tr_noop("GOOD"), Colors.GOOD)
+      self._temp_status.update(tr_noop("TEMP"), tr_noop("GOOD"), ui_state.theme_color("Sidebar1", Colors.GOOD))
     else:
       self._temp_status.update(tr_noop("TEMP"), tr_noop("HIGH"), Colors.DANGER)
 
@@ -130,7 +130,7 @@ class Sidebar(Widget):
     if last_ping == 0:
       self._connect_status.update(tr_noop("CONNECT"), tr_noop("OFFLINE"), Colors.WARNING)
     elif time.monotonic_ns() - last_ping < 80_000_000_000:  # 80 seconds in nanoseconds
-      self._connect_status.update(tr_noop("CONNECT"), tr_noop("ONLINE"), Colors.GOOD)
+      self._connect_status.update(tr_noop("CONNECT"), tr_noop("ONLINE"), ui_state.theme_color("Sidebar3", Colors.GOOD))
     else:
       self._connect_status.update(tr_noop("CONNECT"), tr_noop("ERROR"), Colors.DANGER)
 
@@ -138,7 +138,7 @@ class Sidebar(Widget):
     if ui_state.panda_type == log.PandaState.PandaType.unknown:
       self._panda_status.update(tr_noop("NO"), tr_noop("PANDA"), Colors.DANGER)
     else:
-      self._panda_status.update(tr_noop("VEHICLE"), tr_noop("ONLINE"), Colors.GOOD)
+      self._panda_status.update(tr_noop("VEHICLE"), tr_noop("ONLINE"), ui_state.theme_color("Sidebar2", Colors.GOOD))
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     if rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), SETTINGS_BTN):
@@ -149,6 +149,8 @@ class Sidebar(Widget):
         self._on_flag_click()
 
       # FrogPilot variables
+      if ui_state.theme is not None:
+        ui_state.theme.home_button.tap()
     elif self._recording_audio and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._mic_indicator_rect):
       if self._open_settings_callback:
         self._open_settings_callback()
@@ -162,8 +164,15 @@ class Sidebar(Widget):
     tint = Colors.BUTTON_PRESSED if settings_down else Colors.BUTTON_NORMAL
 
     # FrogPilot variables
+    if ui_state.theme is not None:
+      settings_button = ui_state.theme.settings_button
 
-    rl.draw_texture_ex(self._settings_img, rl.Vector2(SETTINGS_BTN.x, SETTINGS_BTN.y), 0.0, 1.0, tint)
+      x = SETTINGS_BTN.x + (self._settings_img.width - settings_button.width) // 2
+      y = SETTINGS_BTN.y + (self._settings_img.height - settings_button.height) // 2
+
+      settings_button.draw(0, x, y, tint=tint)
+    else:
+      rl.draw_texture_ex(self._settings_img, rl.Vector2(SETTINGS_BTN.x, SETTINGS_BTN.y), 0.0, 1.0, tint)
 
     # Home/Flag button
     flag_pressed = mouse_down and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), HOME_BTN)
@@ -172,8 +181,10 @@ class Sidebar(Widget):
     tint = Colors.BUTTON_PRESSED if (ui_state.started and flag_pressed) else Colors.BUTTON_NORMAL
 
     # FrogPilot variables
-
-    rl.draw_texture_ex(button_img, rl.Vector2(HOME_BTN.x, HOME_BTN.y), 0.0, 1.0, tint)
+    if ui_state.theme is not None:
+      ui_state.theme.home_button.draw(ui_state.started, tint, HOME_BTN.x, HOME_BTN.y)
+    else:
+      rl.draw_texture_ex(button_img, rl.Vector2(HOME_BTN.x, HOME_BTN.y), 0.0, 1.0, tint)
 
     # Microphone button
     if self._recording_audio:

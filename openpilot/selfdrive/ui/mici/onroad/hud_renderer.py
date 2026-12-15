@@ -128,6 +128,7 @@ class HudRenderer(Widget):
     self._chestnut_alpha_filter = FirstOrderFilter(0.0, 0.1, 1 / gui_app.target_fps)
 
     # FrogPilot variables
+    self.turn_signal_shown = False
 
   def set_wheel_critical_icon(self, critical: bool):
     """Set the wheel icon to critical or normal state."""
@@ -212,7 +213,7 @@ class HudRenderer(Widget):
       self._chestnut_fade_time = rl.get_time()
       self._chestnut_icon = icon
     visible = loading or rl.get_time() - self._chestnut_fade_time < SET_SPEED_PERSISTENCE
-    alpha = self._chestnut_alpha_filter.update(visible)
+    alpha = self._chestnut_alpha_filter.update(not self.turn_signal_shown and visible)
     if alpha < 1e-2:
       return
 
@@ -240,6 +241,18 @@ class HudRenderer(Widget):
     alpha = 255 * (1 - (1 - DIMMED_ICON_ALPHA) * self._status.weight(UIStatus.DISENGAGED))
 
     # FrogPilot variables
+    if ui_state.theme is not None:
+      wheel_color = lerp_color(WHEEL_WHITE, WHEEL_GRAY, too_slow * engaged)
+      rl.draw_texture_pro(ui_state.theme.wheel, rl.Rectangle(0, 0, wheel_txt.width, wheel_txt.height),
+                          rl.Rectangle(pos_x, pos_y, wheel_txt.width, wheel_txt.height),
+                          rl.Vector2(wheel_txt.width / 2, wheel_txt.height / 2), rotation,
+                          rl.Color(wheel_color.r, wheel_color.g, wheel_color.b, int(alpha * (1 - critical))))
+
+      if critical < 1e-2:
+        return
+
+      alpha *= critical
+      wheel_color = WHEEL_ORANGE
 
     rl.draw_texture_pro(wheel_txt, rl.Rectangle(0, 0, wheel_txt.width, wheel_txt.height),
                         rl.Rectangle(pos_x, pos_y, wheel_txt.width, wheel_txt.height),

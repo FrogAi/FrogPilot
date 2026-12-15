@@ -13,6 +13,8 @@ from openpilot.system.ui.lib.application import gui_app
 from openpilot.common.transformations.camera import DEVICE_CAMERAS, DeviceCameraConfig, view_frame_from_device_frame
 from openpilot.common.transformations.orientation import rot_from_euler
 
+from openpilot.frogpilot.selfdrive.ui.onroad.frogpilot_turn_signal_renderer import FrogPilotTurnSignalRenderer
+
 OpState = log.SelfdriveState.OpenpilotState
 CALIBRATED = log.ExtrinsicsCalibration.Status.calibrated
 NARROW_ROAD_CAM = VisionStreamType.VISION_STREAM_NARROW_ROAD
@@ -49,6 +51,7 @@ class AugmentedRoadView(CameraView):
     self.driver_state_renderer = DriverStateRenderer()
 
     # FrogPilot variables
+    self._turn_signal_renderer = self._child(FrogPilotTurnSignalRenderer())
 
   def _render(self, rect):
     # Only render when system is started to avoid invalid data access
@@ -84,13 +87,14 @@ class AugmentedRoadView(CameraView):
     self.model_renderer.render(self._content_rect)
 
     # FrogPilot variables
+    turn_signal_shown = self._turn_signal_renderer.render(self._content_rect)
 
     self._hud_renderer.render(self._content_rect)
     self.alert_renderer.render(self._content_rect)
 
     # FrogPilot variables
-
-    self.driver_state_renderer.render(self._content_rect)
+    if not turn_signal_shown:
+      self.driver_state_renderer.render(self._content_rect)
 
     # Custom UI extension point - add custom overlays here
     # Use self._content_rect for positioning within camera bounds

@@ -1,4 +1,5 @@
 import numpy as np
+import raylib_nb as rl
 import time
 import threading
 from collections.abc import Callable
@@ -19,6 +20,7 @@ from openpilot.selfdrive.modeld.helpers import chestnut_compiled
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
 
 from openpilot.frogpilot.common import frogpilot_toggles_reader, frogpilot_variables
+from openpilot.frogpilot.selfdrive.ui.lib.frogpilot_theme import FrogPilotTheme
 
 BACKLIGHT_OFFROAD = 65 if HARDWARE.get_device_type() == "mici" else 50
 BACKLIGHT_MIN = 30 if HARDWARE.get_device_type() == "mici" else 10  # the lowest backlight the display shows properly
@@ -135,6 +137,8 @@ class UIState:
     self._on_body_changed_callbacks: list[Callable[[], None]] = []
 
     # FrogPilot variables
+    self.theme: FrogPilotTheme | None = None
+
     self.frogpilot_toggles = None
 
     self.frogpilot_toggles_reader = frogpilot_toggles_reader.FrogPilotTogglesReader(self.sm)
@@ -188,6 +192,12 @@ class UIState:
 
     # FrogPilot variables
     self.frogpilot_toggles = self.frogpilot_toggles_reader.update()
+
+    if self.sm.updated["frogpilotToggles"]:
+      if not self.frogpilot_toggles.custom_themes:
+        self.theme = None
+      elif self.theme is None:
+        self.theme = FrogPilotTheme()
 
   def _params_refresh_worker(self):
     drop_realtime()
@@ -332,6 +342,12 @@ class UIState:
 
   def request_toggles_update(self) -> None:
     self.fppm.send("frogpilotUIRequest", messaging.new_message("frogpilotUIRequest", valid=True))
+
+  def theme_color(self, name: str, stock_color: rl.Color) -> rl.Color:
+    if self.theme is None:
+      return stock_color
+
+    return self.theme.get_color(name, stock_color.a)
 
 
 class Device:

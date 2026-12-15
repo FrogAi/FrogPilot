@@ -14,7 +14,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
 
-from openpilot.frogpilot.common import frogpilot_toggles_reader
+from openpilot.frogpilot.common import frogpilot_paths, frogpilot_toggles_reader
 
 SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
@@ -77,7 +77,7 @@ def check_selfdrive_timeout_alert(sm):
 
 class Soundd:
   def __init__(self):
-    self.load_sounds()
+    self.loaded_sounds = self.load_sounds(sound_list, BASEDIR + "/openpilot/selfdrive/assets/sounds/")
 
     self.current_alert = AudibleAlert.none
     self.current_sound = AudibleAlert.none
@@ -93,21 +93,24 @@ class Soundd:
     self.spl_filter_weighted = FirstOrderFilter(0, 2.5, FILTER_DT, initialized=False)
 
     # FrogPilot variables
+    self.stock_sounds = self.loaded_sounds
 
-  def load_sounds(self):
-    self.loaded_sounds: dict[int, np.ndarray] = {}
+  def load_sounds(self, sounds, sounds_dir):
+    loaded_sounds: dict[int, np.ndarray] = {}
 
     # Load all sounds
-    for sound in sound_list:
+    for sound in sounds:
       filename, _, _ = sound_list[sound]
 
-      with wave.open(BASEDIR + "/openpilot/selfdrive/assets/sounds/" + filename, 'r') as wavefile:
+      with wave.open(sounds_dir + filename, 'r') as wavefile:
         assert wavefile.getnchannels() == 1
         assert wavefile.getsampwidth() == 2
         assert wavefile.getframerate() == SAMPLE_RATE
 
         length = wavefile.getnframes()
-        self.loaded_sounds[sound] = np.frombuffer(wavefile.readframes(length), dtype=np.int16).astype(np.float32) / (2**16/2)
+        loaded_sounds[sound] = np.frombuffer(wavefile.readframes(length), dtype=np.int16).astype(np.float32) / (2**16/2)
+
+    return loaded_sounds
 
   def get_sound_data(self, frames): # get "frames" worth of data from the current alert sound, looping when required
 
@@ -217,12 +220,19 @@ class Soundd:
             self.current_sound_frame = 0
 
         # FrogPilot variables
+        if sm.updated["frogpilotToggles"]:
+          self.update_theme(toggles_reader.update())
 
         rk.keep_time()
 
         assert stream.active
 
   # FrogPilot variables
+  def update_theme(self, frogpilot_toggles):
+    if not frogpilot_toggles.custom_themes:
+      self.loaded_sounds = self.stock_sounds
+    elif self.loaded_sounds is self.stock_sounds:
+      self.loaded_sounds = self.stock_sounds | self.load_sounds((AudibleAlert.disengage, AudibleAlert.engage), frogpilot_paths.THEME_DIR + "/sounds/")
 
 
 def main():

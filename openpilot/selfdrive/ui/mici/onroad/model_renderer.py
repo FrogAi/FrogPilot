@@ -1,5 +1,6 @@
 import numpy as np
 import raylib_nb as rl
+from dataclasses import replace
 from openpilot.cereal import log
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.controls.radard import RADAR_TO_CAMERA
@@ -215,7 +216,7 @@ class ModelRenderer(BaseModelRenderer):
   def _get_ll_color(self, prob: float, adjacent: bool, left: bool):
     alpha = np.clip(prob, 0.0, 0.7) * self._visible
     if adjacent:
-      _base_color = self._status.color(LANE_LINE_COLORS)
+      _base_color = self._status.color({**LANE_LINE_COLORS, UIStatus.ENGAGED: ui_state.theme_color("LaneLines", LANE_LINE_COLORS[UIStatus.ENGAGED])})
       color = rl.Color(_base_color.r, _base_color.g, _base_color.b, int(alpha * 255))
 
       # turn adjacent lls orange if torque is high
@@ -259,12 +260,16 @@ class ModelRenderer(BaseModelRenderer):
 
     if not ui_state.has_longitudinal_control:
       # FrogPilot variables
+      if ui_state.theme is not None:
+        gradient = replace(STOCK_PATH_GRADIENT, colors=ui_state.theme.path_colors)
+      else:
+        gradient = STOCK_PATH_GRADIENT
 
-      draw_polygon(self._rect, path_pts, gradient=_faded(STOCK_PATH_GRADIENT, self._visible))
+      draw_polygon(self._rect, path_pts, gradient=_faded(gradient, self._visible))
     elif len(self._path_gradient.colors) > 1:
       draw_polygon(self._rect, path_pts, gradient=_faded(self._path_gradient, self._visible))
     else:
-      draw_polygon(self._rect, path_pts, rl.Color(255, 255, 255, round(30 * self._visible)))
+      draw_polygon(self._rect, path_pts, ui_state.theme_color("Path", rl.Color(255, 255, 255, round(30 * self._visible))))
 
   def _draw_lead_indicator(self):
     offset = self._draw_offset()

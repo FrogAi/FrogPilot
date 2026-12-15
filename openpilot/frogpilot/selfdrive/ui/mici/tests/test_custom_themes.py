@@ -12,7 +12,7 @@ from openpilot.selfdrive.ui.mici.onroad import model_renderer
 from openpilot.selfdrive.ui.mici.onroad.augmented_road_view import AugmentedRoadView, BookmarkIcon
 from openpilot.selfdrive.ui.mici.onroad.hud_renderer import HudRenderer
 from openpilot.selfdrive.ui.onroad.alert_renderer import Alert, AlertSize
-from openpilot.selfdrive.ui.ui_state import ChestnutState, UIStatus, ui_state
+from openpilot.selfdrive.ui.ui_state import ChestnutState, UIState, UIStatus, ui_state
 from openpilot.system.ui.lib.application import MouseEvent, MousePos, gui_app
 
 from openpilot.frogpilot.selfdrive.ui.lib import frogpilot_home_button
@@ -165,12 +165,16 @@ class TestHudRenderer(SmallThemeTestCase):
 
     ui_state.theme = FrogPilotTheme()
 
-    for status, warning, frames, expected in (
-      (UIStatus.DISENGAGED, False, 1, {"theme": (255, 255, 255, 81)}),
-      (UIStatus.ENGAGED, False, 1, {"theme": (255, 255, 255, 255)}),
-      (UIStatus.ENGAGED, True, 1, {"glow": (255, 255, 255, 85), "stock": (255, 115, 0, 85), "theme": (255, 255, 255, 170)}),
-      (UIStatus.ENGAGED, True, 100, {"glow": (255, 255, 255, 255), "stock": (255, 115, 0, 255)}),
+    for status, too_slow, warning, frames, expected in (
+      (UIStatus.DISENGAGED, False, False, 1, {"theme": (255, 255, 255, 81)}),
+      (UIStatus.ENGAGED, False, False, 1, {"theme": (255, 255, 255, 255)}),
+      (UIStatus.ENGAGED, False, True, 1, {"glow": (255, 255, 255, 85), "stock": (255, 115, 0, 85), "theme": (255, 255, 255, 170)}),
+      (UIStatus.ENGAGED, False, True, 100, {"glow": (255, 255, 255, 255), "stock": (255, 115, 0, 255)}),
+      (UIStatus.ENGAGED, True, False, 1, {"theme": (216, 219, 217, 255)}),
+      (UIStatus.ENGAGED, True, True, 100, {"glow": (255, 255, 255, 255), "stock": (255, 115, 0, 255)}),
+      (UIStatus.OVERRIDE, True, False, 1, {"theme": (255, 255, 255, 255)}),
     ):
+      mocker.patch.object(UIState, "too_slow_to_steer", too_slow)
       ui_state.status = status
 
       renderer = HudRenderer()
@@ -182,7 +186,9 @@ class TestHudRenderer(SmallThemeTestCase):
         draw_texture.reset_mock()
         renderer.render_steering_wheel(SCREEN)
 
-      assert {names[call.args[0]]: rgba(call.args[5]) for call in draw_texture.call_args_list if call.args[5].a} == expected, (status, warning, frames)
+      drawn = {names[call.args[0]]: rgba(call.args[5]) for call in draw_texture.call_args_list if call.args[5].a}
+
+      assert drawn == expected, (status, too_slow, warning, frames)
 
 
 class TestMiciHomeLayout(SmallThemeTestCase):
