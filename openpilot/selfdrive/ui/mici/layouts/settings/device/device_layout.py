@@ -20,6 +20,9 @@ from openpilot.selfdrive.ui.ui_state import device, ui_state
 from openpilot.system.ui.widgets.html_render import HtmlRenderer
 from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 
+from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_menu
+from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_onboarding import FrogPilotShareDataToggle
+
 
 class ReviewTermsPage(TermsPage, NavScroller):
   """TermsPage with NavWidget swipe-to-dismiss for reviewing in device settings."""
@@ -190,6 +193,9 @@ class DeviceLayoutMici(NavScroller):
     record_mic.set_enabled(lambda: not ui_state.engaged)
 
     # FrogPilot variables
+    self._frogpilot_device_id_card = InfoLayoutMici(tr(frogpilot_menu.DEVICE_ID_TITLE), "", "", "", width=450)
+
+    self._share_data_toggle = FrogPilotShareDataToggle()
 
     self._param_toggles = (("RecordFront", record_front), ("RecordAudio", record_mic))
 
@@ -216,6 +222,8 @@ class DeviceLayoutMici(NavScroller):
       record_front,
 
       # FrogPilot variables
+      self._share_data_toggle,
+      self._frogpilot_device_id_card,
 
       record_mic,
       review_training_guide_btn,
@@ -240,6 +248,7 @@ class DeviceLayoutMici(NavScroller):
       item.set_checked(ui_state.params.get_bool(key))
 
     # FrogPilot variables
+    self._share_data_toggle.set_checked(ui_state.params.get_bool("ShareFrogPilotData"))
 
   def _update_state(self):
     super()._update_state()
@@ -258,6 +267,9 @@ class DeviceLayoutMici(NavScroller):
       self.set_shown_callback(self._pairing_button.trigger_grow_animation)
 
     # FrogPilot variables
+    device_id_text = frogpilot_menu.get_device_id_text(ui_state.params)
+    self._frogpilot_device_id_card.subtext1.set_text(device_id_text)
+    self._frogpilot_device_id_card.set_visible(bool(device_id_text))
 
   def hide_event(self):
     super().hide_event()

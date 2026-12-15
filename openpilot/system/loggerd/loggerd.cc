@@ -31,6 +31,20 @@ void logger_rotate(LoggerdState *s) {
 
   // FrogPilot variables
   Params params;
+
+  bool share_data = params.getBool("ShareFrogPilotData") ||
+                    (params.get("GitBranch") == "FrogPilot-Testing" && params.get("SeenDescriptions").find("\"ShareDataNotice\"") != std::string::npos);
+
+  if (share_data) {
+#ifdef __APPLE__
+    int share_ret = setxattr(s->logger.segmentPath().c_str(), SHARE_ATTR_NAME, &SHARE_ATTR_VALUE, 1, 0, 0);
+#else
+    int share_ret = setxattr(s->logger.segmentPath().c_str(), SHARE_ATTR_NAME, &SHARE_ATTR_VALUE, 1, 0);
+#endif
+    if (share_ret) {
+      LOGE("setxattr %s failed for %s: %s", SHARE_ATTR_NAME, s->logger.segmentPath().c_str(), strerror(errno));
+    }
+  }
 }
 
 void rotate_if_needed(LoggerdState *s) {

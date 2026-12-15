@@ -48,6 +48,8 @@ constexpr char PRESERVE_ATTR_NAME[] = "user.preserve";
 constexpr char PRESERVE_ATTR_VALUE = '1';
 
 // FrogPilot variables
+constexpr char SHARE_ATTR_NAME[] = "user.frogpilot.share_log";
+constexpr char SHARE_ATTR_VALUE = '1';
 
 struct EncoderSettings {
   cereal::EncodeIndex::Type encode_type;

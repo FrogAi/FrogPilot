@@ -11,6 +11,9 @@ from openpilot.selfdrive.ui.ui_state import device, ui_state
 from openpilot.selfdrive.ui.layouts.onboarding import OnboardingWindow
 from openpilot.selfdrive.ui.body.layouts.onroad import BodyLayout
 
+from openpilot.frogpilot.selfdrive.ui.layouts import frogpilot_onboarding
+from openpilot.frogpilot.selfdrive.ui.layouts.frogpilot_onboarding import FrogPilotShareDataPage
+
 
 class MainState(IntEnum):
   HOME = 0
@@ -46,6 +49,8 @@ class MainLayout(Widget):
     gui_app.push_widget(self)
 
     # FrogPilot variables
+    self._share_data_page = FrogPilotShareDataPage()
+    self._ask_to_share_data()
 
     # Start onboarding if terms or training not completed, make sure to push after self
     self._onboarding_window = OnboardingWindow()
@@ -86,6 +91,8 @@ class MainLayout(Widget):
     if ui_state.started:
       gui_app.pop_widgets_to(self)
     # FrogPilot variables
+    else:
+      self._ask_to_share_data()
     self._set_mode_for_state()
 
   def _set_mode_for_state(self):
@@ -139,3 +146,6 @@ class MainLayout(Widget):
     self._layouts[self._current_mode].render(content_rect)
 
   # FrogPilot variables
+  def _ask_to_share_data(self):
+    if frogpilot_onboarding.is_share_data_page_due():
+      gui_app.push_widget(self._share_data_page)

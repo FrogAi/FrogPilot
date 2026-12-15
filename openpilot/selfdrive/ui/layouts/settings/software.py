@@ -74,6 +74,7 @@ class SoftwareLayout(Widget):
 
     # FrogPilot variables
 
+    self._frogpilot_device_id_item = text_item(lambda: tr(frogpilot_menu.DEVICE_ID_TITLE), "", lambda: tr(frogpilot_menu.DEVICE_ID_DESCRIPTION))
     self._share_data_toggle = toggle_item(lambda: tr(frogpilot_menu.SHARE_DATA_TITLE),
                                           callback=lambda state: ui_state.params.put_bool("ShareFrogPilotData", state, block=True))
 
@@ -83,6 +84,7 @@ class SoftwareLayout(Widget):
 
       # FrogPilot variables
       self._share_data_toggle,
+      self._frogpilot_device_id_item,
 
       self._download_btn,
       self._install_btn,
@@ -97,6 +99,11 @@ class SoftwareLayout(Widget):
     self._scroller.show_event()
 
     # FrogPilot variables
+
+    device_id_text = frogpilot_menu.get_device_id_text(ui_state.params)
+    self._frogpilot_device_id_item.action_item.set_text(device_id_text)
+    self._frogpilot_device_id_item.set_visible(bool(device_id_text))
+
     self._share_data_toggle.action_item.set_state(ui_state.params.get_bool("ShareFrogPilotData"))
     self._share_data_toggle.set_description("<br><br>".join(tr(text) for text in frogpilot_menu.get_share_data_texts(ui_state.params)))
 

@@ -11,7 +11,9 @@ from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.scroller import Scroller
 from openpilot.system.ui.lib.application import gui_app
 
+from openpilot.frogpilot.selfdrive.ui.layouts import frogpilot_onboarding
 from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_offroad_alerts import FrogPilotMiciOffroadAlerts
+from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_onboarding import FrogPilotShareDataPage
 from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_stats import FrogPilotStatsLayout
 
 
@@ -68,7 +70,7 @@ class MiciMainLayout(Scroller):
     gui_app.push_widget(self)
 
     # Start onboarding if terms or training not completed, make sure to push after self
-    self._onboarding_window = OnboardingWindow(lambda: gui_app.pop_widgets_to(self))
+    self._onboarding_window = OnboardingWindow(lambda: gui_app.pop_widgets_to(self, self._ask_to_share_data))
     if not self._onboarding_window.completed:
       gui_app.push_widget(self._onboarding_window)
 
@@ -76,6 +78,10 @@ class MiciMainLayout(Scroller):
     self._on_body_changed()
 
     # FrogPilot variables
+    self._share_data_page = FrogPilotShareDataPage(lambda: gui_app.pop_widgets_to(self))
+
+    if self._onboarding_window.completed:
+      self._ask_to_share_data()
 
   @property
   def _onroad_layout(self) -> Widget:
@@ -125,6 +131,7 @@ class MiciMainLayout(Scroller):
         self._scroll_to(self._home_layout)
 
         # FrogPilot variables
+        self._ask_to_share_data()
 
     # FIXME: these two pops can interrupt user interacting in the settings
     if self._onroad_time_delay is not None and rl.get_time() - self._onroad_time_delay >= ONROAD_DELAY:
@@ -143,6 +150,8 @@ class MiciMainLayout(Scroller):
       return
 
     # FrogPilot variables
+    if gui_app.widget_in_stack(self._share_data_page) and not ui_state.started:
+      return
 
     if ui_state.started:
       # Don't pop if at standstill
@@ -163,3 +172,6 @@ class MiciMainLayout(Scroller):
     self._body_onroad_layout.set_visible(bool(ui_state.is_body))
 
   # FrogPilot variables
+  def _ask_to_share_data(self):
+    if frogpilot_onboarding.is_share_data_page_due():
+      gui_app.push_widget(self._share_data_page)
