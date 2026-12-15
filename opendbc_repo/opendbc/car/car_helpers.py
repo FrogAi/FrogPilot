@@ -12,6 +12,7 @@ from opendbc.car.gm.values import CAR as GM_CAR
 from opendbc.car.honda.values import CAR as HONDA_CAR, UNTESTED_PARTS as HONDA_UNTESTED_PARTS
 from opendbc.car.hyundai.values import UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
 from opendbc.car.mock.values import CAR as MOCK
+from opendbc.car.toyota.values import DSU_HARNESS_CAR, ToyotaFlags
 from opendbc.car.values import BRANDS
 from opendbc.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
 
@@ -158,7 +159,7 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
 
 
 def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multiplexing: ObdCallback, alpha_long_allowed: bool,
-            is_release: bool, cached_params: CarParamsT | None = None):
+            is_release: bool, cached_params: CarParamsT | None = None, dsu_harness: bool = False):
   candidate, fingerprints, vin, car_fw, source, exact_match = fingerprint(can_recv, can_send, set_obd_multiplexing, cached_params)
 
   # FrogPilot variables
@@ -170,8 +171,12 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
   CarInterface = interfaces[candidate]
 
   # FrogPilot variables
+  if candidate in DSU_HARNESS_CAR and dsu_harness:
+    flags = ToyotaFlags.DSU_HARNESS.value
+  else:
+    flags = 0
 
-  CP: CarParams = CarInterface.get_params(candidate, fingerprints, car_fw, alpha_long_allowed, is_release, docs=False)
+  CP: CarParams = CarInterface.get_params(candidate, fingerprints, car_fw, alpha_long_allowed, is_release, docs=False, flags=flags)
   CP.carVin = vin
   CP.carFw = car_fw
   CP.fingerprintSource = source

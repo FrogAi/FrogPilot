@@ -63,6 +63,7 @@ class CarState(CarStateBase):
 
     self.cluster_set_speed = 0.0
 
+    self.dsu_harness = bool(CP.flags & ToyotaFlags.DSU_HARNESS)
     self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
 
   def update(self, can_parsers) -> structs.CarState:
@@ -70,7 +71,7 @@ class CarState(CarStateBase):
     cp_cam = can_parsers[Bus.cam]
 
     ret = structs.CarState()
-    cp_acc = cp_cam if (self.CP.flags & ToyotaFlags.TSS2) and not (self.CP.flags & ToyotaFlags.RADAR_ACC) else cp
+    cp_acc = cp_cam if (self.CP.flags & ToyotaFlags.TSS2.value or self.dsu_harness) and not (self.CP.flags & ToyotaFlags.RADAR_ACC) else cp
 
     if not self.CP.flags & ToyotaFlags.SECOC.value:
       self.gvc = cp.vl["VSC1S07"]["GVC"]
@@ -232,6 +233,12 @@ class CarState(CarStateBase):
     self.accel_button = cp.vl["CLUTCH"]["RES_BTN"]
     self.cluster_set_speed = cluster_set_speed
     self.decel_button = cp.vl["CLUTCH"]["SET_BTN"]
+
+    if self.dsu_harness:
+      prev_distance_button = self.distance_button
+      self.distance_button = cp_acc.vl["ACC_CONTROL"]["DISTANCE"]
+
+      ret.buttonEvents = create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
 
     if self.has_pedal:
       ret.cruiseState.standstill = False

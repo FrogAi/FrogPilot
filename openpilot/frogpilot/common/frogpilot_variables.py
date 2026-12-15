@@ -5,7 +5,7 @@ from opendbc.car.honda.values import HondaFlags
 from opendbc.car.hyundai.values import TACO_TORQUE_HACK_CARS
 from opendbc.car.structs import car
 from opendbc.car.subaru.values import SubaruFlags
-from opendbc.car.toyota.values import ToyotaFlags
+from opendbc.car.toyota.values import DSU_HARNESS_CAR, ToyotaFlags
 from openpilot.common.version import ALWAYS_SHARING_BRANCHES
 
 TransmissionType = car.CarParams.TransmissionType
@@ -129,6 +129,12 @@ SETTINGS: dict[str, dict] = {
     "parent": None,
     "stock_value": False,
     "tuning_level": TUNING_LEVELS["MINIMAL"],
+  },
+  "ToyotaDSUBypass": {
+    "cars": lambda CP: CP.carFingerprint in DSU_HARNESS_CAR,
+    "parent": None,
+    "stock_value": False,
+    "tuning_level": TUNING_LEVELS["ADVANCED"],
   },
   "UnlockDoors": {
     "cars": None,

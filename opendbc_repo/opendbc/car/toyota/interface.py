@@ -117,6 +117,10 @@ class CarInterface(CarInterfaceBase):
                                         bool(ret.flags & ToyotaFlags.DISABLE_RADAR.value))
 
     # FrogPilot variables
+    if ret.flags & ToyotaFlags.DSU_HARNESS:
+      ret.openpilotLongitudinalControl = True
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
 
     ret.autoResumeSng = ret.openpilotLongitudinalControl
 

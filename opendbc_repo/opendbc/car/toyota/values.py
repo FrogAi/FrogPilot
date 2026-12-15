@@ -105,6 +105,7 @@ class ToyotaFlags(IntFlag):
   NO_STOP_TIMER_DEPRECATED = 256
 
   # FrogPilot variables
+  DSU_HARNESS = 4096
   HAS_PEDAL = 8192
 
 
@@ -647,6 +648,10 @@ EPS_SCALE = defaultdict(lambda: 73,
 DBC = CAR.create_dbc_map()
 
 # FrogPilot variables
+# On recorded drives, these cars' DSUs let cruise control work at low speeds, which a DSU re-route harness needs
+DSU_HARNESS_CAR = {CAR.LEXUS_NX, CAR.LEXUS_NX_MODIFIED, CAR.LEXUS_RX, CAR.LEXUS_RX_MODIFIED, CAR.TOYOTA_AVALON_2019, CAR.TOYOTA_AVALON_2019_MODIFIED,
+                   CAR.TOYOTA_PRIUS, CAR.TOYOTA_PRIUS_MODIFIED}
+
 # comma's names mean stock hardware, so a car with an add-on like a comma pedal goes by another name
 MODIFIED_CARS = {CAR(modified.removesuffix("_MODIFIED")): modified for modified in CAR if modified.endswith("_MODIFIED")}
 

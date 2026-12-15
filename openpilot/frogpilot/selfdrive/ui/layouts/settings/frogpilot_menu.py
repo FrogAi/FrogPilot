@@ -394,6 +394,24 @@ SECTIONS: list[dict] = [
               },
               {
                 "description": tr_noop(
+                  "<b>WARNING: Without a DSU re-route harness in your car, turning this on stops openpilot from working " +
+                  "and can disable your car's Automatic Emergency Braking (AEB).</b><br><br>" +
+                  "The DSU is the computer that runs your car's own cruise control and AEB. " +
+                  "The harness is a wiring adapter that you build and install yourself. " +
+                  "It sends the DSU's messages through your openpilot device.<br><br>" +
+                  "After you install the harness, turn this on. openpilot then controls your car's gas and brakes at any speed, in place of the DSU. " +
+                  "The DSU's other messages, AEB included, still reach your car. This has not been tested on a real drive yet.<br><br>" +
+                  "If you take the harness out, turn this off. " +
+                  'With the harness out and this on, you cannot engage openpilot and your screen shows "Harness Relay Malfunction". ' +
+                  'With the harness in and this off, you cannot engage it either, and your screen shows "Unknown Vehicle Variant".'
+                ),
+                "key": "ToyotaDSUBypass",
+                "kind": "toggle",
+                "needs_restart": True,
+                "title": tr_noop("DSU Re-Route Harness"),
+              },
+              {
+                "description": tr_noop(
                   "<b>WARNING: This can lock your keys, a child, or a pet in the car, so take them with you, even for a quick stop.</b> " +
                   "openpilot only notices a driver whose face the cabin camera can see, and nobody else.<br><br>" +
                   "When you turn the car off, the device's screen goes dark after about 30 seconds. " +
