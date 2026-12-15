@@ -2,7 +2,7 @@ from openpilot.cereal import log
 from opendbc.car.structs import car
 from opendbc.car import DT_CTRL, structs
 from opendbc.car.car_helpers import interfaces
-from opendbc.car.gm.carcontroller import hands_back_to_slow, taps_pedal_at_stop
+from opendbc.car.gm.carcontroller import hands_back_to_slow, ignores_gas, taps_pedal_at_stop
 from opendbc.car.gm.values import GMFlags
 from opendbc.car.interfaces import MAX_CTRL_SPEED
 from opendbc.car.toyota.values import ToyotaFlags
@@ -34,6 +34,7 @@ class CarEvents:
     self.resume_frames = 0
 
     # FrogPilot variables
+    self.stuck_frames = 0
 
   def update(self, CS: car.CarState, CS_prev: car.CarState, CC: car.CarControl):
     if self.CP.brand in ('body', 'mock'):
@@ -90,7 +91,7 @@ class CarEvents:
       if CS.vEgo < self.CP.minEnableSpeed and not (CS.standstill and CS.brakePressed and
                                                    self.CP.networkLocation == NetworkLocation.fwdCamera):
         events.add(EventName.belowEngageSpeed)
-      if CS.cruiseState.standstill and not self.CP.flags & GMFlags.HAS_PEDAL:
+      if CS.cruiseState.standstill and not self.CP.flags & (GMFlags.HAS_PEDAL | GMFlags.SNG):
         events.add(EventName.resumeRequired)
 
       # OPGM variables
@@ -117,6 +118,17 @@ class CarEvents:
         events.add(EventName.resumeRequired)
 
       # FrogPilot variables
+      if self.CP.flags & GMFlags.SNG:
+        # The car leaves a stop by itself, so only ask the driver when it didn't work. resume is only on while the car is in its hold
+        wants_to_go = CC.actuators.longControlState == structs.CarControl.Actuators.LongControlState.pid or CC.cruiseControl.resume
+
+        if CS.standstill and ignores_gas(CS) and wants_to_go:
+          self.stuck_frames += 1
+        else:
+          self.stuck_frames = 0
+
+        if self.stuck_frames * DT_CTRL > RESUME_ALERT_DELAY:
+          events.add(EventName.resumeRequired)
 
     elif self.CP.brand == 'volkswagen':
       if self.CP.openpilotLongitudinalControl:

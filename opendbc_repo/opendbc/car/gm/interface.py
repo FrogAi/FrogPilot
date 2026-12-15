@@ -337,6 +337,11 @@ class CarInterface(CarInterfaceBase):
     if candidate not in CC_ONLY_CAR and not is_release:
       ret.flags |= GMFlags.USE_PITCH.value
 
+    # All 23 logged 2017 Volts send 8 bytes on 0x121 and none of the 7 from 2018 send it. A 2018 given this couldn't leave a stop with its resume button
+    # Releases leave it off, since no drive shows a 2017 pulling away by itself
+    if fingerprint[CanBus.POWERTRAIN].get(0x121) == 8 and not is_release and ret.carFingerprint == CAR.CHEVROLET_VOLT:
+      ret.flags |= GMFlags.SNG.value
+
     return ret
 
 

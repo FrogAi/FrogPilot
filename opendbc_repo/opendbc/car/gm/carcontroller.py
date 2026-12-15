@@ -28,6 +28,7 @@ SET_SPEED_INTERVAL = 0.2  # s, OPGM's shortest wait between presses of SET or RE
 STANDSTILL_PEDAL = 18 / 255  # OPGM's tap that has the car's own cruise let go of a stop
 
 # FrogPilot variables
+CRUISE_OFF_MESSAGES = 5  # 0.2 s, since the slowest of 48 logged answers took 0.11 s
 
 
 class CarController(CarControllerBase):
@@ -54,6 +55,8 @@ class CarController(CarControllerBase):
     self.was_engaged = False
 
     # FrogPilot variables
+    self.cruise_off_messages = 0
+
     self.pedal_controller = frogpilot_gm_tune.FrogPilotPedalController(self.CP.longitudinalActuatorDelay)
 
   def update(self, CC, CS, now_nanos, frogpilot_toggles):
@@ -109,6 +112,15 @@ class CarController(CarControllerBase):
           self.apply_gas = self.params.INACTIVE_REGEN
           self.apply_brake = 0
         # FrogPilot variables
+        elif CS.out.standstill and (ignores_gas(CS.out) or stopping) and self.CP.flags & GMFlags.SNG:
+          # Letting go of the brakes while gas is ignored would let the car roll on a hill
+          if stopping:
+            hold_accel = actuators.accel
+          else:
+            hold_accel = self.CP.stopAccel
+
+          self.apply_gas = self.params.INACTIVE_REGEN
+          self.apply_brake = max(self.apply_brake, int(round(np.interp(hold_accel, self.params.BRAKE_LOOKUP_BP, self.params.BRAKE_LOOKUP_V))))
         else:
           # FrogPilot variables
           level_target = actuators.accel
@@ -141,9 +153,24 @@ class CarController(CarControllerBase):
           friction_brake_bus = CanBus.POWERTRAIN
 
         # FrogPilot variables
+        gas_regen_active = CC.enabled
+
+        # Told that cruise is off for a moment, a 2017 Volt's ECM leaves its hold
+        if self.CP.flags & GMFlags.SNG:
+          # longControlState comes a frame late, so without the hold it can still be stopping when openpilot wants to go
+          waiting = not CC.cruiseControl.resume and CS.out.cruiseState.standstill and stopping
+
+          if not CS.out.standstill or waiting:
+            self.cruise_off_messages = 0
+          elif CC.cruiseControl.resume and CS.out.cruiseState.standstill and self.cruise_off_messages < CRUISE_OFF_MESSAGES:
+            self.cruise_off_messages += 1
+            gas_regen_active = False
+          elif self.cruise_off_messages > 0:
+            # A try is over once the car leaves its hold
+            self.cruise_off_messages = CRUISE_OFF_MESSAGES
 
         # GasRegenCmdActive needs to be 1 to avoid cruise faults. It describes the ACC state, not actuation
-        can_sends.append(gmcan.create_gas_regen_command(self.packer_pt, CanBus.POWERTRAIN, self.apply_gas, idx, CC.enabled, at_full_stop))
+        can_sends.append(gmcan.create_gas_regen_command(self.packer_pt, CanBus.POWERTRAIN, self.apply_gas, idx, gas_regen_active, at_full_stop))
         can_sends.append(gmcan.create_friction_brake_command(self.packer_ch, friction_brake_bus, self.apply_brake,
                                                              idx, CC.enabled, near_stop, at_full_stop, self.CP))
 
@@ -298,3 +325,6 @@ def taps_pedal_at_stop(CP, CC, CS):
 
 
 # FrogPilot variables
+def ignores_gas(CS):
+  # A 2017 Volt's ECM takes no gas in its hold or while its cruise is off
+  return not CS.cruiseState.enabled or CS.cruiseState.standstill

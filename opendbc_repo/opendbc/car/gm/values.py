@@ -81,6 +81,7 @@ class GMFlags(IntFlag):
   PEDAL_LONG = 16
 
   # FrogPilot variables
+  SNG = 32
   USE_PITCH = 64
 
 
