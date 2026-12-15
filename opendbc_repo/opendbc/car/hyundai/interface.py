@@ -157,7 +157,7 @@ class CarInterface(CarInterfaceBase):
 
       # see https://github.com/commaai/opendbc/pull/1137/
       if not ret.flags & HyundaiFlags.CANFD:
-        ret.dashcamOnly = True
+        ret.dashcamOnly = is_release
 
     # Common longitudinal control setup
 

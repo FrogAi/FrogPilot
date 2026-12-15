@@ -19,11 +19,8 @@ class CarInterface(CarInterfaceBase):
     if candidate == CAR.PSA_PEUGEOT_508:
       ret.safetyConfigs[0].safetyParam |= PSASafetyFlags.ANGLE_CAM_BUS.value
 
-    ret.dashcamOnly = candidate != CAR.PSA_PEUGEOT_508
-
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.PSA_PEUGEOT_508,) and is_release:
-      ret.dashcamOnly = True
+    ret.dashcamOnly = is_release
 
     ret.steerActuatorDelay = 0.3
     ret.steerLimitTimer = 0.1

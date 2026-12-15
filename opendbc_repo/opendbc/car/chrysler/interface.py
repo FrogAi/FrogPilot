@@ -20,7 +20,7 @@ class CarInterface(CarInterfaceBase):
 
     # TODO: Chrysler CUSW in dashcam pending comma safety validation and a fix for LKAS fault on disengage
     # The Grand Cherokee SRT has no steering ratio or torque params of its own, and no drive shows that its EPS doesn't fault
-    ret.dashcamOnly = candidate in (RAM_HD | CUSW_CARS) or candidate == CAR.JEEP_GRAND_CHEROKEE_SRT_2016
+    ret.dashcamOnly = candidate in CUSW_CARS or candidate == CAR.JEEP_GRAND_CHEROKEE_SRT_2016 or (candidate in RAM_HD and is_release)
 
     # radar parsing needs some work, see https://github.com/commaai/openpilot/issues/26842
     ret.radarUnavailable = True # Bus.radar not in DBC[candidate][Bus.radar]
