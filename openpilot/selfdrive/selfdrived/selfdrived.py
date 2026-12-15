@@ -27,6 +27,9 @@ from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroa
 from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware import HARDWARE
 
+from openpilot.frogpilot.selfdrive.car.frogpilot_car_events import FrogPilotCarEvents
+from openpilot.frogpilot.selfdrive.selfdrived.frogpilot_events import EventName as FrogPilotEventName, FrogPilotCombinedEvents, FrogPilotEvents
+
 REPLAY = "REPLAY" in os.environ
 SIMULATION = "SIMULATION" in os.environ
 TESTING_CLOSET = "TESTING_CLOSET" in os.environ
@@ -83,7 +86,7 @@ class SelfdriveD:
     # TODO: de-couple selfdrived with card/conflate on carState without introducing controls mismatches
     self.car_state_sock = messaging.sub_sock('carState', timeout=20)
 
-    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan', 'opgmCarState', 'realfastCarState']
+    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'frogpilotCarState', 'lateralManeuverPlan', 'opgmCarState', 'realfastCarState']
     if SIMULATION:
       ignore += ['cabinCameraState', 'managerState']
     if REPLAY:
@@ -93,7 +96,7 @@ class SelfdriveD:
                                    'carOutput', 'driverMonitoringState', 'longitudinalPlan', 'deviceMotion', 'lateralDelay',
                                    'managerState', 'vehicleParameters', 'radarState', 'lateralTorqueParameters',
                                    'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'userBookmark',
-                                   'lateralManeuverPlan', 'opgmCarState', 'realfastCarState'] + \
+                                   'lateralManeuverPlan', 'frogpilotCarState', 'opgmCarState', 'realfastCarState'] + \
                                    self.camera_packets + self.sensor_packets + self.gps_packets,
                                   ignore_alive=ignore, ignore_avg_freq=ignore,
                                   ignore_valid=ignore, frequency=int(1/DT_CTRL))
@@ -161,6 +164,13 @@ class SelfdriveD:
     set_offroad_alert("Offroad_PedalLong", not self.CP.passive and self.pedal_long and not self.params.get_bool("PedalLongNoticeDismissed"))
 
     # FrogPilot variables
+    self.frogpilot_events_prev = []
+
+    self.frogpilot_car_events = FrogPilotCarEvents(self.CP)
+    self.frogpilot_events = FrogPilotEvents()
+    self.combined_events = FrogPilotCombinedEvents(self.events, self.frogpilot_events)
+
+    self.fppm = messaging.PubMaster(["frogpilotOnroadEvents"])
 
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
@@ -168,6 +178,7 @@ class SelfdriveD:
     self.events.clear()
 
     # FrogPilot variables
+    self.frogpilot_events.clear()
 
     if self.sm['controlsState'].lateralControlState.which() == 'debugState':
       self.events.add(EventName.joystickDebug)
@@ -280,6 +291,8 @@ class SelfdriveD:
           self.events.add(EventName.startupCruiseCanceled)
 
       # FrogPilot variables
+      frogpilot_car_events = self.frogpilot_car_events.update(self.sm["frogpilotCarState"]).to_msg()
+      self.frogpilot_events.add_from_msg(frogpilot_car_events)
 
     # Create events for temperature, disk space, and memory
     if self.sm['deviceState'].thermalStatus >= ThermalStatus.overheated:
@@ -567,8 +580,8 @@ class SelfdriveD:
       clear_event_types.add(ET.NO_ENTRY)
 
     pers = LONGITUDINAL_PERSONALITY_MAP[self.personality]
-    alerts = self.events.create_alerts(self.state_machine.current_alert_types, [self.CP, CS, self.sm, self.is_metric,
-                                                                                self.state_machine.soft_disable_timer, pers])
+    alerts = self.combined_events.create_alerts(self.state_machine.current_alert_types, [self.CP, CS, self.sm, self.is_metric,
+                                                                                         self.state_machine.soft_disable_timer, pers])
     self.AM.add_many(self.sm.frame, alerts)
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 
@@ -580,7 +593,7 @@ class SelfdriveD:
     ss.enabled = self.enabled
     ss.active = self.active
     ss.state = self.state_machine.state
-    ss.engageable = not self.events.contains(ET.NO_ENTRY)
+    ss.engageable = not self.combined_events.contains(ET.NO_ENTRY)
     ss.personality = self.personality
 
     ss.alertText1 = self.AM.current_alert.alert_text_1
@@ -602,12 +615,19 @@ class SelfdriveD:
     self.events_prev = self.events.names.copy()
 
     # FrogPilot variables
+    # frogpilotOnroadEvents - logged every second or on change
+    if (self.sm.frame % int(1. / DT_CTRL) == 0) or (self.frogpilot_events.names != self.frogpilot_events_prev):
+      fpce_send = messaging.new_message("frogpilotOnroadEvents")
+      fpce_send.valid = True
+      fpce_send.frogpilotOnroadEvents.events = self.frogpilot_events.to_msg()
+      self.fppm.send("frogpilotOnroadEvents", fpce_send)
+    self.frogpilot_events_prev = self.frogpilot_events.names.copy()
 
   def step(self):
     CS = self.data_sample()
     self.update_events(CS)
     if not self.CP.passive and self.initialized:
-      self.enabled, self.active = self.state_machine.update(self.events)
+      self.enabled, self.active = self.state_machine.update(self.combined_events)
     self.update_alerts(CS)
 
     self.publish_selfdriveState(CS)

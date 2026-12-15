@@ -16,6 +16,7 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.common.simple_kalman import KF1D, get_kalman_gain
 from opendbc.car.values import PLATFORMS
 from opendbc.can import CANParser
+from openpilot.cereal import custom
 
 GearShifter = structs.CarState.GearShifter
 ButtonType = structs.CarState.ButtonEvent.Type
@@ -254,6 +255,7 @@ class CarInterfaceBase(ABC):
         cp.update(can_packets)
 
     # FrogPilot variables
+    self.CS.fp_ret = custom.FrogPilotCarState.new_message()
 
     # get CarState
     ret = self.CS.update(self.can_parsers)
@@ -318,6 +320,7 @@ class CarStateBase(ABC):
     self.min_steer_speed = 0.0
 
     # FrogPilot variables
+    self.fp_ret = custom.FrogPilotCarState.new_message()
 
   @abstractmethod
   def update(self, can_parsers) -> structs.CarState:

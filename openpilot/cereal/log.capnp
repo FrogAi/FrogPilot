@@ -2656,13 +2656,13 @@ struct Event {
     # DON'T change which struct it points to
     customReserved0 @107 :Custom.CustomReserved0;
     customReserved1 @108 :Custom.CustomReserved1;
-    customReserved2 @109 :Custom.CustomReserved2;
+    frogpilotCarState @109 :Custom.FrogPilotCarState;
     customReserved3 @110 :Custom.CustomReserved3;
     customReserved4 @111 :Custom.CustomReserved4;
-    customReserved5 @112 :Custom.CustomReserved5;
-    customReserved6 @113 :Custom.CustomReserved6;
-    customReserved7 @114 :Custom.CustomReserved7;
-    customReserved8 @115 :Custom.CustomReserved8;
+    frogpilotOnroadEvents @112 :Custom.FrogPilotOnroadEvent;
+    frogpilotToggles @113 :Custom.FrogPilotToggles;
+    frogpilotUIRequest @114 :Custom.FrogPilotUIRequest;
+    frogpilotLongitudinalPlan @115 :Custom.FrogPilotLongitudinalPlan;
     customReserved9 @116 :Custom.CustomReserved9;
     customReserved10 @136 :Custom.CustomReserved10;
     customReserved11 @137 :Custom.CustomReserved11;

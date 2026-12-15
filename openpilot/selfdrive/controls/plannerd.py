@@ -18,9 +18,9 @@ def main():
 
   ldw = LaneDepartureWarning()
   longitudinal_planner = LongitudinalPlanner(CP)
-  pm = messaging.PubMaster(['longitudinalPlan', 'driverAssistance'])
-  sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'radarState', 'modelV2', 'selfdriveState', 'vehicleParameters'],
-                           poll='modelV2')
+  pm = messaging.PubMaster(['longitudinalPlan', 'driverAssistance', 'frogpilotLongitudinalPlan'])
+  sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'frogpilotToggles', 'radarState', 'modelV2', 'selfdriveState', 'vehicleParameters'],
+                           poll='modelV2', ignore_alive=['frogpilotToggles'], ignore_valid=['frogpilotToggles'])
 
   # FrogPilot variables
 
@@ -41,6 +41,7 @@ def main():
       pm.send('driverAssistance', msg)
 
       # FrogPilot variables
+      longitudinal_planner.frogpilot_longitudinal_planner.publish(sm, pm)
 
 
 if __name__ == "__main__":

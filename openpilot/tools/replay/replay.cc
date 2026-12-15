@@ -30,7 +30,7 @@ Replay::Replay(const std::string &route, std::vector<std::string> allow, std::ve
   }
 
   if (!(flags_ & REPLAY_FLAG_ALL_SERVICES)) {
-    block.insert(block.end(), {"bookmarkButton", "uiDebug", "userBookmark"});
+    block.insert(block.end(), {"bookmarkButton", "frogpilotUIRequest", "uiDebug", "userBookmark"});
   }
   setupServices(allow, block);
   setupSegmentManager(!allow.empty() || !block.empty());

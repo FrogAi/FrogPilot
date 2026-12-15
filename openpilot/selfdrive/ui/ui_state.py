@@ -83,6 +83,7 @@ class UIState:
         "realfastCarState",
 
         # FrogPilot variables
+        "frogpilotToggles",
       ]
     )
 
@@ -132,6 +133,7 @@ class UIState:
     self._on_body_changed_callbacks: list[Callable[[], None]] = []
 
     # FrogPilot variables
+    self.fppm = messaging.PubMaster(["frogpilotUIRequest"])
 
   def add_offroad_transition_callback(self, callback: Callable[[], None]):
     self._offroad_transition_callbacks.append(callback)

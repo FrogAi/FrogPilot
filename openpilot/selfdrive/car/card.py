@@ -67,7 +67,7 @@ class Car:
 
   def __init__(self, CI=None, RI=None) -> None:
     self.can_sock = messaging.sub_sock('can', timeout=20)
-    self.sm = messaging.SubMaster(['pandaStates', 'carControl', 'onroadEvents'])
+    self.sm = messaging.SubMaster(['pandaStates', 'carControl', 'onroadEvents', 'frogpilotToggles'])
     self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput', 'radarTracks', 'opgmCarState', 'realfastCarState'])
 
     self.can_rcv_cum_timeout_counter = 0
@@ -186,6 +186,7 @@ class Car:
     self.newer_eps = self.CP.brand == "chrysler" and self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS
 
     # FrogPilot variables
+    self.fppm = messaging.PubMaster(["frogpilotCarState"])
 
   def state_update(self) -> tuple[car.CarState, structs.RadarDataT | None]:
     """carState update loop, driven by can"""
@@ -255,6 +256,10 @@ class Car:
       self.pm.send("realfastCarState", realfast_send)
 
     # FrogPilot variables
+    fpcs_send = messaging.new_message("frogpilotCarState")
+    fpcs_send.valid = CS.canValid
+    fpcs_send.frogpilotCarState = self.CI.CS.fp_ret
+    self.fppm.send("frogpilotCarState", fpcs_send)
 
     # kick off controlsd step while we actuate the latest carControl packet
     cs_send = messaging.new_message('carState')

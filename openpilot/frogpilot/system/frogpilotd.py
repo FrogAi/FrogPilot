@@ -26,7 +26,8 @@ class FrogPilotD:
 
     self.check_in = FrogPilotCheckIn(self.frogpilot_api, self.params)
 
-    self.sm = messaging.SubMaster(["deviceState"])
+    self.pm = messaging.PubMaster(["frogpilotToggles"])
+    self.sm = messaging.SubMaster(["carParams", "deviceState", "frogpilotUIRequest"])
 
     self.rk = Ratekeeper(10)
 
