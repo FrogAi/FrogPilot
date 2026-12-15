@@ -195,7 +195,12 @@ std::optional<bool> send_panda_states(PubMaster *pm, Panda *panda, bool is_onroa
   // FrogPilot variables
   static Params params;
 
-  if (should_close_relay && (health.safety_mode_pkt != (uint8_t)(cereal::CarParams::SafetyModel::NO_OUTPUT))) {
+  if (!ignition_local && params.getBool("LockDoorsPending")) {
+    // ELM327 without OBD multiplexing
+    if ((health.safety_mode_pkt != (uint8_t)(cereal::CarParams::SafetyModel::ELM327)) || (health.safety_param_pkt != 1U)) {
+      panda->set_safety_model(cereal::CarParams::SafetyModel::ELM327, 1U);
+    }
+  } else if (should_close_relay && (health.safety_mode_pkt != (uint8_t)(cereal::CarParams::SafetyModel::NO_OUTPUT))) {
     panda->set_safety_model(cereal::CarParams::SafetyModel::NO_OUTPUT);
   }
 

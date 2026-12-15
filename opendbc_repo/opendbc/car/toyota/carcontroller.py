@@ -11,6 +11,7 @@ from opendbc.car.toyota import toyotacan
 from opendbc.car.toyota.values import CAR, STOP_AND_GO_CAR, CarControllerParams, ToyotaFlags
 from opendbc.can import CANPacker
 
+from openpilot.frogpilot.car.frogpilot_toyota_door_locks import FrogPilotDoorLocks
 from openpilot.frogpilot.car.frogpilot_toyota_reverse_cruise import FrogPilotReverseCruise
 
 Ecu = structs.CarParams.Ecu
@@ -83,6 +84,7 @@ class CarController(CarControllerBase):
 
     self.gas = 0.0
 
+    self.door_locks = FrogPilotDoorLocks()
     self.reverse_cruise = FrogPilotReverseCruise()
 
   def update(self, CC, CS, now_nanos, frogpilot_toggles):
@@ -353,6 +355,8 @@ class CarController(CarControllerBase):
 
     # FrogPilot variables
     new_actuators.gas = self.gas
+
+    can_sends.extend(self.door_locks.update(CS, self.frame, frogpilot_toggles))
 
     self.frame += 1
     return new_actuators, can_sends

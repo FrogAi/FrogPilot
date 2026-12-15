@@ -13,6 +13,7 @@ from openpilot.common.time_helpers import system_time_valid
 
 from openpilot.frogpilot.common import frogpilot_api, frogpilot_paths, frogpilot_settings_copy, frogpilot_stats, frogpilot_variables
 from openpilot.frogpilot.system.frogpilot_check_in import FrogPilotCheckIn
+from openpilot.frogpilot.system.frogpilot_lock_doors_timer import FrogPilotLockDoorsTimer
 
 
 class FrogPilotD:
@@ -29,8 +30,10 @@ class FrogPilotD:
 
     self.check_in = FrogPilotCheckIn(self.frogpilot_api, self.params, self.params_copy)
 
+    self.lock_doors_timer = FrogPilotLockDoorsTimer(self.params)
+
     self.pm = messaging.PubMaster(["frogpilotToggles"])
-    self.sm = messaging.SubMaster(["carParams", "deviceState", "frogpilotUIRequest"])
+    self.sm = messaging.SubMaster(["carParams", "deviceState", "frogpilotUIRequest", "pandaStates"])
 
     self.rk = Ratekeeper(10)
 
@@ -112,6 +115,7 @@ class FrogPilotD:
       self.drive.update()
 
     self.check_in.step(self.sm["deviceState"])
+    self.lock_doors_timer.step(self.toggles["lock_doors_timer"], self.sm)
 
     # frogpilotToggles - sent every second or on change
     if self.sm.frame % 10 == 0 or toggles_outdated:

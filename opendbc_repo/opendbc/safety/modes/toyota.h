@@ -8,6 +8,7 @@
 #define TOYOTA_BASE_TX_MSGS \
   {0x191, 0, 8, .check_relay = true}, {0x412, 0, 8, .check_relay = true}, {0x1D2, 0, 8, .check_relay = false},  /* LKAS + LTA + PCM cancel cmd */  \
   /* FrogPilot variables */ \
+  {0x750, 0, 8, .check_relay = false},  /* door locks */ \
 
 #define TOYOTA_COMMON_TX_MSGS \
   TOYOTA_BASE_TX_MSGS \
@@ -347,12 +348,25 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
     }
   }
 
-  // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
+  // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") and the door messages allowed on diagnostics address
   if (msg->addr == 0x750U) {
     // this address is sub-addressed. only allow tester present to radar (0xF)
     bool invalid_uds_msg = GET_BYTES_64_LE(msg, 0, 8) != 0x00000000003E020FULL;
 
     // FrogPilot variables
+    const uint64_t TOYOTA_LOCK_DOORS = 0x0000800011300540ULL;
+    const uint64_t TOYOTA_UNLOCK_DOORS = 0x0000400011300540ULL;
+
+    const uint64_t uds_msg = GET_BYTES_64_LE(msg, 0, 8);
+
+    // tester present is only for cars without SecOC whose speed openpilot controls
+    if (safety_setup.toyota_secoc || safety_setup.toyota_stock_longitudinal) {
+      invalid_uds_msg = true;
+    }
+
+    if ((uds_msg == TOYOTA_LOCK_DOORS) || (uds_msg == TOYOTA_UNLOCK_DOORS)) {
+      invalid_uds_msg = false;
+    }
 
     if (invalid_uds_msg) {
       tx = false;
