@@ -19,3 +19,14 @@ def api_lock_path():
     return os.path.join(Paths.comma_home(), "frogpilot_api.lock")
   else:
     return "/tmp/frogpilot_api.lock"
+
+
+def crash_reports_dir():
+  if PC:
+    return os.path.join(Paths.comma_home(), "crash_reports")
+  else:
+    return "/data/frogpilot/crash_reports"
+
+
+def freeze_dump_path():
+  return os.path.join(crash_reports_dir(), "freeze.txt")

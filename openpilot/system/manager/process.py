@@ -16,6 +16,8 @@ from openpilot.common.hardware import AGNOS
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 
+from openpilot.frogpilot.common import frogpilot_crash_reports
+
 MIN_RESTART_INTERVAL = 30  # s
 
 
@@ -49,6 +51,7 @@ def launcher(proc: str, name: str) -> None:
     cloudlog.exception("crash")
 
     # FrogPilot variables
+    frogpilot_crash_reports.save_exception(name)
 
     raise
 

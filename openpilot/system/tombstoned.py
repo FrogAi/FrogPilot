@@ -12,8 +12,11 @@ from typing import NoReturn
 from openpilot.common.hardware import PC
 from openpilot.common.hardware.hw import Paths
 from openpilot.common.swaglog import cloudlog
+from openpilot.common.utils import run_cmd
 from openpilot.common.version import get_build_metadata
 from openpilot.system.athena.registration import is_registered_device
+
+from openpilot.frogpilot.common import frogpilot_crash_reports
 
 MAX_SIZE = 1_000_000 * 100  # allow up to 100M
 MAX_TOMBSTONE_FN_LEN = 62  # 85 - 23 ("<dongle id>/crash/")
@@ -29,7 +32,7 @@ def safe_fn(s):
 def clear_apport_folder():
   for f in glob.glob(APPORT_DIR + '*'):
     try:
-      os.remove(f)
+      run_cmd(["sudo", "rm", "-f", f])
     except Exception:
       pass
 
@@ -139,6 +142,7 @@ def main() -> NoReturn:
   initial_tombstones = set(get_tombstones())
 
   # FrogPilot variables
+  frogpilot_crash_reports.start_sending()
 
   while True:
     now_tombstones = set(get_tombstones())
@@ -147,9 +151,10 @@ def main() -> NoReturn:
       # clear logs if we're not interested in them
       if not should_report:
         # FrogPilot variables
+        frogpilot_crash_reports.save_native_crash(fn, get_apport_stacktrace, MAX_SIZE)
 
         try:
-          os.remove(fn)
+          run_cmd(["sudo", "rm", "-f", fn])
         except Exception:
           pass
         continue

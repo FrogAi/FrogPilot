@@ -13,6 +13,8 @@ from openpilot.selfdrive.ui.layouts.main import MainLayout
 from openpilot.selfdrive.ui.mici.layouts.main import MiciMainLayout
 from openpilot.selfdrive.ui.ui_state import ui_state
 
+from openpilot.frogpilot.common import frogpilot_crash_reports
+
 BIG_UI = gui_app.big_ui()
 
 
@@ -50,7 +52,7 @@ def main():
     MiciMainLayout()
 
   pm = messaging.PubMaster(['uiDebug'])
-  for should_render, frame_time, cpu_time in gui_app.render():
+  for should_render, frame_time, cpu_time in frogpilot_crash_reports.end_when_frozen(gui_app.render()):
     extra_start = time.monotonic()
     ui_state.update()
 
