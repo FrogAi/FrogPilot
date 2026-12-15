@@ -123,6 +123,8 @@ class DeveloperLayout(Widget):
     ui_state.add_offroad_transition_callback(self._update_toggles)
 
     # FrogPilot variables
+    self._developer_toggles = (self._adb_toggle, self._joystick_toggle, self._lat_maneuver_toggle, self._long_maneuver_toggle, self._ssh_toggle,
+                               self._ui_debug_toggle)
 
   def _render(self, rect):
     self._scroller.render(rect)
@@ -133,14 +135,13 @@ class DeveloperLayout(Widget):
     self._update_toggles()
 
     # FrogPilot variables
+    self._ssh_keys.set_visible(ui_state.at_developer_level)
+
+    for toggle in self._developer_toggles:
+      toggle.set_visible(toggle.action_item.get_state() or ui_state.at_developer_level)
 
   def _update_toggles(self):
     ui_state.update_params()
-
-    # Hide non-release toggles on release builds
-    # TODO: we can do an onroad cycle, but alpha long toggle requires a deinit function to re-enable radar and not fault
-    for item in (self._joystick_toggle, self._long_maneuver_toggle, self._lat_maneuver_toggle, self._alpha_long_toggle):
-      item.set_visible(not self._is_release)
 
     # CP gating
     if ui_state.CP is not None:
@@ -234,3 +235,5 @@ class DeveloperLayout(Widget):
       self._update_toggles()
 
   # FrogPilot variables
+  def has_rows(self):
+    return self._alpha_long_toggle.is_visible or ui_state.at_developer_level or any(toggle.action_item.get_state() for toggle in self._developer_toggles)

@@ -175,6 +175,7 @@ class DeveloperLayoutMici(NavScroller):
     self._alpha_long_toggle.set_long_press_callback(show_alpha_long_description)
 
     # FrogPilot variables
+    self._developer_toggles = [toggle for _, toggle in self._refresh_toggles if toggle not in (self._alpha_long_toggle, self._ssh_toggle)]
 
   def _update_state(self):
     super()._update_state()
@@ -185,6 +186,8 @@ class DeveloperLayoutMici(NavScroller):
     self._update_toggles()
 
     # FrogPilot variables
+    for toggle in self._developer_toggles:
+      toggle.set_visible(toggle._checked or ui_state.at_developer_level)
 
   def _update_toggles(self):
     ui_state.update_params()

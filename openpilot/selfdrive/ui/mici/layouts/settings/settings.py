@@ -7,6 +7,7 @@ from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import De
 from openpilot.selfdrive.ui.mici.layouts.settings.developer import DeveloperLayoutMici
 from openpilot.selfdrive.ui.mici.layouts.settings.software import SoftwareLayoutMici
 from openpilot.selfdrive.ui.mici.layouts.settings.firehose import FirehoseLayout
+from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 
 
@@ -74,3 +75,7 @@ class SettingsLayout(NavScroller):
     self._device_panel.scroll_to_pairing()
 
   # FrogPilot variables
+  def hide_event(self):
+    super().hide_event()
+
+    ui_state.request_toggles_update()

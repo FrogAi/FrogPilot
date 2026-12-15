@@ -274,6 +274,7 @@ class MultipleButtonAction(ItemAction):
 
 class ListItem[A: ItemAction | None](Widget):
   # FrogPilot variables
+  _base_height = ITEM_BASE_HEIGHT
 
   def __init__(self, title: str | Callable[[], str] = "", icon: str | None = None, description: str | Callable[[], str] | None = None,
                description_visible: bool = False, callback: Callable | None = None, *, action_item: A):
@@ -286,7 +287,7 @@ class ListItem[A: ItemAction | None](Widget):
     self.description_opened_callback: Callable | None = None
     self.action_item = action_item
 
-    self.set_rect(rl.Rectangle(0, 0, ITEM_BASE_WIDTH, ITEM_BASE_HEIGHT))
+    self.set_rect(rl.Rectangle(0, 0, ITEM_BASE_WIDTH, self._base_height))
     self._font = gui_app.font(FontWeight.NORMAL)
 
     self._html_renderer = HtmlRenderer(text="", text_size={ElementType.P: ITEM_DESC_FONT_SIZE},
@@ -359,12 +360,12 @@ class ListItem[A: ItemAction | None](Widget):
     if self.title:
       # Draw icon if present
       if self._icon_texture is not None:
-        rl.draw_texture_ex(self._icon_texture, rl.Vector2(content_x, self._rect.y + (ITEM_BASE_HEIGHT - self._icon_texture.height) / 2), 0.0, 1.0, rl.WHITE)
+        rl.draw_texture_ex(self._icon_texture, rl.Vector2(content_x, self._rect.y + (self._base_height - self._icon_texture.height) / 2), 0.0, 1.0, rl.WHITE)
         text_x += ICON_SIZE + ITEM_PADDING
 
       # Draw main text
       text_size = measure_text_cached(self._font, self.title, ITEM_TEXT_FONT_SIZE)
-      item_y = self._rect.y + (ITEM_BASE_HEIGHT - text_size.y) // 2
+      item_y = self._rect.y + (self._base_height - text_size.y) // 2
       rl.draw_text_ex(self._font, self.title, rl.Vector2(text_x, item_y), ITEM_TEXT_FONT_SIZE, 0, ITEM_TEXT_COLOR)
 
     # Draw description if visible
@@ -411,10 +412,10 @@ class ListItem[A: ItemAction | None](Widget):
     if not self.is_visible:
       return 0
 
-    height = float(ITEM_BASE_HEIGHT)
+    height = float(self._base_height)
     if self.description_visible:
       description_height = self._html_renderer.get_total_height(max_width)
-      height += description_height - (ITEM_BASE_HEIGHT - ITEM_DESC_V_OFFSET) + ITEM_PADDING
+      height += description_height - (self._base_height - ITEM_DESC_V_OFFSET) + ITEM_PADDING
     return height
 
   def get_right_item_rect(self, item_rect: rl.Rectangle) -> rl.Rectangle:
@@ -424,7 +425,7 @@ class ListItem[A: ItemAction | None](Widget):
     right_width = self.action_item.get_width_hint()
     if right_width == 0:  # Full width action (like DualButtonAction)
       return rl.Rectangle(item_rect.x + ITEM_PADDING, item_rect.y,
-                          item_rect.width - (ITEM_PADDING * 2), ITEM_BASE_HEIGHT)
+                          item_rect.width - (ITEM_PADDING * 2), self._base_height)
 
     # Clip width to available space, never overlapping this Item's title
     content_width = item_rect.width - (ITEM_PADDING * 2)
@@ -433,7 +434,7 @@ class ListItem[A: ItemAction | None](Widget):
 
     right_x = item_rect.x + item_rect.width - right_width
     right_y = item_rect.y
-    return rl.Rectangle(right_x, right_y, right_width, ITEM_BASE_HEIGHT)
+    return rl.Rectangle(right_x, right_y, right_width, self._base_height)
 
 
 # Factory functions

@@ -41,7 +41,6 @@ class Scroller(Widget):
     item.set_touch_valid_callback(self.scroll_panel.is_touch_valid)
 
   def _render(self, _):
-    # TODO: don't draw items that are not in the viewport
     visible_items = [item for item in self._items if item.is_visible]
 
     # Add line separator between items
@@ -76,6 +75,8 @@ class Scroller(Widget):
       item.set_parent_rect(self._rect)
 
       # FrogPilot variables
+      if not rl.check_collision_recs(item.rect, self._rect):
+        continue
 
       item.render()
 

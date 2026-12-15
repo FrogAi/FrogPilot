@@ -7,9 +7,11 @@ from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr, trn
 from openpilot.system.ui.widgets import Widget, DialogResult
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
-from openpilot.system.ui.widgets.list_view import button_item, text_item, ListItem
+from openpilot.system.ui.widgets.list_view import button_item, text_item, toggle_item, ListItem
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
+
+from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_menu
 
 # TODO: remove this. updater fails to respond on startup if time is not correct
 UPDATED_TIMEOUT = 10  # seconds to wait for updated to respond
@@ -72,11 +74,16 @@ class SoftwareLayout(Widget):
 
     # FrogPilot variables
 
+    self._share_data_toggle = toggle_item(lambda: tr(frogpilot_menu.SHARE_DATA_TITLE),
+                                          callback=lambda state: ui_state.params.put_bool("ShareFrogPilotData", state, block=True))
+
     self._scroller = Scroller([
       self._onroad_label,
       self._version_item,
 
       # FrogPilot variables
+      self._share_data_toggle,
+
       self._download_btn,
       self._install_btn,
       self._branch_btn,
@@ -90,6 +97,8 @@ class SoftwareLayout(Widget):
     self._scroller.show_event()
 
     # FrogPilot variables
+    self._share_data_toggle.action_item.set_state(ui_state.params.get_bool("ShareFrogPilotData"))
+    self._share_data_toggle.set_description("<br><br>".join(tr(text) for text in frogpilot_menu.get_share_data_texts(ui_state.params)))
 
   def _render(self, rect):
     self._scroller.render(rect)

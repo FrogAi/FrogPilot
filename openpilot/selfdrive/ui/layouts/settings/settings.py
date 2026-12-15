@@ -7,12 +7,15 @@ from openpilot.selfdrive.ui.layouts.settings.device import DeviceLayout
 from openpilot.selfdrive.ui.layouts.settings.firehose import FirehoseLayout
 from openpilot.selfdrive.ui.layouts.settings.software import SoftwareLayout
 from openpilot.selfdrive.ui.layouts.settings.toggles import TogglesLayout
+from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.wifi_manager import WifiManager
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.network import NetworkUI
+
+from openpilot.frogpilot.selfdrive.ui.layouts.settings.frogpilot_layout import FrogPilotLayout
 
 # Constants
 SIDEBAR_WIDTH = 500
@@ -39,6 +42,7 @@ class PanelType(IntEnum):
   DEVELOPER = 5
 
   # FrogPilot variables
+  FROGPILOT = 6
 
 
 @dataclass
@@ -58,6 +62,7 @@ class SettingsLayout(Widget):
     wifi_manager.set_active(False)
 
     # FrogPilot variables
+    self._developer_layout = DeveloperLayout()
 
     self._panels = {
       PanelType.DEVICE: PanelInfo(tr_noop("Device"), DeviceLayout()),
@@ -65,7 +70,7 @@ class SettingsLayout(Widget):
       PanelType.TOGGLES: PanelInfo(tr_noop("Toggles"), TogglesLayout()),
       PanelType.SOFTWARE: PanelInfo(tr_noop("Software"), SoftwareLayout()),
       PanelType.FIREHOSE: PanelInfo(tr_noop("Firehose"), FirehoseLayout()),
-      PanelType.DEVELOPER: PanelInfo(tr_noop("Developer"), DeveloperLayout()),
+      PanelType.DEVELOPER: PanelInfo(tr_noop("Developer"), self._developer_layout),
     }
 
     self._font_medium = gui_app.font(FontWeight.MEDIUM)
@@ -75,6 +80,9 @@ class SettingsLayout(Widget):
     self._close_callback: Callable | None = None
 
     # FrogPilot variables
+    self._frogpilot_layout = FrogPilotLayout()
+
+    self._panels[PanelType.FROGPILOT] = PanelInfo("FrogPilot", self._frogpilot_layout)
 
   def set_callbacks(self, on_close: Callable):
     self._close_callback = on_close
@@ -121,14 +129,20 @@ class SettingsLayout(Widget):
     self._close_btn_rect = close_btn_rect
 
     # Navigation buttons
-    y = rect.y + 300
+    y = close_btn_rect.y + close_btn_rect.height
 
     # FrogPilot variables
+    developer_hidden = self._current_panel != PanelType.DEVELOPER and not self._developer_layout.has_rows()
+
+    button_height = (rect.y + rect.height - 50 - y) / (len(self._panels) - int(developer_hidden))
 
     for panel_type, panel_info in self._panels.items():
       # FrogPilot variables
+      if developer_hidden and panel_type == PanelType.DEVELOPER:
+        panel_info.button_rect = rl.Rectangle(0, 0, 0, 0)
+        continue
 
-      button_rect = rl.Rectangle(rect.x + 50, y, rect.width - 150, NAV_BTN_HEIGHT)
+      button_rect = rl.Rectangle(rect.x + 50, y, rect.width - 150, button_height)
 
       # Button styling
       is_selected = panel_type == self._current_panel
@@ -144,7 +158,7 @@ class SettingsLayout(Widget):
       # Store button rect for click detection
       panel_info.button_rect = button_rect
 
-      y += NAV_BTN_HEIGHT
+      y += button_height
 
     # FrogPilot variables
 
@@ -162,6 +176,8 @@ class SettingsLayout(Widget):
     # Check close button
     if rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._close_btn_rect):
       # FrogPilot variables
+      if self._frogpilot_layout.go_back():
+        return
 
       if self._close_callback:
         self._close_callback()
@@ -174,19 +190,20 @@ class SettingsLayout(Widget):
         return
 
   def set_current_panel(self, panel_type: PanelType):
-    if panel_type != self._current_panel:
-      self._panels[self._current_panel].instance.hide_event()
-      self._current_panel = panel_type
-      self._panels[self._current_panel].instance.show_event()
+    self._panels[self._current_panel].instance.hide_event()
+    self._current_panel = panel_type
+    self._panels[self._current_panel].instance.show_event()
 
   def show_event(self):
     super().show_event()
     self._panels[self._current_panel].instance.show_event()
 
     # FrogPilot variables
+    self._developer_layout._update_toggles()
 
   def hide_event(self):
     super().hide_event()
     self._panels[self._current_panel].instance.hide_event()
 
     # FrogPilot variables
+    ui_state.request_toggles_update()
