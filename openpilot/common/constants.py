@@ -24,6 +24,9 @@ class CV:
   LB_TO_KG = 0.453592
 
   # FrogPilot variables
+  FOOT_TO_METER = 1. / METER_TO_FOOT
+  INCH_TO_CM = 2.54
+  CM_TO_INCH = 1. / INCH_TO_CM
 
 
 ACCELERATION_DUE_TO_GRAVITY = 9.81  # m/s^2
