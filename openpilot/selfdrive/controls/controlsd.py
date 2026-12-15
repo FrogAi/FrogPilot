@@ -118,6 +118,8 @@ class Controls:
     pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, CS.vCruise * CV.KPH_TO_MS)
 
     # FrogPilot variables
+    if self.sm["frogpilotCarState"].pedalFaulted:
+      pid_accel_limits = (pid_accel_limits[0], 0.0)
 
     actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
 

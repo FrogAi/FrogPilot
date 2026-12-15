@@ -27,6 +27,7 @@ class CarInterface(CarInterfaceBase):
     ret.brand = "toyota"
 
     # FrogPilot variables
+    candidate = candidate.removesuffix("_MODIFIED")
 
     ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.toyota)]
     ret.safetyConfigs[0].safetyParam = EPS_SCALE[candidate]
@@ -134,6 +135,9 @@ class CarInterface(CarInterfaceBase):
         ret.longitudinalActuatorDelay = 0.05
 
     # FrogPilot variables
+    if 0x201 in fingerprint[0] and not ret.flags & ToyotaFlags.TSS2 and ret.openpilotLongitudinalControl:
+      ret.flags |= ToyotaFlags.HAS_PEDAL.value
+      ret.safetyConfigs[0].safetyParam |= ToyotaSafetyFlags.GAS_INTERCEPTOR.value
 
     return ret
 

@@ -2,7 +2,7 @@
 #define SAFETY_MODES_GM_H
 
 #include "opendbc/safety/declarations.h"
-#include "opendbc/safety/modes/body.h"
+#include "opendbc/safety/modes/gas_interceptor_common.h"
 
 // TODO: do checksum and counter checks. Add correct timestep, 0.1s for now.
 #define GM_COMMON_RX_CHECKS \
@@ -26,15 +26,6 @@
 #define GM_BTN_RESUME 2U
 #define GM_BTN_SET 3U
 #define GM_BTN_CANCEL 6U
-
-// OPGM variables
-static uint8_t gm_interceptor_get_counter(const CANPacket_t *msg) {
-  return msg->data[4] & 0xFU;
-}
-
-static uint32_t gm_interceptor_get_checksum(const CANPacket_t *msg) {
-  return msg->data[5];
-}
 
 static void gm_rx_hook(const CANPacket_t *msg) {
   const uint32_t GM_STANDSTILL_THRSLD = 10U;  // 0.311kph
@@ -101,7 +92,7 @@ static void gm_rx_hook(const CANPacket_t *msg) {
   const uint32_t GM_INTERCEPTOR_THRESHOLD = 550U;  // a Bolt's pedal reads 442 to 460 with no foot on it
 
   if (msg_matches(msg, 0x201U, 0U)) {
-    safety.gas_pressed = ((GET_BYTES_BE(msg, 0, 2) + GET_BYTES_BE(msg, 2, 2)) / 2U) > GM_INTERCEPTOR_THRESHOLD;
+    safety.gas_pressed = gas_interceptor_get_gas(msg) > GM_INTERCEPTOR_THRESHOLD;
   }
 
   if (msg_matches(msg, 0xC9U, 0U) && safety_setup.gm_no_acc && !safety_setup.gm_no_acc_pcm_cruise) {
@@ -211,10 +202,10 @@ static bool gm_tx_hook(const CANPacket_t *msg) {
       max_gas_command2 = 375U;
     }
 
-    bool gas_allowed = get_longitudinal_allowed() && !safety.brake_pressed_prev && !safety.regen_braking_prev;
     bool gas_too_high = (GET_BYTES_BE(msg, 0, 2) > max_gas_command) || (GET_BYTES_BE(msg, 2, 2) > max_gas_command2);
+    bool regen_violation = safety.regen_braking_prev && (GET_BYTES_LE(msg, 0, 4) != 0U);
 
-    if (gas_too_high || (!gas_allowed && (GET_BYTES_LE(msg, 0, 4) != 0U))) {
+    if (gas_interceptor_checks(msg) || gas_too_high || regen_violation) {
       tx = false;
     }
   }
@@ -351,19 +342,19 @@ static safety_config gm_init(uint16_t param) {
   static const RxCheck gm_cam_long_interceptor_ev_rx_checks[] = {
     GM_COMMON_RX_CHECKS
     {.msg = {{0xBD, 0, 7, 40U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
-    {.msg = {{0x201, 0, 6, 50U, .max_counter = 15U, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+    GAS_INTERCEPTOR_RX_CHECK
   };
 
   static const RxCheck gm_cam_long_interceptor_rx_checks[] = {
     GM_COMMON_RX_CHECKS
-    {.msg = {{0x201, 0, 6, 50U, .max_counter = 15U, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+    GAS_INTERCEPTOR_RX_CHECK
   };
 
   static const RxCheck gm_hw_ascm_long_rx_checks[] = {
     GM_COMMON_RX_CHECKS
     {.msg = {{0xBD, 0, 7, 40U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
     {.msg = {{0xF1, 0, 6, 10U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
-    {.msg = {{0x201, 0, 6, 50U, .max_counter = 15U, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+    GAS_INTERCEPTOR_RX_CHECK
   };
 
   static const RxCheck gm_no_acc_ev_rx_checks[] = {
@@ -374,7 +365,7 @@ static safety_config gm_init(uint16_t param) {
   static const RxCheck gm_no_acc_interceptor_ev_rx_checks[] = {
     OPGM_GM_COMMON_RX_CHECKS
     {.msg = {{0xBD, 0, 7, 40U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
-    {.msg = {{0x201, 0, 6, 50U, .max_counter = 15U, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+    GAS_INTERCEPTOR_RX_CHECK
   };
 
   static const RxCheck gm_no_acc_rx_checks[] = {
@@ -441,8 +432,8 @@ static const safety_hooks gm_hooks = {
 
   // OPGM variables
   .compute_checksum = body_compute_checksum,
-  .get_checksum = gm_interceptor_get_checksum,
-  .get_counter = gm_interceptor_get_counter,
+  .get_checksum = gas_interceptor_get_checksum,
+  .get_counter = gas_interceptor_get_counter,
 };
 
 #endif  // SAFETY_MODES_GM_H

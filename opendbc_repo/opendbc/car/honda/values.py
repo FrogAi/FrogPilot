@@ -47,23 +47,26 @@ class CarControllerParams:
   STEER_GLOBAL_MIN_SPEED = 3 * CV.MPH_TO_MS
 
   # FrogPilot variables
+  PEDAL_FACTOR_BP = [0., 5., 10.]  # m/s
 
   def __init__(self, CP):
     # FrogPilot variables
+    car = CP.carFingerprint.removesuffix("_MODIFIED")
 
-    if CP.carFingerprint in (CAR.HONDA_CRV, CAR.HONDA_CRV_EU, CAR.HONDA_CRV_SA, CAR.ACURA_RDX):
+    if car in (CAR.HONDA_CRV, CAR.HONDA_CRV_EU, CAR.HONDA_CRV_SA, CAR.ACURA_RDX):
       self.STEER_MAX = 1000  # TODO: determine if there is a dead zone at the top end
-    elif CP.carFingerprint in (CAR.ACURA_ILX, CAR.HONDA_CRV_5G, CAR.ACURA_RDX_3G, CAR.ACURA_TLX_2G_MMR, CAR.ACURA_MDX_4G,
-                               CAR.ACURA_ADX, CAR.HONDA_FIT_4G):
+    elif car in (CAR.ACURA_ILX, CAR.HONDA_CRV_5G, CAR.ACURA_RDX_3G, CAR.ACURA_TLX_2G_MMR, CAR.ACURA_MDX_4G,
+                 CAR.ACURA_ADX, CAR.HONDA_FIT_4G):
       self.STEER_MAX = 3840  # TODO: determine if there is a dead zone at the top end (ACURA_ILX)
-    elif CP.carFingerprint in (CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.HONDA_CIVIC_2022, CAR.HONDA_ACCORD, CAR.HONDA_CRV_HYBRID, CAR.HONDA_FIT,
-                               CAR.HONDA_FREED, CAR.HONDA_HRV, CAR.HONDA_HRV_3G, CAR.HONDA_ODYSSEY, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE, CAR.HONDA_INSIGHT,
-                               CAR.HONDA_NBOX_2G, CAR.HONDA_NVAN, CAR.HONDA_E, CAR.HONDA_E_ADVANCE, CAR.HONDA_PRELUDE_6G, CAR.HONDA_ODYSSEY_RC5):
+    elif car in (CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.HONDA_CIVIC_2022, CAR.HONDA_ACCORD,
+                 CAR.HONDA_CRV_HYBRID, CAR.HONDA_FIT, CAR.HONDA_FREED, CAR.HONDA_HRV, CAR.HONDA_HRV_3G,
+                 CAR.HONDA_ODYSSEY, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE, CAR.HONDA_INSIGHT, CAR.HONDA_NBOX_2G,
+                 CAR.HONDA_NVAN, CAR.HONDA_E, CAR.HONDA_E_ADVANCE, CAR.HONDA_PRELUDE_6G, CAR.HONDA_ODYSSEY_RC5):
       # TODO: determine if there is a dead zone at the top end (except HONDA_FREED, HONDA_HRV, HONDA_HRV_3G)
       self.STEER_MAX = 4096
-    elif CP.carFingerprint in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN):
+    elif car in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN):
       self.STEER_MAX = 32767  # TODO: determine if there is a dead zone at the top end
-    elif CP.carFingerprint == CAR.HONDA_PILOT_4G_MMR:
+    elif car == CAR.HONDA_PILOT_4G_MMR:
       self.STEER_MAX = 3628
     else:
       # Odyssey MMR uses up to 2560 for LKA; higher RDM commands are nonlinear and also apply brake drag.
@@ -83,6 +86,10 @@ class CarControllerParams:
       self.BOSCH_STOP_ACCEL = -1.0
 
     # FrogPilot variables
+    if CP.carFingerprint in (CAR.HONDA_CIVIC_MODIFIED, CAR.HONDA_PILOT_MODIFIED, CAR.HONDA_RIDGELINE_MODIFIED):
+      self.PEDAL_FACTOR_V = [0.4, 0.6, 1.0]  # these cars' drives showed comma's line to be too strong
+    else:
+      self.PEDAL_FACTOR_V = [0.4, 0.7, 1.0]
 
 
 class HondaSafetyFlags(IntFlag):
@@ -95,6 +102,7 @@ class HondaSafetyFlags(IntFlag):
   NO_ENGINE_DATA = 128
 
   # FrogPilot variables
+  GAS_INTERCEPTOR = 32
 
 
 class HondaFlags(IntFlag):
@@ -121,6 +129,7 @@ class HondaFlags(IntFlag):
   HYBRID_ALT_BRAKEHOLD = 16384  # Some Nidec hybrids use a different brake hold message
 
   # FrogPilot variables
+  HAS_PEDAL = 8192
 
 
 # Car button codes
@@ -496,9 +505,23 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  ACURA_ILX_MODIFIED = ACURA_ILX.override(car_docs=[])
+  ACURA_RDX_MODIFIED = ACURA_RDX.override(car_docs=[])
+  HONDA_CIVIC_MODIFIED = HONDA_CIVIC.override(car_docs=[])
+  HONDA_CRV_EU_MODIFIED = HONDA_CRV_EU.override(car_docs=[])
+  HONDA_CRV_MODIFIED = HONDA_CRV.override(car_docs=[])
+  HONDA_CRV_SA_MODIFIED = HONDA_CRV_SA.override(car_docs=[])
+  HONDA_FIT_MODIFIED = HONDA_FIT.override(car_docs=[])
+  HONDA_FREED_MODIFIED = HONDA_FREED.override(car_docs=[])
+  HONDA_HRV_MODIFIED = HONDA_HRV.override(car_docs=[])
+  HONDA_ODYSSEY_MODIFIED = HONDA_ODYSSEY.override(car_docs=[])
+  HONDA_PILOT_MODIFIED = HONDA_PILOT.override(car_docs=[])
+  HONDA_RIDGELINE_MODIFIED = HONDA_RIDGELINE.override(car_docs=[])
 
 
 # FrogPilot variables
+# comma's names mean stock hardware, so a car with a comma pedal goes by another name
+MODIFIED_CARS = {CAR(modified.removesuffix("_MODIFIED")): modified for modified in CAR if modified.endswith("_MODIFIED")}
 
 DBC = CAR.create_dbc_map()
 
@@ -583,3 +606,4 @@ FW_QUERY_CONFIG = FwQueryConfig(
 )
 
 # FrogPilot variables
+STEER_THRESHOLD.update({modified: STEER_THRESHOLD[stock] for stock, modified in MODIFIED_CARS.items() if stock in STEER_THRESHOLD})

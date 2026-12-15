@@ -3,8 +3,34 @@ from opendbc.car.gm.values import CC_ONLY_CAR
 from openpilot.frogpilot.common import frogpilot_variables
 
 
+def forget_pedal(params):
+  params.remove("Offroad_PedalMissing")
+  params.remove("PedalCar")
+
+
+def has_pedal(CP):
+  return bool(CP.flags & frogpilot_variables.PEDAL_FLAGS.get(CP.brand, 0))
+
+
 def holds_one_speed(CP):
   return CP.carFingerprint in CC_ONLY_CAR and not CP.openpilotLongitudinalControl
+
+
+def is_pedal_missing(CP, params):
+  # A GM with ACC only uses its pedal to pull away from a stop
+  if CP.brand == "gm" and CP.carFingerprint not in CC_ONLY_CAR:
+    return False
+
+  if CP.brand == "toyota" and not CP.openpilotLongitudinalControl:
+    return False
+
+  return not has_pedal(CP) and params.get("PedalCar") == CP.carFingerprint.removesuffix("_MODIFIED")
+
+
+def remember_pedal(CP, params):
+  if has_pedal(CP):
+    params.put("PedalCar", CP.carFingerprint.removesuffix("_MODIFIED"), block=True)
+    params.remove("Offroad_PedalMissing")
 
 
 def remove_hidden_branches(branches, params):

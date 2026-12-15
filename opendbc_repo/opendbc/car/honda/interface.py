@@ -4,7 +4,7 @@ from opendbc.car import get_safety_config, structs, uds
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.disable_ecu import disable_ecu
 from opendbc.car.honda.hondacan import CanBus
-from opendbc.car.honda.values import CarControllerParams, HondaFlags, CAR, HondaSafetyFlags
+from opendbc.car.honda.values import CarControllerParams, HondaFlags, CAR, MODIFIED_CARS, HondaSafetyFlags
 from opendbc.car.honda.carcontroller import CarController
 from opendbc.car.honda.carstate import CarState
 from opendbc.car.honda.radar_interface import RadarInterface
@@ -25,6 +25,8 @@ class CarInterface(CarInterfaceBase):
     if CP.flags & HondaFlags.BOSCH:
       return CarControllerParams.BOSCH_ACCEL_MIN, CarControllerParams.BOSCH_ACCEL_MAX
     # FrogPilot variables
+    elif CP.flags & HondaFlags.HAS_PEDAL:
+      return CarControllerParams.NIDEC_ACCEL_MIN, CarControllerParams.NIDEC_ACCEL_MAX
     else:
       # NIDECs don't allow acceleration near cruise_speed,
       # so limit limits of pid to prevent windup
@@ -39,6 +41,7 @@ class CarInterface(CarInterfaceBase):
     CAN = CanBus(ret, fingerprint)
 
     # FrogPilot variables
+    candidate = candidate.removesuffix("_MODIFIED")
 
     if ret.flags & HondaFlags.BOSCH:
       cfgs = [get_safety_config(structs.CarParams.SafetyModel.hondaBosch)]
@@ -233,6 +236,23 @@ class CarInterface(CarInterfaceBase):
     ret.radarDelay = 0.1
 
     # FrogPilot variables
+    if 0x201 in fingerprint[CAN.pt] and candidate in MODIFIED_CARS and ret.flags & HondaFlags.NIDEC:
+      ret.autoResumeSng = True
+      ret.pcmCruise = False
+
+      ret.minEnableSpeed = -1.
+
+      if candidate == CAR.ACURA_ILX:
+        ret.minSteerSpeed = 22. * CV.MPH_TO_MS
+      elif candidate in (CAR.ACURA_RDX, CAR.HONDA_CRV, CAR.HONDA_CRV_EU, CAR.HONDA_CRV_SA):
+        ret.minSteerSpeed = 23. * CV.MPH_TO_MS
+      elif candidate in (CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE):
+        ret.minSteerSpeed = 12. * CV.MPH_TO_MS
+
+      ret.flags |= HondaFlags.HAS_PEDAL.value
+      ret.safetyConfigs[-1].safetyParam |= HondaSafetyFlags.GAS_INTERCEPTOR.value
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
 
     return ret
 

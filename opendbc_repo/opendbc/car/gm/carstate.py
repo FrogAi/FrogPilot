@@ -193,6 +193,7 @@ class CarState(CarStateBase):
       ret.gasPressed = (pt_cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS"] + pt_cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS2"]) // 2 > PEDAL_PRESSED_THRESHOLD
 
       # FrogPilot variables
+      self.fp_ret.pedalFaulted = pt_cp.vl["GAS_SENSOR"]["STATE"] != 0
 
     if self.CP.flags & GMFlags.PEDAL_LONG:
       self.single_pedal_mode = pt_cp.vl["EVDriveMode"]["SinglePedalModeActive"] == 1
@@ -210,6 +211,8 @@ class CarState(CarStateBase):
       ]
 
     # FrogPilot variables
+    if CP.flags & GMFlags.HAS_PEDAL:
+      pt_messages += [("GAS_SENSOR", 50)]
 
     loopback_messages = [
       ("ASCMLKASteeringCmd", float('nan')),

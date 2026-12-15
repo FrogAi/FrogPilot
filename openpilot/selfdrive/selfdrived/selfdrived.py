@@ -180,6 +180,12 @@ class SelfdriveD:
 
     self.fppm = messaging.PubMaster(["frogpilotOnroadEvents"])
 
+    if not self.CP.dashcamOnly and openpilot_enabled and frogpilot_utilities.is_pedal_missing(self.CP, self.params):
+      self.startup_event = None
+
+      self.frogpilot_events.add(FrogPilotEventName.pedalMissing, static=True)
+      set_offroad_alert("Offroad_PedalMissing", True)
+
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
 
@@ -299,7 +305,7 @@ class SelfdriveD:
           self.events.add(EventName.startupCruiseCanceled)
 
       # FrogPilot variables
-      frogpilot_car_events = self.frogpilot_car_events.update(self.sm["frogpilotCarState"]).to_msg()
+      frogpilot_car_events = self.frogpilot_car_events.update(self.sm["frogpilotCarState"], CS, self.sm["carControl"].longActive, self.sm).to_msg()
       self.frogpilot_events.add_from_msg(frogpilot_car_events)
 
     # Create events for temperature, disk space, and memory
@@ -426,6 +432,8 @@ class SelfdriveD:
       self.events.add(EventName.canError)
 
       # FrogPilot variables
+      if self.sm["frogpilotCarState"].pedalLost and not self.sm["radarState"].radarErrors.canError:
+        self.frogpilot_events.add(FrogPilotEventName.pedalLost)
 
     # generic catch-all. ideally, a more specific event should be added above instead
     has_disable_events = self.events.contains(ET.NO_ENTRY) and (self.events.contains(ET.SOFT_DISABLE) or self.events.contains(ET.IMMEDIATE_DISABLE))

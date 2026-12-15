@@ -2,6 +2,7 @@
 #define SAFETY_MODES_HONDA_H
 
 #include "opendbc/safety/declarations.h"
+#include "opendbc/safety/modes/gas_interceptor_common.h"
 
 // All common address checks except SCM_BUTTONS which isn't on one Nidec safety configuration
 #define HONDA_COMMON_NO_SCM_FEEDBACK_RX_CHECKS(pt_bus)                                                                                      \
@@ -60,7 +61,8 @@ static uint32_t honda_get_nidec_brake(const CANPacket_t *msg) {
 }
 
 static void honda_rx_hook(const CANPacket_t *msg) {
-  const bool pcm_cruise = ((safety_setup.honda_hw == HONDA_BOSCH) && !safety_setup.honda_bosch_long) || (safety_setup.honda_hw == HONDA_NIDEC);
+  const bool pcm_cruise = ((safety_setup.honda_hw == HONDA_BOSCH) && !safety_setup.honda_bosch_long) ||
+                          ((safety_setup.honda_hw == HONDA_NIDEC) && !safety_setup.honda_gas_interceptor);
   unsigned int pt_bus = honda_get_pt_bus();
 
   // sample speed
@@ -137,7 +139,7 @@ static void honda_rx_hook(const CANPacket_t *msg) {
     }
   }
 
-  if (msg->addr == 0x17CU) {
+  if ((msg->addr == 0x17CU) && !safety_setup.honda_gas_interceptor) {
     safety.gas_pressed = msg->data[0] != 0U;
   }
 
@@ -151,6 +153,11 @@ static void honda_rx_hook(const CANPacket_t *msg) {
   }
 
   // FrogPilot variables
+  const uint32_t HONDA_INTERCEPTOR_THRESHOLD = 492U;  // comma's, and a Honda's pedal reads about 460 with no foot on it
+
+  if (msg->addr == 0x201U) {
+    safety.gas_pressed = gas_interceptor_get_gas(msg) > HONDA_INTERCEPTOR_THRESHOLD;
+  }
 }
 
 static bool honda_tx_hook(const CANPacket_t *msg) {
@@ -279,6 +286,9 @@ static bool honda_tx_hook(const CANPacket_t *msg) {
   }
 
   // FrogPilot variables
+  if ((msg->addr == 0x200U) && gas_interceptor_checks(msg)) {
+    tx = false;
+  }
 
   return tx;
 }
@@ -330,6 +340,40 @@ static safety_config honda_nidec_init(uint16_t param) {
   SET_TX_MSGS(HONDA_N_TX_MSGS, ret);
 
   // FrogPilot variables
+  const uint16_t HONDA_PARAM_GAS_INTERCEPTOR = 32;
+
+  static const CanMsg HONDA_N_INTERCEPTOR_TX_MSGS[] = {
+    {0xE4, 0, 5, .check_relay = true},
+    {0x194, 0, 4, .check_relay = true},
+    {0x1FA, 0, 8, .check_relay = false},
+    {0x200, 0, 6, .check_relay = false},
+    {0x30C, 0, 8, .check_relay = true},
+    {0x33D, 0, 5, .check_relay = true},
+  };
+
+  static const RxCheck honda_nidec_alt_interceptor_rx_checks[] = {
+    HONDA_COMMON_NO_SCM_FEEDBACK_RX_CHECKS(0)
+    {.msg = {{0x1FA, 2, 8, 50U, .max_counter = 3U, .ignore_quality_flag = true}, { 0 }, { 0 }}},  // BRAKE_COMMAND
+    GAS_INTERCEPTOR_RX_CHECK
+  };
+
+  static const RxCheck honda_nidec_common_interceptor_rx_checks[] = {
+    HONDA_COMMON_RX_CHECKS(0)
+    {.msg = {{0x1FA, 2, 8, 50U, .max_counter = 3U, .ignore_quality_flag = true}, { 0 }, { 0 }}},  // BRAKE_COMMAND
+    GAS_INTERCEPTOR_RX_CHECK
+  };
+
+  safety_setup.honda_gas_interceptor = GET_FLAG(param, HONDA_PARAM_GAS_INTERCEPTOR);
+
+  if (safety_setup.honda_gas_interceptor) {
+    SET_TX_MSGS(HONDA_N_INTERCEPTOR_TX_MSGS, ret);
+
+    if (enable_nidec_alt) {
+      SET_RX_CHECKS(honda_nidec_alt_interceptor_rx_checks, ret);
+    } else {
+      SET_RX_CHECKS(honda_nidec_common_interceptor_rx_checks, ret);
+    }
+  }
 
   return ret;
 }
@@ -480,6 +524,7 @@ static safety_config honda_bosch_init(uint16_t param) {
   }
 
   // FrogPilot variables
+  safety_setup.honda_gas_interceptor = false;
 
   return ret;
 }
@@ -497,15 +542,47 @@ static bool honda_nidec_fwd_hook(int bus_num, int addr) {
 }
 
 // FrogPilot variables
+static uint8_t honda_nidec_get_counter(const CANPacket_t *msg) {
+  uint8_t counter;
+  if (msg->addr == 0x201U) {
+    counter = gas_interceptor_get_counter(msg);
+  } else {
+    counter = honda_get_counter(msg);
+  }
+
+  return counter;
+}
+
+static uint32_t honda_nidec_compute_checksum(const CANPacket_t *msg) {
+  uint32_t checksum;
+  if (msg->addr == 0x201U) {
+    checksum = body_compute_checksum(msg);
+  } else {
+    checksum = honda_compute_checksum(msg);
+  }
+
+  return checksum;
+}
+
+static uint32_t honda_nidec_get_checksum(const CANPacket_t *msg) {
+  uint32_t checksum;
+  if (msg->addr == 0x201U) {
+    checksum = gas_interceptor_get_checksum(msg);
+  } else {
+    checksum = honda_get_checksum(msg);
+  }
+
+  return checksum;
+}
 
 static const safety_hooks honda_nidec_hooks = {
   .init = honda_nidec_init,
   .rx = honda_rx_hook,
   .tx = honda_tx_hook,
   .fwd = honda_nidec_fwd_hook,
-  .get_counter = honda_get_counter,
-  .get_checksum = honda_get_checksum,
-  .compute_checksum = honda_compute_checksum,
+  .get_counter = honda_nidec_get_counter,
+  .get_checksum = honda_nidec_get_checksum,
+  .compute_checksum = honda_nidec_compute_checksum,
 };
 
 static const safety_hooks honda_bosch_hooks = {

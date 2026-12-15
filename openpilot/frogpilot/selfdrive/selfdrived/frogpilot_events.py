@@ -1,6 +1,8 @@
 from openpilot.cereal import custom
+from openpilot.common.hardware import HARDWARE
 from openpilot.common.realtime import DT_CTRL
-from openpilot.selfdrive.selfdrived.events import Alert, AlertCallbackType, Events
+from openpilot.selfdrive.selfdrived.events import ET, Alert, AlertCallbackType, AlertSize, AlertStatus, AudibleAlert, EngagementAlert, Events, \
+                                                  ImmediateDisableAlert, NoEntryAlert, NormalPermanentAlert, Priority, VisualAlert, soft_disable_alert
 
 from openpilot.frogpilot.common import frogpilot_variables
 
@@ -19,7 +21,13 @@ class FrogPilotCombinedEvents(Events):
     return any(events.contains(event_type) for events in self.event_lists)
 
   def create_alerts(self, event_types: list[str], callback_args=None):
-    return [alert for events in self.event_lists for alert in events.create_alerts(event_types, callback_args)]
+    alerts = [alert for events in self.event_lists for alert in events.create_alerts(event_types, callback_args)]
+
+    # A lost pedal's alerts take the place of comma's for the same CAN error
+    replacements = {f"canError/{alert.event_type}": alert for alert in alerts if alert.alert_type.startswith("pedalLost/")}
+
+    # Each goes in the spot of the one it replaces, since the first of two equal alerts shows
+    return [replacements.get(alert.alert_type, alert) for alert in alerts if alert not in replacements.values()]
 
 
 class FrogPilotEvents(Events):
@@ -61,4 +69,44 @@ class FrogPilotEvents(Events):
     return ret
 
 
-FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {}
+FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
+  EventName.pedalBrakeHold: {
+    ET.NO_ENTRY: NoEntryAlert("Brake Hold Active"),
+    ET.USER_DISABLE: EngagementAlert(AudibleAlert.disengage),
+  },
+
+  EventName.pedalFault: {
+    ET.NO_ENTRY: NoEntryAlert("comma Pedal Fault: Check Connections"),
+    ET.SOFT_DISABLE: soft_disable_alert("comma Pedal Fault: Check Connections"),
+  },
+
+  EventName.pedalLost: {
+    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("No Signal From comma Pedal"),
+    ET.PERMANENT: Alert(
+      "No Signal From comma Pedal: Check Plugs",
+      "",
+      AlertStatus.normal, AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.none, 1., creation_delay=1.),
+  },
+
+  EventName.pedalMissing: {
+    ET.PERMANENT: NormalPermanentAlert("No Signal From comma Pedal", "openpilot Unavailable This Drive"),
+  },
+
+  EventName.regenLimited: {
+    ET.WARNING: Alert(
+      "BRAKE!",
+      "Not Enough Regen",
+      AlertStatus.critical, AlertSize.full,
+      Priority.HIGH, VisualAlert.fcw, AudibleAlert.warningSoft, 1., creation_delay=frogpilot_variables.REGEN_LIMITED_DELAY),
+  },
+}
+
+
+if HARDWARE.get_device_type() == "mici":
+  FROGPILOT_EVENTS.update({
+    EventName.pedalFault: {
+      ET.NO_ENTRY: NoEntryAlert("comma Pedal Fault"),
+      ET.SOFT_DISABLE: soft_disable_alert("comma Pedal Fault"),
+    },
+  })

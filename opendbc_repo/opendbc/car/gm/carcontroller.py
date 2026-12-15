@@ -160,16 +160,18 @@ class CarController(CarControllerBase):
 
           # openpilot can be on at a stop with the brake held, and lets go a moment after the regen paddle is pressed.
           # The panda blocks gas in both, and a pedal that gets no commands holds its last one, then faults
-          if CC.longActive and not CS.out.brakePressed and not CS.out.regenBraking and self.CP.flags & GMFlags.PEDAL_LONG:
+          if CC.longActive and not CS.fp_ret.pedalFaulted and not CS.out.brakePressed and not CS.out.regenBraking and self.CP.flags & GMFlags.PEDAL_LONG:
             # FrogPilot variables
             pedal_hold = np.interp(CS.out.vEgo, PEDAL_HOLD_BP, PEDAL_HOLD_V)
             pedal_gas = float(np.clip(pedal_hold + actuators.accel * PEDAL_PER_ACCEL, 0., PEDAL_MAX))
-          elif taps_pedal_at_stop(self.CP, CC, CS.out):
+          elif not CS.fp_ret.pedalFaulted and taps_pedal_at_stop(self.CP, CC, CS.out):
             pedal_gas = STANDSTILL_PEDAL
 
           can_sends.append(create_gas_interceptor_command(self.packer_pt, pedal_gas, self.frame // 4))
 
           # FrogPilot variables
+          if self.CP.flags & GMFlags.PEDAL_LONG:
+            self.apply_gas = pedal_gas
 
         # The car's set speed moves with the driver's press before openpilot's does, so wait rather than press it back. The press that turns
         # openpilot on counts too, since cruise turns on before its new set speed arrives. One held after openpilot turns off can't delay CANCEL

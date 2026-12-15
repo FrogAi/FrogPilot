@@ -36,6 +36,13 @@ class CarControllerParams:
   MAX_LTA_DRIVER_TORQUE_ALLOWANCE = 150  # slightly above steering pressed allows some resistance when changing lanes
 
   # FrogPilot variables
+  PEDAL_ACCEL_SHORTFALL = 0.2  # m/s^2, how far the Corolla's and the RAV4's drives fell short
+  PEDAL_GAS_MAX = 0.5          # comma's
+  SNG_INTERCEPTOR_GAS = 0.12   # lets go of a stop on a real Prius
+
+  PEDAL_OFFSET_BP = [0., 2.3, MIN_ACC_SPEED + PEDAL_TRANSITION]  # m/s
+  PEDAL_OFFSET_V = [-0.4, 0., 0.2]  # m/s^2, comma's, for creep and wind
+  PEDAL_SCALE_BP = [0., MIN_ACC_SPEED, MIN_ACC_SPEED + PEDAL_TRANSITION]  # m/s
 
   def __init__(self, CP):
     if CP.flags & ToyotaFlags.RAISED_ACCEL_LIMIT:
@@ -52,6 +59,15 @@ class CarControllerParams:
       self.STEER_DELTA_DOWN = 25     # always lower than 45 otherwise the Rav4 faults (Prius seems ok with 50)
 
     # FrogPilot variables
+    if CP.carFingerprint in (CAR.LEXUS_ES_MODIFIED, CAR.LEXUS_GS_F_MODIFIED, CAR.LEXUS_IS_MODIFIED, CAR.LEXUS_RC_MODIFIED, CAR.TOYOTA_AVALON_MODIFIED,
+                             CAR.TOYOTA_RAV4_MODIFIED):
+      self.PEDAL_SCALE_V = [0.12, 0.24, 0.]  # less than comma's, which gave these cars too much gas on real drives
+    elif CP.carFingerprint == CAR.TOYOTA_COROLLA_MODIFIED:
+      self.PEDAL_SCALE_V = [0.13, 0.26, 0.]  # less than comma's, which gave the car too much gas on real drives
+    elif CP.carFingerprint in (CAR.TOYOTA_HIGHLANDER_MODIFIED, CAR.TOYOTA_RAV4H_MODIFIED):
+      self.PEDAL_SCALE_V = [0.15, 0.3, 0.]  # comma's
+    else:
+      self.PEDAL_SCALE_V = [0.4, 0.5, 0.]  # comma's
 
 
 class ToyotaSafetyFlags(IntFlag):
@@ -62,6 +78,7 @@ class ToyotaSafetyFlags(IntFlag):
   SECOC = (8 << 8)
 
   # FrogPilot variables
+  GAS_INTERCEPTOR = (16 << 8)
 
 
 class ToyotaFlags(IntFlag):
@@ -88,6 +105,7 @@ class ToyotaFlags(IntFlag):
   NO_STOP_TIMER_DEPRECATED = 256
 
   # FrogPilot variables
+  HAS_PEDAL = 8192
 
 
 def dbc_dict(pt, radar):
@@ -420,6 +438,24 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  LEXUS_CTH_MODIFIED = LEXUS_CTH.override(car_docs=[])
+  LEXUS_ES_MODIFIED = LEXUS_ES.override(car_docs=[])
+  LEXUS_GS_F_MODIFIED = LEXUS_GS_F.override(car_docs=[])
+  LEXUS_IS_MODIFIED = LEXUS_IS.override(car_docs=[])
+  LEXUS_NX_MODIFIED = LEXUS_NX.override(car_docs=[])
+  LEXUS_RC_MODIFIED = LEXUS_RC.override(car_docs=[])
+  LEXUS_RX_MODIFIED = LEXUS_RX.override(car_docs=[])
+  TOYOTA_AVALON_2019_MODIFIED = TOYOTA_AVALON_2019.override(car_docs=[])
+  TOYOTA_AVALON_MODIFIED = TOYOTA_AVALON.override(car_docs=[])
+  TOYOTA_CAMRY_MODIFIED = TOYOTA_CAMRY.override(car_docs=[])
+  TOYOTA_CHR_MODIFIED = TOYOTA_CHR.override(car_docs=[])
+  TOYOTA_COROLLA_MODIFIED = TOYOTA_COROLLA.override(car_docs=[])
+  TOYOTA_HIGHLANDER_MODIFIED = TOYOTA_HIGHLANDER.override(car_docs=[])
+  TOYOTA_PRIUS_MODIFIED = TOYOTA_PRIUS.override(car_docs=[])
+  TOYOTA_PRIUS_V_MODIFIED = TOYOTA_PRIUS_V.override(car_docs=[])
+  TOYOTA_RAV4_MODIFIED = TOYOTA_RAV4.override(car_docs=[])
+  TOYOTA_RAV4H_MODIFIED = TOYOTA_RAV4H.override(car_docs=[])
+  TOYOTA_SIENNA_MODIFIED = TOYOTA_SIENNA.override(car_docs=[])
 
 
 def get_platform_codes(fw_versions: list[bytes]) -> dict[bytes, set[bytes]]:
@@ -611,5 +647,11 @@ EPS_SCALE = defaultdict(lambda: 73,
 DBC = CAR.create_dbc_map()
 
 # FrogPilot variables
+# comma's names mean stock hardware, so a car with an add-on like a comma pedal goes by another name
+MODIFIED_CARS = {CAR(modified.removesuffix("_MODIFIED")): modified for modified in CAR if modified.endswith("_MODIFIED")}
+
+# The cars whose own cruise control needs the pedal only to let go of a stop, each added once real drives show it
+STOP_AND_GO_CAR: set[CAR] = set()
 
 # FrogPilot variables
+EPS_SCALE.update({modified: EPS_SCALE[stock] for stock, modified in MODIFIED_CARS.items()})

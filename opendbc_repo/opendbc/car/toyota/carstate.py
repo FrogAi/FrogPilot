@@ -24,6 +24,7 @@ TEMP_STEER_FAULTS = (0, 9, 11, 21, 25)
 PERM_STEER_FAULTS = (3, 17)
 
 # FrogPilot variables
+PEDAL_PRESSED_THRESHOLD = 805
 
 
 class CarState(CarStateBase):
@@ -56,6 +57,9 @@ class CarState(CarStateBase):
     self.secoc_synchronization = None
 
     # FrogPilot variables
+    self.pcm_acc_status = 0
+
+    self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -194,7 +198,7 @@ class CarState(CarStateBase):
       ret.leftBlindspot = (cp.vl["BSM"]["L_ADJACENT"] == 1) or (cp.vl["BSM"]["L_APPROACHING"] == 1)
       ret.rightBlindspot = (cp.vl["BSM"]["R_ADJACENT"] == 1) or (cp.vl["BSM"]["R_APPROACHING"] == 1)
 
-    if self.CP.carFingerprint != CAR.TOYOTA_PRIUS_V:
+    if self.CP.carFingerprint not in (CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_PRIUS_V_MODIFIED):
       self.lkas_hud = copy.copy(cp_cam.vl["LKAS_HUD"])
 
     if not (self.CP.flags & ToyotaFlags.UNSUPPORTED_DSU):
@@ -221,6 +225,13 @@ class CarState(CarStateBase):
     ret.buttonEvents = buttonEvents
 
     # FrogPilot variables
+    if self.has_pedal:
+      ret.cruiseState.standstill = False
+
+      ret.gasPressed = (cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS"] + cp.vl["GAS_SENSOR"]["INTERCEPTOR_GAS2"]) // 2 > PEDAL_PRESSED_THRESHOLD
+      self.fp_ret.pedalFaulted = cp.vl["GAS_SENSOR"]["STATE"] != 0
+
+      self.pcm_acc_status = pcm_acc_status
 
     return ret
 
@@ -237,6 +248,8 @@ class CarState(CarStateBase):
       pt_messages.append(("GEAR_PACKET_MANUAL", 1))
 
     # FrogPilot variables
+    if CP.flags & ToyotaFlags.HAS_PEDAL:
+      pt_messages.append(("GAS_SENSOR", 50))
 
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, 0),

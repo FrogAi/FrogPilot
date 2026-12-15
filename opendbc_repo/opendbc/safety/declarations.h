@@ -375,6 +375,7 @@ typedef struct {
   HondaHw honda_hw;
 
   // FrogPilot variables
+  bool honda_gas_interceptor;
 
   bool hyundai_ev_gas_signal;
   bool hyundai_hybrid_gas_signal;
@@ -411,6 +412,7 @@ typedef struct {
   int toyota_dbc_eps_torque_factor;   // conversion factor for STEER_TORQUE_EPS in %: see dbc file
 
   // FrogPilot variables
+  bool toyota_gas_interceptor;
 
   bool volkswagen_longitudinal;
   bool volkswagen_meb_alt_crc;

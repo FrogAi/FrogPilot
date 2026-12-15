@@ -147,6 +147,8 @@ class Car:
     controller_available = controller_available and (self.CP.secOcKeyAvailable or not self.CP.secOcRequired)
 
     # FrogPilot variables
+    frogpilot_utilities.remember_pedal(self.CP, self.params)
+    controller_available &= not frogpilot_utilities.is_pedal_missing(self.CP, self.params)
 
     self.CP.passive = not controller_available or self.CP.dashcamOnly
     if self.CP.passive:

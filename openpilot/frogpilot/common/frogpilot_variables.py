@@ -1,6 +1,9 @@
 import openpilot.cereal.messaging as messaging
 
+from opendbc.car.gm.values import GMFlags
+from opendbc.car.honda.values import HondaFlags
 from opendbc.car.structs import car
+from opendbc.car.toyota.values import ToyotaFlags
 from openpilot.common.version import ALWAYS_SHARING_BRANCHES
 
 TransmissionType = car.CarParams.TransmissionType
@@ -24,6 +27,12 @@ SUBARU_SNG_DELAY = 0.5               # s, a Subaru's camera is told that the car
 DEFAULT_MODEL_NAME = "Crumbly Cheddar"
 
 HIDDEN_BRANCH_PREFIXES = ("FrogPilot-Development", "FrogPilot-Vetting")
+
+PEDAL_FLAGS = {
+  "gm": GMFlags.HAS_PEDAL,
+  "honda": HondaFlags.HAS_PEDAL,
+  "toyota": ToyotaFlags.HAS_PEDAL,
+}
 
 SHARE_DATA_NOTICE_NAME = "ShareDataNotice"
 

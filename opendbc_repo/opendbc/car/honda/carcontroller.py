@@ -1,7 +1,7 @@
 import numpy as np
 
 from opendbc.can import CANPacker
-from opendbc.car import Bus, DT_CTRL, rate_limit, make_tester_present_msg, structs
+from opendbc.car import Bus, DT_CTRL, create_gas_interceptor_command, rate_limit, make_tester_present_msg, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.honda import hondacan
 from opendbc.car.honda.values import CAR, CruiseButtons, HondaFlags, CarControllerParams
@@ -193,7 +193,7 @@ class CarController(CarControllerBase):
                     0.5]
     # The Honda ODYSSEY seems to have different PCM_ACCEL
     # msgs, is it other cars too?
-    if not CC.longActive:
+    if not CC.longActive or self.CP.flags & HondaFlags.HAS_PEDAL:
       pcm_speed = 0.0
       pcm_accel = int(0.0)
     elif self.CP.flags & HondaFlags.NIDEC_ALT_PCM_ACCEL:
@@ -250,6 +250,14 @@ class CarController(CarControllerBase):
           self.brake = apply_brake / self.params.NIDEC_BRAKE_MAX
 
           # FrogPilot variables
+          if self.CP.flags & HondaFlags.HAS_PEDAL:
+            if CC.longActive and not CS.fp_ret.pedalFaulted and not CS.out.stockAeb:
+              pedal_factor = np.interp(CS.out.vEgo, self.params.PEDAL_FACTOR_BP, self.params.PEDAL_FACTOR_V)
+              self.gas = float(np.clip(pedal_factor * (gas - brake + wind_brake * 3 / 4), 0.0, 1.0))
+            else:
+              self.gas = 0.0
+
+            can_sends.append(create_gas_interceptor_command(self.packer, self.gas, self.frame // 2))
 
     # Send dashboard UI commands.
     if self.frame % 10 == 0:
@@ -267,7 +275,7 @@ class CarController(CarControllerBase):
           can_sends.append(hondacan.create_radar_hud(self.packer, self.CAN.pt))
         if self.CP.carFingerprint == CAR.HONDA_CIVIC_BOSCH:
           can_sends.append(hondacan.create_legacy_brake_command(self.packer, self.CAN.pt))
-        if not (self.CP.flags & HondaFlags.BOSCH):
+        if not (self.CP.flags & (HondaFlags.BOSCH | HondaFlags.HAS_PEDAL)):
           self.speed = pcm_speed
           self.gas = pcm_accel / self.params.NIDEC_GAS_MAX
 

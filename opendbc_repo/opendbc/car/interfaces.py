@@ -17,6 +17,7 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.common.simple_kalman import KF1D, get_kalman_gain
 from opendbc.car.values import PLATFORMS
 from opendbc.can import CANParser
+from opendbc.can.parser import MAX_BAD_COUNTER
 from openpilot.cereal import custom
 
 GearShifter = structs.CarState.GearShifter
@@ -284,6 +285,14 @@ class CarInterfaceBase(ABC):
     self.CS.out = ret
 
     # FrogPilot variables
+    if not ret.canValid:
+      invalid_messages = set()
+      for cp in self.can_parsers.values():
+        for state in cp.message_states.values():
+          if state.counter_fail >= MAX_BAD_COUNTER or not state.valid(cp._last_update_nanos, False):
+            invalid_messages.add(state.name)
+
+      self.CS.fp_ret.pedalLost = invalid_messages == {"GAS_SENSOR"}
 
     return ret
 

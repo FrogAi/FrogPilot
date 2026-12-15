@@ -1,6 +1,6 @@
 import math
 import numpy as np
-from opendbc.car import Bus, make_tester_present_msg, rate_limit, structs, ACCELERATION_DUE_TO_GRAVITY, DT_CTRL
+from opendbc.car import Bus, create_gas_interceptor_command, make_tester_present_msg, rate_limit, structs, ACCELERATION_DUE_TO_GRAVITY, DT_CTRL
 from opendbc.car.lateral import apply_meas_steer_torque_limits, apply_std_steer_angle_limits, common_fault_avoidance
 from opendbc.car.carlog import carlog
 from opendbc.car.common.filter_simple import FirstOrderFilter, HighPassFilter
@@ -8,7 +8,7 @@ from opendbc.car.common.pid import PIDController
 from opendbc.car.secoc import add_mac, build_sync_mac
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.toyota import toyotacan
-from opendbc.car.toyota.values import CAR, CarControllerParams, ToyotaFlags
+from opendbc.car.toyota.values import CAR, STOP_AND_GO_CAR, CarControllerParams, ToyotaFlags
 from opendbc.can import CANPacker
 
 Ecu = structs.CarParams.Ecu
@@ -34,7 +34,7 @@ MAX_USER_TORQUE = 500
 
 
 def get_long_tune(CP, params):
-  if CP.flags & ToyotaFlags.TSS2:
+  if CP.openpilotLongitudinalControl:
     kiBP = [2., 5.]
     kiV = [0.5, 0.25]
   else:
@@ -77,6 +77,9 @@ class CarController(CarControllerBase):
     self.secoc_prev_reset_counter = 0
 
     # FrogPilot variables
+    self.last_standstill = False
+
+    self.gas = 0.0
 
   def update(self, CC, CS, now_nanos, frogpilot_toggles):
     actuators = CC.actuators
@@ -181,7 +184,7 @@ class CarController(CarControllerBase):
       # brakes can take a while to ramp up causing a lurch forward. prevent resume press until planner wants to move.
       # don't use CC.cruiseControl.resume since it is gated on CS.cruiseState.standstill which goes false for 3s after resume press
       # whitelist hybrids as they do not have this issue and can stay stopped after resume press
-      if not self.CP.flags & ToyotaFlags.HYBRID.value:
+      if not self.CP.flags & (ToyotaFlags.HAS_PEDAL | ToyotaFlags.HYBRID):
         should_resume = actuators.accel > 0
         if should_resume:
           self.standstill_req = False
@@ -189,6 +192,14 @@ class CarController(CarControllerBase):
         if not should_resume and CS.out.cruiseState.standstill:
           self.standstill_req = True
       # FrogPilot variables
+      elif self.CP.flags & ToyotaFlags.HAS_PEDAL:
+        # 8 is running, and anything else means it's holding the car or off
+        if CS.pcm_acc_status != 8:
+          self.standstill_req = False
+        elif CS.out.standstill and not self.last_standstill:
+          self.standstill_req = True
+
+        self.last_standstill = CS.out.standstill
 
       # FrogPilot variables
 
@@ -246,7 +257,7 @@ class CarController(CarControllerBase):
           pcm_accel_cmd = self.long_pid.update(error_future,
                                                speed=CS.out.vEgo,
                                                feedforward=pcm_accel_cmd,
-                                               freeze_integrator=actuators.longControlState != LongCtrlState.pid)
+                                               freeze_integrator=actuators.longControlState != LongCtrlState.pid or CS.fp_ret.pedalFaulted)
         else:
           self.long_pid.reset()
 
@@ -276,6 +287,13 @@ class CarController(CarControllerBase):
         self.accel = pcm_accel_cmd
 
       # FrogPilot variables
+      if self.frame % 2 == 0 and self.CP.flags & ToyotaFlags.HAS_PEDAL:
+        if CC.longActive and not CS.fp_ret.pedalFaulted and not CS.out.brakeHoldActive and not CS.out.stockAeb and not stopping:
+          self.gas = compute_pedal_gas(self.CP, self.params, self.accel, CS.out)
+        else:
+          self.gas = 0.0
+
+        can_sends.append(create_gas_interceptor_command(self.packer, self.gas, self.frame // 2))
 
     else:
       # we can spam can to cancel the system even if we are using lat only control
@@ -286,7 +304,7 @@ class CarController(CarControllerBase):
           can_sends.append(toyotacan.create_accel_command(self.packer, 0, pcm_cancel_cmd, True, False, lead, CS.acc_type, False, self.distance_button))
 
     # *** hud ui ***
-    if self.CP.carFingerprint != CAR.TOYOTA_PRIUS_V:
+    if self.CP.carFingerprint not in (CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_PRIUS_V_MODIFIED):
       # ui mesg is at 1Hz but we send asap if:
       # - there is something to display
       # - there is something to stop displaying
@@ -329,9 +347,25 @@ class CarController(CarControllerBase):
     new_actuators.accel = self.accel
 
     # FrogPilot variables
+    new_actuators.gas = self.gas
 
     self.frame += 1
     return new_actuators, can_sends
 
 
 # FrogPilot variables
+def compute_pedal_gas(CP, params, accel, CS):
+  if CP.carFingerprint in STOP_AND_GO_CAR:
+    if accel > 0. and CS.standstill:
+      return params.SNG_INTERCEPTOR_GAS
+
+    return 0.
+
+  pedal_accel = accel + np.interp(CS.vEgo, params.PEDAL_OFFSET_BP, params.PEDAL_OFFSET_V)
+
+  if pedal_accel > 0. and CP.carFingerprint in (CAR.TOYOTA_COROLLA_MODIFIED, CAR.TOYOTA_RAV4_MODIFIED):
+    pedal_accel += params.PEDAL_ACCEL_SHORTFALL
+
+  pedal_scale = np.interp(CS.vEgo, params.PEDAL_SCALE_BP, params.PEDAL_SCALE_V)
+
+  return float(np.clip(pedal_scale * pedal_accel, 0., params.PEDAL_GAS_MAX))

@@ -2,6 +2,7 @@
 #define SAFETY_MODES_TOYOTA_H
 
 #include "opendbc/safety/declarations.h"
+#include "opendbc/safety/modes/gas_interceptor_common.h"
 
 // Stock longitudinal
 #define TOYOTA_BASE_TX_MSGS \
@@ -66,6 +67,9 @@ static uint32_t toyota_compute_checksum(const CANPacket_t *msg) {
   }
 
   // FrogPilot variables
+  if (msg->addr == 0x201U) {
+    checksum = (uint8_t)body_compute_checksum(msg);
+  }
 
   return checksum;
 }
@@ -139,7 +143,9 @@ static void toyota_rx_hook(const CANPacket_t *msg) {
     if (msg_matches(msg, 0x1D2U, 0U)) {
       bool cruise_engaged = GET_BIT(msg, 5U);  // PCM_CRUISE.CRUISE_ACTIVE
       pcm_cruise_check(cruise_engaged);
-      safety.gas_pressed = !GET_BIT(msg, 4U);  // PCM_CRUISE.GAS_RELEASED
+      if (!safety_setup.toyota_gas_interceptor) {
+        safety.gas_pressed = !GET_BIT(msg, 4U);  // PCM_CRUISE.GAS_RELEASED
+      }
     }
     if (!safety_setup.toyota_alt_brake && msg_matches(msg, 0x226U, 0U)) {
       safety.brake_pressed = GET_BIT(msg, 37U);  // BRAKE_MODULE.BRAKE_PRESSED (toyota_nodsu_pt_generated.dbc)
@@ -167,6 +173,11 @@ static void toyota_rx_hook(const CANPacket_t *msg) {
   }
 
   // FrogPilot variables
+  const uint32_t TOYOTA_INTERCEPTOR_THRESHOLD = 805U;  // comma's, and a Toyota's pedal reads 723 to 735 with no foot on it
+
+  if (msg_matches(msg, 0x201U, 0U)) {
+    safety.gas_pressed = gas_interceptor_get_gas(msg) > TOYOTA_INTERCEPTOR_THRESHOLD;
+  }
 }
 
 // true if both the smallest and largest recent samples are beyond +/-limit
@@ -349,6 +360,9 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
   }
 
   // FrogPilot variables
+  if (msg_matches(msg, 0x200U, 0U) && gas_interceptor_checks(msg)) {
+    tx = false;
+  }
 
   return tx;
 }
@@ -433,6 +447,41 @@ static safety_config toyota_init(uint16_t param) {
   }
 
   // FrogPilot variables
+  const uint32_t TOYOTA_PARAM_GAS_INTERCEPTOR = 16UL << TOYOTA_PARAM_OFFSET;
+
+  static const CanMsg TOYOTA_INTERCEPTOR_LONG_TX_MSGS[] = {
+    TOYOTA_COMMON_LONG_TX_MSGS
+    {0x200, 0, 6, .check_relay = false},
+  };
+
+  static const RxCheck toyota_lka_alt_brake_interceptor_rx_checks[] = {
+    TOYOTA_ALT_BRAKE_RX_CHECKS(false)
+    GAS_INTERCEPTOR_RX_CHECK
+  };
+
+  static const RxCheck toyota_lka_interceptor_rx_checks[] = {
+    TOYOTA_RX_CHECKS(false)
+    GAS_INTERCEPTOR_RX_CHECK
+  };
+
+  static const RxCheck toyota_lta_interceptor_rx_checks[] = {
+    TOYOTA_RX_CHECKS(true)
+    GAS_INTERCEPTOR_RX_CHECK
+  };
+
+  safety_setup.toyota_gas_interceptor = GET_FLAG(param, TOYOTA_PARAM_GAS_INTERCEPTOR) && !safety_setup.toyota_secoc && !safety_setup.toyota_stock_longitudinal;
+
+  if (safety_setup.toyota_gas_interceptor) {
+    SET_TX_MSGS(TOYOTA_INTERCEPTOR_LONG_TX_MSGS, ret);
+
+    if (safety_setup.toyota_lta) {
+      SET_RX_CHECKS(toyota_lta_interceptor_rx_checks, ret);
+    } else if (safety_setup.toyota_alt_brake) {
+      SET_RX_CHECKS(toyota_lka_alt_brake_interceptor_rx_checks, ret);
+    } else {
+      SET_RX_CHECKS(toyota_lka_interceptor_rx_checks, ret);
+    }
+  }
 
   return ret;
 }
@@ -446,6 +495,7 @@ static const safety_hooks toyota_hooks = {
   .get_quality_flag_valid = toyota_get_quality_flag_valid,
 
   // FrogPilot variables
+  .get_counter = gas_interceptor_get_counter,
 };
 
 #endif  // SAFETY_MODES_TOYOTA_H
