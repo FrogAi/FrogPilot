@@ -190,6 +190,8 @@ class SelfdriveD:
 
     self.fppm = messaging.PubMaster(["frogpilotOnroadEvents"])
 
+    set_offroad_alert("Offroad_PickCar", not car_recognized and HARDWARE.get_device_type() != "mici")
+
     if not self.CP.dashcamOnly and openpilot_enabled and frogpilot_utilities.is_pedal_missing(self.CP, self.params):
       self.startup_event = None
 

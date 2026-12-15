@@ -49,6 +49,12 @@ def manager_init() -> None:
   if re.search("[^0-9a-f]", Params().get("DongleId") or ""):
     Params().put("DongleId", UNREGISTERED_DONGLE_ID, block=True)
 
+  # an older version saved the picked car under these, with nothing or 0 for the name when none was picked
+  car_name_path = Path(Params().get_param_path("CarModelName"))
+
+  if car_name_path.is_file() and car_name_path.read_text() not in ("", "0"):
+    Params().put("PickedCar", {"name": car_name_path.read_text(), "platform": Path(Params().get_param_path("CarModel")).read_text()}, block=True)
+
   frogpilot_settings_copy.sync(Params())
 
   save_bootlog()

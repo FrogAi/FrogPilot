@@ -1,5 +1,8 @@
 import textwrap
 
+from opendbc.car.body.values import CAR as BODY
+from opendbc.car.nissan.values import CAR as NISSAN
+from opendbc.car.values import PLATFORMS
 from openpilot.system.ui.lib.multilang import tr_noop
 
 from openpilot.frogpilot.common import frogpilot_stats, frogpilot_variables
@@ -84,6 +87,22 @@ SHARE_DATA_UNCHANGED = tr_noop(
   "This switch does not change how your device signs in to FrogPilot's server, FrogPilot's software crash reports, or what your device sends to comma, the " +
   "company that makes it. Learn more at FrogPilot.com/privacy."
 )
+
+
+def get_car_picks():
+  # comma gives this Leaf no name. Picked as the other Leaf, its seat belt reads as unbuckled even while buckled
+  cars: list[tuple[str, str]] = [("Nissan Leaf 2018-23 (seat belt alert while buckled)", NISSAN.NISSAN_LEAF_IC)]
+  for platform in PLATFORMS.values():
+    if platform != BODY.COMMA_BODY:
+      for name in platform.config.names_before_init + [car_docs.name for car_docs in platform.config.car_docs]:
+        cars.append((name.replace("Š", "S"), platform))  # the Asian languages' fonts have no "Š"
+
+  # The first platform with a name keeps it
+  picks: dict[str, dict[str, dict]] = {}
+  for name, platform in sorted(cars, key=lambda car: car[0].lower()):
+    picks.setdefault(name.split()[0], {}).setdefault(name, {"name": name, "platform": platform})
+
+  return picks
 
 
 def get_device_id_text(params):
@@ -313,6 +332,30 @@ SECTIONS: list[dict] = [
       {
         "button": tr_noop("VEHICLE SETTINGS"),
         "rows": [
+          {
+            "description": tr_noop(
+              "<b>WARNING: Selecting the wrong car can make openpilot steer, speed up, or brake too much or too little, " +
+              "so only select your exact make, model, and year.</b> " +
+              "Until you select your car here, openpilot only records your drives, because it does not recognize your car. " +
+              "With some cars in the list, openpilot only records your drives even after you select them, and the list does not mark those." +
+              '<br><br>If your exact car is not in the list, select "Detect automatically". openpilot then only records your drives. ' +
+              "Do not select a similar car from the same maker instead, even if openpilot can drive with it." +
+              '<br><br>If your screen says "Unknown Vehicle Variant", you probably selected the wrong car, and openpilot will not drive. ' +
+              "A wrong car from the same maker, or from its sister brand, may not show this message, so read your selection again before you drive." +
+              "<br><br>openpilot stops using your selection when it recognizes your car by itself, such as after an update adds your car. " +
+              "This setting is then hidden, but your selection stays saved." +
+              "<br><br>Default: Detect automatically."
+            ),
+            "group_title": tr_noop("Select your car's make"),
+            "key": "PickedCar",
+            "kind": "picker",
+            "needs_restart": True,
+            "no_pick": tr_noop("Detect automatically"),
+            "notice": "Offroad_PickCar",
+            "options": get_car_picks,
+            "options_title": tr_noop("Select your car's exact model and year"),
+            "title": tr_noop("Car Model"),
+          },
           {
             "description": BRAND_SETTINGS_DESCRIPTION,
             "rows": [

@@ -159,10 +159,13 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
 
 
 def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multiplexing: ObdCallback, alpha_long_allowed: bool,
-            is_release: bool, cached_params: CarParamsT | None = None, dsu_harness: bool = False):
+            is_release: bool, cached_params: CarParamsT | None = None, dsu_harness: bool = False, picked_platform: str | None = None):
   candidate, fingerprints, vin, car_fw, source, exact_match = fingerprint(can_recv, can_send, set_obd_multiplexing, cached_params)
 
   # FrogPilot variables
+  if candidate is None and picked_platform in interfaces:
+    candidate = picked_platform
+    source = CarParams.FingerprintSource.fixed
 
   if candidate is None:
     carlog.error({"event": "car doesn't match any fingerprints", "fingerprints": repr(fingerprints)})
