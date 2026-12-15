@@ -1,9 +1,9 @@
 from opendbc.car import get_safety_config, structs, uds
 from opendbc.car.disable_ecu import disable_ecu
-from opendbc.car.interfaces import CarInterfaceBase
+from opendbc.car.interfaces import CarInterfaceBase, get_torque_params
 from opendbc.car.subaru.carcontroller import CarController
 from opendbc.car.subaru.carstate import CarState
-from opendbc.car.subaru.values import CAR, GLOBAL_ES_ADDR, SubaruFlags, SubaruSafetyFlags
+from opendbc.car.subaru.values import CAR, GLOBAL_ES_ADDR, MODIFIED_CARS, CarControllerParams, SubaruFlags, SubaruSafetyFlags
 
 
 class CarInterface(CarInterfaceBase):
@@ -44,9 +44,14 @@ class CarInterface(CarInterfaceBase):
     ret.steerActuatorDelay = 0.1
 
     # FrogPilot variables
+    # An empty fingerprint, as the docs use, isn't a real car
+    if candidate in MODIFIED_CARS and len(fingerprint[0]) > 0:
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+
+    candidate = CAR(candidate.removesuffix("_MODIFIED"))
 
     if not (ret.flags & SubaruFlags.LKAS_ANGLE):
-      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+      CarInterfaceBase.configure_torque_tune(ret.carFingerprint, ret.lateralTuning)
 
     if ret.flags & SubaruFlags.LKAS_ANGLE:
       ret.steerControlType = structs.CarParams.SteerControlType.angle
@@ -107,6 +112,22 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.LONG.value
 
     # FrogPilot variables
+
+    if ret.carFingerprint in MODIFIED_CARS.values():
+      ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.RAISED_TORQUE.value
+
+      ret.maxLateralAccel = get_torque_params()[ret.carFingerprint]["MAX_LAT_ACCEL_MEASURED"]
+
+      # The gains are shares of the most torque, so they go down by as much as it went up
+      if candidate == CAR.SUBARU_IMPREZA:
+        stock_steer_max = CarControllerParams(structs.CarParams(carFingerprint=candidate)).STEER_MAX
+
+        torque_ratio = stock_steer_max / CarControllerParams(ret).STEER_MAX
+
+        ret.lateralTuning.pid.kf *= torque_ratio
+
+        ret.lateralTuning.pid.kiV = [ki * torque_ratio for ki in ret.lateralTuning.pid.kiV]
+        ret.lateralTuning.pid.kpV = [kp * torque_ratio for kp in ret.lateralTuning.pid.kpV]
 
     return ret
 

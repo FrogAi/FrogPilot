@@ -170,7 +170,15 @@ static bool subaru_tx_hook(const CANPacket_t *msg) {
     const TorqueSteeringLimits limits = safety_setup.subaru_gen2 ? SUBARU_GEN2_STEERING_LIMITS : SUBARU_STEERING_LIMITS;
 
     // FrogPilot variables
-    violation = steer_torque_cmd_checks(desired_torque, steer_req, limits);
+    if (safety_setup.subaru_raised_torque) {
+      const TorqueSteeringLimits SUBARU_GEN2_RAISED_STEERING_LIMITS = SUBARU_STEERING_LIMITS_GENERATOR(1500, 35, 50);
+      const TorqueSteeringLimits SUBARU_RAISED_STEERING_LIMITS      = SUBARU_STEERING_LIMITS_GENERATOR(3071, 50, 70);
+
+      const TorqueSteeringLimits raised_limits = safety_setup.subaru_gen2 ? SUBARU_GEN2_RAISED_STEERING_LIMITS : SUBARU_RAISED_STEERING_LIMITS;
+      violation = steer_torque_cmd_checks(desired_torque, steer_req, raised_limits);
+    } else {
+      violation = steer_torque_cmd_checks(desired_torque, steer_req, limits);
+    }
   }
 
   // check es_distance cruise_throttle limits
@@ -243,6 +251,9 @@ static safety_config subaru_init(uint16_t param) {
   }
 
   // FrogPilot variables
+  const uint16_t SUBARU_PARAM_RAISED_TORQUE = 16;
+
+  safety_setup.subaru_raised_torque = GET_FLAG(param, SUBARU_PARAM_RAISED_TORQUE);
 
   return ret;
 }

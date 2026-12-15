@@ -36,6 +36,13 @@ class CarControllerParams:
       self.STEER_MAX = 2047
 
     # FrogPilot variables
+    # Tested on real drives of an Impreza and Outbacks
+    if CP.carFingerprint == CAR.SUBARU_IMPREZA_MODIFIED:
+      self.STEER_MAX = 3071
+    elif CP.carFingerprint in (CAR.SUBARU_LEGACY_MODIFIED, CAR.SUBARU_OUTBACK_MODIFIED):
+      self.STEER_DELTA_DOWN = 50
+      self.STEER_DELTA_UP = 35
+      self.STEER_MAX = 1500
 
   THROTTLE_MIN = 808
   THROTTLE_MAX = 3400
@@ -68,6 +75,7 @@ class SubaruSafetyFlags(IntFlag):
   LKAS_ANGLE = 8
 
   # FrogPilot variables
+  RAISED_TORQUE = 16
 
 
 class SubaruFlags(IntFlag):
@@ -232,6 +240,9 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  SUBARU_IMPREZA_MODIFIED = SUBARU_IMPREZA.override(car_docs=[])
+  SUBARU_LEGACY_MODIFIED = SUBARU_LEGACY.override(car_docs=[])
+  SUBARU_OUTBACK_MODIFIED = SUBARU_OUTBACK.override(car_docs=[])
 
 
 def match_fw_to_car_fuzzy(live_fw_versions, vin, offline_fw_versions) -> set[str]:
@@ -329,3 +340,5 @@ FW_QUERY_CONFIG = FwQueryConfig(
 DBC = CAR.create_dbc_map()
 
 # FrogPilot variables
+# comma's names mean comma's torque limits, so a car with raised ones goes by another name
+MODIFIED_CARS = {CAR(modified.removesuffix("_MODIFIED")): modified for modified in CAR if modified.endswith("_MODIFIED")}

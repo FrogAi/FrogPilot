@@ -159,3 +159,5 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 "CHEVROLET_SUBURBAN_CC" = [1.2, 0.95, 0.26]
 
 # FrogPilot variables
+"SUBARU_IMPREZA_MODIFIED" = [1.601, 2.97, 0.14]  # stock's, rescaled from 2047 to 3071 torque, with 2.97 measured on a raised car's real drives
+"SUBARU_OUTBACK_MODIFIED" = [2.0, 2.5, 0.2]      # stock's, with 2.5 measured on raised cars' real drives

@@ -401,6 +401,7 @@ typedef struct {
   bool subaru_pg_reversed_driver_torque;
 
   // FrogPilot variables
+  bool subaru_raised_torque;
 
   bool tesla_hw1;
   bool tesla_longitudinal;
