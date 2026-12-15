@@ -61,7 +61,7 @@ def listdir_by_creation(d: str) -> list[str]:
     return []
 
 def clear_locks(root: str) -> None:
-  for logdir in os.listdir(root):
+  for logdir in listdir_by_creation(root):
     path = os.path.join(root, logdir)
     try:
       for fname in os.listdir(path):

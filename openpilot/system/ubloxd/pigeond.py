@@ -17,6 +17,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.common.hardware import COMMA_HARDWARE
 from openpilot.common.gpio import gpio_init, gpio_set
 from openpilot.common.hardware.comma.pins import GPIO
+from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 
 UBLOX_TTY = "/dev/ttyHS0"
 
@@ -52,7 +53,7 @@ def get_assistnow_messages() -> list[bytes]:
       'gnss': 'gps,glo',
       'datatype': 'eph,alm,aux',
     }, safe=':,'), timeout=5)
-  elif dongle_id := params.get('DongleId'):
+  elif (dongle_id := params.get('DongleId')) not in (None, UNREGISTERED_DONGLE_ID):
     cloudlog.warning("Downloading AssistNow data from comma's AGPS proxy")
     api = Api(dongle_id)
     r = api.get(f"v1/{dongle_id}/assist", access_token=api.get_token(), timeout=5)
