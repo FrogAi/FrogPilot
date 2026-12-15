@@ -428,6 +428,9 @@ MODIFIED_CARS = {
 STOCK_CARS = {modified: stock for stock, modified in MODIFIED_CARS.items()}
 
 # FrogPilot variables
+# Only cars whose real drives show their own distance menu moving ACCGapLevel, and their modified versions
+DISTANCE_MENU_CAR = {CAR.CHEVROLET_BOLT_EUV, CAR.CHEVROLET_BOLT_EUV_MODIFIED, CAR.CHEVROLET_EQUINOX, CAR.CHEVROLET_EQUINOX_MODIFIED, CAR.CHEVROLET_SILVERADO,
+                     CAR.CHEVROLET_SILVERADO_MODIFIED, CAR.CHEVROLET_TRAILBLAZER, CAR.CHEVROLET_TRAILBLAZER_MODIFIED}
 
 STEER_THRESHOLD = 1.0
 

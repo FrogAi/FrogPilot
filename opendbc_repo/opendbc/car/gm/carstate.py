@@ -4,7 +4,7 @@ from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
-from opendbc.car.gm.values import CAR, CC_ONLY_CAR, DBC, AccState, CruiseButtons, STEER_THRESHOLD, SDGM_CAR, ALT_ACCS, ASCM_INT, GMFlags
+from opendbc.car.gm.values import CAR, CC_ONLY_CAR, DBC, DISTANCE_MENU_CAR, AccState, CruiseButtons, STEER_THRESHOLD, SDGM_CAR, ALT_ACCS, ASCM_INT, GMFlags
 
 ButtonType = structs.CarState.ButtonEvent.Type
 TransmissionType = structs.CarParams.TransmissionType
@@ -150,6 +150,8 @@ class CarState(CarStateBase):
           ret.cruiseState.nonAdaptive = cam_cp.vl["ASCMActiveCruiseControlStatus"]["ACCCruiseState"] not in (2, 3)
 
         # FrogPilot variables
+        if self.CP.carFingerprint in DISTANCE_MENU_CAR:
+          self.fp_ret.leadDistanceBars = cam_cp.vl["ASCMActiveCruiseControlStatus"]["ACCGapLevel"]
       elif self.CP.carFingerprint in (ALT_ACCS | CC_ONLY_CAR):
         ret.cruiseState.speed = pt_cp.vl["ECMCruiseControl"]["CruiseSetSpeed"] * CV.KPH_TO_MS
 

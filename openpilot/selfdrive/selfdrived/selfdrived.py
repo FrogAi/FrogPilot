@@ -514,7 +514,13 @@ class SelfdriveD:
     # Decrement personality on distance button press
     if self.CP.openpilotLongitudinalControl:
       # FrogPilot variables
-      if any(not be.pressed and be.type == ButtonType.gapAdjustCruise for be in CS.buttonEvents):
+      # On some GM cars the first press only opens the car's own distance menu, so this follows the gap the car reports
+      if self.sm["frogpilotCarState"].leadDistanceBars:
+        personality_stepped = self.FPCS_prev.leadDistanceBars not in (0, self.sm["frogpilotCarState"].leadDistanceBars)
+      else:
+        personality_stepped = any(not be.pressed and be.type == ButtonType.gapAdjustCruise for be in CS.buttonEvents)
+
+      if personality_stepped:
         self.personality = (self.personality - 1) % 3
         self.params.put('LongitudinalPersonality', self.personality)
         self.events.add(EventName.personalityChanged)
@@ -529,6 +535,7 @@ class SelfdriveD:
     CS = _car_state.carState if _car_state else self.CS_prev
 
     # FrogPilot variables
+    self.FPCS_prev = self.sm["frogpilotCarState"]
 
     self.sm.update(0)
 
