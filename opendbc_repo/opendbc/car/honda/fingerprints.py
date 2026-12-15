@@ -1430,6 +1430,8 @@ FW_VERSIONS[CAR.HONDA_CIVIC_BOSCH][(Ecu.eps, 0x18da30f1, None)] += [b"39990-TBA,
                                                                     b"39990-TGG,J510\x00\x00", b"39990-TGL,E130\x00\x00", b"39990-TGN,E120\x00\x00"]
 FW_VERSIONS[CAR.HONDA_CLARITY] = {
   (Ecu.eps, 0x18da30f1, None): [
+    b"39990,TRW,A020\x00\x00",
+    b"39990-TRW,A020\x00\x00",
     b"39990-TRW-A020\x00\x00",
   ],
   (Ecu.gateway, 0x18daeff1, None): [

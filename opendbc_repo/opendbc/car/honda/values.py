@@ -545,6 +545,7 @@ class CAR(Platforms):
     radar_dbc_dict("honda_clarity_hybrid_2018_can_generated"),
     flags=HondaFlags.HAS_ALL_DOOR_STATES | HondaFlags.HYBRID,
   )
+  HONDA_CLARITY_MODIFIED = HONDA_CLARITY.override(car_docs=[])
   HONDA_CRV_5G_MODIFIED = HONDA_CRV_5G.override(car_docs=[])
   HONDA_CRV_6G_MODIFIED = HONDA_CRV_6G.override(car_docs=[])
   HONDA_CRV_EU_MODIFIED = HONDA_CRV_EU.override(car_docs=[])
