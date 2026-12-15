@@ -309,7 +309,8 @@ class CarInterface(CarInterfaceBase):
     if no_camera:
       ret.flags |= GMFlags.NO_CAMERA.value
 
-    if (no_camera or pedal_fitted) and candidate in MODIFIED_CARS:
+    # A Smart ASCM sends 0x2FF
+    if (0x2FF in fingerprint[CanBus.POWERTRAIN] or no_camera or pedal_fitted) and candidate in MODIFIED_CARS:
       specs = MODIFIED_CARS[candidate].config.specs
 
       ret.centerToFront = specs.wheelbase * specs.centerToFrontRatio
