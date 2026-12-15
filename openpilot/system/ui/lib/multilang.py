@@ -53,6 +53,8 @@ def _parse_quoted(s: str) -> str:
   s = s[1:-1]
 
   # FrogPilot variables
+  if "\\" not in s:
+    return s
 
   result: list[str] = []
   i = 0
@@ -210,6 +212,7 @@ class Multilang:
 
 
 # FrogPilot variables
+PLURAL_SELECTORS.update(dict.fromkeys(["caveman", "duck", "frog", "pirate", "shakespearean"], PLURAL_SELECTORS["en"]))
 
 multilang = Multilang()
 multilang.setup()

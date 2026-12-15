@@ -6,6 +6,8 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.system.ui.lib.multilang import SYSTEM_UI_DIR, UI_DIR, TRANSLATIONS_DIR, multilang
 from openpilot.selfdrive.ui.translations.potools import POEntry, extract_strings, generate_pot, merge_po, init_po
 
+from openpilot.frogpilot.common import frogpilot_paths
+
 LANGUAGES_FILE = os.path.join(str(TRANSLATIONS_DIR), "languages.json")
 POT_FILE = os.path.join(str(TRANSLATIONS_DIR), "app.pot")
 OFFROAD_ALERTS_FILE = "openpilot/selfdrive/selfdrived/alerts_offroad.json"
@@ -17,7 +19,8 @@ def update_translations():
                                   os.walk(os.path.join(str(UI_DIR), "widgets")),
                                   os.walk(os.path.join(str(UI_DIR), "layouts")),
                                   os.walk(os.path.join(str(UI_DIR), "onroad")),
-                                  os.walk(os.path.join(str(UI_DIR), "mici"))):
+                                  os.walk(os.path.join(str(UI_DIR), "mici")),
+                                  os.walk(frogpilot_paths.FROGPILOT_DIR)):
     for filename in filenames:
       if filename.endswith(".py"):
         files.append(os.path.relpath(os.path.join(root, filename), BASEDIR))
