@@ -24,10 +24,13 @@ from openpilot.system.loggerd.uploader import clear_locks
 
 from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths, frogpilot_settings_copy, frogpilot_variables
 from openpilot.frogpilot.system.manager import frogpilot_helpers
+from openpilot.frogpilot.system.updated import frogpilot_restore
 
 
 def manager_init() -> None:
   # FrogPilot variables
+  frogpilot_restore.save_settings(Params())
+
   # comma's IDs are hexadecimal, and any other one was made up by an older version for a device comma refused
   if re.search("[^0-9a-f]", Params().get("DongleId") or ""):
     Params().put("DongleId", UNREGISTERED_DONGLE_ID, block=True)

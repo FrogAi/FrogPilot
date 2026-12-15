@@ -2,12 +2,20 @@ import time
 
 import openpilot.cereal.messaging as messaging
 
+from pathlib import Path
+
 from openpilot.common.version import AUTOMATIC_UPDATE_BRANCHES
+
+from openpilot.frogpilot.common import frogpilot_paths
 
 RESTART_CHECK_DELAY = 5.  # s, as long as openpilot itself waits for a missing deviceState or panda
 
 
 def is_automatic(params):
+  paused_path = Path(frogpilot_paths.UPDATES_PAUSED_PATH)
+  if paused_path.is_file() and paused_path.read_text() == params.get("GitCommit"):
+    return False
+
   return params.get("GitBranch") in AUTOMATIC_UPDATE_BRANCHES or params.get_bool("AutomaticUpdates")
 
 

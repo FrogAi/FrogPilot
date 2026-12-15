@@ -9,6 +9,8 @@ from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.button import Button, ButtonStyle
 
+from openpilot.frogpilot.system.updated import frogpilot_restore
+
 if BIG_UI:
   MARGIN = 50
   SPACING = 40
@@ -67,6 +69,13 @@ class TextWindow(Widget):
     self._button = Button(button_text, click_callback=self._on_button_clicked, button_style=ButtonStyle.TRANSPARENT_WHITE_BORDER, font_size=FONT_SIZE)
 
     # FrogPilot variables
+    self._restore_button = Button("Restore", click_callback=self._on_restore_clicked, button_style=ButtonStyle.TRANSPARENT_WHITE_BORDER, font_size=FONT_SIZE,
+                                  text_padding=0)
+    self._restore_button.set_visible(frogpilot_restore.is_available())
+
+    # The buttons would cover the last line, which says what went wrong
+    self._content_rect.height += BUTTON_SIZE.y + MARGIN
+    self._scroll_panel._offset_filter_y.x = -max(self._content_rect.height - self._textarea_rect.height, 0)
 
   @staticmethod
   def _on_button_clicked():
@@ -88,8 +97,13 @@ class TextWindow(Widget):
     self._button.render(button_bounds)
 
     # FrogPilot variables
+    self._restore_button.render(rl.Rectangle(button_bounds.x - SPACING - BUTTON_SIZE.x, button_bounds.y, BUTTON_SIZE.x, BUTTON_SIZE.y))
 
   # FrogPilot variables
+  def _on_restore_clicked(self):
+    frogpilot_restore.restore()
+
+    self._on_button_clicked()
 
 
 if __name__ == "__main__":
