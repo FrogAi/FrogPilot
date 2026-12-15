@@ -779,6 +779,10 @@ msgstr "Indisp."
 msgid "NO"
 msgstr "NÃO"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "NVMe drive not mounted."
+msgstr "Unidade NVMe não montada."
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "Rede"

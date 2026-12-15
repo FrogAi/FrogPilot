@@ -16,6 +16,10 @@
     "text": "Update failed. Ensure the software is correctly installed. Uninstall and re-install if this error persists, or reflash the device at flash.comma.ai.",
     "severity": 1
   },
+  "Offroad_BranchUnsupported": {
+    "text": "The newest version of the \"%1\" branch was not installed, because it does not run on your device. Your device stays on the version it has now. To switch, select another branch in the Software settings.",
+    "severity": 0
+  },
   "Offroad_ChestnutBranch": {
     "text": "Chestnut detected! Switch to the nightly-chestnut branch to use chestnut-class models.",
     "severity": -1
@@ -83,5 +87,9 @@
   "Offroad_PedalLong": {
     "text": "openpilot slows this car without using the brakes. This is normal for this car. openpilot lets off the accelerator instead, which slows this car less than hard braking. It may slow less when the battery is nearly full or cold. It can slow for curves and stop for traffic, red lights, and stop signs, but it can miss any of them. It often slows too late to stop at a red light, or when the car ahead brakes hard, so you must brake. Do not wait for a warning. Pressing the brake pedal or using the regen paddle turns openpilot off, steering included.",
     "severity": 0
+  },
+  "Offroad_StorageMissing": {
+    "text": "NVMe drive not mounted.",
+    "severity": 1
   }
 }

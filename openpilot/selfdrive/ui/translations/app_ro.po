@@ -779,6 +779,10 @@ msgstr "N/D"
 msgid "NO"
 msgstr "NU"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "NVMe drive not mounted."
+msgstr "Unitatea NVMe nu este montată."
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "Rețea"

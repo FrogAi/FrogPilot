@@ -16,13 +16,19 @@
 
 #include "board/drivers/can_common.h"
 
-#include "board/drivers/fdcan.h"
+#ifdef STM32H7
+  #include "board/drivers/fdcan.h"
+#else
+  #include "board/drivers/bxcan.h"
+#endif
 
 #include "board/sys/power_saving.h"
 
 #include "board/can_comms.h"
 #include "board/main_comms.h"
-#include "board/drivers/self_test.h"
+#ifdef STM32H7
+  #include "board/drivers/self_test.h"
+#endif
 
 // ****************************** safety mode ******************************
 
@@ -125,10 +131,13 @@ static void tick_handler(void) {
     heartbeat_tick_counter += 1U;
 
     // FrogPilot variables
+    // the comma 3's panda can't measure the car's voltage
+    #ifdef STM32H7
     // start the siren early on power loss while engaged
     if (safety.heartbeat_engaged && (heartbeat_tick_counter > 2U) && (current_board->read_voltage_mV() < 6000U)) {
       siren_countdown = 3U;
     }
+    #endif
 
     // siren
     current_board->set_siren((loop_counter & 1U) && (siren_enabled || (siren_countdown > 0U)));
@@ -356,8 +365,10 @@ int main(void) {
   fault_cookie = 0U;
   // cleared so the next boot shows only its own reset
   // FrogPilot variables
+  #ifdef STM32H7
   print("RSR 0x"); puth(RCC->RSR); print("\n");
   RCC->RSR |= RCC_RSR_RMVF;
+  #endif
 
   print("**** INTERRUPTS ON ****\n");
   enable_interrupts();

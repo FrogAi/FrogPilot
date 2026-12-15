@@ -8,6 +8,7 @@ import struct
 import subprocess
 import time
 from collections.abc import Generator
+from pathlib import Path
 
 import requests
 
@@ -16,6 +17,11 @@ SPARSE_CHUNK_FMT = struct.Struct('H2xI4x')
 AGNOS_MANIFEST_FILE = "openpilot/system/hardware/comma/agnos.json"
 
 # FrogPilot variables
+# AGNOS 13's to 18.1's bootloader. The FrogPilot branches with it stop at an error screen on a comma 3X with the newer processor, soc_id 348
+NEWER_TIZI_REFUSED_ABL_HASH = "556bbb4ed1c671402b217bd2f3c07edce4f88b0bbd64e92241b82e396aa9ebee"
+
+# AGNOS 12.8's and 10.1's bootloaders. comma's newer ones refuse to start a comma 3, and these can't start a comma four or a comma 3X with the newer processor
+TICI_ABL_HASHES = ("32a2174b5f764e95dfc54cf358ba01752943b1b3b90e626149c3da7d5f1830b6", "eeb89a74c968a5a2ffce96f23158b72e03e2814adf72ef59d1200ba8ea5d2f39")
 
 
 class StreamingDecompressor:
@@ -237,7 +243,7 @@ def flash_partition(target_slot_number: int, partition: dict, cloudlog, standalo
 
 
 def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
-  update = json.load(open(manifest_path))
+  update = load_manifest(manifest_path)
   for partition in update:
     if not partition.get('full_check', False):
       clear_partition_hash(target_slot_number, partition)
@@ -252,7 +258,7 @@ def swap(manifest_path: str, target_slot_number: int, cloudlog) -> None:
 
 
 def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, standalone=False) -> None:
-  update = json.load(open(manifest_path))
+  update = load_manifest(manifest_path)
 
   cloudlog.info(f"Target slot {target_slot_number}")
 
@@ -281,11 +287,41 @@ def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, st
 
 
 def verify_agnos_update(manifest_path: str, target_slot_number: int) -> bool:
-  update = json.load(open(manifest_path))
+  update = load_manifest(manifest_path)
   return all(verify_partition(target_slot_number, partition) for partition in update)
 
 
 # FrogPilot variables
+class FrogPilotUnsupportedManifestError(Exception):
+  pass
+
+
+def load_manifest(manifest_path: str) -> list[dict]:
+  path = Path(manifest_path).resolve()
+
+  with open("/sys/firmware/devicetree/base/model") as f:
+    model = f.read()
+
+  if "comma tici" in model and path.with_name("c3_agnos.json").is_file():
+    path = path.with_name("c3_agnos.json")
+
+  update = json.loads(path.read_text())
+  abl_hashes = {partition["hash_raw"].lower() for partition in update if partition["name"] == "abl"}
+
+  if "comma mici" in model:
+    supported = abl_hashes.isdisjoint(TICI_ABL_HASHES)
+  elif "comma tici" in model:
+    supported = abl_hashes.issubset(TICI_ABL_HASHES)
+  else:
+    with open("/sys/devices/soc0/soc_id") as f:
+      soc_id = f.read().strip()
+
+    supported = soc_id != "348" or abl_hashes.isdisjoint((NEWER_TIZI_REFUSED_ABL_HASH, *TICI_ABL_HASHES))
+
+  if not abl_hashes or not supported:
+    raise FrogPilotUnsupportedManifestError(f"{path} can't start this device")
+
+  return update
 
 
 if __name__ == "__main__":

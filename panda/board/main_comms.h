@@ -66,7 +66,7 @@ void comms_endpoint2_write(const uint8_t *data, uint32_t len) {
   UNUSED(len);
 }
 
-#ifdef ALLOW_DEBUG
+#if defined(ALLOW_DEBUG) && defined(STM32H7)
 static void __attribute__((noinline)) stack_guard_hit(void) {
   volatile uint32_t frame[4];
   frame[0] = 0U;
@@ -299,6 +299,7 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
       SCB->ICSR = SCB_ICSR_NMIPENDSET_Msk;
       break;
     // FrogPilot variables
+    #ifdef STM32H7
     // **** 0xee: write controls_allowed outside safety, for testing
     case 0xee:
       safety.controls_allowed = !safety.controls_allowed;
@@ -367,6 +368,7 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
       } else {
       }
       break;
+    #endif
     #endif
     // **** 0xf1: Clear CAN ring buffer.
     case 0xf1:

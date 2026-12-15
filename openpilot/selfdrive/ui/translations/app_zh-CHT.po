@@ -779,6 +779,10 @@ msgstr "無"
 msgid "NO"
 msgstr "否"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "NVMe drive not mounted."
+msgstr "NVMe 儲存裝置未裝載。"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "網路"

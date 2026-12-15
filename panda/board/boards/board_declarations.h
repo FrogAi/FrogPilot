@@ -53,6 +53,7 @@ struct board {
 #define HW_TYPE_CUATRO 10U
 
 // FrogPilot variables
+#define HW_TYPE_DOS 6U
 
 // CAN modes
 #define CAN_MODE_NORMAL 0U
@@ -63,5 +64,6 @@ extern struct board board_cuatro;
 extern struct board board_red;
 
 // FrogPilot variables
+extern struct board board_dos;
 
 #endif  // BOARD_BOARDS_BOARD_DECLARATIONS_H

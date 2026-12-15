@@ -65,7 +65,10 @@ void check_registers(void){
         if(!register_map[i].logged_fault || (calls == 0U)){
           print("Register 0x"); puth((uint32_t) register_map[i].address); print(" divergent! Map: 0x"); puth(register_map[i].value); print(" Reg: 0x"); puth(*(register_map[i].address));
           // FrogPilot variables
-          print(" CR3: 0x"); puth(PWR->CR3); print("\n");
+          #ifdef STM32H7
+          print(" CR3: 0x"); puth(PWR->CR3);
+          #endif
+          print("\n");
           register_map[i].logged_fault = true;
         }
         fault_occurred(FAULT_REGISTER_DIVERGENT);

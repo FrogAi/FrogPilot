@@ -779,6 +779,10 @@ msgstr "N / A"
 msgid "NO"
 msgstr "SIN"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "NVMe drive not mounted."
+msgstr "Unidad NVMe no montada."
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "Red"

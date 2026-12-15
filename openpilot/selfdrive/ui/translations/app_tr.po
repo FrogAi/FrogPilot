@@ -779,6 +779,10 @@ msgstr "Yok"
 msgid "NO"
 msgstr "HAYIR"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "NVMe drive not mounted."
+msgstr "NVMe sürücüsü bağlanmadı."
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "Ağ"

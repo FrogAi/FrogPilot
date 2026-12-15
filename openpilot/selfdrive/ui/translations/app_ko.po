@@ -779,6 +779,10 @@ msgstr "해당 없음"
 msgid "NO"
 msgstr "아니오"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "NVMe drive not mounted."
+msgstr "NVMe 드라이브가 마운트되지 않았습니다."
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "네트워크"

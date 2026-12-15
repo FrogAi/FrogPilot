@@ -45,7 +45,7 @@ struct can_frame {
 
 class Panda {
 private:
-  std::unique_ptr<PandaSpiHandle> handle;
+  std::unique_ptr<PandaCommsHandle> handle;
 
 public:
   Panda(std::string serial);
@@ -78,6 +78,7 @@ public:
   void can_reset_communications();
 
   // FrogPilot variables
+  bool connected();
 
 protected:
   // for unit tests

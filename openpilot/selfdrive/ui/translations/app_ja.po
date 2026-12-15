@@ -780,6 +780,10 @@ msgstr "該当なし"
 msgid "NO"
 msgstr "いいえ"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "NVMe drive not mounted."
+msgstr "SSDドライブ(NVMe)がマウントされていません。"
+
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 msgid "Network"
 msgstr "ネットワーク"

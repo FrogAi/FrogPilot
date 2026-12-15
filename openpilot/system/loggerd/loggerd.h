@@ -31,6 +31,7 @@ inline int livestream_width() {
     case cereal::InitData::DeviceType::TIZI: return 1152;
     case cereal::InitData::DeviceType::MICI: return 1280;
     // FrogPilot variables
+    case cereal::InitData::DeviceType::TICI: return 1152;
     default: return -1;
   }
 }
@@ -40,6 +41,7 @@ inline int livestream_height() {
     case cereal::InitData::DeviceType::TIZI:
     case cereal::InitData::DeviceType::MICI: return 720;
     // FrogPilot variables
+    case cereal::InitData::DeviceType::TICI: return 720;
     default: return -1;
   }
 }

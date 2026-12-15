@@ -28,6 +28,14 @@ function agnos_init {
     if "$AGNOS_PY" --verify "$MANIFEST"; then
       sudo reboot
     # FrogPilot variables
+    # while Weston holds the screen, only the replaced build's spinner and updater can draw
+    elif systemctl is-active --quiet weston-ready; then
+      OLD_DIR="/data/safe_staging/old_openpilot"
+      until "$AGNOS_PY" --swap "$MANIFEST" > >(PYTHONPATH="$OLD_DIR" "$OLD_DIR/system/ui/spinner.py" || cat); do
+        pkill -f "$OLD_DIR/system/ui/spinner.py"
+        "$OLD_DIR/system/hardware/tici/updater" "$AGNOS_PY" "$MANIFEST"
+      done
+      sudo reboot
     fi
     while true; do
       "$DIR/openpilot/common/hardware/comma/updater" "$AGNOS_PY" "$MANIFEST"
@@ -65,7 +73,7 @@ function launch {
           mv "${STAGING_ROOT}/finalized" "$DIR"
           cd "$DIR"
           # releases before the openpilot/ move can't swap AGNOS on newer AGNOS, use ours
-          [ ! -L system/hardware/tici/agnos.json ] && /data/safe_staging/old_openpilot/openpilot/common/hardware/comma/agnos.py --verify system/hardware/tici/agnos.json && sudo reboot
+          [ ! -L system/hardware/tici/agnos.json ] && /data/safe_staging/old_openpilot/openpilot/common/hardware/comma/agnos.py --verify system/hardware/tici/agnos.json && sudo reboot && exit
 
           echo "Restarting launch script ${LAUNCHER_LOCATION}"
           unset AGNOS_VERSION

@@ -6,6 +6,8 @@
 #include "board/crc.h"
 #ifdef STM32H7
 #include "board/stm32h7/lladc_declarations.h"
+#elif defined(STM32F4)
+#include "board/stm32f4/lladc_declarations.h"
 #endif
 
 // ******************** bootkick ********************
@@ -110,6 +112,16 @@ void can_clear_send(FDCAN_GlobalTypeDef *FDCANx, uint8_t can_number);
 void update_can_health_pkt(uint8_t can_number, uint32_t ir_reg);
 
 // FrogPilot variables
+#elif defined(STM32F4)
+
+extern CAN_TypeDef *cans[PANDA_CAN_CNT];
+
+void can_clear_send(CAN_TypeDef *CANx, uint8_t can_number);
+void update_can_health_pkt(uint8_t can_number, uint32_t ir_reg);
+
+#endif
+
+#if defined(STM32F4) || defined(STM32H7)
 
 // ******************** harness ********************
 
@@ -184,7 +196,7 @@ void nvic_enable(IRQn_Type irq);
 void nvic_disable(IRQn_Type irq);
 void nvic_check(void);
 
-#endif // STM32H7
+#endif // STM32F4 || STM32H7
 
 // ******************** registers ********************
 

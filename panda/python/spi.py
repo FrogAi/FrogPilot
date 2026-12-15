@@ -8,6 +8,8 @@ import threading
 from contextlib import contextmanager
 from functools import reduce
 
+from openpilot.common.hardware import HARDWARE
+
 from .base import BaseHandle, BaseSTBootloaderHandle, TIMEOUT
 from .constants import McuType, MCU_TYPE_BY_IDCODE
 from .utils import logger
@@ -75,7 +77,7 @@ class SpiDevice:
       raise PandaSpiUnavailable("SPI requires Linux") from e
 
     assert speed <= self.MAX_SPEED
-    if not os.path.exists(DEV_PATH):
+    if HARDWARE.get_device_type() == "tici" or not os.path.exists(DEV_PATH):
       raise PandaSpiUnavailable(f"SPI device not found: {DEV_PATH}")
 
     self._ioctl = fcntl.ioctl

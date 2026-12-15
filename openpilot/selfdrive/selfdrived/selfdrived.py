@@ -167,6 +167,13 @@ class SelfdriveD:
     # FrogPilot variables
     self.frogpilot_events_prev = []
 
+    # some comma three with NVMe experience NVMe dropouts mid-drive that
+    # cause loggerd to crash on write, so ignore it only on that platform
+    self.ignored_processes = set()
+    nvme_expected = os.path.exists('/dev/nvme0n1') or (not os.path.isfile("/persist/comma/living-in-the-moment"))
+    if HARDWARE.get_device_type() == 'tici' and nvme_expected:
+      self.ignored_processes = {'loggerd', }
+
     self.frogpilot_car_events = FrogPilotCarEvents(self.CP)
     self.frogpilot_events = FrogPilotEvents()
     self.combined_events = FrogPilotCombinedEvents(self.events, self.frogpilot_events)
@@ -394,7 +401,7 @@ class SelfdriveD:
       if not_running != self.not_running_prev:
         cloudlog.event("process_not_running", not_running=not_running, error=True)
       self.not_running_prev = not_running
-    if self.sm.recv_frame['managerState'] and not_running:
+    if self.sm.recv_frame['managerState'] and (not_running - self.ignored_processes):
       self.events.add(EventName.processNotRunning)
 
       # FrogPilot variables

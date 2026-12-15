@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "openpilot/cereal/messaging/messaging.h"
+#include "common/hardware/hw.h"
 #include "common/swaglog.h"
 #include "common/util.h"
 
@@ -14,8 +15,13 @@ const bool PANDAD_MAXOUT = getenv("PANDAD_MAXOUT") != nullptr;
 
 Panda::Panda(std::string serial) {
   // FrogPilot variables
-  handle = std::make_unique<PandaSpiHandle>(serial);
-  LOGW("connected to %s over SPI", serial.c_str());
+  if (Hardware::get_device_type() == cereal::InitData::DeviceType::TICI) {
+    handle = std::make_unique<PandaUsbHandle>(serial);
+    LOGW("connected to %s over USB", serial.c_str());
+  } else {
+    handle = std::make_unique<PandaSpiHandle>(serial);
+    LOGW("connected to %s over SPI", serial.c_str());
+  }
 
   hw_type = get_hw_type();
   can_reset_communications();
@@ -27,6 +33,9 @@ std::string Panda::hw_serial() {
 
 std::vector<std::string> Panda::list() {
   // FrogPilot variables
+  if (Hardware::get_device_type() == cereal::InitData::DeviceType::TICI) {
+    return PandaUsbHandle::list();
+  }
 
   return PandaSpiHandle::list();
 }
@@ -272,3 +281,6 @@ uint8_t Panda::calculate_checksum(uint8_t *data, uint32_t len) {
 }
 
 // FrogPilot variables
+bool Panda::connected() {
+  return handle->connected;
+}

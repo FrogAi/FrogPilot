@@ -18,6 +18,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import DT_HW
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
 from openpilot.common.hardware import HARDWARE, COMMA_HARDWARE, PC
+from openpilot.common.hardware.comma.hardware import hwmon
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.git import get_short_branch
 from openpilot.common.hardware.usb import CHESTNUT_FW_VERSION, CHESTNUT_USB_PRODUCT, get_usb_state, get_usb_topology, is_chestnut_usb_id, set_usb_state
@@ -433,6 +434,13 @@ def hardware_thread(end_event, hw_queue) -> None:
     voltage = None if peripheralState.pandaType == log.PandaState.PandaType.unknown else peripheralState.voltage
 
     # FrogPilot variables
+    if HARDWARE.get_device_type() == "tici":
+      if not os.path.isfile("/persist/comma/living-in-the-moment"):
+        set_offroad_alert_if_changed("Offroad_StorageMissing", not os.path.ismount("/data/media"))
+
+      # the comma 3's panda can't measure the car's voltage
+      if voltage is not None:
+        voltage = HARDWARE.read_param_file(f"{hwmon('ina231')}/in1_input", int, None)
 
     power_monitor.calculate(voltage, onroad_conditions["ignition"])
     msg.deviceState.offroadPowerUsageUwh = power_monitor.get_power_used()
