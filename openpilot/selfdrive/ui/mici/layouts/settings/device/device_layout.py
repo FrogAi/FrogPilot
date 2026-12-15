@@ -196,9 +196,12 @@ class DeviceLayoutMici(NavScroller):
     # FrogPilot variables
     self._frogpilot_device_id_card = InfoLayoutMici(tr(frogpilot_menu.DEVICE_ID_TITLE), "", "", "", width=450)
 
+    pause_drive_recording = BigParamControl(tr(frogpilot_menu.PAUSE_DRIVE_RECORDING_TITLE), "NoLogging",
+                                            description=tr(frogpilot_menu.PAUSE_DRIVE_RECORDING_CARDS))
+
     self._share_data_toggle = FrogPilotShareDataToggle()
 
-    self._param_toggles = (("RecordFront", record_front), ("RecordAudio", record_mic))
+    self._param_toggles = (("RecordFront", record_front), ("RecordAudio", record_mic), ("NoLogging", pause_drive_recording))
 
     regulatory_btn = BigButton("regulatory info", "", gui_app.texture("icons_mici/settings/device/info.png", 64, 64))
     regulatory_btn.set_click_callback(self._on_regulatory)
@@ -225,6 +228,7 @@ class DeviceLayoutMici(NavScroller):
       # FrogPilot variables
       self._share_data_toggle,
       self._frogpilot_device_id_card,
+      pause_drive_recording,
 
       record_mic,
       review_training_guide_btn,

@@ -302,7 +302,7 @@ class UIState:
       else:
         self.has_longitudinal_control = self.CP.openpilotLongitudinalControl
 
-    self.recording_audio = self.params.get_bool("RecordAudio") and self.started
+    self.recording_audio = self.params.get_bool("RecordAudio") and self.started and not self.params.get_bool("NoLogging")
     self.is_metric = self.params.get_bool("IsMetric")
     self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
     self.always_on_dm = self.params.get_bool("AlwaysOnDM")

@@ -87,6 +87,10 @@ def openpilot_crashed_alert(permanent: bool = False) -> AlertCallbackType:
 
 
 FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
+  EventName.bookmarkNotSaved: {
+    ET.PERMANENT: NormalPermanentAlert("Bookmark Not Saved", '"Pause Drive Recording" is on', duration=3.),
+  },
+
   EventName.openpilotCrashed: {
     ET.NO_ENTRY: openpilot_crashed_alert(),
     ET.PERMANENT: openpilot_crashed_alert(permanent=True),

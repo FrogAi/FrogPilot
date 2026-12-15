@@ -239,7 +239,9 @@ class SelfdriveD:
 
     # Check for user bookmark press
     # FrogPilot variables
-    if self.sm.updated['userBookmark']:
+    if self.sm.updated["userBookmark"] and self.params.get_bool("NoLogging"):
+      self.frogpilot_events.add(FrogPilotEventName.bookmarkNotSaved)
+    elif self.sm.updated['userBookmark']:
       prime_type = self.params.get("PrimeType")
       paired = prime_type is not None and int(prime_type) >= 0
       self.events.add(EventName.userBookmark if paired else EventName.userBookmarkNotPaired)
