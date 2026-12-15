@@ -7,7 +7,7 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.gm.values import CC_ONLY_CAR, DBC, GENTLE_CRUISE_CAR, CanBus, CarControllerParams, CruiseButtons, GMFlags
 from opendbc.car.interfaces import CarControllerBase
 
-from openpilot.frogpilot.car.tunes import frogpilot_gm_tune
+from openpilot.frogpilot.car.tunes import frogpilot_gm_tune, frogpilot_tune_utilities
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
 NetworkLocation = structs.CarParams.NetworkLocation
@@ -111,12 +111,19 @@ class CarController(CarControllerBase):
         # FrogPilot variables
         else:
           # FrogPilot variables
+          level_target = actuators.accel
+          if len(CC.orientationNED) == 3 and self.CP.flags & GMFlags.USE_PITCH:
+            level_target += frogpilot_tune_utilities.get_accel_due_to_pitch(CC.orientationNED[1])
 
-          self.apply_gas = float(np.interp(actuators.accel, self.params.GAS_LOOKUP_BP, self.params.GAS_LOOKUP_V))
+          self.apply_gas = float(np.interp(level_target, self.params.GAS_LOOKUP_BP, self.params.GAS_LOOKUP_V))
 
           # FrogPilot variables
+          # The brakes make up for most of a climb by themselves, measured on four GM models, so they only get the slope downhill
+          if level_target < self.params.GAS_LOOKUP_BP[0] or stopping:
+            self.apply_brake = int(round(np.interp(min(actuators.accel, level_target), self.params.BRAKE_LOOKUP_BP, self.params.BRAKE_LOOKUP_V)))
+          else:
+            self.apply_brake = 0
 
-          self.apply_brake = int(round(np.interp(actuators.accel, self.params.BRAKE_LOOKUP_BP, self.params.BRAKE_LOOKUP_V)))
           # Don't allow any gas above inactive regen while stopping
           # FIXME: brakes aren't applied immediately when enabling at a stop
           if stopping:

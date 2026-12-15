@@ -333,6 +333,9 @@ class CarInterface(CarInterfaceBase):
       ret.dashcamOnly = True
 
     # FrogPilot variables
+    # Releases leave it off, since no drive on a hilly road shows one doing what openpilot asks
+    if candidate not in CC_ONLY_CAR and not is_release:
+      ret.flags |= GMFlags.USE_PITCH.value
 
     return ret
 

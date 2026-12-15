@@ -81,6 +81,7 @@ class GMFlags(IntFlag):
   PEDAL_LONG = 16
 
   # FrogPilot variables
+  USE_PITCH = 64
 
 
 class Footnote(Enum):
