@@ -57,7 +57,11 @@ class CarState(CarStateBase):
     self.secoc_synchronization = None
 
     # FrogPilot variables
+    self.accel_button = 0
+    self.decel_button = 0
     self.pcm_acc_status = 0
+
+    self.cluster_set_speed = 0.0
 
     self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
 
@@ -225,6 +229,10 @@ class CarState(CarStateBase):
     ret.buttonEvents = buttonEvents
 
     # FrogPilot variables
+    self.accel_button = cp.vl["CLUTCH"]["RES_BTN"]
+    self.cluster_set_speed = cluster_set_speed
+    self.decel_button = cp.vl["CLUTCH"]["SET_BTN"]
+
     if self.has_pedal:
       ret.cruiseState.standstill = False
 
@@ -248,6 +256,8 @@ class CarState(CarStateBase):
       pt_messages.append(("GEAR_PACKET_MANUAL", 1))
 
     # FrogPilot variables
+    pt_messages.append(("CLUTCH", float("nan")))
+
     if CP.flags & ToyotaFlags.HAS_PEDAL:
       pt_messages.append(("GAS_SENSOR", 50))
 

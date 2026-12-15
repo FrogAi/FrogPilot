@@ -11,6 +11,8 @@ from opendbc.car.toyota import toyotacan
 from opendbc.car.toyota.values import CAR, STOP_AND_GO_CAR, CarControllerParams, ToyotaFlags
 from opendbc.can import CANPacker
 
+from openpilot.frogpilot.car.frogpilot_toyota_reverse_cruise import FrogPilotReverseCruise
+
 Ecu = structs.CarParams.Ecu
 LongCtrlState = structs.CarControl.Actuators.LongControlState
 SteerControlType = structs.CarParams.SteerControlType
@@ -80,6 +82,8 @@ class CarController(CarControllerBase):
     self.last_standstill = False
 
     self.gas = 0.0
+
+    self.reverse_cruise = FrogPilotReverseCruise()
 
   def update(self, CC, CS, now_nanos, frogpilot_toggles):
     actuators = CC.actuators
@@ -202,6 +206,7 @@ class CarController(CarControllerBase):
         self.last_standstill = CS.out.standstill
 
       # FrogPilot variables
+      allow_long_press = self.reverse_cruise.update(CS, frogpilot_toggles)
 
       if self.frame % 3 == 0:
         # Press distance button until we are at the correct bar length. Only change while enabled to avoid skipping startup popup
@@ -273,7 +278,7 @@ class CarController(CarControllerBase):
 
         main_accel_cmd = 0. if self.CP.flags & ToyotaFlags.SECOC.value else pcm_accel_cmd
         can_sends.append(toyotacan.create_accel_command(self.packer, main_accel_cmd, pcm_cancel_cmd, self.permit_braking, self.standstill_req, lead,
-                                                        CS.acc_type, fcw_alert, self.distance_button))
+                                                        CS.acc_type, fcw_alert, self.distance_button, allow_long_press))
         if self.CP.flags & ToyotaFlags.SECOC.value:
           acc_cmd_2 = toyotacan.create_accel_command_2(self.packer, pcm_accel_cmd)
           acc_cmd_2 = add_mac(self.secoc_key,
