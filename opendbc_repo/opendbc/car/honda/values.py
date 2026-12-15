@@ -507,6 +507,7 @@ class CAR(Platforms):
   # FrogPilot variables
   ACURA_ILX_MODIFIED = ACURA_ILX.override(car_docs=[])
   ACURA_RDX_MODIFIED = ACURA_RDX.override(car_docs=[])
+  HONDA_CITY_7G_MMR = HONDA_CITY_7G.override(car_docs=[HondaCarDocs("Honda City (Brazil only) 2025")])
   HONDA_CIVIC_MODIFIED = HONDA_CIVIC.override(car_docs=[])
   HONDA_CRV_EU_MODIFIED = HONDA_CRV_EU.override(car_docs=[])
   HONDA_CRV_MODIFIED = HONDA_CRV.override(car_docs=[])
@@ -606,4 +607,5 @@ FW_QUERY_CONFIG = FwQueryConfig(
 )
 
 # FrogPilot variables
+STEER_THRESHOLD[CAR.HONDA_CITY_7G_MMR] = STEER_THRESHOLD[CAR.HONDA_CITY_7G]
 STEER_THRESHOLD.update({modified: STEER_THRESHOLD[stock] for stock, modified in MODIFIED_CARS.items() if stock in STEER_THRESHOLD})

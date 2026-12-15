@@ -189,7 +189,8 @@ class CarInterface(CarInterfaceBase):
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.ACURA_INTEGRA, CAR.ACURA_RLX, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN, CAR.HONDA_ODYSSEY_RC5) and is_release:
+    if candidate in (CAR.ACURA_INTEGRA, CAR.ACURA_RLX, CAR.HONDA_CITY_7G_MMR, CAR.HONDA_CRV_SA, CAR.HONDA_FIT_4G, CAR.HONDA_NVAN,
+                     CAR.HONDA_ODYSSEY_RC5) and is_release:
       ret.dashcamOnly = True
 
     if candidate in (CAR.ACURA_MDX_4G, CAR.ACURA_RDX_3G_MMR, CAR.HONDA_ODYSSEY_5G_MMR) and not ret.openpilotLongitudinalControl:
