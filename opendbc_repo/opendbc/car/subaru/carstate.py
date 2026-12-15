@@ -139,6 +139,9 @@ class CarState(CarStateBase):
       self.es_infotainment_msg = copy.copy(cp_cam.vl["ES_Infotainment"])
 
     # FrogPilot variables
+    if self.CP.flags & SubaruFlags.SNG:
+      self.brake_pedal_msg = copy.copy(cp.vl["Brake_Pedal"])
+      self.brake_pedal_updated = len(cp.vl_all["Brake_Pedal"]["COUNTER"]) > 0
 
     return ret
 

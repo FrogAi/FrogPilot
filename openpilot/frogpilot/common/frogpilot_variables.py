@@ -3,6 +3,7 @@ import openpilot.cereal.messaging as messaging
 from opendbc.car.gm.values import GMFlags
 from opendbc.car.honda.values import HondaFlags
 from opendbc.car.structs import car
+from opendbc.car.subaru.values import SubaruFlags
 from opendbc.car.toyota.values import ToyotaFlags
 from openpilot.common.version import ALWAYS_SHARING_BRANCHES
 
@@ -110,6 +111,12 @@ SETTINGS: dict[str, dict] = {
     "stock_value": False,
     "tuning_level": TUNING_LEVELS["MINIMAL"],
   },
+  "SubaruSNG": {
+    "cars": lambda CP: CP.brand == "subaru" and bool(CP.flags & SubaruFlags.SNG),
+    "parent": None,
+    "stock_value": False,
+    "tuning_level": TUNING_LEVELS["ADVANCED"],
+  },
   "ToyotaDoors": {
     "cars": lambda CP: CP.brand == "toyota" and not CP.dashcamOnly and CP.transmissionType != TransmissionType.manual,
     "parent": None,
@@ -168,6 +175,7 @@ def compute_toggles(params):
   toggles["lock_doors"] = settings.get_value("LockDoors")
   toggles["reverse_cruise_increase"] = settings.get_value("ReverseCruise")
   toggles["share_frogpilot_data"] = get_share_data(params)
+  toggles["subaru_sng"] = settings.get_value("SubaruSNG")
   toggles["unlock_doors"] = settings.get_value("UnlockDoors")
 
   toggles["tuning_level"] = settings.tuning_level

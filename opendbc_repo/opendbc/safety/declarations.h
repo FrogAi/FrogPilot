@@ -331,6 +331,11 @@ typedef struct {
   uint8_t hyundai_last_button_interaction;  // button messages since the user pressed an enable button
 
   // FrogPilot variables
+  bool subaru_block_brake_pedal;
+
+  uint8_t subaru_next_counter;
+
+  uint32_t subaru_brakes;
 
   bool tesla_stock_aeb;
   // Only rising edges while controls are not allowed are considered for these systems:

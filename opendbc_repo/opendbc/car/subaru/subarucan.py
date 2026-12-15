@@ -338,3 +338,11 @@ def subaru_checksum(address: int, sig, d: bytearray) -> int:
 
 
 # FrogPilot variables
+def create_brake_pedal(packer, brake_pedal_msg):
+  values = {
+    **brake_pedal_msg,
+    "COUNTER": (brake_pedal_msg["COUNTER"] + 1) % 0x10,
+    "Speed": 3,  # km/h, what the cars that pulled away by themselves on real drives were told
+  }
+
+  return packer.make_can_msg("Brake_Pedal", CanBus.camera, values)

@@ -318,6 +318,25 @@ SECTIONS: list[dict] = [
             "rows": [
               {
                 "description": tr_noop(
+                  "<b>Let your car pull away from a stop by itself when the car ahead does.</b>" +
+                  "<br><br>Your car's cruise control already stops behind other cars. After a few seconds, you have to press the resume button or " +
+                  "the gas pedal to go again. With a hand-lever parking brake, cruise control turns off instead. This setting keeps it on " +
+                  "and ready to go while openpilot is engaged and there is a car ahead." +
+                  "<br><br>Your car can start moving at a red light if the car ahead goes, and it may not wait for someone crossing. openpilot " +
+                  "does not warn you first, so be ready to brake."
+                ),
+                "key": "SubaruSNG",
+                "kind": "toggle",
+                "title": tr_noop("Stop and Go"),
+              },
+            ],
+            "title": tr_noop("Subaru Settings"),
+          },
+          {
+            "description": BRAND_SETTINGS_DESCRIPTION,
+            "rows": [
+              {
+                "description": tr_noop(
                   "<b>Your car locks all its doors each time you shift out of Park, and unlocks them each time you shift into Park.</b> " +
                   'Tap "Lock" or "Unlock" to turn either one off or on, or turn both off at once with the switch. ' +
                   "The buttons do not lock or unlock the doors right away.<br><br>" +

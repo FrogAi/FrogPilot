@@ -112,6 +112,10 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.LONG.value
 
     # FrogPilot variables
+    # No drive shows an Ascent or a 2017-19 Impreza, Crosstrek, or XV pulling away yet, so not on release builds
+    if candidate in (CAR.SUBARU_FORESTER, CAR.SUBARU_IMPREZA_2020) or (candidate in (CAR.SUBARU_ASCENT, CAR.SUBARU_IMPREZA) and not is_release):
+      ret.flags |= SubaruFlags.SNG.value
+      ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.SNG.value
 
     if ret.carFingerprint in MODIFIED_CARS.values():
       ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.RAISED_TORQUE.value

@@ -1,6 +1,6 @@
 import numpy as np
 from opendbc.can import CANPacker
-from opendbc.car import Bus, make_tester_present_msg
+from opendbc.car import DT_CTRL, Bus, make_tester_present_msg
 from opendbc.car.lateral import apply_driver_steer_torque_limits, apply_steer_angle_limits_vm, common_fault_avoidance, get_max_angle_vm
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.subaru import subarucan
@@ -41,6 +41,7 @@ class CarController(CarControllerBase):
       self.VM = VehicleModel(get_safety_CP())
 
     # FrogPilot variables
+    self.last_moving_frame = 0
 
   def update_angle_steering(self, CC, CS):
     if (self.frame % self.p.STEER_STEP) != 0:
@@ -185,5 +186,16 @@ class CarController(CarControllerBase):
     self.frame += 1
 
     # FrogPilot variables
+    if self.CP.flags & SubaruFlags.SNG and frogpilot_toggles is not None and frogpilot_toggles.subaru_sng:
+      if not CS.out.standstill:
+        self.last_moving_frame = self.frame
+
+      following = CS.es_distance_msg["Car_Follow"] == 1
+      holding = CS.es_dashstatus_msg["Cruise_State"] != 0
+      stopped = (self.frame - self.last_moving_frame) * DT_CTRL > frogpilot_variables.SUBARU_SNG_DELAY
+
+      # EyeSight goes into hold soon after the car stops, so it's told that the car still rolls
+      if CC.enabled and CS.brake_pedal_updated and following and not holding and stopped:
+        can_sends.append(subarucan.create_brake_pedal(self.packer, CS.brake_pedal_msg))
 
     return new_actuators, can_sends
