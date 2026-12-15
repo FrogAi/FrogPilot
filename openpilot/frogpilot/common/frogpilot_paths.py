@@ -31,3 +31,9 @@ def crash_reports_dir():
 
 def freeze_dump_path():
   return os.path.join(crash_reports_dir(), "freeze.txt")
+
+
+def old_log_roots():
+  log_root = Paths.log_root().rstrip("/")
+
+  return [f"{log_root}_HD", f"{log_root}_konik"]

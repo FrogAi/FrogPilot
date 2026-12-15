@@ -8,6 +8,8 @@ from openpilot.system.loggerd.config import get_available_bytes, get_available_p
 from openpilot.system.loggerd.uploader import listdir_by_creation
 from openpilot.system.loggerd.xattr_cache import getxattr_uncached
 
+from openpilot.frogpilot.common import frogpilot_paths
+
 MIN_BYTES = 5 * 1024 * 1024 * 1024
 MIN_PERCENT = 10
 
@@ -20,22 +22,27 @@ PRESERVE_ATTR_VALUE = b'1'
 PRESERVE_COUNT = 5
 
 # FrogPilot variables
+PRESERVE_ROUTE_ATTR_NAME = "user.preserve_route"
 
-def list_recording_dirs(root: str) -> tuple[list[str], set[str]]:
-  dirs, preserved = [], set()
-  for d in listdir_by_creation(root):
+
+def list_recording_dirs(root: str, dirs_by_creation: list[str]) -> tuple[list[str], set[str]]:
+  dirs, preserved, kept = [], set(), set()
+  for d in dirs_by_creation:
     try:
       # loggerd sets this from its own process on userBookmark, so a cached value can be stale
       if getxattr_uncached(os.path.join(root, d), PRESERVE_ATTR_NAME) == PRESERVE_ATTR_VALUE:
         preserved.add(d)
 
       # FrogPilot variables
+      if getxattr_uncached(os.path.join(root, d), PRESERVE_ROUTE_ATTR_NAME) == PRESERVE_ATTR_VALUE:
+        kept.add(d)
+
       dirs.append(d)
     except FileNotFoundError:
       continue
     except OSError:  # it might be preserved, so it's left alone
       cloudlog.exception(f"issue inspecting {os.path.join(root, d)}")
-  return dirs, preserved
+  return dirs, get_preserved_segments(dirs, preserved) | kept
 
 
 def get_preserved_segments(dirs_by_creation: list[str], preserved_recordings: set[str]) -> set[str]:
@@ -68,10 +75,14 @@ def deleter_step() -> tuple[bool, str | None]:
   if not out_of_space:
     return False, None
 
-  dirs, preserved_recordings = list_recording_dirs(Paths.log_root())
-  preserved_dirs = get_preserved_segments(dirs, preserved_recordings)
+  dirs, preserved_dirs = list_recording_dirs(Paths.log_root(), listdir_by_creation(Paths.log_root()))
 
   # FrogPilot variables
+  # a full path never equals "clips", "boot", or "crash", so here those go with the segments
+  # a .lock here was left behind, so it doesn't keep its folder
+  old_dirs = [os.path.join(root, d) for root in frogpilot_paths.old_log_roots() for d in listdir_by_creation(root)]
+  old_dirs, old_preserved_dirs = list_recording_dirs("", old_dirs)
+  preserved_dirs |= old_preserved_dirs
 
   def delete_priority(d: str) -> int:
     if d in preserved_dirs:
@@ -79,11 +90,11 @@ def deleter_step() -> tuple[bool, str | None]:
     return DELETE_ORDER.index(d if d in DELETE_ORDER else SEGMENT)
 
   # remove the earliest directory we can
-  for delete_dir in sorted(dirs, key=delete_priority):
+  for delete_dir in sorted(old_dirs + dirs, key=delete_priority):
     delete_path = os.path.join(Paths.log_root(), delete_dir)
 
     try:
-      if any(name.endswith(".lock") for name in os.listdir(delete_path)):
+      if delete_dir not in old_dirs and any(name.endswith(".lock") for name in os.listdir(delete_path)):
         continue
       cloudlog.info(f"deleting {delete_path}")
       shutil.rmtree(delete_path)
