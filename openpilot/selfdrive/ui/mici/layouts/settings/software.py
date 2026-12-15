@@ -5,9 +5,10 @@ from enum import IntEnum
 from collections.abc import Callable
 
 from openpilot.common.time_helpers import system_time_valid
+from openpilot.common.version import AUTOMATIC_UPDATE_BRANCHES
 from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import EngagedConfirmationButton
 from openpilot.selfdrive.ui.mici.widgets.info import InfoLayoutMici
-from openpilot.selfdrive.ui.mici.widgets.button import BigButton
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigParamControl
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app, MousePos
@@ -15,6 +16,7 @@ from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets.scroller import NavScroller
 
 from openpilot.frogpilot.common import frogpilot_utilities
+from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_menu
 
 UPDATER_TIMEOUT = 10.0  # seconds to wait for updater to respond
 
@@ -259,6 +261,9 @@ class SoftwareLayoutMici(NavScroller):
                                                         description_icon=gui_app.texture("icons_mici/setup/factory_reset.png", 64, 64))
 
     # FrogPilot variables
+    description = tr(frogpilot_menu.AUTOMATIC_UPDATES_DESCRIPTION).replace("<b>", "").replace("</b>", "")
+    self._automatic_updates_toggle = BigParamControl(tr(frogpilot_menu.AUTOMATIC_UPDATES_TITLE), "AutomaticUpdates", description=description)
+    self._automatic_updates_toggle.set_visible(ui_state.params.get("GitBranch") not in AUTOMATIC_UPDATE_BRANCHES)
 
     check_update_btn = CheckUpdateButton()
     self._scroller.add_widgets([
@@ -267,6 +272,8 @@ class SoftwareLayoutMici(NavScroller):
       InstallUpdateButton(),
 
       # FrogPilot variables
+      self._automatic_updates_toggle,
+
       TargetBranchButton(check_update_btn),
       uninstall_openpilot_btn,
     ])
@@ -274,3 +281,7 @@ class SoftwareLayoutMici(NavScroller):
     # FrogPilot variables
 
   # FrogPilot variables
+  def show_event(self):
+    super().show_event()
+
+    self._automatic_updates_toggle.refresh()

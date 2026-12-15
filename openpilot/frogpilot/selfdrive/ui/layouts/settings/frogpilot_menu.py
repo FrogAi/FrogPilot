@@ -4,6 +4,17 @@ from openpilot.system.ui.lib.multilang import tr_noop
 
 from openpilot.frogpilot.common import frogpilot_stats, frogpilot_variables
 
+AUTOMATIC_UPDATES_DESCRIPTION = tr_noop(
+  "<b>Download and install new versions of FrogPilot automatically while your car is off.</b> " +
+  "Your device downloads them over Wi-Fi. " +
+  "A phone's hotspot counts as Wi-Fi and uses your phone's data unless it is marked as metered, which makes your device wait for other Wi-Fi. " +
+  "Android phones usually mark their own hotspot as metered. " +
+  "You can mark any hotspot as metered or unmetered yourself in your device's network settings. " +
+  "After three days without Wi-Fi, your device uses any connection it has, even a SIM card or a metered hotspot. " +
+  "It restarts to install them after its screen turns off. " +
+  "When this is off, updates wait until you download them on this page."
+)
+AUTOMATIC_UPDATES_TITLE = tr_noop("Automatically Update FrogPilot")
 BRAND_SETTINGS_DESCRIPTION = tr_noop(
   "<b>Extra settings just for your make of car.</b> " +
   'You only see the ones that your car supports, and a higher "Settings Level" may show more of them.'

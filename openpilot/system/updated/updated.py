@@ -20,6 +20,8 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
 from openpilot.common.hardware import AGNOS, HARDWARE
 
+from openpilot.frogpilot.system.updated import frogpilot_updated
+
 LOCK_FILE = os.getenv("UPDATER_LOCK_FILE", "/tmp/safe_staging_overlay.lock")
 STAGING_ROOT = os.getenv("UPDATER_STAGING_ROOT", "/data/safe_staging")
 
@@ -491,6 +493,8 @@ def main() -> None:
         elif wait_helper.user_request == UserRequest.CHECK:
           cloudlog.info("skipping fetch, only checking")
         # FrogPilot variables
+        elif not user_requested_fetch and not frogpilot_updated.is_automatic(params):
+          cloudlog.info("skipping fetch, automatic updates are off")
         else:
           updater.fetch_update()
           write_time_to_param(params, "UpdaterLastFetchTime")
@@ -509,6 +513,8 @@ def main() -> None:
         exception = str(e)
         OVERLAY_INIT.unlink(missing_ok=True)
 
+      wait_helper.user_request = UserRequest.NONE
+
       try:
         params.put("UpdaterState", "idle", block=True)
         update_successful = (update_failed_count == 0)
@@ -517,10 +523,13 @@ def main() -> None:
         cloudlog.exception("uncaught updated exception while setting params, shouldn't happen")
 
       # infrequent attempts if we successfully updated recently
-      wait_helper.user_request = UserRequest.NONE
-      wait_helper.sleep(5*60 if update_failed_count > 0 else 1.5*60*60)
+      wait_time = 5*60 if update_failed_count > 0 else 1.5*60*60
 
       # FrogPilot variables
+      if update_failed_count == 0 and params.get_bool("UpdateAvailable"):
+        frogpilot_updated.wait_to_restart(updater.get_commit_hash(FINALIZED), params, wait_helper, wait_time)
+      else:
+        wait_helper.sleep(wait_time)
 
 
 if __name__ == "__main__":

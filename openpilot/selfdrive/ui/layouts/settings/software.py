@@ -2,6 +2,7 @@ import subprocess
 import time
 import datetime
 from openpilot.common.time_helpers import system_time_valid
+from openpilot.common.version import AUTOMATIC_UPDATE_BRANCHES
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr, trn
@@ -73,6 +74,9 @@ class SoftwareLayout(Widget):
     self._branch_dialog: MultiOptionDialog | None = None
 
     # FrogPilot variables
+    self._automatic_updates_toggle = toggle_item(lambda: tr(frogpilot_menu.AUTOMATIC_UPDATES_TITLE), lambda: tr(frogpilot_menu.AUTOMATIC_UPDATES_DESCRIPTION),
+                                                 callback=lambda state: ui_state.params.put_bool("AutomaticUpdates", state, block=True))
+    self._automatic_updates_toggle.set_visible(ui_state.params.get("GitBranch") not in AUTOMATIC_UPDATE_BRANCHES)
 
     self._frogpilot_device_id_item = text_item(lambda: tr(frogpilot_menu.DEVICE_ID_TITLE), "", lambda: tr(frogpilot_menu.DEVICE_ID_DESCRIPTION))
     self._share_data_toggle = toggle_item(lambda: tr(frogpilot_menu.SHARE_DATA_TITLE),
@@ -84,6 +88,7 @@ class SoftwareLayout(Widget):
       self._version_item,
 
       # FrogPilot variables
+      self._automatic_updates_toggle,
       self._share_data_toggle,
       self._frogpilot_device_id_item,
 
@@ -100,6 +105,7 @@ class SoftwareLayout(Widget):
     self._scroller.show_event()
 
     # FrogPilot variables
+    self._automatic_updates_toggle.action_item.set_state(ui_state.params.get_bool("AutomaticUpdates"))
 
     device_id_text = frogpilot_menu.get_device_id_text(ui_state.params)
     self._frogpilot_device_id_item.action_item.set_text(device_id_text)

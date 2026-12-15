@@ -15,6 +15,7 @@ TESTED_BRANCHES = RELEASE_BRANCHES + ['FrogPilot-Testing']
 
 # FrogPilot variables
 ALWAYS_SHARING_BRANCHES = ["FrogPilot-Testing"]
+AUTOMATIC_UPDATE_BRANCHES = ["FrogPilot-Staging", "FrogPilot-Testing"]
 
 BUILD_METADATA_FILENAME = "build.json"
 
