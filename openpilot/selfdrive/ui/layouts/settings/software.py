@@ -11,6 +11,7 @@ from openpilot.system.ui.widgets.list_view import button_item, text_item, toggle
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
+from openpilot.frogpilot.common import frogpilot_utilities
 from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_menu
 
 # TODO: remove this. updater fails to respond on startup if time is not correct

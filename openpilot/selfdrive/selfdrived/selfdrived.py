@@ -27,6 +27,7 @@ from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroa
 from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware import HARDWARE
 
+from openpilot.frogpilot.common import frogpilot_utilities
 from openpilot.frogpilot.selfdrive.car.frogpilot_car_events import FrogPilotCarEvents
 from openpilot.frogpilot.selfdrive.selfdrived.frogpilot_events import EventName as FrogPilotEventName, FrogPilotCombinedEvents, FrogPilotEvents
 

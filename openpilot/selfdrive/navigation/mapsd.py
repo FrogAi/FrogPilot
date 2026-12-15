@@ -15,6 +15,8 @@ from openpilot.selfdrive.navigation.renderer import SIZE, MapRenderer
 from openpilot.selfdrive.navigation.route import RouteTracker
 from openpilot.selfdrive.navigation.tiles import RemoteTiles
 
+from openpilot.frogpilot.common import frogpilot_utilities
+
 RETRY_SECONDS = 10
 
 

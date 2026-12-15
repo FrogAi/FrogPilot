@@ -14,6 +14,8 @@ from openpilot.system.ui.lib.application import gui_app, MousePos
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets.scroller import NavScroller
 
+from openpilot.frogpilot.common import frogpilot_utilities
+
 UPDATER_TIMEOUT = 10.0  # seconds to wait for updater to respond
 
 
