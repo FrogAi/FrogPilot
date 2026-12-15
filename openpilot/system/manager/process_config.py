@@ -137,7 +137,7 @@ procs = [
 
 # FrogPilot variables
 def share_data(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return not started and frogpilot_variables.get_share_data(params)
+  return not started and frogpilot_variables.get_share_data(params) and not frogpilot_utilities.are_uploads_paused(params)
 
 procs += [
   PythonProcess("frogpilot_uploader", "openpilot.frogpilot.system.loggerd.frogpilot_uploader", share_data),

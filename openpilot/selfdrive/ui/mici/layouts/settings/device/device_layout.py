@@ -23,6 +23,7 @@ from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 from openpilot.frogpilot.common import frogpilot_variables
 from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_menu
 from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_onboarding import FrogPilotShareDataToggle
+from openpilot.frogpilot.selfdrive.ui.mici.widgets.frogpilot_pause_uploads_toggle import FrogPilotPauseUploadsToggle
 
 
 class ReviewTermsPage(TermsPage, NavScroller):
@@ -229,6 +230,7 @@ class DeviceLayoutMici(NavScroller):
       self._share_data_toggle,
       self._frogpilot_device_id_card,
       pause_drive_recording,
+      FrogPilotPauseUploadsToggle(),
 
       record_mic,
       review_training_guide_btn,

@@ -3,6 +3,10 @@ from opendbc.car.gm.values import CC_ONLY_CAR
 from openpilot.frogpilot.common import frogpilot_variables
 
 
+def are_uploads_paused(params):
+  return params.get_bool("NoUploads") and not params.get_bool("DisableOnroadUploads")
+
+
 def forget_pedal(params):
   params.remove("Offroad_PedalMissing")
   params.remove("PedalCar")

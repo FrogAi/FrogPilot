@@ -98,8 +98,11 @@ class RouteEngine:
     assert self.last_position is not None
 
     # FrogPilot variables
+    uploads_paused = frogpilot_utilities.are_uploads_paused(self.params)
 
-    cloudlog.warning(f"Calculating route {self.last_position} -> {destination}")
+    if not uploads_paused:
+      cloudlog.warning(f"Calculating route {self.last_position} -> {destination}")
+
     self.nav_destination = destination
 
     lang = self.params.get('LanguageSetting')
@@ -126,7 +129,7 @@ class RouteEngine:
     url = self.mapbox_host + '/directions/v5/mapbox/driving-traffic/' + coords_str
     try:
       resp = requests.get(url, params=params, timeout=10)
-      if resp.status_code != 200:
+      if resp.status_code != 200 and not uploads_paused:
         cloudlog.event("API request failed", status_code=resp.status_code, text=resp.text, error=True)
       resp.raise_for_status()
 
@@ -140,7 +143,7 @@ class RouteEngine:
         self.clear_route()
 
     except requests.exceptions.RequestException:
-      cloudlog.exception("failed to get route")
+      cloudlog.exception("failed to get route", exc_info=not uploads_paused)
       self.clear_route()
 
   def send_instruction(self):

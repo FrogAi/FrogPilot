@@ -252,8 +252,10 @@ def main(exit_event: threading.Event | None = None) -> None:
     network_type = sm['deviceState'].networkType if not force_wifi else NetworkType.wifi
 
     # FrogPilot variables
+    on_wifi_or_ethernet = network_type in (NetworkType.ethernet, NetworkType.wifi)
+    uploads_paused = params.get_bool("NoUploads") and not (offroad and on_wifi_or_ethernet and params.get_bool("DisableOnroadUploads"))
 
-    if network_type == NetworkType.none:
+    if network_type == NetworkType.none or uploads_paused:
       if allow_sleep:
         time.sleep(60 if offroad else 5)
       continue

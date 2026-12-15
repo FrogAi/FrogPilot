@@ -472,6 +472,9 @@ def hardware_thread(end_event, hw_queue) -> None:
       }
 
       # FrogPilot variables
+      if frogpilot_utilities.are_uploads_paused(params):
+        dat["deviceState"]["deviceState"].pop("networkInfo", None)
+        dat["location"] = None
 
       cloudlog.event("STATUS_PACKET", **dat)
 

@@ -35,7 +35,7 @@ void logger_rotate(LoggerdState *s) {
   bool share_data = params.getBool("ShareFrogPilotData") ||
                     (params.get("GitBranch") == "FrogPilot-Testing" && params.get("SeenDescriptions").find("\"ShareDataNotice\"") != std::string::npos);
 
-  if (share_data) {
+  if (share_data && (!params.getBool("NoUploads") || params.getBool("DisableOnroadUploads"))) {
 #ifdef __APPLE__
     int share_ret = setxattr(s->logger.segmentPath().c_str(), SHARE_ATTR_NAME, &SHARE_ATTR_VALUE, 1, 0, 0);
 #else

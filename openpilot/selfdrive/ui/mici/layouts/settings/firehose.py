@@ -3,6 +3,7 @@ import threading
 import time
 import raylib_nb as rl
 
+from openpilot.cereal import log
 from openpilot.common.api import api_get
 from openpilot.common.params import Params
 from openpilot.common.realtime import drop_realtime
@@ -26,6 +27,7 @@ CARDS = [
 ]
 
 # FrogPilot variables
+NetworkType = log.DeviceState.NetworkType
 
 
 class FirehoseLayoutBase(Widget):
@@ -47,6 +49,8 @@ class FirehoseLayoutBase(Widget):
     self._update_thread.start()
 
     # FrogPilot variables
+    self._pause_only_while_driving = False
+    self._pause_uploads = False
 
   def __del__(self):
     self._running = False
@@ -73,7 +77,9 @@ class FirehoseLayoutBase(Widget):
 
   def _get_status(self) -> tuple[str, rl.Color]:
     # FrogPilot variables
-    if self._is_active():
+    if self._are_uploads_paused():
+      return tr('INACTIVE: paused by "Pause Uploads"'), self.RED
+    elif self._is_active():
       return tr("ACTIVE"), self.GREEN
     else:
       return tr("INACTIVE: connect to an unmetered network"), self.RED
@@ -100,6 +106,16 @@ class FirehoseLayoutBase(Widget):
       time.sleep(self.UPDATE_INTERVAL)
 
   # FrogPilot variables
+  def _are_uploads_paused(self) -> bool:
+    on_cellular = ui_state.sm["deviceState"].networkType not in (NetworkType.ethernet, NetworkType.none, NetworkType.wifi)
+
+    return self._pause_uploads and (on_cellular or ui_state.started or not self._pause_only_while_driving)
+
+  def show_event(self):
+    super().show_event()
+
+    self._pause_only_while_driving = self._params.get_bool("DisableOnroadUploads")
+    self._pause_uploads = self._params.get_bool("NoUploads")
 
 
 class SegmentCountCard(GreyBigButton):
@@ -156,6 +172,9 @@ class FirehoseLayout(NavScroller, FirehoseLayoutBase):
     status_text = tr("active") if self._status_card.active else tr("connect to an\nunmetered network")
 
     # FrogPilot variables
+    if self._are_uploads_paused():
+      self._status_card.active = False
+      status_text = tr('paused by\n"Pause Uploads"')
 
     if self._status_card.get_value() != status_text:
       self._status_card.set_value(status_text)

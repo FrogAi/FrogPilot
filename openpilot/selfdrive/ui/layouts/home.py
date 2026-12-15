@@ -3,7 +3,6 @@ import raylib_nb as rl
 from enum import IntEnum
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.widgets.offroad_alerts import UpdateAlert
-from openpilot.selfdrive.ui.widgets.setup import SetupWidget
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment
 from openpilot.system.ui.lib.multilang import tr, trn
@@ -13,6 +12,7 @@ from openpilot.system.ui.widgets import Widget
 from openpilot.frogpilot.common import frogpilot_variables
 from openpilot.frogpilot.selfdrive.ui.layouts import frogpilot_home
 from openpilot.frogpilot.selfdrive.ui.widgets.frogpilot_offroad_alerts import FrogPilotOffroadAlert
+from openpilot.frogpilot.selfdrive.ui.widgets.frogpilot_setup import FrogPilotSetupWidget
 from openpilot.frogpilot.selfdrive.ui.widgets.frogpilot_stats_widget import FrogPilotStatsWidget
 
 HEADER_HEIGHT = 80
@@ -65,7 +65,7 @@ class HomeLayout(Widget):
     self.alert_notif_rect = rl.Rectangle(0, 0, 0, HEADER_HEIGHT - 10)
 
     self._prime_widget = self._child(FrogPilotStatsWidget())
-    self._setup_widget = SetupWidget()
+    self._setup_widget = self._child(FrogPilotSetupWidget())
 
     self._setup_callbacks()
 
