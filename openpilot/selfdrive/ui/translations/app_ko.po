@@ -194,7 +194,7 @@ msgstr "<br><br>스티어링 지연 보정이 {}% 완료되었습니다."
 msgid "ADD"
 msgstr "추가"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "전체 기간"
 
@@ -441,7 +441,7 @@ msgid "Download"
 msgstr "다운로드"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "주행 횟수"
 
@@ -639,7 +639,7 @@ msgstr "숨겨진 네트워크"
 msgid "Highest openpilot Acceleration"
 msgstr "openpilot이 낸 최대 가속도"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "시간"
 
@@ -699,7 +699,7 @@ msgstr "7월"
 msgid "June"
 msgstr "6월"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "km"
 
@@ -759,7 +759,7 @@ msgstr "학습 데이터 업로드를 최대화하여 openpilot의 주행 모델
 msgid "May"
 msgstr "5월"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "마일"
 
@@ -856,7 +856,7 @@ msgstr "페어링"
 msgid "PANDA"
 msgstr "PANDA"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "최근 7일"
 

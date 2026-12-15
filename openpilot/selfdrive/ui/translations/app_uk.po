@@ -194,7 +194,7 @@ msgstr "<br><br>Калібрування затримки кермування �
 msgid "ADD"
 msgstr "ДОДАТИ"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "ЗА ВЕСЬ ЧАС"
 
@@ -441,7 +441,7 @@ msgid "Download"
 msgstr "Завантажити"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "Поїздки"
 
@@ -639,7 +639,7 @@ msgstr "Прихована мережа"
 msgid "Highest openpilot Acceleration"
 msgstr "Найбільше прискорення openpilot"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "Години"
 
@@ -699,7 +699,7 @@ msgstr "липня"
 msgid "June"
 msgstr "червня"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "км"
 
@@ -759,7 +759,7 @@ msgstr "Максимізуйте завантаження навчальних �
 msgid "May"
 msgstr "травня"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "Милі"
 
@@ -856,7 +856,7 @@ msgstr "ПІДКЛЮЧИТИ"
 msgid "PANDA"
 msgstr "PANDA"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "ЗА 7 ДНІВ"
 

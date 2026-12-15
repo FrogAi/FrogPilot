@@ -2,7 +2,7 @@ import textwrap
 
 from openpilot.system.ui.lib.multilang import tr_noop
 
-from openpilot.frogpilot.common import frogpilot_variables
+from openpilot.frogpilot.common import frogpilot_stats, frogpilot_variables
 
 BRAND_SETTINGS_DESCRIPTION = tr_noop(
   "<b>Extra settings just for your make of car.</b> " +
@@ -86,6 +86,17 @@ def get_share_data_texts(params):
     return SHARE_DATA_DESCRIPTION, SHARE_DATA_TURN_OFF, SHARE_DATA_UNCHANGED
 
 
+STATS_ROWS: list[dict] = []
+for heading, keys in frogpilot_stats.STATS_GROUPS.items():
+  STATS_ROWS.append({"heading": heading})
+
+  for title, key, names in frogpilot_stats.get_rows(keys):
+    STATS_ROWS.append({
+      "description": lambda stats, key=key: frogpilot_stats.get_description(key, stats),
+      "title": title,
+      "value": lambda is_metric, stats, key=key, names=names: frogpilot_stats.get_text(is_metric, key, names, stats),
+    })
+
 SECTIONS: list[dict] = [
   {
     "description": tr_noop(
@@ -138,6 +149,27 @@ SECTIONS: list[dict] = [
       {
         "button": tr_noop("DATA"),
         "rows": [
+          {
+            "buttons": [
+              {
+                "button": tr_noop("RESET"),
+                "callback": frogpilot_stats.reset,
+                "confirm_text": tr_noop("Reset"),
+                "question": tr_noop("Reset all FrogPilot stats on this device to zero? This cannot be undone."),
+              },
+              {
+                "button": tr_noop("VIEW"),
+                "rows": STATS_ROWS,
+              },
+            ],
+            "description": tr_noop(
+              "<b>See how much you've driven with FrogPilot installed, or start counting again from zero.</b> " +
+              "Stats can only be reset while the car is off. " +
+              'They stay on your device unless "Help Improve FrogPilot" is on or you use FrogPilot.com to move them to another device. ' +
+              '"ALL TIME" and "PAST WEEK" on your home screen are kept by comma, and "RESET" does not change them.'
+            ),
+            "title": tr_noop("FrogPilot Stats"),
+          },
         ],
       },
       {

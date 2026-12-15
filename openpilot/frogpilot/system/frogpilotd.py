@@ -10,12 +10,16 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.time_helpers import system_time_valid
 
-from openpilot.frogpilot.common import frogpilot_api
+from openpilot.frogpilot.common import frogpilot_api, frogpilot_stats
 from openpilot.frogpilot.system.frogpilot_check_in import FrogPilotCheckIn
 
 
 class FrogPilotD:
   def __init__(self):
+    self.started = False
+
+    self.drive = None
+
     self.params = Params()
 
     self.frogpilot_api = frogpilot_api.FrogPilotAPI(self.params)
@@ -65,6 +69,22 @@ class FrogPilotD:
 
   def step(self):
     self.sm.update(0)
+
+    self.started = self.sm["deviceState"].started
+
+    if self.drive is None and self.started and self.check_in.stats_lock.acquire(blocking=False):
+      self.drive = frogpilot_stats.FrogPilotDrive(self.params)
+    elif self.drive is not None and not self.started:
+      self.drive.save(block=True)
+
+      self.check_in.due = True
+      self.check_in.position = self.drive.position or self.check_in.position
+      self.check_in.stats_lock.release()
+
+      self.drive = None
+
+    if self.drive is not None:
+      self.drive.update()
 
     self.check_in.step(self.sm["deviceState"])
 

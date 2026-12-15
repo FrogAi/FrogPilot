@@ -194,7 +194,7 @@ msgstr "<br><br>A calibração da latência da direção está {}% concluída."
 msgid "ADD"
 msgstr "ADICIONAR"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "TOTAL"
 
@@ -441,7 +441,7 @@ msgid "Download"
 msgstr "Baixar"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "Viagens"
 
@@ -639,7 +639,7 @@ msgstr "Rede oculta"
 msgid "Highest openpilot Acceleration"
 msgstr "Maior Aceleração do openpilot"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "Horas"
 
@@ -699,7 +699,7 @@ msgstr "julho"
 msgid "June"
 msgstr "junho"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "km"
 
@@ -759,7 +759,7 @@ msgstr "Maximize seus envios de dados de treinamento para melhorar os modelos de
 msgid "May"
 msgstr "maio"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "Milhas"
 
@@ -856,7 +856,7 @@ msgstr "EMPARELHAR"
 msgid "PANDA"
 msgstr "PANDA"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "ÚLTIMOS 7 DIAS"
 

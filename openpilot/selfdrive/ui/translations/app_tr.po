@@ -194,7 +194,7 @@ msgstr "<br><br>Direksiyon gecikmesi kalibrasyonu %{} tamamlandı."
 msgid "ADD"
 msgstr "EKLE"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "TOPLAM"
 
@@ -441,7 +441,7 @@ msgid "Download"
 msgstr "İndir"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "Sürüşler"
 
@@ -639,7 +639,7 @@ msgstr "Gizli Ağ"
 msgid "Highest openpilot Acceleration"
 msgstr "openpilot'un Ulaştığı En Yüksek İvme"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "Saat"
 
@@ -699,7 +699,7 @@ msgstr "Temmuz"
 msgid "June"
 msgstr "Haziran"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "km"
 
@@ -759,7 +759,7 @@ msgstr "openpilot'un sürüş modellerini iyileştirmek için eğitim veri yükl
 msgid "May"
 msgstr "Mayıs"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "Mil"
 
@@ -856,7 +856,7 @@ msgstr "EŞLE"
 msgid "PANDA"
 msgstr "PANDA"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "SON 7 GÜN"
 

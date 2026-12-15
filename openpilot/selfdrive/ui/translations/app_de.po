@@ -194,7 +194,7 @@ msgstr "<br><br>Kalibrierung der Lenkverzögerung zu {}% abgeschlossen."
 msgid "ADD"
 msgstr "HINZUFÜGEN"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "GESAMT"
 
@@ -441,7 +441,7 @@ msgid "Download"
 msgstr "Herunterladen"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "Fahrten"
 
@@ -639,7 +639,7 @@ msgstr "Verstecktes Netzwerk"
 msgid "Highest openpilot Acceleration"
 msgstr "Stärkste Beschleunigung durch openpilot"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "Stunden"
 
@@ -699,7 +699,7 @@ msgstr "Juli"
 msgid "June"
 msgstr "Juni"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "km"
 
@@ -759,7 +759,7 @@ msgstr "Maximieren Sie Ihre Trainingsdaten‑Uploads, um die Fahrmodelle von ope
 msgid "May"
 msgstr "Mai"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "Meilen"
 
@@ -856,7 +856,7 @@ msgstr "KOPPELN"
 msgid "PANDA"
 msgstr "PANDA"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "LETZTE 7 TAGE"
 

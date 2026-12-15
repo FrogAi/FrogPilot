@@ -194,7 +194,7 @@ msgstr "<br><br>การปรับเทียบความล่าช้�
 msgid "ADD"
 msgstr "เพิ่ม"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "ทั้งหมด"
 
@@ -441,7 +441,7 @@ msgid "Download"
 msgstr "ดาวน์โหลด"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "จำนวนเที่ยว"
 
@@ -639,7 +639,7 @@ msgstr "เครือข่ายที่ซ่อนอยู่"
 msgid "Highest openpilot Acceleration"
 msgstr "อัตราเร่งสูงสุดที่ openpilot เคยใช้"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "ชั่วโมง"
 
@@ -699,7 +699,7 @@ msgstr "กรกฎาคม"
 msgid "June"
 msgstr "มิถุนายน"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "กม."
 
@@ -759,7 +759,7 @@ msgstr "เพิ่มการอัปโหลดข้อมูลการ
 msgid "May"
 msgstr "พฤษภาคม"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "ไมล์"
 
@@ -856,7 +856,7 @@ msgstr "คู่"
 msgid "PANDA"
 msgstr "แพนด้า"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "7 วันที่ผ่านมา"
 

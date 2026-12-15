@@ -12,6 +12,7 @@ from openpilot.system.ui.widgets.scroller import Scroller
 from openpilot.system.ui.lib.application import gui_app
 
 from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_offroad_alerts import FrogPilotMiciOffroadAlerts
+from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_stats import FrogPilotStatsLayout
 
 
 ONROAD_DELAY = 2.5  # seconds
@@ -44,6 +45,11 @@ class MiciMainLayout(Scroller):
       widget.set_rect(rl.Rectangle(0, 0, gui_app.width, gui_app.height))
 
     # FrogPilot variables
+    self._stats_layout = FrogPilotStatsLayout()
+    self._stats_layout.set_rect(rl.Rectangle(0, 0, gui_app.width, gui_app.height))
+
+    self._scroller.add_widget(self._stats_layout)
+    self._scroller.scroll_panel.set_offset(-gui_app.width)
 
     self._scroller.add_widgets([
       self._home_layout,

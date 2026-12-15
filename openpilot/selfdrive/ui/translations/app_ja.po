@@ -195,7 +195,7 @@ msgstr "<br><br>ステアリング遅延のキャリブレーションは{}%完�
 msgid "ADD"
 msgstr "追加"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "全期間"
 
@@ -442,7 +442,7 @@ msgid "Download"
 msgstr "ダウンロード"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "走行回数"
 
@@ -640,7 +640,7 @@ msgstr "非公開ネットワーク"
 msgid "Highest openpilot Acceleration"
 msgstr "openpilotが出した最大加速度"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "時間"
 
@@ -700,7 +700,7 @@ msgstr "7月"
 msgid "June"
 msgstr "6月"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "km"
 
@@ -760,7 +760,7 @@ msgstr "学習データのアップロードを最大化してopenpilotの運転
 msgid "May"
 msgstr "5月"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "マイル"
 
@@ -857,7 +857,7 @@ msgstr "ペアリング"
 msgid "PANDA"
 msgstr "PANDA"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "過去7日間"
 

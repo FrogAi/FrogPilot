@@ -3,7 +3,6 @@ import raylib_nb as rl
 from enum import IntEnum
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.widgets.offroad_alerts import UpdateAlert
-from openpilot.selfdrive.ui.widgets.prime import PrimeWidget
 from openpilot.selfdrive.ui.widgets.setup import SetupWidget
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, TextAlignment
@@ -12,6 +11,7 @@ from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.widgets import Widget
 
 from openpilot.frogpilot.selfdrive.ui.widgets.frogpilot_offroad_alerts import FrogPilotOffroadAlert
+from openpilot.frogpilot.selfdrive.ui.widgets.frogpilot_stats_widget import FrogPilotStatsWidget
 
 HEADER_HEIGHT = 80
 HEAD_BUTTON_FONT_SIZE = 40
@@ -61,7 +61,7 @@ class HomeLayout(Widget):
     self.update_notif_rect = rl.Rectangle(0, 0, 0, HEADER_HEIGHT - 10)
     self.alert_notif_rect = rl.Rectangle(0, 0, 0, HEADER_HEIGHT - 10)
 
-    self._prime_widget = PrimeWidget()
+    self._prime_widget = self._child(FrogPilotStatsWidget())
     self._setup_widget = SetupWidget()
 
     self._setup_callbacks()
@@ -229,6 +229,7 @@ class HomeLayout(Widget):
     self._notification_image = notifications[0]["image"] if notifications else None
 
     # FrogPilot variables
+    self._prime_widget.refresh()
 
   def _get_version_text(self) -> str:
     brand = "FrogPilot"

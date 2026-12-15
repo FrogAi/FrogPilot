@@ -194,7 +194,7 @@ msgstr "<br><br>Calibrarea întârzierii direcției este completă în proporți
 msgid "ADD"
 msgstr "ADAUGĂ"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "TOTAL"
 
@@ -441,7 +441,7 @@ msgid "Download"
 msgstr "Descarcă"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "Călătorii"
 
@@ -639,7 +639,7 @@ msgstr "Rețea ascunsă"
 msgid "Highest openpilot Acceleration"
 msgstr "Cea mai mare accelerație cu openpilot"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "Ore"
 
@@ -699,7 +699,7 @@ msgstr "iulie"
 msgid "June"
 msgstr "iunie"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "km"
 
@@ -759,7 +759,7 @@ msgstr "Maximizează încărcarea datelor de antrenament pentru a îmbunătăți
 msgid "May"
 msgstr "mai"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "Mile"
 
@@ -856,7 +856,7 @@ msgstr "ASOCIAZĂ"
 msgid "PANDA"
 msgstr "PANDA"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "ULTIMELE 7 ZILE"
 

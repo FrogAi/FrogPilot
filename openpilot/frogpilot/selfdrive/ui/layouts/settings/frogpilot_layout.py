@@ -6,7 +6,7 @@ from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.widgets import DialogResult, Widget
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog, alert_dialog
-from openpilot.system.ui.widgets.list_view import ToggleAction
+from openpilot.system.ui.widgets.list_view import ITEM_TEXT_VALUE_COLOR, TextAction, ToggleAction
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
 from openpilot.frogpilot.common import frogpilot_paths, frogpilot_variables
@@ -89,11 +89,14 @@ class FrogPilotLayout(Widget):
 
     return button
 
-  def _new_row(self, row):
+  def _new_row(self, row, stats):
     if "heading" in row:
       return FrogPilotListHeading(tr(row["heading"]))
 
-    description = tr(row["description"])
+    if callable(row["description"]):
+      description = row["description"](stats)
+    else:
+      description = tr(row["description"])
 
     if "buttons" in row:
       buttons = []
@@ -104,6 +107,8 @@ class FrogPilotLayout(Widget):
           buttons.append(self._new_action_button(button))
 
       action_item = FrogPilotMultipleAction(buttons)
+    elif "value" in row:
+      action_item = TextAction(row["value"](ui_state.is_metric, stats), ITEM_TEXT_VALUE_COLOR)
     elif "key" not in row:
       action_item = self._new_page_button(row["rows"], tr("MANAGE"))
     elif row["kind"] == "number":
@@ -191,8 +196,10 @@ class FrogPilotLayout(Widget):
 
     self._pages_below.append((self._scroller, self._unseen_items))
 
+    stats = self._params.get("FrogPilotStats", return_default=True)
+
     self._unseen_items = {}
-    self._scroller = new_scroller([self._new_row(row) for row in rows])
+    self._scroller = new_scroller([self._new_row(row, stats) for row in rows])
 
   def _render(self, rect):
     if self._unseen_items:

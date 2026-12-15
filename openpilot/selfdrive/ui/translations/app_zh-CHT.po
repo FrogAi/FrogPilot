@@ -194,7 +194,7 @@ msgstr "<br><br>轉向延遲校正已完成 {}%。"
 msgid "ADD"
 msgstr "新增"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "ALL TIME"
 msgstr "累計"
 
@@ -441,7 +441,7 @@ msgid "Download"
 msgstr "下載"
 
 #: openpilot/frogpilot/common/frogpilot_stats.py
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Drives"
 msgstr "行程次數"
 
@@ -639,7 +639,7 @@ msgstr "隱藏網路"
 msgid "Highest openpilot Acceleration"
 msgstr "openpilot 最大加速度"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Hours"
 msgstr "小時"
 
@@ -699,7 +699,7 @@ msgstr "7月"
 msgid "June"
 msgstr "6月"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "KM"
 msgstr "公里"
 
@@ -759,7 +759,7 @@ msgstr "最大化上傳訓練資料，以改進 openpilot 的駕駛模型。"
 msgid "May"
 msgstr "5月"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "Miles"
 msgstr "英里"
 
@@ -856,7 +856,7 @@ msgstr "配對"
 msgid "PANDA"
 msgstr "PANDA"
 
-#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_stats_widget.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
 msgid "PAST WEEK"
 msgstr "過去 7 天"
 
