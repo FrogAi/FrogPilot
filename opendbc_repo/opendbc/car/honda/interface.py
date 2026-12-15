@@ -102,11 +102,16 @@ class CarInterface(CarInterfaceBase):
       ret.longitudinalTuning.kiBP = [0., 5., 35.]
       ret.longitudinalTuning.kiV = [1.2, 0.8, 0.5]
 
-    # Disable control if EPS mod detected
+    # Disable control if EPS mod detected, unless FrogPilot steers the car with it
     for fw in car_fw:
       if fw.ecu == "eps" and b"," in fw.fwVersion:
         # FrogPilot variables
-        ret.dashcamOnly = True
+        # Releases only record on the others, since no drive shows FrogPilot steering one with a modified EPS
+        if candidate in (CAR.HONDA_ACCORD, CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CRV_5G, CAR.HONDA_INSIGHT) or \
+           (candidate in MODIFIED_CARS and not is_release):
+          ret.flags |= HondaFlags.MODIFIED_EPS.value
+        else:
+          ret.dashcamOnly = True
 
     if candidate == CAR.HONDA_CIVIC:
       ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[1.1], [0.33]]
@@ -237,7 +242,8 @@ class CarInterface(CarInterfaceBase):
     ret.radarDelay = 0.1
 
     # FrogPilot variables
-    if 0x201 in fingerprint[CAN.pt] and candidate in MODIFIED_CARS and ret.flags & HondaFlags.NIDEC:
+    if 0x201 in fingerprint[CAN.pt] and candidate in MODIFIED_CARS and candidate not in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN) and \
+       ret.flags & HondaFlags.NIDEC:
       ret.autoResumeSng = True
       ret.pcmCruise = False
 
@@ -258,6 +264,18 @@ class CarInterface(CarInterfaceBase):
     # Releases leave it off, since no drive shows FrogPilot braking firmly on one of these
     if candidate in (CAR.HONDA_CIVIC, CAR.HONDA_CRV, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE) and not is_release:
       ret.flags |= HondaFlags.NIDEC_BRAKE_TUNE.value
+
+    if ret.flags & HondaFlags.MODIFIED_EPS:
+      # Measured on real drives
+      if candidate == CAR.HONDA_ACCORD:
+        ret.lateralTuning.pid.kiBP, ret.lateralTuning.pid.kiV = [[0.], [0.09]]
+        ret.lateralTuning.pid.kpBP, ret.lateralTuning.pid.kpV = [[0.], [0.3]]
+      elif candidate == CAR.HONDA_CIVIC:
+        ret.lateralTuning.pid.kiV, ret.lateralTuning.pid.kpV = [[0.1], [0.3]]
+      elif candidate == CAR.HONDA_CRV_5G:
+        ret.lateralTuning.pid.kiV, ret.lateralTuning.pid.kpV = [[0.07], [0.21]]
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
 
     return ret
 

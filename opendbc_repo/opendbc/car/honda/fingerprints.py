@@ -1403,6 +1403,7 @@ FW_VERSIONS = {
 }
 
 # FrogPilot variables
+FW_VERSIONS[CAR.HONDA_ACCORD][(Ecu.eps, 0x18da30f1, None)] += [b"39990,TVA-A160\x00\x00", b"39990-TVA,A150\x00\x00"]
 FW_VERSIONS[CAR.HONDA_CITY_7G_MMR] = {
   (Ecu.eps, 0x18da30f1, None): [
     b"39990-T14-B510\x00\x00",
@@ -1423,6 +1424,10 @@ FW_VERSIONS[CAR.HONDA_CITY_7G_MMR] = {
     b"57114-T14-M510\x00\x00",
   ],
 }
+FW_VERSIONS[CAR.HONDA_CIVIC][(Ecu.eps, 0x18da30f1, None)] += [b"39990-TBA,A030\x00\x00", b"39990-TEG,A010\x00\x00"]
+FW_VERSIONS[CAR.HONDA_CIVIC_BOSCH][(Ecu.eps, 0x18da30f1, None)] += [b"39990-TBA,C020\x00\x00", b"39990-TBA,C120\x00\x00", b"39990-TEA,T820\x00\x00",
+                                                                    b"39990-TEZ,T020\x00\x00", b"39990-TGG,A020\x00\x00", b"39990-TGG,A120\x00\x00",
+                                                                    b"39990-TGG,J510\x00\x00", b"39990-TGL,E130\x00\x00", b"39990-TGN,E120\x00\x00"]
 FW_VERSIONS[CAR.HONDA_CLARITY] = {
   (Ecu.eps, 0x18da30f1, None): [
     b"39990-TRW-A020\x00\x00",
@@ -1442,3 +1447,5 @@ FW_VERSIONS[CAR.HONDA_CLARITY] = {
     b"57114-TRW-A020\x00\x00",
   ],
 }
+FW_VERSIONS[CAR.HONDA_CRV_5G][(Ecu.eps, 0x18da30f1, None)] += [b"39990-TLA,A040\x00\x00"]
+FW_VERSIONS[CAR.HONDA_INSIGHT][(Ecu.eps, 0x18da30f1, None)] += [b"39990-TXM,A040\x00\x00"]

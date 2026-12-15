@@ -176,6 +176,8 @@ class CarController(CarControllerBase):
     apply_torque = int(np.clip(-limited_torque, -1.0, 1.0) * self.params.STEER_MAX)
 
     # FrogPilot variables
+    if len(self.params.STEER_LOOKUP_BP):
+      apply_torque = round(np.interp(-limited_torque, self.params.STEER_LOOKUP_BP, self.params.STEER_LOOKUP_V))
 
     # Send CAN commands
     can_sends = []
@@ -281,7 +283,7 @@ class CarController(CarControllerBase):
         # TODO: combining with create_acc_hud block above will change message order and will need replay logs regenerated
         if self.CP.flags & HondaFlags.BOSCH and not (self.CP.flags & HondaFlags.BOSCH_RADARLESS):
           can_sends.append(hondacan.create_radar_hud(self.packer, self.CAN.pt))
-        if self.CP.carFingerprint == CAR.HONDA_CIVIC_BOSCH:
+        if self.CP.carFingerprint in (CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_MODIFIED):
           can_sends.append(hondacan.create_legacy_brake_command(self.packer, self.CAN.pt))
         if not (self.CP.flags & (HondaFlags.BOSCH | HondaFlags.HAS_PEDAL)):
           self.speed = pcm_speed

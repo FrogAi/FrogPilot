@@ -79,7 +79,7 @@ class CarState(CarStateBase):
 
     # used for car hud message
     # TODO: find CAR_SPEED for HONDA_ODYSSEY_TWN or use ACC_HUD w/ detection
-    self.is_metric = self.CP.carFingerprint in (CAR.HONDA_ODYSSEY_TWN,) or not cp.vl["CAR_SPEED"]["IMPERIAL_UNIT"]
+    self.is_metric = self.CP.carFingerprint in (CAR.HONDA_ODYSSEY_TWN, CAR.HONDA_ODYSSEY_TWN_MODIFIED) or not cp.vl["CAR_SPEED"]["IMPERIAL_UNIT"]
     self.v_cruise_factor = CV.MPH_TO_MS if self.dynamic_v_cruise_units and not self.is_metric else CV.KPH_TO_MS
     if self.CP.carFingerprint in (CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_MODIFIED, CAR.HONDA_CLARITY, CAR.HONDA_CRV, CAR.HONDA_CRV_MODIFIED) and not self.is_metric:
       # these count a mile as 1.6 km
@@ -90,7 +90,7 @@ class CarState(CarStateBase):
     # blend in transmission speed at low speed, since it has more low speed accuracy
     # STANDSTILL->WHEELS_MOVING bit can be noisy around zero, so use XMISSION_SPEED
     v_wheel = sum([cp.vl["WHEEL_SPEEDS"][f"WHEEL_SPEED_{s}"] for s in ("FL", "FR", "RL", "RR")]) / 4.0 * CV.KPH_TO_MS * self.CP.wheelSpeedFactor
-    if self.CP.carFingerprint in (CAR.ACURA_INTEGRA,):
+    if self.CP.carFingerprint in (CAR.ACURA_INTEGRA, CAR.ACURA_INTEGRA_MODIFIED):
       # doesn't send ENGINE_DATA
       self.wheels_moving.extend(cp.vl_all["STANDSTILL"]["WHEELS_MOVING"])
       ret.vEgoRaw = v_wheel
@@ -127,7 +127,7 @@ class CarState(CarStateBase):
       # FIXME: the stock camera stops steering on NO_TORQUE_ALERT_1
       ret.steerFaultTemporary = steer_status not in ("NORMAL", "LOW_SPEED_LOCKOUT", "NO_TORQUE_ALERT_2")
 
-    if (self.CP.carFingerprint == CAR.ACURA_MDX_4G) and (steer_status == "TJA_LOW_SPEED_LOCKOUT"):
+    if self.CP.carFingerprint in (CAR.ACURA_MDX_4G, CAR.ACURA_MDX_4G_MODIFIED) and (steer_status == "TJA_LOW_SPEED_LOCKOUT"):
       ret.steerFaultPermanent = False
       ret.steerFaultTemporary = False
 
@@ -144,7 +144,7 @@ class CarState(CarStateBase):
       ret.accFaulted = bool(cp.vl["CRUISE_FAULT_STATUS"]["CRUISE_FAULT"])
     else:
       if self.CP.openpilotLongitudinalControl:
-        if (self.CP.carFingerprint == CAR.ACURA_MDX_4G) and (self.CP.flags & HondaFlags.BOSCH_ALT_BRAKE):
+        if self.CP.carFingerprint in (CAR.ACURA_MDX_4G, CAR.ACURA_MDX_4G_MODIFIED) and (self.CP.flags & HondaFlags.BOSCH_ALT_BRAKE):
           ret.accFaulted = bool(cp.vl["BRAKE_MODULE"]["CRUISE_FAULT"])
         else:
           ret.accFaulted = bool(cp.vl[self.brake_error_msg]["BRAKE_ERROR_1"] or cp.vl[self.brake_error_msg]["BRAKE_ERROR_2"])
@@ -159,7 +159,7 @@ class CarState(CarStateBase):
 
     ret.espDisabled = cp.vl["VSA_STATUS"]["ESP_DISABLED"] != 0
 
-    if self.CP.carFingerprint not in (CAR.HONDA_ODYSSEY_TWN,):
+    if self.CP.carFingerprint not in (CAR.HONDA_ODYSSEY_TWN, CAR.HONDA_ODYSSEY_TWN_MODIFIED):
       self.dash_speed_seen = self.dash_speed_seen or cp.vl["CAR_SPEED"]["ROUGH_CAR_SPEED_2"] > 1e-3
       if self.dash_speed_seen:
         conversion = CV.KPH_TO_MS if self.is_metric else CV.MPH_TO_MS
@@ -171,7 +171,7 @@ class CarState(CarStateBase):
     ret.leftBlinker, ret.rightBlinker = self.update_blinker_from_stalk(
       250, cp.vl["SCM_FEEDBACK"]["LEFT_BLINKER"], cp.vl["SCM_FEEDBACK"]["RIGHT_BLINKER"])
     ret.brakeHoldActive = cp.vl[self.brakehold_msg]["BRAKE_HOLD_ACTIVE"] == 1
-    if self.CP.carFingerprint in (CAR.HONDA_ODYSSEY_RC5,):
+    if self.CP.carFingerprint in (CAR.HONDA_ODYSSEY_RC5, CAR.HONDA_ODYSSEY_RC5_MODIFIED):
       ret.parkingBrake = cp.vl["EPB_STATUS"]["EPB_STATE"] != 0
     else:
       ret.parkingBrake = bool(cp.vl[self.car_state_scm_msg]["PARKING_BRAKE_ON"])
@@ -273,7 +273,7 @@ class CarState(CarStateBase):
 
   def get_can_parsers(self, CP):
     pt_messages = []
-    if CP.carFingerprint in (CAR.ACURA_INTEGRA,):
+    if CP.carFingerprint in (CAR.ACURA_INTEGRA, CAR.ACURA_INTEGRA_MODIFIED):
       # TODO: this can be removed once we add dynamic support to vl_all
       pt_messages.append(("STANDSTILL", 50))
 
