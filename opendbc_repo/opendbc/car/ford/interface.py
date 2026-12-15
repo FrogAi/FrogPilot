@@ -88,7 +88,7 @@ class CarInterface(CarInterfaceBase):
             ret.dashcamOnly = True
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.FORD_F_150_MK14_5, CAR.LINCOLN_NAVIGATOR_MK4) and is_release:
+    if candidate in (CAR.FORD_F_150_MK14_5, CAR.FORD_FUSION_MK2, CAR.LINCOLN_NAVIGATOR_MK4) and is_release:
       ret.dashcamOnly = True
 
     # Auto Transmission: 0x732 ECU or Gear_Shift_by_Wire_FD1

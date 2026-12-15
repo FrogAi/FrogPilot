@@ -54,6 +54,7 @@ class FordFlags(IntFlag):
   TRON = 8  # SecOC, messages grow to 16 bytes to fit a signature
 
   # FrogPilot variables
+  RETROFIT = 4  # a later Ford's steering module, camera, and radar
 
 
 class RADAR:
@@ -194,6 +195,11 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  FORD_FUSION_MK2 = FordPlatformConfig(
+    [FordCarDocs("Ford Fusion 2013-19", "Retrofitted Lane Centering")],
+    CarSpecs(wheelbase=2.85, steerRatio=14.8),  # from Ford's specifications
+    flags=FordFlags.RETROFIT,
+  )
 
 
 # FW response contains a combined software and part number
