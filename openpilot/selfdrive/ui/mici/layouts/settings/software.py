@@ -200,7 +200,7 @@ class BranchSelectPage(NavScroller):
     params = ui_state.params
     current_git_branch = params.get("GitBranch") or ""
     branches_str = params.get("UpdaterAvailableBranches") or ""
-    branches = [b for b in branches_str.split(",") if b]
+    branches = frogpilot_utilities.remove_hidden_branches([b for b in branches_str.split(",") if b], params)
 
     for b in [current_git_branch, "devel-staging", "devel", "nightly", "nightly-dev", "master"]:
       if b in branches:
@@ -224,7 +224,6 @@ class TargetBranchButton(BigButton):
                      description="Select the software branch to download on the next update check.")
     self._check_update_btn = check_update_btn
     self.set_click_callback(self._on_click)
-    self.set_visible(not ui_state.params.get_bool("IsTestedBranch"))
     self.set_enabled(lambda: ui_state.is_offroad())
 
   def _update_state(self):
