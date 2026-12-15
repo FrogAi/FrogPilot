@@ -5,6 +5,8 @@ from openpilot.common.hardware import PC
 from openpilot.common.hardware.hw import Paths
 
 BOOT_LOGO_PATH = "/usr/comma/bg.png"
+BORDERS_PATH = os.path.join(BASEDIR, "openpilot/frogpilot/system/assets/borders.json")
+CITIES_PATH = os.path.join(BASEDIR, "openpilot/frogpilot/system/assets/cities.json")  # changed from GeoNames (https://www.geonames.org), CC BY 4.0
 FROGPILOT_BOOT_LOGO_PATH = os.path.join(BASEDIR, "openpilot/frogpilot/selfdrive/assets/images/bg.png")
 SSL_CERTS_DIR = "/etc/ssl/certs"
 STOCK_BOOT_LOGO_PATH = os.path.join(BASEDIR, "openpilot/frogpilot/selfdrive/assets/images/stock_bg.png")

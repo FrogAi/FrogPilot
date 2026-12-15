@@ -11,6 +11,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.common.time_helpers import system_time_valid
 
 from openpilot.frogpilot.common import frogpilot_api
+from openpilot.frogpilot.system.frogpilot_check_in import FrogPilotCheckIn
 
 
 class FrogPilotD:
@@ -18,6 +19,8 @@ class FrogPilotD:
     self.params = Params()
 
     self.frogpilot_api = frogpilot_api.FrogPilotAPI(self.params)
+
+    self.check_in = FrogPilotCheckIn(self.frogpilot_api, self.params)
 
     self.sm = messaging.SubMaster(["deviceState"])
 
@@ -33,6 +36,8 @@ class FrogPilotD:
 
       try:
         if self.frogpilot_api.register():
+          self.check_in.due = True
+
           return
       except (requests.ConnectionError, requests.exceptions.ChunkedEncodingError, requests.Timeout):
         pass
@@ -60,6 +65,8 @@ class FrogPilotD:
 
   def step(self):
     self.sm.update(0)
+
+    self.check_in.step(self.sm["deviceState"])
 
 
 def main():
