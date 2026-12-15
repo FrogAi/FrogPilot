@@ -131,7 +131,7 @@ SETTINGS: dict[str, dict] = {
     "tuning_level": TUNING_LEVELS["MINIMAL"],
   },
   "ToyotaDSUBypass": {
-    "cars": lambda CP: CP.carFingerprint in DSU_HARNESS_CAR,
+    "cars": lambda CP: CP.carFingerprint in DSU_HARNESS_CAR and not CP.flags & ToyotaFlags.SMART_DSU,
     "parent": None,
     "stock_value": False,
     "tuning_level": TUNING_LEVELS["ADVANCED"],

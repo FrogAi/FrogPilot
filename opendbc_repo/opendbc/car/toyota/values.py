@@ -109,6 +109,7 @@ class ToyotaFlags(IntFlag):
   HAS_PEDAL = 8192
   NEEDS_FULL_RANGE = 16384
   RADAR_FILTER = 32768
+  SMART_DSU = 65536
 
 
 def dbc_dict(pt, radar):
@@ -656,6 +657,9 @@ DBC = CAR.create_dbc_map()
 # On recorded drives, these cars' DSUs let cruise control work at low speeds, which a DSU re-route harness needs
 DSU_HARNESS_CAR = {CAR.LEXUS_NX, CAR.LEXUS_NX_MODIFIED, CAR.LEXUS_RX, CAR.LEXUS_RX_MODIFIED, CAR.TOYOTA_AVALON_2019, CAR.TOYOTA_AVALON_2019_MODIFIED,
                    CAR.TOYOTA_PRIUS, CAR.TOYOTA_PRIUS_MODIFIED}
+
+# These cars report a hold at a stop, yet let go once openpilot asks for gas. Recorded drives show it, and the Prius v comes from comma's older code
+FALSE_STANDSTILL_CAR = {CAR.TOYOTA_HIGHLANDER_MODIFIED, CAR.TOYOTA_PRIUS_V_MODIFIED, CAR.TOYOTA_RAV4H_MODIFIED, CAR.TOYOTA_SIENNA_MODIFIED}
 
 # comma's names mean stock hardware, so a car with an add-on like a comma pedal goes by another name
 MODIFIED_CARS = {CAR(modified.removesuffix("_MODIFIED")): modified for modified in CAR if modified.endswith("_MODIFIED")}

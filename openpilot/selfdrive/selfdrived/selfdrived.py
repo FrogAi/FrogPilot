@@ -8,6 +8,7 @@ import openpilot.cereal.messaging as messaging
 from openpilot.cereal import log
 from opendbc.car.gm.values import CC_ONLY_CAR, GMFlags
 from opendbc.car.structs import car
+from opendbc.car.toyota.values import ToyotaFlags
 from openpilot.cereal.visionipc import VisionStreamType
 from msgq.visionipc import VisionIpcClient
 
@@ -179,6 +180,8 @@ class SelfdriveD:
     if HARDWARE.get_device_type() == 'tici' and nvme_expected:
       self.ignored_processes = {'loggerd', }
 
+    self.checks_smart_dsu = self.CP.brand == "toyota" and self.CP.flags & ToyotaFlags.SMART_DSU and self.CP.openpilotLongitudinalControl and not self.CP.passive
+
     self.holds_one_speed = frogpilot_utilities.holds_one_speed(self.CP)
 
     self.frogpilot_car_events = FrogPilotCarEvents(self.CP)
@@ -200,6 +203,11 @@ class SelfdriveD:
 
     # FrogPilot variables
     self.frogpilot_events.clear()
+
+    if self.checks_smart_dsu and self.sm["frogpilotCarState"].smartDSUOutdated:
+      self.checks_smart_dsu = False
+
+      set_offroad_alert("Offroad_SmartDSUOutdated", True)
 
     if self.holds_one_speed:
       if CS.cruiseState.enabled and self.CP.dashcamOnly and not self.CS_prev.cruiseState.enabled:

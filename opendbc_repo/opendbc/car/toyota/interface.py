@@ -136,6 +136,20 @@ class CarInterface(CarInterfaceBase):
       if candidate == CAR.TOYOTA_CAMRY and is_release:
         ret.flags |= ToyotaFlags.NEEDS_FULL_RANGE.value
 
+    # Some Camrys' brakes may not answer at low speeds, and a SmartDSU hides which ones
+    # On real drives, the cars with UNSUPPORTED_DSU follow 0x283, which a SmartDSU doesn't hold back
+    if 0x2FF in fingerprint[0] and candidate in MODIFIED_CARS and not (candidate == CAR.TOYOTA_CAMRY and is_release) and \
+       not ret.flags & ToyotaFlags.UNSUPPORTED_DSU:
+      stop_and_go = True
+
+      ret.alphaLongitudinalAvailable = bool(ret.flags & ToyotaFlags.NO_DSU)
+      ret.openpilotLongitudinalControl = not ret.flags & ToyotaFlags.NO_DSU or alpha_long
+
+      ret.flags &= ~(ToyotaFlags.DISABLE_RADAR | ToyotaFlags.DSU_HARNESS).value
+      ret.flags |= ToyotaFlags.SMART_DSU.value
+
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+
     ret.autoResumeSng = ret.openpilotLongitudinalControl
 
     if not ret.openpilotLongitudinalControl:
