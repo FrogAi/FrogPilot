@@ -20,7 +20,7 @@ from openpilot.common.swaglog import cloudlog, add_file_handler
 from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware.hw import Paths
 
-from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths
+from openpilot.frogpilot.common import frogpilot_crash_reports, frogpilot_paths, frogpilot_variables
 from openpilot.frogpilot.system.manager import frogpilot_helpers
 
 
@@ -63,6 +63,9 @@ def manager_init() -> None:
     print(f"WARNING: failed to make {Paths.shm_path()}")
 
   # FrogPilot variables
+  # the owner may have said no to sharing on another branch or before a reinstall, so FrogPilot-Testing shows its sharing page again
+  if params.get("GitBranch") != build_metadata.channel and not params.get_bool("ShareFrogPilotData"):
+    params.put("SeenDescriptions", [name for name in params.get("SeenDescriptions") if name != frogpilot_variables.SHARE_DATA_NOTICE_NAME], block=True)
 
   # set params
   serial = HARDWARE.get_serial()

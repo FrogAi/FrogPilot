@@ -7,7 +7,7 @@ from openpilot.common.params import Params
 from openpilot.common.hardware import PC, COMMA_HARDWARE
 from openpilot.system.manager.process import PythonProcess, NativeProcess, DaemonProcess
 
-from openpilot.frogpilot.common import frogpilot_utilities
+from openpilot.frogpilot.common import frogpilot_utilities, frogpilot_variables
 
 WEBCAM = os.getenv("USE_WEBCAM") is not None
 
@@ -131,7 +131,7 @@ procs = [
 
 # FrogPilot variables
 def share_data(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return not started and params.get_bool("ShareFrogPilotData")
+  return not started and frogpilot_variables.get_share_data(params)
 
 procs += [
   PythonProcess("frogpilot_uploader", "openpilot.frogpilot.system.loggerd.frogpilot_uploader", share_data),

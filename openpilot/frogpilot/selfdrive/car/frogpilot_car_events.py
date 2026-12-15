@@ -1,6 +1,7 @@
 from opendbc.car import structs
 from openpilot.cereal import custom
 
+from openpilot.frogpilot.common import frogpilot_variables
 from openpilot.frogpilot.selfdrive.selfdrived.frogpilot_events import FrogPilotEvents
 
 EventName = custom.FrogPilotOnroadEvent.OnroadEvent.EventName

@@ -1,3 +1,4 @@
+import json
 import requests
 import threading
 import time
@@ -10,12 +11,13 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.time_helpers import system_time_valid
 
-from openpilot.frogpilot.common import frogpilot_api, frogpilot_stats
+from openpilot.frogpilot.common import frogpilot_api, frogpilot_stats, frogpilot_variables
 from openpilot.frogpilot.system.frogpilot_check_in import FrogPilotCheckIn
 
 
 class FrogPilotD:
   def __init__(self):
+    self.awaiting_car_params = False
     self.started = False
 
     self.drive = None
@@ -30,6 +32,8 @@ class FrogPilotD:
     self.sm = messaging.SubMaster(["carParams", "deviceState", "frogpilotUIRequest"])
 
     self.rk = Ratekeeper(10)
+
+    self.update_toggles()
 
   def register(self):
     retry_delay = frogpilot_api.RETRY_DELAY
@@ -71,7 +75,25 @@ class FrogPilotD:
   def step(self):
     self.sm.update(0)
 
+    started_prev = self.started
     self.started = self.sm["deviceState"].started
+
+    if self.started != started_prev:
+      self.awaiting_car_params = self.started
+
+    car_params_arrived = self.awaiting_car_params and self.sm.updated["carParams"]
+
+    if car_params_arrived:
+      self.awaiting_car_params = False
+
+    toggles_outdated = car_params_arrived or self.sm.updated["frogpilotUIRequest"] or self.started != started_prev
+
+    if toggles_outdated:
+      share_data_prev = self.toggles["share_frogpilot_data"]
+
+      self.update_toggles()
+
+      self.check_in.due |= self.toggles["share_frogpilot_data"] != share_data_prev
 
     if self.drive is None and self.started and self.check_in.stats_lock.acquire(blocking=False):
       self.drive = frogpilot_stats.FrogPilotDrive(self.params)
@@ -88,6 +110,18 @@ class FrogPilotD:
       self.drive.update()
 
     self.check_in.step(self.sm["deviceState"])
+
+    # frogpilotToggles - sent every second or on change
+    if self.sm.frame % 10 == 0 or toggles_outdated:
+      msg = messaging.new_message("frogpilotToggles", valid=True)
+      msg.frogpilotToggles.toggles = self.toggles_json
+
+      self.pm.send("frogpilotToggles", msg)
+
+  def update_toggles(self):
+    self.toggles = frogpilot_variables.compute_toggles(self.params)
+
+    self.toggles_json = json.dumps(self.toggles)
 
 
 def main():

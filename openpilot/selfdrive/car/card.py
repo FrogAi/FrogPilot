@@ -23,7 +23,7 @@ from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
 from openpilot.selfdrive.pandad import can_capnp_to_list, can_list_to_can_capnp
 from openpilot.selfdrive.car.cruise import VCruiseHelper
 
-from openpilot.frogpilot.common import frogpilot_utilities
+from openpilot.frogpilot.common import frogpilot_toggles_reader, frogpilot_utilities, frogpilot_variables
 
 REPLAY = "REPLAY" in os.environ
 
@@ -188,6 +188,8 @@ class Car:
     self.newer_eps = self.CP.brand == "chrysler" and self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS
 
     # FrogPilot variables
+    self.frogpilot_toggles_reader = frogpilot_toggles_reader.FrogPilotTogglesReader(self.sm)
+
     self.fppm = messaging.PubMaster(["frogpilotCarState"])
 
   def state_update(self) -> tuple[car.CarState, structs.RadarDataT | None]:
@@ -223,6 +225,7 @@ class Car:
     CS.vCruiseCluster = float(self.v_cruise_helper.v_cruise_cluster_kph)
 
     # FrogPilot variables
+    self.frogpilot_toggles = self.frogpilot_toggles_reader.update()
 
     return CS, RD
 
@@ -291,7 +294,7 @@ class Car:
     if self.sm.all_alive(['carControl']):
       # send car controls over can
       now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
-      self.last_actuators_output, can_sends = self.CI.apply(CC, now_nanos)
+      self.last_actuators_output, can_sends = self.CI.apply(CC, now_nanos, self.frogpilot_toggles)
       self.pm.send('sendcan', can_list_to_can_capnp(can_sends, msgtype='sendcan', valid=CS.canValid))
 
       self.CC_prev = CC

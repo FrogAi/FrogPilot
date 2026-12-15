@@ -18,6 +18,8 @@ from openpilot.common.hardware.usb import cable_connected, get_usb_state, is_che
 from openpilot.selfdrive.modeld.helpers import chestnut_compiled
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
 
+from openpilot.frogpilot.common import frogpilot_toggles_reader, frogpilot_variables
+
 BACKLIGHT_OFFROAD = 65 if HARDWARE.get_device_type() == "mici" else 50
 BACKLIGHT_MIN = 30 if HARDWARE.get_device_type() == "mici" else 10  # the lowest backlight the display shows properly
 # auto brightness goes below the backlight's floor by dimming the UI, down to 40% black
@@ -133,6 +135,10 @@ class UIState:
     self._on_body_changed_callbacks: list[Callable[[], None]] = []
 
     # FrogPilot variables
+    self.frogpilot_toggles = None
+
+    self.frogpilot_toggles_reader = frogpilot_toggles_reader.FrogPilotTogglesReader(self.sm)
+
     self.fppm = messaging.PubMaster(["frogpilotUIRequest"])
 
   def add_offroad_transition_callback(self, callback: Callable[[], None]):
@@ -181,6 +187,7 @@ class UIState:
     device.update()
 
     # FrogPilot variables
+    self.frogpilot_toggles = self.frogpilot_toggles_reader.update()
 
   def _params_refresh_worker(self):
     drop_realtime()
@@ -317,6 +324,12 @@ class UIState:
     return self.CP is not None and self.CP.alphaLongitudinalAvailable and self.CP.carFingerprint in CC_ONLY_CAR
 
   # FrogPilot variables
+  @property
+  def at_developer_level(self) -> bool:
+    return self.frogpilot_toggles is not None and self.frogpilot_toggles.tuning_level == frogpilot_variables.TUNING_LEVELS["DEVELOPER"]
+
+  def request_toggles_update(self) -> None:
+    self.fppm.send("frogpilotUIRequest", messaging.new_message("frogpilotUIRequest", valid=True))
 
 
 class Device:

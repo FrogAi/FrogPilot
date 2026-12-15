@@ -62,7 +62,7 @@ class CarController(CarControllerBase):
 
     # FrogPilot variables
 
-  def update(self, CC, CS, now_nanos):
+  def update(self, CC, CS, now_nanos, frogpilot_toggles):
     actuators = CC.actuators
     hud_control = CC.hudControl
     hud_alert = hud_control.visualAlert

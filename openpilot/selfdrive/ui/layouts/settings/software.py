@@ -11,7 +11,7 @@ from openpilot.system.ui.widgets.list_view import button_item, text_item, toggle
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
-from openpilot.frogpilot.common import frogpilot_utilities
+from openpilot.frogpilot.common import frogpilot_utilities, frogpilot_variables
 from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_menu
 
 # TODO: remove this. updater fails to respond on startup if time is not correct
@@ -77,7 +77,8 @@ class SoftwareLayout(Widget):
 
     self._frogpilot_device_id_item = text_item(lambda: tr(frogpilot_menu.DEVICE_ID_TITLE), "", lambda: tr(frogpilot_menu.DEVICE_ID_DESCRIPTION))
     self._share_data_toggle = toggle_item(lambda: tr(frogpilot_menu.SHARE_DATA_TITLE),
-                                          callback=lambda state: ui_state.params.put_bool("ShareFrogPilotData", state, block=True))
+                                          callback=lambda state: ui_state.params.put_bool("ShareFrogPilotData", state, block=True),
+                                          enabled=not frogpilot_variables.is_sharing_always_on(ui_state.params))
 
     self._scroller = Scroller([
       self._onroad_label,
@@ -105,7 +106,7 @@ class SoftwareLayout(Widget):
     self._frogpilot_device_id_item.action_item.set_text(device_id_text)
     self._frogpilot_device_id_item.set_visible(bool(device_id_text))
 
-    self._share_data_toggle.action_item.set_state(ui_state.params.get_bool("ShareFrogPilotData"))
+    self._share_data_toggle.action_item.set_state(ui_state.params.get_bool("ShareFrogPilotData") or frogpilot_variables.is_sharing_always_on(ui_state.params))
     self._share_data_toggle.set_description("<br><br>".join(tr(text) for text in frogpilot_menu.get_share_data_texts(ui_state.params)))
 
   def _render(self, rect):

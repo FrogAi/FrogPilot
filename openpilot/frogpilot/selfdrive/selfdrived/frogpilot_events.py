@@ -2,6 +2,8 @@ from openpilot.cereal import custom
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.selfdrived.events import Alert, AlertCallbackType, Events
 
+from openpilot.frogpilot.common import frogpilot_variables
+
 EventName = custom.FrogPilotOnroadEvent.OnroadEvent.EventName
 
 

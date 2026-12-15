@@ -7,6 +7,8 @@ from openpilot.selfdrive.controls.lib.ldw import LaneDepartureWarning
 from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner
 import openpilot.cereal.messaging as messaging
 
+from openpilot.frogpilot.common import frogpilot_toggles_reader
+
 
 def main():
   config_realtime_process(6, Priority.CTRL_LOW)
@@ -23,14 +25,16 @@ def main():
                            poll='modelV2', ignore_alive=['frogpilotToggles'], ignore_valid=['frogpilotToggles'])
 
   # FrogPilot variables
+  toggles_reader = frogpilot_toggles_reader.FrogPilotTogglesReader(sm)
 
   while True:
     sm.update()
 
     # FrogPilot variables
+    frogpilot_toggles = toggles_reader.update()
 
     if sm.updated['modelV2']:
-      longitudinal_planner.update(sm)
+      longitudinal_planner.update(sm, frogpilot_toggles)
       longitudinal_planner.publish(sm, pm)
 
       ldw.update(sm.frame, sm['modelV2'], sm['carState'], sm['carControl'])

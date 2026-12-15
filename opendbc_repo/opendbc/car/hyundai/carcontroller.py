@@ -141,7 +141,7 @@ class CarController(CarControllerBase):
                                                            CS.out.steeringAngleDeg, lat_active, self.params, self.VM)
     return lat_active
 
-  def update(self, CC, CS, now_nanos):
+  def update(self, CC, CS, now_nanos, frogpilot_toggles):
     actuators = CC.actuators
     hud_control = CC.hudControl
 

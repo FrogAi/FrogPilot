@@ -22,7 +22,7 @@ class CarController(CarControllerBase):
     self.status = 2
     self.VM = VehicleModel(get_safety_CP())
 
-  def update(self, CC, CS, now_nanos):
+  def update(self, CC, CS, now_nanos, frogpilot_toggles):
     can_sends = []
     actuators = CC.actuators
 

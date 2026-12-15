@@ -20,6 +20,7 @@ from openpilot.selfdrive.ui.ui_state import device, ui_state
 from openpilot.system.ui.widgets.html_render import HtmlRenderer
 from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 
+from openpilot.frogpilot.common import frogpilot_variables
 from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_menu
 from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_onboarding import FrogPilotShareDataToggle
 
@@ -248,7 +249,7 @@ class DeviceLayoutMici(NavScroller):
       item.set_checked(ui_state.params.get_bool(key))
 
     # FrogPilot variables
-    self._share_data_toggle.set_checked(ui_state.params.get_bool("ShareFrogPilotData"))
+    self._share_data_toggle.set_checked(ui_state.params.get_bool("ShareFrogPilotData") or frogpilot_variables.is_sharing_always_on(ui_state.params))
 
   def _update_state(self):
     super()._update_state()

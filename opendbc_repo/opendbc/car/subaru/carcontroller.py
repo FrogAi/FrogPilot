@@ -7,6 +7,8 @@ from opendbc.car.subaru import subarucan
 from opendbc.car.subaru.values import CAR, DBC, GLOBAL_ES_ADDR, CanBus, CarControllerParams, SubaruFlags
 from opendbc.car.vehicle_model import VehicleModel
 
+from openpilot.frogpilot.common import frogpilot_variables
+
 # FIXME: These limits aren't exact. The real limit is more than likely over a larger time period and
 # involves the total steering angle change rather than rate, but these limits work well for now
 MAX_STEER_RATE = 25  # deg/s
@@ -59,7 +61,7 @@ class CarController(CarControllerBase):
     self.apply_angle_last = apply_angle
     return [subarucan.create_steering_control_angle(self.packer, apply_angle, lat_active)]
 
-  def update(self, CC, CS, now_nanos):
+  def update(self, CC, CS, now_nanos, frogpilot_toggles):
     actuators = CC.actuators
     hud_control = CC.hudControl
     pcm_cancel_cmd = CC.cruiseControl.cancel
