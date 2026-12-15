@@ -22,6 +22,7 @@ class CarControllerParams:
   )
 
   # FrogPilot variables
+  TACO_TORQUE_HACK_LOW_SPEED = 11.  # m/s, 2 below where safety lowers its limits
 
   def __init__(self, CP):
     self.STEER_DELTA_UP = 3
@@ -75,8 +76,22 @@ class CarControllerParams:
       self.STEER_MAX = 384
 
     # FrogPilot variables
+    self.TACO_TORQUE_HACK = bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.CANFD_TACO_TORQUE_HACK)
+
+    if self.TACO_TORQUE_HACK:
+      self.STEER_DRIVER_ALLOWANCE = 350
+      self.STEER_THRESHOLD = 350
 
   # FrogPilot variables
+  def update_taco_torque_hack(self, v_ego_raw):
+    if v_ego_raw < self.TACO_TORQUE_HACK_LOW_SPEED:
+      self.STEER_DELTA_DOWN = 10
+      self.STEER_DELTA_UP = 10
+      self.STEER_MAX = 384
+    else:
+      self.STEER_DELTA_DOWN = 3
+      self.STEER_DELTA_UP = 2
+      self.STEER_MAX = 330
 
 
 class HyundaiSafetyFlags(IntFlag):
@@ -97,6 +112,7 @@ class HyundaiSafetyFlags(IntFlag):
   SEND_MDPS12 = 32768
 
   # FrogPilot variables
+  CANFD_TACO_TORQUE_HACK = 16384
 
 
 # Hyundai/Kia/Genesis SCC (Smart Cruise Control) and steering architecture:
@@ -854,6 +870,9 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  GENESIS_GV60_EV_1ST_GEN_MODIFIED = GENESIS_GV60_EV_1ST_GEN.override(car_docs=[])
+  GENESIS_GV70_1ST_GEN_MODIFIED = GENESIS_GV70_1ST_GEN.override(car_docs=[])
+  GENESIS_GV80_MODIFIED = GENESIS_GV80.override(car_docs=[])
   HYUNDAI_AZERA_DIESEL_6TH_GEN = HyundaiPlatformConfig(
     [HyundaiCarDocs("Hyundai Azera Diesel 2018", "All", car_parts=CarParts.common([CarHarness.hyundai_c]))],
     CarSpecs(wheelbase=2.845, steerRatio=15.4, tireStiffnessFactor=0.3),  # wheelbase from Hyundai, the rest measured on its two public drives
@@ -862,11 +881,25 @@ class CAR(Platforms):
   HYUNDAI_ELANTRA_GT_I30_MODIFIED = HYUNDAI_ELANTRA_GT_I30.override(car_docs=[])
   HYUNDAI_ELANTRA_MODIFIED = HYUNDAI_ELANTRA.override(car_docs=[])
   HYUNDAI_GENESIS_MODIFIED = HYUNDAI_GENESIS.override(car_docs=[])
+  HYUNDAI_IONIQ_5_MODIFIED = HYUNDAI_IONIQ_5.override(car_docs=[])
+  HYUNDAI_IONIQ_6_MODIFIED = HYUNDAI_IONIQ_6.override(car_docs=[])
   HYUNDAI_IONIQ_EV_LTD_MODIFIED = HYUNDAI_IONIQ_EV_LTD.override(car_docs=[])
   HYUNDAI_IONIQ_MODIFIED = HYUNDAI_IONIQ.override(car_docs=[])
   HYUNDAI_IONIQ_PHEV_2019_MODIFIED = HYUNDAI_IONIQ_PHEV_2019.override(car_docs=[])
+  HYUNDAI_KONA_EV_2ND_GEN_MODIFIED = HYUNDAI_KONA_EV_2ND_GEN.override(car_docs=[])
+  HYUNDAI_SANTA_CRUZ_1ST_GEN_MODIFIED = HYUNDAI_SANTA_CRUZ_1ST_GEN.override(car_docs=[])
+  HYUNDAI_STARIA_4TH_GEN_MODIFIED = HYUNDAI_STARIA_4TH_GEN.override(car_docs=[])
+  HYUNDAI_TUCSON_4TH_GEN_MODIFIED = HYUNDAI_TUCSON_4TH_GEN.override(car_docs=[])
+  KIA_CARNIVAL_4TH_GEN_MODIFIED = KIA_CARNIVAL_4TH_GEN.override(car_docs=[])
+  KIA_EV6_MODIFIED = KIA_EV6.override(car_docs=[])
+  KIA_K8_HEV_1ST_GEN_MODIFIED = KIA_K8_HEV_1ST_GEN.override(car_docs=[])
+  KIA_NIRO_EV_2ND_GEN_MODIFIED = KIA_NIRO_EV_2ND_GEN.override(car_docs=[])
+  KIA_NIRO_HEV_2ND_GEN_MODIFIED = KIA_NIRO_HEV_2ND_GEN.override(car_docs=[])
   KIA_NIRO_PHEV_MODIFIED = KIA_NIRO_PHEV.override(car_docs=[])
   KIA_OPTIMA_G4_MODIFIED = KIA_OPTIMA_G4.override(car_docs=[])
+  KIA_SORENTO_4TH_GEN_MODIFIED = KIA_SORENTO_4TH_GEN.override(car_docs=[])
+  KIA_SORENTO_HEV_4TH_GEN_MODIFIED = KIA_SORENTO_HEV_4TH_GEN.override(car_docs=[])
+  KIA_SPORTAGE_5TH_GEN_MODIFIED = KIA_SPORTAGE_5TH_GEN.override(car_docs=[])
 
 
 class Buttons:
@@ -983,9 +1016,10 @@ CCNC_CAR = {CAR.HYUNDAI_KONA_2ND_GEN, CAR.HYUNDAI_KONA_EV_2ND_GEN, CAR.HYUNDAI_K
             CAR.KIA_K5_2025, CAR.KIA_K5_HEV_2024, CAR.KIA_SORENTO_2024}
 
 # FrogPilot variables
-# comma's names mean stock hardware, so a car with a smartMDPS goes by its own
+# comma's names mean stock hardware and comma's limits, so a modified car, such as one with a smartMDPS, goes by another name
 STOCK_CARS = {car: CAR[car.removesuffix("_MODIFIED")] for car in CAR if car.endswith("_MODIFIED")}
 MODIFIED_CARS = {stock: modified for modified, stock in STOCK_CARS.items() if not stock.config.flags & HyundaiFlags.CANFD}
+TACO_TORQUE_HACK_CARS = {stock: modified for modified, stock in STOCK_CARS.items() if stock.config.flags & HyundaiFlags.CANFD}
 
 # List of ECUs expected to have platform codes, camera and radar should exist on all cars
 # TODO: use abs, it has the platform code and part number on many platforms
@@ -1069,3 +1103,4 @@ FW_QUERY_CONFIG = FwQueryConfig(
 DBC = CAR.create_dbc_map()
 
 # FrogPilot variables
+CCNC_CAR.add(CAR.HYUNDAI_KONA_EV_2ND_GEN_MODIFIED)

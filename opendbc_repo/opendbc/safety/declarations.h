@@ -398,6 +398,7 @@ typedef struct {
   bool hyundai_canfd_angle_steering;
 
   // FrogPilot variables
+  bool hyundai_canfd_taco_torque_hack;
 
   bool nissan_alt_eps;
 

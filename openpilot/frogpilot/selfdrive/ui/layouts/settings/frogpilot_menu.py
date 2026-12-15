@@ -318,6 +318,35 @@ SECTIONS: list[dict] = [
             "rows": [
               {
                 "description": tr_noop(
+                  "<b>WARNING: This lets openpilot turn the steering wheel with more force (torque), past the safety limit set by comma, the company " +
+                  "that makes openpilot.</b> comma could also ban you for this from its online services, such as comma connect, where you see your " +
+                  "past drives." +
+                  "<br><br>Without this setting, openpilot can run out of force in a tight turn, and your car moves toward the outside of the turn. " +
+                  "The extra force helps your car turn tighter. It is up to 42% more below 25 mph (40 km/h). It drops to 22% more the moment you reach " +
+                  "that speed, so speeding up in a tight turn can make your car move outward. Steering in gentle curves gets stronger too, most of all " +
+                  "at low speed." +
+                  "<br><br>If openpilot steers the wrong way, the extra force makes that stronger too. Below 25 mph (40 km/h), the force also builds " +
+                  "up as much as five times faster. The steering wheel can move suddenly, and you have less time to react. At any speed, you have to " +
+                  "push the steering wheel about 40% harder before openpilot gives way. The same goes for starting a lane change, and for answering a " +
+                  '"Touch Steering Wheel" alert. The brake pedal still turns openpilot off, the same as before.' +
+                  "<br><br>Your car can still move toward the outside of a tight turn, and then you have to steer. Below 22 mph (35 km/h), openpilot " +
+                  "does not warn you when that happens. This setting does not slow your car down for turns, and it does not turn at intersections for " +
+                  "you." +
+                  "<br><br>The name comes from a drive in 2022, where comma's own engineers gave a Kia EV6 this much force."
+                ),
+                "key": "TacoTorqueHack",
+                "kind": "toggle",
+                "needs_restart": True,
+                "title": tr_noop('"Taco Bell Run" Steering Torque Hack'),
+              },
+            ],
+            "title": tr_noop("Hyundai/Kia/Genesis Settings"),
+          },
+          {
+            "description": BRAND_SETTINGS_DESCRIPTION,
+            "rows": [
+              {
+                "description": tr_noop(
                   "<b>Let your car pull away from a stop by itself when the car ahead does.</b>" +
                   "<br><br>Your car's cruise control already stops behind other cars. After a few seconds, you have to press the resume button or " +
                   "the gas pedal to go again. With a hand-lever parking brake, cruise control turns off instead. This setting keeps it on " +

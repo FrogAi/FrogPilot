@@ -1,6 +1,20 @@
 from opendbc.car.gm.values import CC_ONLY_CAR
+from opendbc.car.hyundai.values import TACO_TORQUE_HACK_CARS, HyundaiSafetyFlags
 
 from openpilot.frogpilot.common import frogpilot_variables
+
+
+def apply_taco_torque_hack(CI, params):
+  settings = frogpilot_variables.FrogPilotSettings(params)
+  settings.CP = CI.CP
+
+  if not settings.get_value("TacoTorqueHack"):
+    return CI
+
+  CI.CP.carFingerprint = TACO_TORQUE_HACK_CARS[CI.CP.carFingerprint.removesuffix("_MODIFIED")]
+  CI.CP.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CANFD_TACO_TORQUE_HACK.value
+
+  return type(CI)(CI.CP)
 
 
 def are_uploads_paused(params):

@@ -234,6 +234,28 @@ static bool hyundai_canfd_tx_hook(const CANPacket_t *msg) {
 
       violation = hyundai_canfd_angle_cmd_checks(desired_angle, angle_active, msg->data[12], torque_violation, HYUNDAI_CANFD_ANGLE_STEERING_LIMITS);
     // FrogPilot variables
+    } else if (safety_setup.hyundai_canfd_taco_torque_hack) {
+      const float HYUNDAI_CANFD_TACO_TORQUE_HACK_LOW_SPEED = 13.0f;  // m/s, 2 above where openpilot lowers its own limits
+
+      // the average of all four wheels, like openpilot, so the two agree on the speed when one wheel spins
+      const bool low_speed = vehicle_speed_ms(safety.vehicle_speed.values[0]) < HYUNDAI_CANFD_TACO_TORQUE_HACK_LOW_SPEED;
+
+      const TorqueSteeringLimits HYUNDAI_CANFD_TACO_TORQUE_HACK_STEERING_LIMITS = {
+        .max_torque = low_speed ? 384 : 330,
+        .max_rt_delta = low_speed ? 375 : 112,
+        .max_rate_up = low_speed ? 10 : 2,
+        .max_rate_down = 3,
+        .driver_torque_allowance = 350,
+        .driver_torque_multiplier = HYUNDAI_CANFD_STEERING_LIMITS.driver_torque_multiplier,
+        .type = HYUNDAI_CANFD_STEERING_LIMITS.type,
+
+        .min_valid_request_frames = HYUNDAI_CANFD_STEERING_LIMITS.min_valid_request_frames,
+        .max_invalid_request_frames = HYUNDAI_CANFD_STEERING_LIMITS.max_invalid_request_frames,
+        .min_valid_request_rt_interval = HYUNDAI_CANFD_STEERING_LIMITS.min_valid_request_rt_interval,
+        .has_steer_req_tolerance = HYUNDAI_CANFD_STEERING_LIMITS.has_steer_req_tolerance,
+      };
+
+      violation = steer_torque_cmd_checks(desired_torque, steer_req, HYUNDAI_CANFD_TACO_TORQUE_HACK_STEERING_LIMITS);
     } else {
       violation = steer_torque_cmd_checks(desired_torque, steer_req, HYUNDAI_CANFD_STEERING_LIMITS);
     }
@@ -528,6 +550,8 @@ static safety_config hyundai_canfd_init(uint16_t param) {
   }
 
   // FrogPilot variables
+  const uint16_t HYUNDAI_PARAM_CANFD_TACO_TORQUE_HACK = 16384;
+  safety_setup.hyundai_canfd_taco_torque_hack = GET_FLAG(param, HYUNDAI_PARAM_CANFD_TACO_TORQUE_HACK);
 
   return ret;
 }
