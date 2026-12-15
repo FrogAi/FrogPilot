@@ -2,11 +2,29 @@ from collections.abc import Callable
 from openpilot.common.time_helpers import system_time_valid
 from openpilot.system.ui.widgets.scroller import NavScroller
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigToggle, BigParamControl, BigCircleParamControl, GreyBigButton
-from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigInputDialog, BigConfirmationCircleButton
+from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigInputDialog, BigConfirmationCircleButton, SettingDescriptionDialog
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callback
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.widgets.ssh_key import SshKeyFetcher
+
+# OPGM variables
+CC_LONG_ALPHA_LONGITUDINAL_CARDS = [
+  "WARNING: openpilot cannot stop this car or slow it quickly.", "You must brake for sharp curves, red lights, and stop signs.",
+  "You must also brake for traffic that is stopped, braking, or much slower than you.",
+  "Brake early. You could hit stopped traffic or run a red light with openpilot still on.",
+  "When this is on, openpilot steers and also controls your speed through cruise control.",
+  "openpilot slows gently for slower traffic, curves, red lights, and stop signs, if it sees them.",
+  "openpilot can miss any traffic, curve, light, or sign, and it may not slow for anything else.",
+  "When openpilot sees nothing to slow for, it speeds back up to the speed you set.",
+  "openpilot turns off below about 25 mph (40 km/h), steering included, even while it is slowing.",
+  "openpilot also turns off, steering included, when you brake or use the regen paddle.",
+  "When openpilot turns off, you must steer and control your speed. A chime usually plays.",
+  "To turn openpilot back on, press SET above about 25 mph (40 km/h), with cruise switched on.",
+  "When this is off, openpilot only steers, and cruise control only holds your speed.",
+  "If this car has automatic emergency braking (AEB), this setting does not change it.", "Turn this setting off before you move the device to another car.",
+  "If this stays on in another car, openpilot may control the gas and brakes and turn off AEB.",
+  "Alpha means this is an early version that is not fully tested.", "Changing this setting will restart openpilot if the car is powered on."]
 
 
 class AlphaLongConfirmPage(NavScroller):
@@ -16,6 +34,13 @@ class AlphaLongConfirmPage(NavScroller):
     accept = BigConfirmationCircleButton("enable alpha\nlongitudinal",
                                          gui_app.texture("icons_mici/setup/driver_monitoring/dm_check.png", 64, 64),
                                          lambda: self.dismiss(on_confirm))
+
+    # OPGM variables
+    if ui_state.cc_long_available:
+      self._scroller.add_widgets([GreyBigButton("enabling alpha longitudinal", "scroll to continue", gui_app.texture("icons_mici/setup/warning.png", 64, 64)),
+                                  *[GreyBigButton("", text) for text in CC_LONG_ALPHA_LONGITUDINAL_CARDS], accept])
+
+      return
 
     self._scroller.add_widgets([
       GreyBigButton("enabling alpha longitudinal", "scroll to continue",
@@ -135,6 +160,20 @@ class DeveloperLayoutMici(NavScroller):
 
     ui_state.add_offroad_transition_callback(self._update_toggles)
 
+    # OPGM variables
+    show_stock_description = self._alpha_long_toggle._long_press_callback
+
+    def show_alpha_long_description():
+      if ui_state.cc_long_available:
+        dialog = SettingDescriptionDialog(self._alpha_long_toggle.text, "")
+        dialog._scroller.add_widgets([GreyBigButton("", text) for text in CC_LONG_ALPHA_LONGITUDINAL_CARDS])
+
+        gui_app.push_widget(dialog)
+      elif show_stock_description is not None:
+        show_stock_description()
+
+    self._alpha_long_toggle.set_long_press_callback(show_alpha_long_description)
+
   def _update_state(self):
     super()._update_state()
     self._ssh_fetcher.update()
@@ -155,7 +194,7 @@ class DeveloperLayoutMici(NavScroller):
       else:
         self._alpha_long_toggle.set_visible(True)
 
-      long_man_enabled = ui_state.has_longitudinal_control and ui_state.is_offroad()
+      long_man_enabled = ui_state.has_longitudinal_control and ui_state.is_offroad() and not ui_state.cc_long_available
       self._long_maneuver_toggle.set_enabled(long_man_enabled)
       self._lat_maneuver_toggle.set_enabled(ui_state.is_offroad())
     else:

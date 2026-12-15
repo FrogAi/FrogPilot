@@ -4,6 +4,7 @@ import threading
 from collections.abc import Callable
 from enum import Enum
 from openpilot.cereal import messaging, log
+from opendbc.car.gm.values import CC_ONLY_CAR
 from opendbc.car.structs import car
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
@@ -295,6 +296,11 @@ class UIState:
         self.usb_connected = False
         self.usb_connected_ts = None
         self.usb_unknown = False
+
+  # OPGM variables
+  @property
+  def cc_long_available(self) -> bool:
+    return self.CP is not None and self.CP.alphaLongitudinalAvailable and self.CP.carFingerprint in CC_ONLY_CAR
 
 
 class Device:

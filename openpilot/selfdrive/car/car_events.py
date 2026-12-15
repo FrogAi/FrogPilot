@@ -2,15 +2,23 @@ from openpilot.cereal import log
 from opendbc.car.structs import car
 from opendbc.car import DT_CTRL, structs
 from opendbc.car.car_helpers import interfaces
+from opendbc.car.gm.carcontroller import hands_back_to_slow, taps_pedal_at_stop
+from opendbc.car.gm.values import GMFlags
 from opendbc.car.interfaces import MAX_CTRL_SPEED
 from opendbc.car.toyota.values import ToyotaFlags
 
+from openpilot.common.constants import CV
 from openpilot.selfdrive.selfdrived.events import Events
 
 ButtonType = structs.CarState.ButtonEvent.Type
 GearShifter = structs.CarState.GearShifter
 EventName = log.OnroadEvent.EventName
 NetworkLocation = structs.CarParams.NetworkLocation
+
+# OPGM variables
+CC_LONG_MIN_SPEED = 22 * CV.MPH_TO_MS  # m/s, a Bolt's cruise can hold 0.8 mph under its set speed and dips on hills, so it's under the 24 mph to turn on at
+
+RESUME_ALERT_DELAY = 1.  # s, GM's own cruise let go of every logged stop within 0.13 s of the driver's gas, so this leaves the tap room
 
 
 class CarEvents:
@@ -21,6 +29,9 @@ class CarEvents:
     self.low_speed_alert = False
     self.no_steer_warning = False
     self.silent_steer_warning = True
+
+    # OPGM variables
+    self.resume_frames = 0
 
   def update(self, CS: car.CarState, CS_prev: car.CarState, CC: car.CarControl):
     if self.CP.brand in ('body', 'mock'):
@@ -77,7 +88,30 @@ class CarEvents:
       if CS.vEgo < self.CP.minEnableSpeed and not (CS.standstill and CS.brakePressed and
                                                    self.CP.networkLocation == NetworkLocation.fwdCamera):
         events.add(EventName.belowEngageSpeed)
-      if CS.cruiseState.standstill:
+      if CS.cruiseState.standstill and not self.CP.flags & GMFlags.HAS_PEDAL:
+        events.add(EventName.resumeRequired)
+
+      # OPGM variables
+      # Lets go of the pedal and resets speed control while the car's own automatic braking acts, or the regen paddle is held at a stop
+      if (CS.regenBraking or CS.stockAeb) and self.CP.flags & GMFlags.PEDAL_LONG:
+        events.add(EventName.gasPressedOverride)
+
+      if self.CP.flags & GMFlags.CC_LONG:
+        # Within 1 mph of the speed it turns on at, openpilot hands back by canceling the car's cruise.
+        # The driver can turn it off too, which needs no alert, and their brake turns it off before it reads as pressed
+        cruise_canceled = not CS.cruiseState.enabled and CS_prev.cruiseState.enabled and hands_back_to_slow(self.CP, CC)
+        handed_back = cruise_canceled and CS.vEgo < self.CP.minEnableSpeed + CV.MPH_TO_MS
+
+        if (CS.cruiseState.enabled and CS.vEgo < CC_LONG_MIN_SPEED) or handed_back:
+          events.add(EventName.speedTooLow)
+
+      # The pedal leaves a stop by itself, so only ask the driver when it didn't work
+      if taps_pedal_at_stop(self.CP, CC, CS):
+        self.resume_frames += 1
+      else:
+        self.resume_frames = 0
+
+      if self.resume_frames * DT_CTRL > RESUME_ALERT_DELAY:
         events.add(EventName.resumeRequired)
 
     elif self.CP.brand == 'volkswagen':

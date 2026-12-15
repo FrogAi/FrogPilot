@@ -6,7 +6,7 @@ from opendbc.car.can_definitions import CanRecvCallable, CanSendCallable
 from opendbc.car.carlog import carlog
 from opendbc.car.chrysler.values import PLATFORM_CODE_ECUS as CHRYSLER_PLATFORM_CODE_ECUS, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
 from opendbc.car.structs import CarParams, CarParamsT
-from opendbc.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars, fits_messages
+from opendbc.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars, fallback_fingerprint, fits_messages
 from opendbc.car.fw_versions import ObdCallback, build_fw_dict, get_fw_versions_ordered, get_present_ecus, match_fw_to_car, match_fw_to_car_fuzzy
 from opendbc.car.gm.values import CAR as GM_CAR
 from opendbc.car.honda.values import CAR as HONDA_CAR, UNTESTED_PARTS as HONDA_UNTESTED_PARTS
@@ -134,6 +134,10 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
 
   exact_match = True
   source = CarParams.FingerprintSource.can
+
+  # OPGM variables
+  if car_fingerprint is None:
+    car_fingerprint = fallback_fingerprint(finger[0])
 
   # If FW query returns exactly 1 candidate, use it
   # GMs that differ can have the same camera, so a GM's messages have to leave it open and fit

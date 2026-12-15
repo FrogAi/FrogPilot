@@ -6,6 +6,7 @@ from enum import IntEnum
 from collections.abc import Callable
 
 from openpilot.cereal import log
+from opendbc.car.gm.values import CC_ONLY_CAR
 from opendbc.car.structs import car
 import openpilot.cereal.messaging as messaging
 from openpilot.common.constants import CV
@@ -19,6 +20,9 @@ AlertStatus = log.SelfdriveState.AlertStatus
 VisualAlert = car.CarControl.HUDControl.VisualAlert
 AudibleAlert = log.SelfdriveState.AudibleAlert
 EventName = log.OnroadEvent.EventName
+
+# OPGM variables
+GearShifter = car.CarState.GearShifter
 
 
 # Alert priorities
@@ -370,6 +374,9 @@ def wrong_car_mode_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
   text = "Enable Adaptive Cruise to Engage"
   if CP.brand == "honda":
     text = "Enable Main Switch to Engage"
+  # OPGM variables
+  elif CP.carFingerprint in CC_ONLY_CAR:
+    text = "Press Cruise On/Off, Then Press SET"
   return NoEntryAlert(text)
 
 
@@ -405,6 +412,29 @@ def invalid_lkas_setting_alert(CP: car.CarParams, CS: car.CarState, sm: messagin
     text = "Disable your car's stock LKAS to engage"
   return NormalPermanentAlert("Invalid LKAS setting", text)
 
+
+
+# OPGM variables
+# Stock only raises this event outside D, and OPGM only in D. The comma four shows alerts in lowercase, where an L looks like an I
+def wrong_gear_no_entry_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  if CS.gearShifter != GearShifter.drive:
+    return NoEntryAlert("Gear not D")
+
+  if HARDWARE.get_device_type() == "mici":
+    return NoEntryAlert("Needs Low or One-Pedal Driving")
+
+  return NoEntryAlert("Needs L or One-Pedal Driving")
+
+
+def wrong_gear_soft_disable_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  if CS.gearShifter != GearShifter.drive:
+    alert_text = "Gear not D"
+  elif HARDWARE.get_device_type() == "mici":
+    alert_text = "Go Back to Low or One-Pedal Driving"
+  else:
+    alert_text = "Go Back to L or One-Pedal Driving"
+
+  return user_soft_disable_alert(alert_text)(CP, CS, sm, metric, soft_disable_time, personality)
 
 
 EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
@@ -1109,6 +1139,12 @@ if HARDWARE.get_device_type() == 'mici':
     },
     EventName.personalityChanged: {},
   })
+
+# OPGM variables
+EVENTS[EventName.wrongGear] = {
+  ET.SOFT_DISABLE: wrong_gear_soft_disable_alert,
+  ET.NO_ENTRY: wrong_gear_no_entry_alert,
+}
 
 
 if __name__ == '__main__':

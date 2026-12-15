@@ -1,5 +1,5 @@
 from opendbc.car.can_definitions import CanData
-from opendbc.car.gm.values import CAR
+from opendbc.car.gm.values import CAR, EV_CAR, CanBus
 
 
 def create_buttons(packer, bus, idx, button):
@@ -71,7 +71,7 @@ def create_friction_brake_command(packer, bus, apply_brake, idx, enabled, near_s
   mode = 0x1
 
   # TODO: Understand this better. Volts and ICE Camera ACC cars are 0x1 when enabled with no brake
-  if enabled and CP.carFingerprint in (CAR.CHEVROLET_BOLT_EUV,):
+  if enabled and CP.carFingerprint in (CAR.CHEVROLET_BOLT_EUV, CAR.CHEVROLET_BOLT_EUV_MODIFIED):
     mode = 0x9
 
   if apply_brake > 0:
@@ -166,3 +166,25 @@ def create_lka_icon_command(bus, active, critical, steer):
   else:
     dat = b"\x00\x00\x00"
   return CanData(0x104c006c, dat, bus)
+
+
+# OPGM variables
+def create_no_acc_buttons(packer, CP, CS, button):
+  if CP.carFingerprint in EV_CAR:
+    return create_buttons(packer, CanBus.POWERTRAIN, (CS.buttons_counter + 1) % 4, button)
+
+  # A Terrain and a Yukon XL each build the counter and checksum their own way, but repeat their message from four before, apart from the buttons
+  button_msg = CS.button_msgs[0]
+
+  checksum = button_msg["SteeringButtonChecksum"]
+  checksum += 16 * (button_msg["ACCButtons"] - button)
+  checksum += 2 * button_msg["DistanceButton"]
+
+  values = {
+    "ACCAlwaysOne": button_msg["ACCAlwaysOne"],
+    "ACCButtons": button,
+    "RollingCounter": button_msg["RollingCounter"],
+    "SteeringButtonChecksum": checksum,
+  }
+
+  return packer.make_can_msg("ASCMSteeringButton", CanBus.POWERTRAIN, values)

@@ -354,9 +354,16 @@ typedef struct {
 
   ChryslerPlatform chrysler_platform;
 
+  bool gm_ebcm_brake;
   GmHardware gm_hw;
   const LongitudinalLimits *gm_long_limits;
   bool gm_pcm_cruise;
+
+  // OPGM variables
+  bool gm_gas_interceptor;
+  bool gm_hw_ascm_long;
+  bool gm_no_acc;
+  bool gm_no_acc_pcm_cruise;
 
   bool honda_alt_brake_msg;
   bool honda_bosch_long;

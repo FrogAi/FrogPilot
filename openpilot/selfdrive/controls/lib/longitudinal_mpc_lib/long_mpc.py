@@ -221,6 +221,11 @@ class LongitudinalMpc:
     self.reset()
     self.source = LongitudinalPlanSource.cruise
 
+    # OPGM variables
+    self.clip_lead_distance = True
+
+    self.accel_min = ACCEL_MIN
+
   def reset(self):
     self.solver.reset()
 
@@ -304,7 +309,11 @@ class LongitudinalMpc:
     # MPC will not converge if immediate crash is expected
     # Clip lead distance to what is still possible to brake for
     min_x_lead = MIN_X_LEAD_FACTOR * (v_ego + v_lead) * (v_ego - v_lead) / (-ACCEL_MIN * 2)
-    x_lead = np.clip(x_lead, min_x_lead, 1e8)
+
+    # OPGM variables
+    if self.clip_lead_distance:
+      x_lead = np.clip(x_lead, min_x_lead, 1e8)
+
     v_lead = np.clip(v_lead, 0.0, 1e8)
     a_lead = np.clip(a_lead, -10., 5.)
 
@@ -350,7 +359,7 @@ class LongitudinalMpc:
       self.solver.set(i, "yref", self.yref[i])
     self.solver.set(N, "yref", self.yref[N][:COST_E_DIM])
 
-    self.params[:,0] = ACCEL_MIN
+    self.params[:,0] = self.accel_min
     self.params[:,1] = ACCEL_MAX
     self.params[:,2] = np.min(x_obstacles, axis=1)
     self.params[:,3] = np.copy(self.a_prev)

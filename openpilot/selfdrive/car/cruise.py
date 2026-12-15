@@ -1,6 +1,7 @@
 import math
 import numpy as np
 
+from opendbc.car.gm.values import CC_ONLY_CAR, GMFlags
 from opendbc.car.structs import car
 from openpilot.common.constants import CV
 
@@ -36,6 +37,11 @@ class VCruiseHelper:
     self.button_timers = {ButtonType.decelCruise: 0, ButtonType.accelCruise: 0}
     self.button_change_states = {btn: {"standstill": False, "enabled": False} for btn in self.button_timers}
 
+    # OPGM variables
+    self.resume_prev_button = False
+
+    self.cc_long = self.CP.carFingerprint in CC_ONLY_CAR and self.CP.flags & GMFlags.CC_LONG
+
   @property
   def v_cruise_initialized(self):
     return self.v_cruise_kph != V_CRUISE_UNSET
@@ -44,7 +50,7 @@ class VCruiseHelper:
     self.v_cruise_kph_last = self.v_cruise_kph
 
     if CS.cruiseState.available:
-      if not self.CP.pcmCruise:
+      if not self.CP.pcmCruise or self.cc_long:
         # if stock cruise is completely disabled, then we can use our own set speed logic
         self._update_v_cruise_non_pcm(CS, enabled, is_metric)
         self.v_cruise_cluster_kph = self.v_cruise_kph
@@ -65,9 +71,15 @@ class VCruiseHelper:
     else:
       self.v_cruise_kph = V_CRUISE_UNSET
       self.v_cruise_cluster_kph = V_CRUISE_UNSET
-      if not self.CP.pcmCruise:
+      if not self.CP.pcmCruise or self.cc_long:
         for button in self.button_timers:
           self.button_timers[button] = 0
+
+    # OPGM variables
+    if self.cc_long:
+      for button_event in CS.buttonEvents:
+        if button_event.pressed and button_event.type in (ButtonType.accelCruise, ButtonType.decelCruise):
+          self.resume_prev_button = button_event.type == ButtonType.accelCruise
 
   def _update_v_cruise_non_pcm(self, CS, enabled, is_metric):
     # handle button presses. TODO: this should be in state_control, but a decelCruise press
@@ -119,6 +131,10 @@ class VCruiseHelper:
 
     self.v_cruise_kph = np.clip(round(self.v_cruise_kph, 1), V_CRUISE_MIN, V_CRUISE_MAX)
 
+    # OPGM variables
+    if self.cc_long:
+      self.v_cruise_kph = max(self.v_cruise_kph, V_CRUISE_INITIAL)
+
   def update_button_timers(self, CS, enabled):
     # increment timer for buttons still pressed
     for k in self.button_timers:
@@ -133,10 +149,10 @@ class VCruiseHelper:
 
   def initialize_v_cruise(self, CS, initial_speed: int) -> None:
     # initializing is handled by the PCM
-    if self.CP.pcmCruise:
+    if self.CP.pcmCruise and not self.cc_long:
       return
 
-    if any(b.type in (ButtonType.accelCruise, ButtonType.resumeCruise) for b in CS.buttonEvents) and self.v_cruise_initialized:
+    if (self.resume_prev_button or any(b.type in (ButtonType.accelCruise, ButtonType.resumeCruise) for b in CS.buttonEvents)) and self.v_cruise_initialized:
       self.v_cruise_kph = self.v_cruise_kph_last
     else:
       self.v_cruise_kph = int(round(np.clip(max(CS.vEgo * CV.MS_TO_KPH, initial_speed), V_CRUISE_INITIAL, V_CRUISE_MAX)))

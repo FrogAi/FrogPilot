@@ -27,6 +27,24 @@ DESCRIPTIONS = {
   ),
 }
 
+# OPGM variables
+CC_LONG_ALPHA_LONGITUDINAL_DESCRIPTION = tr_noop(
+  "<b>WARNING: openpilot cannot stop this car or slow it quickly, so you must brake for sharp curves, red lights, stop signs, and traffic that is stopped, " +
+  "braking, or much slower than you.</b><br><br>" +
+  "When this is on, openpilot steers and also controls your speed through cruise control. " +
+  "It starts slowing for slower traffic, curves, red lights, and stop signs, but much more gently than you would. " +
+  "It can miss any of them, and it may not slow for anything else. Brake early, and do not wait for a chime. " +
+  "You could hit stopped traffic or run a red light with openpilot still on. " +
+  "When openpilot sees nothing to slow for, it speeds back up to the speed you set.<br><br>" +
+  "Below about 25 mph (40 km/h), openpilot turns off, steering included, even while it is slowing for a red light. " +
+  "It also turns off when you brake or use the regen paddle. When it turns off, you must steer and control your speed. A chime usually plays. " +
+  "To turn openpilot back on, press SET above about 25 mph (40 km/h), with cruise control switched on.<br><br>" +
+  "When this is off, openpilot only steers. Your cruise control holds the speed you set and does not slow for anything.<br><br>" +
+  "If this car has automatic emergency braking (AEB), this setting does not change it. Turn this setting off before you move the device to another car. " +
+  "If it stays on, openpilot may control that car's gas and brakes and turn off its AEB.<br><br>" +
+  "Alpha means this is an early version that is not fully tested. Changing this setting will restart openpilot if the car is powered on."
+)
+
 
 class DeveloperLayout(Widget):
   def __init__(self):
@@ -129,7 +147,13 @@ class DeveloperLayout(Widget):
       else:
         self._alpha_long_toggle.set_visible(True)
 
-      long_man_enabled = ui_state.has_longitudinal_control and ui_state.is_offroad()
+        # OPGM variables
+        if ui_state.cc_long_available:
+          self._alpha_long_toggle.set_description(lambda: tr(CC_LONG_ALPHA_LONGITUDINAL_DESCRIPTION))
+        else:
+          self._alpha_long_toggle.set_description(lambda: tr(DESCRIPTIONS["alpha_longitudinal"]))
+
+      long_man_enabled = ui_state.has_longitudinal_control and ui_state.is_offroad() and not ui_state.cc_long_available
       self._long_maneuver_toggle.action_item.set_enabled(long_man_enabled)
       self._lat_maneuver_toggle.action_item.set_enabled(ui_state.is_offroad())
     else:

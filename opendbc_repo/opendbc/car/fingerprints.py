@@ -17,6 +17,9 @@ from opendbc.car.volkswagen.values import CAR as VW
 FW_VERSIONS = get_interface_attr('FW_VERSIONS', combine_brands=True, ignore_none=True)
 _FINGERPRINTS = get_interface_attr('FINGERPRINTS', combine_brands=True, ignore_none=True)
 
+# OPGM variables
+FALLBACK_FINGERPRINTS = get_interface_attr("FALLBACK_FINGERPRINTS", combine_brands=True, ignore_none=True)
+
 _DEBUG_ADDRESS = {1880: 8}   # reserved for debug purposes
 
 
@@ -346,3 +349,27 @@ MIGRATION = {
 
   "mock": MOCK.MOCK,
 }
+
+
+# OPGM variables
+def fallback_fingerprint(finger):
+  # A stock car's messages can fit these lists too, so they only count when stock's lists don't settle on one car
+  messages = {}
+  for address, length in finger.items():
+    # Ignore extended messages and VIN query response.
+    if address < 0x800 and address not in (0x7df, 0x7e0, 0x7e8):
+      messages[address] = length
+
+  cars = []
+  for car, fingerprints in FALLBACK_FINGERPRINTS.items():
+    known_messages = set(_DEBUG_ADDRESS.items())
+    for fingerprint in fingerprints:
+      known_messages.update(fingerprint.items())
+
+    if messages.items() <= known_messages:
+      cars.append(car)
+
+  if len(cars) == 1:
+    return cars[0]
+
+  return None

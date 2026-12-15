@@ -42,7 +42,7 @@ def _build_cars_table(upstream_cars) -> tuple[str, str, str]:
 def generate_cars_md(all_car_docs, template_fn: str, **kwargs) -> str:
   del kwargs  # kept for call-site compatibility
 
-  upstream_cars = [c for c in all_car_docs if c.support_type == SupportType.UPSTREAM]
+  upstream_cars = [c for c in all_car_docs if c.support_type == SupportType.UPSTREAM or (c.merged and c.support_type == SupportType.COMMUNITY)]
   table_header, table_separator, table_rows = _build_cars_table(upstream_cars)
 
   footnotes = [fn.value.text.replace('</br>', '') for fn in get_all_footnotes()]

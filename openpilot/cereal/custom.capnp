@@ -55,7 +55,8 @@ struct CustomReserved13 @0xcd96dafb67a082d0 {
 struct CustomReserved14 @0xb057204d7deadf3f {
 }
 
-struct CustomReserved15 @0xbd443b539493bc68 {
+struct OPGMCarState @0xbd443b539493bc68 {
+  singlePedalMode @0 :Bool;
 }
 
 struct CustomReserved16 @0xfc6241ed8877b611 {

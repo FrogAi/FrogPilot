@@ -1,10 +1,10 @@
 import numpy as np
 from opendbc.can import CANPacker
-from opendbc.car import Bus, DT_CTRL, structs
+from opendbc.car import Bus, create_gas_interceptor_command, DT_CTRL, structs
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.gm import gmcan
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.gm.values import DBC, CanBus, CarControllerParams, CruiseButtons
+from opendbc.car.gm.values import CC_ONLY_CAR, DBC, EV_CAR, PEDAL_MAX, CanBus, CarControllerParams, CruiseButtons, GMFlags
 from opendbc.car.interfaces import CarControllerBase
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
@@ -15,6 +15,24 @@ LongCtrlState = structs.CarControl.Actuators.LongControlState
 CAMERA_CANCEL_DELAY_FRAMES = 10
 # Enforce a minimum interval between steering messages to avoid a fault
 MIN_STEER_MSG_INTERVAL_MS = 15
+
+# OPGM variables
+CANCEL_ACCEL = -CV.MPH_TO_MS  # m/s^2, OPGM's. Wanting to brake harder once cruise can't slow the car any more hands it back to the driver
+GAS_CANCEL_ACCEL = -0.25      # m/s^2, simulated: 0.15 and 0.2 cancel more often behind steady 24 to 26 mph traffic, and for no more cars that stop
+
+CANCEL_INTERVAL = 0.04    # s, comma's shortest wait before CANCEL
+SET_SPEED_INTERVAL = 0.2  # s, OPGM's shortest wait between presses of SET or RES
+
+# OPGM's: a set speed that trails the car's by more than this is pressed as fast as SET_SPEED_INTERVAL allows, and a nearer one once for each unit of
+# speed asked for
+SET_SPEED_CATCH_UP = 3  # mph or km/h
+
+# OPGM's pedal: what holds the speed, plus PEDAL_PER_ACCEL for each m/s^2 asked for
+PEDAL_HOLD_BP = [0., 3., 6., 30.]  # m/s
+PEDAL_HOLD_V = [0.1, 0.175, 0.24, 0.24]
+PEDAL_PER_ACCEL = 0.6
+
+STANDSTILL_PEDAL = 18 / 255  # OPGM's tap that has the car's own cruise let go of a stop
 
 
 class CarController(CarControllerBase):
@@ -36,6 +54,9 @@ class CarController(CarControllerBase):
     self.packer_pt = CANPacker(DBC[self.CP.carFingerprint][Bus.pt])
     self.packer_obj = CANPacker(DBC[self.CP.carFingerprint][Bus.radar])
     self.packer_ch = CANPacker(DBC[self.CP.carFingerprint][Bus.chassis])
+
+    # OPGM variables
+    self.was_engaged = False
 
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
@@ -83,7 +104,7 @@ class CarController(CarControllerBase):
 
     if self.CP.openpilotLongitudinalControl:
       # Gas/regen, brakes, and UI commands - all at 25Hz
-      if self.frame % 4 == 0:
+      if self.frame % 4 == 0 and self.CP.carFingerprint not in CC_ONLY_CAR:
         stopping = actuators.longControlState == LongCtrlState.stopping
         if not CC.longActive:
           # ASCM sends max regen when not enabled
@@ -118,6 +139,67 @@ class CarController(CarControllerBase):
         can_sends.append(gmcan.create_acc_dashboard_command(self.packer_pt, CanBus.POWERTRAIN, CC.enabled,
                                                             hud_v_cruise * CV.MS_TO_KPH, hud_control, send_fcw))
 
+      # OPGM variables
+      if self.frame % 4 == 0:
+        if self.CP.flags & GMFlags.HAS_PEDAL:
+          pedal_gas = 0.
+
+          # openpilot can be on at a stop with the brake held, and lets go a moment after the regen paddle is pressed.
+          # The panda blocks gas in both, and a pedal that gets no commands holds its last one, then faults
+          if CC.longActive and not CS.out.brakePressed and not CS.out.regenBraking and self.CP.flags & GMFlags.PEDAL_LONG:
+            pedal_hold = np.interp(CS.out.vEgo, PEDAL_HOLD_BP, PEDAL_HOLD_V)
+            pedal_gas = float(np.clip(pedal_hold + actuators.accel * PEDAL_PER_ACCEL, 0., PEDAL_MAX))
+          elif taps_pedal_at_stop(self.CP, CC, CS.out):
+            pedal_gas = STANDSTILL_PEDAL
+
+          can_sends.append(create_gas_interceptor_command(self.packer_pt, pedal_gas, self.frame // 4))
+
+        # The car's set speed moves with the driver's press before openpilot's does, so wait rather than press it back. The press that turns
+        # openpilot on counts too, since cruise turns on before its new set speed arrives. One held after openpilot turns off can't delay CANCEL
+        if CS.cruise_buttons in (CruiseButtons.DECEL_SET, CruiseButtons.RES_ACCEL) and self.cancel_counter == 0 and self.CP.flags & GMFlags.CC_LONG:
+          self.last_button_frame = self.frame
+
+        if CC.longActive and CS.out.cruiseState.enabled and self.CP.flags & GMFlags.CC_LONG:
+          set_speed_kph = CS.out.cruiseState.speed * CV.MS_TO_KPH
+
+          # The ECM's set speed sits on a whole km/h on cars whose cruise steps in km/h
+          if abs(set_speed_kph - round(set_speed_kph)) < 0.01:
+            ms_to_cruise_unit = CV.MS_TO_KPH
+          else:
+            ms_to_cruise_unit = CV.MS_TO_MPH
+
+          floor = round(self.CP.minEnableSpeed * ms_to_cruise_unit)
+          set_speed = round(CS.out.cruiseState.speed * ms_to_cruise_unit)
+
+          accel = actuators.accel * ms_to_cruise_unit
+          speed = CS.out.vEgo * ms_to_cruise_unit
+          time_since_press = (self.frame - self.last_button_frame) * DT_CTRL
+
+          # Cruise can't stop the car, so a forced slow-down or a soft disable holds one step above the floor
+          if CC.driverMonitoringEscalation:
+            lowest_set_speed = floor + 1
+          else:
+            lowest_set_speed = floor
+
+          # Cruise can't slow the car any more at its lowest set speed, and the car may not take SET under the speed cruise can be turned on at
+          at_floor = CS.out.vEgo < self.CP.minEnableSpeed or (set_speed <= floor and speed < floor + 1)
+
+          button = None
+
+          if at_floor and hands_back_to_slow(self.CP, CC) and time_since_press > CANCEL_INTERVAL:
+            button = CruiseButtons.CANCEL
+          elif time_since_press > SET_SPEED_INTERVAL:
+            if accel > 0 and (set_speed < speed - SET_SPEED_CATCH_UP or time_since_press > 1 / accel):
+              button = CruiseButtons.RES_ACCEL
+            elif accel < 0 and set_speed > lowest_set_speed and (set_speed > speed + SET_SPEED_CATCH_UP or time_since_press > -1 / accel):
+              button = CruiseButtons.DECEL_SET
+            elif accel < 0 and set_speed < lowest_set_speed:
+              button = CruiseButtons.RES_ACCEL
+
+          if button is not None:
+            self.last_button_frame = self.frame
+            can_sends.append(gmcan.create_no_acc_buttons(self.packer_pt, self.CP, CS, button))
+
       # Radar needs to know current speed and yaw rate (50hz),
       # and that ADAS is alive (10hz)
       if not self.CP.radarUnavailable:
@@ -137,7 +219,7 @@ class CarController(CarControllerBase):
       if self.CP.networkLocation == NetworkLocation.gateway and self.frame % self.params.ADAS_KEEPALIVE_STEP == 0:
         can_sends += gmcan.create_adas_keepalive(CanBus.POWERTRAIN)
 
-    else:
+    elif self.CP.carFingerprint not in CC_ONLY_CAR:
       # While car is braking, cancel button causes ECM to enter a soft disable state with a fault status.
       # A delayed cancellation allows camera to cancel and avoids a fault when user depresses brake quickly
       self.cancel_counter = self.cancel_counter + 1 if CC.cruiseControl.cancel else 0
@@ -147,6 +229,25 @@ class CarController(CarControllerBase):
         if self.cancel_counter > CAMERA_CANCEL_DELAY_FRAMES:
           self.last_button_frame = self.frame
           can_sends.append(gmcan.create_buttons(self.packer_pt, CanBus.CAMERA, CS.buttons_counter, CruiseButtons.CANCEL))
+
+    # OPGM variables
+    if self.CP.carFingerprint in CC_ONLY_CAR:
+      self.was_engaged = (CC.enabled or self.was_engaged) and CS.out.cruiseState.enabled
+
+      if CC.cruiseControl.cancel and self.was_engaged:
+        self.cancel_counter += 1
+      else:
+        self.cancel_counter = 0
+
+      # The cars openpilot only steers get stock's wait above
+      if self.CP.openpilotLongitudinalControl:
+        cancel_delay = 0
+      else:
+        cancel_delay = CAMERA_CANCEL_DELAY_FRAMES
+
+      if self.cancel_counter > cancel_delay and (self.frame - self.last_button_frame) * DT_CTRL > CANCEL_INTERVAL:
+        self.last_button_frame = self.frame
+        can_sends.append(gmcan.create_no_acc_buttons(self.packer_pt, self.CP, CS, CruiseButtons.CANCEL))
 
     if self.CP.networkLocation == NetworkLocation.fwdCamera:
       # Silence "Take Steering" alert sent by camera, forward PSCMStatus with HandsOffSWlDetectionStatus=1
@@ -161,3 +262,18 @@ class CarController(CarControllerBase):
 
     self.frame += 1
     return new_actuators, can_sends
+
+
+# OPGM variables
+def hands_back_to_slow(CP, CC):
+  if CP.carFingerprint in EV_CAR:
+    cancel_accel = CANCEL_ACCEL
+  else:
+    cancel_accel = GAS_CANCEL_ACCEL
+
+  return CC.actuators.accel < cancel_accel and not CC.driverMonitoringEscalation
+
+
+def taps_pedal_at_stop(CP, CC, CS):
+  return (CC.cruiseControl.resume and CC.longActive and CP.flags & GMFlags.HAS_PEDAL and not CP.flags & GMFlags.PEDAL_LONG and not CS.brakePressed and
+          CS.cruiseState.standstill and not CS.regenBraking)

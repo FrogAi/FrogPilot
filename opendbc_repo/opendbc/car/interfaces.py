@@ -305,6 +305,9 @@ class CarStateBase(ABC):
     K = get_kalman_gain(DT_CTRL, np.array(A), np.array(C), np.array(Q), R)
     self.v_ego_kf = KF1D(x0=x0, A=A, C=C[0], K=K)
 
+    # OPGM variables
+    self.single_pedal_mode = False
+
   @abstractmethod
   def update(self, can_parsers) -> structs.CarState:
     pass
@@ -419,3 +422,7 @@ def get_interface_attr(attr: str, combine_brands: bool = False, ignore_none: boo
       pass
 
   return result
+
+
+# OPGM variables
+INTERFACE_ATTR_FILE["FALLBACK_FINGERPRINTS"] = "fingerprints"

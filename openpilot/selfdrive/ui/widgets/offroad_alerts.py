@@ -116,6 +116,16 @@ class AbstractAlert(Widget, ABC):
     self.scroll_panel_rect = rl.Rectangle(0, 0, 0, 0)
     self.scroll_panel = GuiScrollPanel()
 
+    # OPGM variables
+    def pedal_long_callback():
+      self.params.put_bool("PedalLongNoticeDismissed", True, block=True)
+      self.params.remove("Offroad_PedalLong")
+      if self.dismiss_callback:
+        self.dismiss_callback()
+
+    self.pedal_long_btn = ActionButton(lambda: tr("Do Not Show Again"), style=ButtonStyle.DARK)
+    self.pedal_long_btn.set_click_callback(pedal_long_callback)
+
   def show_event(self):
     super().show_event()
     self.scroll_panel.set_offset(0)
@@ -199,6 +209,12 @@ class AbstractAlert(Widget, ABC):
       self.snooze_btn.set_position(snooze_x, footer_y)
       self.snooze_btn.render()
 
+    # OPGM variables
+    elif self.pedal_long_btn.is_visible:
+      pedal_long_x = rect.x + rect.width - AlertConstants.MARGIN - self.pedal_long_btn.rect.width
+      self.pedal_long_btn.set_position(pedal_long_x, footer_y)
+      self.pedal_long_btn.render()
+
 
 class OffroadAlert(AbstractAlert):
   def __init__(self):
@@ -234,6 +250,10 @@ class OffroadAlert(AbstractAlert):
 
     self.excessive_actuation_btn.set_visible(excessive_actuation)
     self.snooze_btn.set_visible(connectivity_needed and not excessive_actuation)
+
+    # OPGM variables
+    self.pedal_long_btn.set_visible(any(alert.key == "Offroad_PedalLong" and alert.visible for alert in self.sorted_alerts))
+
     return active_count
 
   def get_content_height(self) -> float:

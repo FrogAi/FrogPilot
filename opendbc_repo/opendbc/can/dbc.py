@@ -336,3 +336,10 @@ def set_signal_type(sig: Signal, chk: ChecksumState | None, dbc_name: str, line_
       sig.calc_checksum = chk.calc_checksum
     elif sig.name == "COUNTER":
       sig.type = SignalType.COUNTER
+
+  # OPGM variables
+  if sig.name == "CHECKSUM_PEDAL":
+    sig.calc_checksum = body_checksum
+    sig.type = SignalType.BODY_CHECKSUM
+  elif sig.name == "COUNTER_PEDAL":
+    sig.type = SignalType.COUNTER

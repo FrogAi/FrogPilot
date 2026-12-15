@@ -101,7 +101,8 @@ class TogglesLayout(Widget):
       action_item=InitialCruiseSpeedControl(),
       icon="speed_limit.png",
     )
-    self._initial_cruise_speed.set_visible(lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and not ui_state.CP.pcmCruise)
+    self._initial_cruise_speed.set_visible(lambda: ui_state.CP is not None and ui_state.has_longitudinal_control and
+                                           (not ui_state.CP.pcmCruise or ui_state.cc_long_available))
     self._locked_toggles = set()
     for param, (title, desc, icon, needs_restart) in self._toggle_defs.items():
       toggle = toggle_item(

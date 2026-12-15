@@ -3,7 +3,7 @@ from enum import Enum, IntFlag
 
 from opendbc.car import Bus, PlatformConfig, DbcDict, Platforms, CarSpecs
 from opendbc.car.structs import CarParams
-from opendbc.car.docs_definitions import CarDocs, CarFootnote, CarHarness, CarParts, Column
+from opendbc.car.docs_definitions import CarDocs, CarFootnote, CarHarness, CarParts, Column, SupportType
 from opendbc.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
 
 
@@ -63,16 +63,40 @@ class GMSafetyFlags(IntFlag):
   EV = 4
   NO_ACCELERATOR_POS = 256
 
+  # OPGM variables
+  GAS_INTERCEPTOR = 8
+  HW_ASCM_LONG = 16
+  NO_ACC = 32
+  NO_ACC_PCM_CRUISE = 64
+
 
 class GMFlags(IntFlag):
   # Detected flags
   HAS_BSM = 1  # blind spot monitoring
+
+  # OPGM variables
+  CC_LONG = 2
+  HAS_PEDAL = 4
+  NO_CAMERA = 8
+  PEDAL_LONG = 16
 
 
 class Footnote(Enum):
   SETUP = CarFootnote(
     "See more setup details for <a href=\"https://github.com/commaai/openpilot/wiki/gm\" target=\"_blank\">GM</a>.",
     Column.MAKE, setup_note=True)
+
+  # OPGM variables
+  NO_ACC = CarFootnote(
+    "This car has regular cruise control, not ACC, so it does not slow down for traffic by itself. openpilot turns on when you set cruise control while " +
+    "driving 24 mph or faster. When you brake or cruise control turns off, openpilot turns off too, steering included. With openpilot Longitudinal Control " +
+    "(Alpha) off or not available, openpilot only steers, so you have to slow down yourself. With it on, openpilot also changes your cruise speed to follow " +
+    "the car ahead and to start slowing for curves, red lights, and stop signs. It can miss any of them, including the car ahead. It cannot stop this car or " +
+    "slow it quickly, and it turns off at around 24 mph, even while it is slowing for a red light. You still have to brake for red lights, stop signs, sharp " +
+    "curves, and traffic that slows quickly or stops. A Chevrolet Bolt with a comma pedal, an add-on part for the accelerator, works differently. There, " +
+    "openpilot controls your speed and can slow to a stop, but it can miss the same things. It cannot use the brakes, so you still have to brake whenever it " +
+    "does not slow in time. Always be ready to steer and brake.",
+    Column.LONGITUDINAL)
 
 
 @dataclass
@@ -88,6 +112,24 @@ class GMCarDocs(CarDocs):
     else:
       self.footnotes.insert(0, Footnote.SETUP)
       self.car_parts = CarParts.common([CarHarness.obd_ii])
+
+  # OPGM variables
+  def init(self, CP: CarParams, all_footnotes: dict[Enum, int] | None = None):
+    if CP.carFingerprint in CC_ONLY_CAR:
+      self.footnotes.append(Footnote.NO_ACC)
+      self.support_link = "#community"
+      self.support_type = SupportType.COMMUNITY
+
+    super().init(CP, all_footnotes)
+
+    if CP.carFingerprint in CC_ONLY_CAR:
+      # comma's shop doesn't list these cars, so the link names their harness
+      self.row[Column.HARDWARE] = str(self.row[Column.HARDWARE]).replace(f"harness={self.name}", "harness=GM")
+
+      if not CP.alphaLongitudinalAvailable:
+        self.row[Column.LONGITUDINAL] = "None"
+
+    return self
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -206,6 +248,64 @@ class CAR(Platforms):
     CHEVROLET_VOLT.specs,
   )
 
+  # OPGM variables
+  CADILLAC_CT6_CC = GMPlatformConfig(
+    [GMCarDocs("Cadillac CT6 No ACC 2017", "Lane Keep Assist (LKA)")],
+    GMCarSpecs(wheelbase=3.109, steerRatio=16.3, centerToFrontRatio=0.48),
+  )
+  CADILLAC_XT5_CC = GMPlatformConfig(
+    [GMCarDocs("Cadillac XT5 No ACC 2017", "Lane Keep Assist (LKA)")],
+    GMCarSpecs(wheelbase=2.8575, steerRatio=16.34, centerToFrontRatio=0.4),
+  )
+  CHEVROLET_BOLT_2017 = GMPlatformConfig(
+    [GMCarDocs("Chevrolet Bolt EV No ACC 2017", "Lane Keep Assist (LKA)")],
+    GMCarSpecs(wheelbase=2.601, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=0.5),
+  )
+  CHEVROLET_BOLT_2018 = GMPlatformConfig(
+    [GMCarDocs("Chevrolet Bolt EV No ACC 2018-21", "Lane Keep Assist (LKA)")],
+    CHEVROLET_BOLT_2017.specs,
+  )
+  CHEVROLET_BOLT_CC = GMPlatformConfig(
+    [
+      GMCarDocs("Chevrolet Bolt EUV No ACC 2022-23", "Lane Keep Assist (LKA)"),
+      GMCarDocs("Chevrolet Bolt EV No ACC 2022-23", "Lane Keep Assist (LKA)"),
+    ],
+    GMCarSpecs(wheelbase=2.638, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=0.5),
+  )
+  CHEVROLET_BOLT_EUV_MODIFIED = CHEVROLET_BOLT_EUV.override(
+    car_docs=[],
+    specs=GMCarSpecs(wheelbase=2.638, steerRatio=16.8, centerToFrontRatio=0.44, tireStiffnessFactor=0.47),
+  )
+  CHEVROLET_EQUINOX_CC = GMPlatformConfig(
+    [GMCarDocs("Chevrolet Equinox No ACC 2019-22", "Lane Keep Assist (LKA)")],
+    GMCarSpecs(wheelbase=2.725, steerRatio=16.8, centerToFrontRatio=0.42, tireStiffnessFactor=0.5),
+  )
+  CHEVROLET_EQUINOX_MODIFIED = CHEVROLET_EQUINOX.override(car_docs=[], specs=CHEVROLET_EQUINOX_CC.specs)
+  CHEVROLET_MALIBU_CC = GMPlatformConfig(
+    [GMCarDocs("Chevrolet Malibu No ACC 2023", "Lane Keep Assist (LKA)")],
+    CHEVROLET_MALIBU.specs,
+  )
+  CHEVROLET_SILVERADO_MODIFIED = CHEVROLET_SILVERADO.override(
+    car_docs=[],
+    specs=GMCarSpecs(wheelbase=3.745, steerRatio=16.3, centerToFrontRatio=0.41, tireStiffnessFactor=0.42),
+  )
+  CHEVROLET_SUBURBAN_CC = GMPlatformConfig(
+    [
+      GMCarDocs("Chevrolet Suburban No ACC 2016-20", "Lane Keep Assist (LKA)"),
+      GMCarDocs("GMC Yukon No ACC 2016-20", "Lane Keep Assist (LKA)"),
+    ],
+    GMCarSpecs(wheelbase=3.124, steerRatio=17.3, centerToFrontRatio=0.49),
+  )
+  CHEVROLET_TRAILBLAZER_CC = GMPlatformConfig(
+    [GMCarDocs("Chevrolet Trailblazer No ACC 2024", "Lane Keep Assist (LKA)")],
+    GMCarSpecs(wheelbase=2.639, steerRatio=16.8, centerToFrontRatio=0.39, tireStiffnessFactor=0.5),
+  )
+  CHEVROLET_TRAILBLAZER_MODIFIED = CHEVROLET_TRAILBLAZER.override(car_docs=[], specs=CHEVROLET_TRAILBLAZER_CC.specs)
+  CHEVROLET_VOLT_MODIFIED = CHEVROLET_VOLT.override(
+    dbc_dict=CHEVROLET_VOLT.dbc_dict | {Bus.pt: "gm_global_a_powertrain_volt_generated"},
+    specs=GMCarSpecs(wheelbase=2.694, steerRatio=17.7, centerToFrontRatio=0.4, tireStiffnessFactor=0.75),
+  )
+
 
 class CruiseButtons:
   INIT = 0
@@ -300,6 +400,37 @@ SDGM_CAR = {CAR.CADILLAC_XT4, CAR.CHEVROLET_VOLT_2019, CAR.CHEVROLET_TRAVERSE}
 # We're integrated at the ASCM on these cars, which keeps running ACC (instead of being replaced w/ OBD-II harness)
 ASCM_INT = {CAR.CHEVROLET_VOLT_ASCM}
 
+# OPGM variables
+CC_LONG_CAR = {CAR.CHEVROLET_BOLT_2017, CAR.CHEVROLET_BOLT_2018, CAR.CHEVROLET_BOLT_CC}
+CC_ONLY_CAR = {CAR.CADILLAC_CT6_CC, CAR.CADILLAC_XT5_CC, CAR.CHEVROLET_BOLT_2017, CAR.CHEVROLET_BOLT_2018, CAR.CHEVROLET_BOLT_CC, CAR.CHEVROLET_EQUINOX_CC,
+               CAR.CHEVROLET_MALIBU_CC, CAR.CHEVROLET_SUBURBAN_CC, CAR.CHEVROLET_TRAILBLAZER_CC}
+NO_CAMERA_CAR: set[CAR] = set()
+PEDAL_CAR = {CAR.CHEVROLET_BOLT_2017, CAR.CHEVROLET_BOLT_2018, CAR.CHEVROLET_BOLT_CC}
+PEDAL_HELD_CAR = {CAR.CHEVROLET_BOLT_EUV, CAR.CHEVROLET_EQUINOX, CAR.CHEVROLET_SILVERADO, CAR.CHEVROLET_TRAILBLAZER, CAR.CHEVROLET_VOLT}
+
+# comma's names mean stock hardware, so a modified car with ACC, such as one with a comma pedal, goes by another name
+MODIFIED_CARS = {
+  CAR.CHEVROLET_BOLT_EUV: CAR.CHEVROLET_BOLT_EUV_MODIFIED,
+  CAR.CHEVROLET_EQUINOX: CAR.CHEVROLET_EQUINOX_MODIFIED,
+  CAR.CHEVROLET_SILVERADO: CAR.CHEVROLET_SILVERADO_MODIFIED,
+  CAR.CHEVROLET_TRAILBLAZER: CAR.CHEVROLET_TRAILBLAZER_MODIFIED,
+  CAR.CHEVROLET_VOLT: CAR.CHEVROLET_VOLT_MODIFIED,
+}
+STOCK_CARS = {modified: stock for stock, modified in MODIFIED_CARS.items()}
+
 STEER_THRESHOLD = 1.0
 
+# OPGM variables
+# The hardest a no-ACC car slows by itself
+CRUISE_ACCEL_MIN = -0.9      # m/s^2, a Bolt with its own cruise in L
+GAS_CRUISE_ACCEL_MIN = -0.3  # m/s^2, gas cars slow by 0.2 to 0.4, and counting on less than 0.3 only added crashes in simulation
+PEDAL_ACCEL_MIN = -2.        # m/s^2, the middle of the 1.5 to 2.5 of a Bolt's full regen in L or one-pedal driving, by speed and car
+
+PEDAL_MAX = 0.65  # the panda blocks a pedal command over 0.66
+
 DBC = CAR.create_dbc_map()
+
+# OPGM variables
+# The Volt with a pedal keeps the ASCM Volt's gas and regen limits, the same ones its panda mode allows
+CAMERA_ACC_CAR.update((CC_ONLY_CAR | set(MODIFIED_CARS.values())) - {CAR.CHEVROLET_VOLT_MODIFIED})
+EV_CAR.update({CAR.CHEVROLET_BOLT_2017, CAR.CHEVROLET_BOLT_2018, CAR.CHEVROLET_BOLT_CC, CAR.CHEVROLET_BOLT_EUV_MODIFIED, CAR.CHEVROLET_VOLT_MODIFIED})

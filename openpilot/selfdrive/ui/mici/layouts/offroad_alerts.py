@@ -352,6 +352,9 @@ class MiciOffroadAlerts(NavScroller):
         alert_item.set_click_callback(self._confirm_uninstall)
       elif key == "Offroad_ConnectivityNeeded":
         alert_item.set_click_callback(self._confirm_snooze)
+      # OPGM variables
+      elif key == "Offroad_PedalLong":
+        alert_item.set_click_callback(self._confirm_dismiss_pedal_long)
       self.alert_items.append(alert_item)
       self._scroller.add_widget(alert_item)
 
@@ -452,3 +455,16 @@ class MiciOffroadAlerts(NavScroller):
       self._empty_label.render(rect)
     else:
       self._scroller.render(rect)
+
+  # OPGM variables
+  def _confirm_dismiss_pedal_long(self):
+    icon = gui_app.texture("icons_mici/setup/driver_monitoring/dm_check.png", 64, 64)
+    gui_app.push_widget(BigConfirmationDialog("slide to\ndismiss", icon, self._dismiss_pedal_long))
+
+  def _dismiss_pedal_long(self):
+    self.params.put_bool("PedalLongNoticeDismissed", True, block=True)
+    self.params.remove("Offroad_PedalLong")
+
+    alert_item = next(item for item in self.alert_items if item.alert_data.key == "Offroad_PedalLong")
+    alert_item.alert_data.visible = False
+    alert_item.update_alert_data(alert_item.alert_data)

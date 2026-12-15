@@ -1,7 +1,7 @@
 from typing import NamedTuple
 
 from opendbc.car.chrysler.values import CAR as CHRYSLER
-from opendbc.car.gm.values import CAR as GM
+from opendbc.car.gm.values import CAR as GM, CC_ONLY_CAR, MODIFIED_CARS
 from opendbc.car.ford.values import CAR as FORD
 from opendbc.car.honda.values import CAR as HONDA
 from opendbc.car.hyundai.values import CAR as HYUNDAI
@@ -420,3 +420,6 @@ routes = [
   # Controls mismatch due to standstill threshold
   CarTestRoute("bec2dcfde6a64235/2022-04-08--14-21-32", HONDA.HONDA_CRV_HYBRID, segment=22),
 ]
+
+# OPGM variables
+non_tested_cars.extend(CC_ONLY_CAR | set(MODIFIED_CARS.values()))

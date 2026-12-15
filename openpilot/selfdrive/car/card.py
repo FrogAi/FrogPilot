@@ -17,6 +17,7 @@ from opendbc.car.can_definitions import CanData, CanRecvCallable, CanSendCallabl
 from opendbc.car.carlog import carlog
 from opendbc.car.fw_versions import ObdCallback
 from opendbc.car.car_helpers import get_car, interfaces
+from opendbc.car.gm.values import CC_ONLY_CAR, GMFlags
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
 from openpilot.selfdrive.pandad import can_capnp_to_list, can_list_to_can_capnp
 from openpilot.selfdrive.car.cruise import VCruiseHelper
@@ -66,7 +67,7 @@ class Car:
   def __init__(self, CI=None, RI=None) -> None:
     self.can_sock = messaging.sub_sock('can', timeout=20)
     self.sm = messaging.SubMaster(['pandaStates', 'carControl', 'onroadEvents'])
-    self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput', 'radarTracks'])
+    self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput', 'radarTracks', 'opgmCarState'])
 
     self.can_rcv_cum_timeout_counter = 0
 
@@ -148,6 +149,14 @@ class Car:
     # Write previous route's CarParams
     prev_cp = self.params.get("CarParamsPersistent")
     if prev_cp is not None:
+      # OPGM variables
+      # A start that misses an add-on like a comma pedal gives the car its other name, which would drop the saved camera calibration, steering delay, and torque
+      prev_CP = messaging.log_from_bytes(prev_cp, car.CarParams).as_builder()
+
+      if prev_CP.carFingerprint.removesuffix("_MODIFIED") == self.CP.carFingerprint.removesuffix("_MODIFIED"):
+        prev_CP.carFingerprint = self.CP.carFingerprint
+        prev_cp = prev_CP.to_bytes()
+
       self.params.put("CarParamsPrevRoute", prev_cp, block=True)
 
     # Write CarParams for controls and radard
@@ -163,6 +172,9 @@ class Car:
 
     # card is driven by can recv, expected at 100Hz
     self.rk = Ratekeeper(100, print_delay_threshold=None)
+
+    # OPGM variables
+    self.pedal_long = self.CP.carFingerprint in CC_ONLY_CAR and self.CP.flags & GMFlags.PEDAL_LONG
 
   def state_update(self) -> tuple[car.CarState, structs.RadarDataT | None]:
     """carState update loop, driven by can"""
@@ -213,6 +225,13 @@ class Car:
     co_send.valid = self.sm.all_checks(['carControl'])
     co_send.carOutput.actuatorsOutput = self.last_actuators_output
     self.pm.send('carOutput', co_send)
+
+    # OPGM variables
+    if self.pedal_long:
+      opgm_send = messaging.new_message("opgmCarState")
+      opgm_send.valid = CS.canValid
+      opgm_send.opgmCarState.singlePedalMode = self.CI.CS.single_pedal_mode
+      self.pm.send("opgmCarState", opgm_send)
 
     # kick off controlsd step while we actuate the latest carControl packet
     cs_send = messaging.new_message('carState')

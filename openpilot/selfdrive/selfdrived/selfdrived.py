@@ -6,6 +6,7 @@ import threading
 import openpilot.cereal.messaging as messaging
 
 from openpilot.cereal import log
+from opendbc.car.gm.values import CC_ONLY_CAR, GMFlags
 from opendbc.car.structs import car
 from openpilot.cereal.visionipc import VisionStreamType
 from msgq.visionipc import VisionIpcClient
@@ -82,7 +83,7 @@ class SelfdriveD:
     # TODO: de-couple selfdrived with card/conflate on carState without introducing controls mismatches
     self.car_state_sock = messaging.sub_sock('carState', timeout=20)
 
-    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan']
+    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan', 'opgmCarState']
     if SIMULATION:
       ignore += ['cabinCameraState', 'managerState']
     if REPLAY:
@@ -92,7 +93,7 @@ class SelfdriveD:
                                    'carOutput', 'driverMonitoringState', 'longitudinalPlan', 'deviceMotion', 'lateralDelay',
                                    'managerState', 'vehicleParameters', 'radarState', 'lateralTorqueParameters',
                                    'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'userBookmark',
-                                   'lateralManeuverPlan'] + \
+                                   'lateralManeuverPlan', 'opgmCarState'] + \
                                    self.camera_packets + self.sensor_packets + self.gps_packets,
                                   ignore_alive=ignore, ignore_avg_freq=ignore,
                                   ignore_valid=ignore, frequency=int(1/DT_CTRL))
@@ -150,6 +151,14 @@ class SelfdriveD:
       self.events.add(EventName.startupNoSecOcKey, static=True)
     elif self.CP.passive:
       self.events.add(EventName.dashcamMode, static=True)
+
+    # OPGM variables
+    self.cc_long_fcw = False
+
+    self.cc_long = self.CP.carFingerprint in CC_ONLY_CAR and self.CP.flags & GMFlags.CC_LONG
+    self.pedal_long = self.CP.carFingerprint in CC_ONLY_CAR and self.CP.flags & GMFlags.PEDAL_LONG
+
+    set_offroad_alert("Offroad_PedalLong", not self.CP.passive and self.pedal_long and not self.params.get_bool("PedalLongNoticeDismissed"))
 
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
@@ -262,7 +271,7 @@ class SelfdriveD:
       # Audible alert when stock cruise was already on at startup, since openpilot will cancel it
       if not self.startup_cruise_checked:
         self.startup_cruise_checked = True
-        if CS.cruiseState.enabled and not self.events.contains(ET.ENABLE) and not REPLAY:
+        if CS.cruiseState.enabled and not self.events.contains(ET.ENABLE) and not REPLAY and self.CP.carFingerprint not in CC_ONLY_CAR:
           self.events.add(EventName.startupCruiseCanceled)
 
     # Create events for temperature, disk space, and memory
@@ -447,10 +456,20 @@ class SelfdriveD:
       if undershooting and turning and lac.saturated:
         self.events.add(EventName.steerSaturated)
 
+    # OPGM variables
+    if self.cc_long:
+      # openpilot no longer slows for the car ahead after it hands back, so the FCW stays until the driver takes over
+      cancel_pressed = any(be.type == ButtonType.cancel for be in CS.buttonEvents)
+
+      if cancel_pressed or CS.brakePressed or not CS.cruiseState.available or CS.gasPressed or CS.regenBraking:
+        self.cc_long_fcw = False
+      elif self.enabled:
+        self.cc_long_fcw = True
+
     # Check for FCW
     stock_long_is_braking = self.enabled and not self.CP.openpilotLongitudinalControl and CS.aEgo < -1.25
     model_fcw = self.sm['modelV2'].meta.hardBrakePredicted and not CS.brakePressed and not stock_long_is_braking
-    planner_fcw = self.sm['longitudinalPlan'].fcw and self.enabled
+    planner_fcw = self.sm['longitudinalPlan'].fcw and (self.enabled or self.cc_long_fcw)
     if (planner_fcw or model_fcw) and not self.CP.notCar:
       self.events.add(EventName.fcw)
 
@@ -473,6 +492,11 @@ class SelfdriveD:
         self.personality = (self.personality - 1) % 3
         self.params.put('LongitudinalPersonality', self.personality)
         self.events.add(EventName.personalityChanged)
+
+    # OPGM variables
+    # Plain D has too little regen for the pedal to slow the car with
+    if self.pedal_long and CS.gearShifter == car.CarState.GearShifter.drive and not self.sm["opgmCarState"].singlePedalMode:
+      self.events.add(EventName.wrongGear)
 
   def data_sample(self):
     _car_state = messaging.recv_one(self.car_state_sock)
