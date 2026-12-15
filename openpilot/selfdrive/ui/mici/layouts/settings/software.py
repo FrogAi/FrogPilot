@@ -16,7 +16,8 @@ from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets.scroller import NavScroller
 
 from openpilot.frogpilot.common import frogpilot_utilities
-from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_menu
+from openpilot.frogpilot.selfdrive.ui.layouts.settings import frogpilot_error_log, frogpilot_menu
+from openpilot.frogpilot.selfdrive.ui.mici.layouts.frogpilot_error_log import FrogPilotErrorLogPage
 
 UPDATER_TIMEOUT = 10.0  # seconds to wait for updater to respond
 
@@ -279,6 +280,10 @@ class SoftwareLayoutMici(NavScroller):
     ])
 
     # FrogPilot variables
+    error_log_btn = BigButton(tr(frogpilot_error_log.ERROR_LOG_TITLE), "", gui_app.texture("icons_mici/settings/device/info.png", 64, 64))
+    error_log_btn.set_click_callback(lambda: gui_app.push_widget(FrogPilotErrorLogPage()))
+
+    self._scroller.add_widget(error_log_btn)
 
   # FrogPilot variables
   def show_event(self):

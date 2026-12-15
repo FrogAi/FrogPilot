@@ -29,6 +29,17 @@ def crash_reports_dir():
     return "/data/frogpilot/crash_reports"
 
 
+def error_log_lock_path():
+  return f"{error_log_path()}.lock"
+
+
+def error_log_path():
+  if PC:
+    return os.path.join(Paths.comma_home(), "error_log.json")
+  else:
+    return "/data/frogpilot/error_log.json"
+
+
 def freeze_dump_path():
   return os.path.join(crash_reports_dir(), "freeze.txt")
 

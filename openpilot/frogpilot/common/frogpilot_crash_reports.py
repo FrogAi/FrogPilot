@@ -1,5 +1,6 @@
 import contextlib
 import faulthandler
+import fcntl
 import glob
 import hashlib
 import json
@@ -30,6 +31,8 @@ SENTRY_PROJECT = "4505034930651136"
 FREEZE_TIMEOUT = 5  # s, the longest gap between frames in comma's own drives is 0.1 s
 SEND_INTERVAL = 60  # s
 
+MAX_CALLS = 10
+MAX_ERRORS = 10
 MAX_REPORTS = 20  # per build, so 250 devices can hit it in a month before Sentry's 5,000 run out
 
 FREEZE_FRAME_PATTERN = re.compile(r'^  File "(.+)", line (\d+) in (.+)$', re.MULTILINE)
@@ -45,12 +48,14 @@ def end_when_frozen(screen_frames):
   dump_file = sys.stderr
 
   with print_errors():
-    if should_report():
-      os.makedirs(frogpilot_paths.crash_reports_dir(), exist_ok=True)
+    save_freeze()
 
-      save_freeze()
+  with print_errors():
+    os.makedirs(frogpilot_paths.crash_reports_dir(), exist_ok=True)
 
-      dump_file = open(frogpilot_paths.freeze_dump_path(), "w")
+    # another build can be running by the time the dump is read
+    dump_file = open(frogpilot_paths.freeze_dump_path(), "w")
+    print(json.dumps(get_build()), file=dump_file, flush=True)
 
   # after the dump, the alarm goes on to what it does by default, which is ending the process
   faulthandler.register(signal.SIGALRM, chain=True, file=dump_file)
@@ -62,6 +67,13 @@ def end_when_frozen(screen_frames):
       signal.alarm(FREEZE_TIMEOUT)
   finally:
     signal.alarm(0)
+
+
+def get_build():
+  return {
+    "description": get_build_metadata().ui_description,
+    "should_report": should_report(),
+  }
 
 
 def get_place(frames):
@@ -89,6 +101,36 @@ def get_python_frames(stack):
     frames.append(frame)
 
   return frames
+
+
+def log_error(build_description, crash_hash, process, timestamp, exception):
+  message = exception["type"]
+
+  if exception["value"]:
+    message += f": {exception['value']}"
+
+  calls = []
+  if "stacktrace" in exception:
+    for frame in reversed(exception["stacktrace"]["frames"][-MAX_CALLS:]):
+      calls.append(get_place([frame]))
+
+  error = {
+    "build": build_description,
+    "calls": calls,
+    "hash": crash_hash,
+    "message": message,
+    "process": process,
+    "timestamp": timestamp,
+  }
+
+  os.makedirs(os.path.dirname(frogpilot_paths.error_log_path()), exist_ok=True)
+
+  with open(frogpilot_paths.error_log_lock_path(), "w") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+
+    other_errors = [other_error for other_error in read_error_log() if other_error["hash"] != crash_hash]
+
+    write_file(frogpilot_paths.error_log_path(), json.dumps([error, *other_errors][:MAX_ERRORS]))
 
 
 def make_exception(error_type, value, frames):
@@ -123,11 +165,26 @@ def print_errors():
     traceback.print_exc()
 
 
+def read_error_log():
+  if not os.path.exists(frogpilot_paths.error_log_path()):
+    return []
+
+  with open(frogpilot_paths.error_log_path()) as f:
+    return json.load(f)
+
+
+def record_crash(build, process, platform, place, timestamp, exceptions, threads=()):
+  crash_hash = hashlib.sha256(f"{process} {exceptions[-1]['type']} {place}".encode()).hexdigest()
+
+  # a report names the build that's running
+  if build["should_report"] and build == get_build():
+    save_report(crash_hash, process, platform, timestamp, exceptions, threads)
+
+  log_error(build["description"], crash_hash, process, timestamp, exceptions[-1])
+
+
 def save_exception(process):
   with print_errors():
-    if not should_report():
-      return
-
     error = traceback.TracebackException.from_exception(cast(BaseException, sys.exception()), compact=True)
 
     exceptions = []
@@ -144,17 +201,20 @@ def save_exception(process):
 
     place = get_place(exceptions[-1]["stacktrace"]["frames"])
 
-    save_report(process, "python", place, time.time(), exceptions)  # noqa: TID251
+    record_crash(get_build(), process, "python", place, time.time(), exceptions)  # noqa: TID251
 
 
 def save_freeze():
   dump_path = frogpilot_paths.freeze_dump_path()
 
-  if not os.path.exists(dump_path) or os.path.getsize(dump_path) == 0:
+  if not os.path.exists(dump_path):
     return
 
   with open(dump_path) as f:
-    dump = f.read()
+    build, _, dump = f.read().partition("\n")
+
+  if not dump:
+    return
 
   stacks = []
   for thread in dump.split("\n\n"):
@@ -168,14 +228,11 @@ def save_freeze():
 
   threads = [{"id": str(index), "stacktrace": {"frames": frames}} for index, frames in enumerate(other_stacks) if frames]
 
-  save_report("ui", "python", place, os.path.getmtime(dump_path), [make_exception("Frozen", place, main_stack)], threads)
+  record_crash(json.loads(build), "ui", "python", place, os.path.getmtime(dump_path), [make_exception("Frozen", place, main_stack)], threads)
 
 
 def save_native_crash(crash_path, get_stacktrace, max_size):
   with print_errors():
-    if not should_report():
-      return
-
     timestamp = os.path.getmtime(crash_path)
 
     header = {}
@@ -205,15 +262,14 @@ def save_native_crash(crash_path, get_stacktrace, max_size):
 
     place = get_place(frames)
 
-    save_report(process, "native", place, timestamp, [make_exception(header["SignalName"], place, frames)])
+    record_crash(get_build(), process, "native", place, timestamp, [make_exception(header["SignalName"], place, frames)])
 
 
-def save_report(process, platform, place, timestamp, exceptions, threads=()):
+def save_report(crash_hash, process, platform, timestamp, exceptions, threads):
   build_metadata = get_build_metadata()
 
   commit = build_metadata.openpilot.git_commit
 
-  crash_hash = hashlib.sha256(f"{process} {exceptions[-1]['type']} {place}".encode()).hexdigest()
   reports_dir = frogpilot_paths.crash_reports_dir()
   report_path = os.path.join(reports_dir, f"{commit}_{crash_hash}.json")
 
@@ -245,12 +301,7 @@ def save_report(process, platform, place, timestamp, exceptions, threads=()):
 
   os.makedirs(reports_dir, exist_ok=True)
 
-  with atomic_write(report_path) as f:
-    f.write("\n".join(json.dumps(part) for part in (header, {"type": "event"}, event)))
-    f.flush()
-
-    # losing power could leave the report empty, which would mark it as sent
-    os.fsync(f.fileno())
+  write_file(report_path, "\n".join(json.dumps(part) for part in (header, {"type": "event"}, event)))
 
 
 def send_reports():
@@ -296,3 +347,12 @@ def should_report():
 
 def start_sending():
   threading.Thread(daemon=True, target=send_reports).start()
+
+
+def write_file(path, text):
+  with atomic_write(path, overwrite=True) as f:
+    f.write(text)
+    f.flush()
+
+    # losing power could leave the file empty, which would mark a report as sent and break the error log
+    os.fsync(f.fileno())

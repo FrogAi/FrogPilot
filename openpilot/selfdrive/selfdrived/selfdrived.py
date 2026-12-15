@@ -411,6 +411,8 @@ class SelfdriveD:
       self.events.add(EventName.processNotRunning)
 
       # FrogPilot variables
+      if any(p.exitCode and p.name in not_running for p in self.sm["managerState"].processes):
+        self.frogpilot_events.add(FrogPilotEventName.openpilotCrashed)
     else:
       if not SIMULATION and not self.rk.lagging:
         if not self.sm.all_alive(self.camera_packets):

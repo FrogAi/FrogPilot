@@ -1,8 +1,12 @@
+import openpilot.cereal.messaging as messaging
+
+from opendbc.car.structs import car
 from openpilot.cereal import custom
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.selfdrived.events import ET, Alert, AlertCallbackType, AlertSize, AlertStatus, AudibleAlert, EngagementAlert, Events, \
-                                                  ImmediateDisableAlert, NoEntryAlert, NormalPermanentAlert, Priority, VisualAlert, soft_disable_alert
+                                                  ImmediateDisableAlert, NoEntryAlert, NormalPermanentAlert, Priority, VisualAlert, \
+                                                  process_not_running_alert, soft_disable_alert
 
 from openpilot.frogpilot.common import frogpilot_variables
 
@@ -25,6 +29,9 @@ class FrogPilotCombinedEvents(Events):
 
     # A lost pedal's alerts take the place of comma's for the same CAN error
     replacements = {f"canError/{alert.event_type}": alert for alert in alerts if alert.alert_type.startswith("pedalLost/")}
+
+    # A crash's alerts take the place of comma's for the same process
+    replacements |= {f"processNotRunning/{alert.event_type}": alert for alert in alerts if alert.alert_type.startswith("openpilotCrashed/")}
 
     # Each goes in the spot of the one it replaces, since the first of two equal alerts shows
     return [replacements.get(alert.alert_type, alert) for alert in alerts if alert not in replacements.values()]
@@ -69,7 +76,23 @@ class FrogPilotEvents(Events):
     return ret
 
 
+def openpilot_crashed_alert(permanent: bool = False) -> AlertCallbackType:
+  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+    alert = process_not_running_alert(permanent)(CP, CS, sm, metric, soft_disable_time, personality)
+    alert.alert_text_1 = "openpilot crashed"
+    alert.alert_text_2 = 'When parked, post the "Error Log" in the FrogPilot Discord!'
+
+    return alert
+  return func
+
+
 FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
+  EventName.openpilotCrashed: {
+    ET.NO_ENTRY: openpilot_crashed_alert(),
+    ET.PERMANENT: openpilot_crashed_alert(permanent=True),
+    ET.SOFT_DISABLE: soft_disable_alert("openpilot crashed"),
+  },
+
   EventName.pedalBrakeHold: {
     ET.NO_ENTRY: NoEntryAlert("Brake Hold Active"),
     ET.USER_DISABLE: EngagementAlert(AudibleAlert.disengage),
