@@ -198,6 +198,14 @@ msgstr "<b>AVERTISMENT: cu această setare, openpilot poate roti volanul cu mai 
 msgid "<b>WARNING: Without a DSU re-route harness in your car, turning this on stops openpilot from working and can disable your car's Automatic Emergency Braking (AEB).</b><br><br>The DSU is the computer that runs your car's own cruise control and AEB. The harness is a wiring adapter that you build and install yourself. It sends the DSU's messages through your openpilot device.<br><br>After you install the harness, turn this on. openpilot then controls your car's gas and brakes at any speed, in place of the DSU. The DSU's other messages, AEB included, still reach your car. This has not been tested on a real drive yet.<br><br>If you take the harness out, turn this off. With the harness out and this on, you cannot engage openpilot and your screen shows \"Harness Relay Malfunction\". With the harness in and this off, you cannot engage it either, and your screen shows \"Unknown Vehicle Variant\"."
 msgstr "<b>AVERTISMENT: dacă mașina ta nu are un cablaj de redirecționare DSU, activarea acestei setări face ca openpilot să nu mai funcționeze și poate dezactiva frânarea automată de urgență (AEB) a mașinii.</b><br><br>DSU este computerul care se ocupă de regulatorul de viteză și de AEB-ul din dotarea mașinii. Cablajul este un adaptor de cabluri pe care îl construiești și îl montezi chiar tu. Acesta trece mesajele DSU-ului prin dispozitivul tău openpilot.<br><br>După ce montezi cablajul, activează această setare. openpilot controlează apoi accelerația și frânele mașinii la orice viteză, în locul DSU-ului. Celelalte mesaje ale DSU-ului, inclusiv cele pentru AEB, ajung în continuare la mașină. Funcția nu a fost încă testată într-o călătorie reală.<br><br>Dacă scoți cablajul, dezactivează această setare. Când cablajul este scos și setarea este activată, nu poți activa openpilot, iar pe ecran apare „Harness Relay Malfunction”. Când cablajul este montat și setarea este dezactivată, nici atunci nu poți activa openpilot, iar pe ecran apare „Unknown Vehicle Variant”."
 
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot cannot stop this car or slow it quickly, so you must brake for sharp curves, red lights, stop signs, and traffic that is stopped, braking, or much slower than you.</b><br><br>When this is on, openpilot steers and also controls your speed through cruise control. It starts slowing for slower traffic, curves, red lights, and stop signs, but much more gently than you would. It can miss any of them, and it may not slow for anything else. Brake early, and do not wait for a chime. You could hit stopped traffic or run a red light with openpilot still on. When openpilot sees nothing to slow for, it speeds back up to the speed you set.<br><br>Below about 25 mph (40 km/h), openpilot turns off, steering included, even while it is slowing for a red light. It also turns off when you brake or use the regen paddle. When it turns off, you must steer and control your speed. A chime usually plays. To turn openpilot back on, press SET above about 25 mph (40 km/h), with cruise control switched on.<br><br>When this is off, openpilot only steers. Your cruise control holds the speed you set and does not slow for anything.<br><br>If this car has automatic emergency braking (AEB), this setting does not change it. Turn this setting off before you move the device to another car. If it stays on, openpilot may control that car's gas and brakes and turn off its AEB.<br><br>Alpha means this is an early version that is not fully tested. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>AVERTISMENT: openpilot nu poate opri această mașină și nici nu îi poate reduce rapid viteza, așa că trebuie să frânezi tu înainte de curbele strânse, la lumina roșie a semaforului, la indicatoarele de stop și când vehiculele din față sunt oprite, frânează sau merg mult mai încet decât tine.</b><br><br>Când această setare este activată, openpilot controlează direcția, dar și viteza, cu ajutorul regulatorului de viteză. Începe să încetinească atunci când întâlnește vehicule mai lente, curbe, lumina roșie a semaforului sau indicatoare de stop, dar mult mai lin decât ai face-o tu. Oricare dintre acestea îi poate scăpa, iar pentru orice altceva s-ar putea să nu încetinească. Trebuie să frânezi din timp și să nu aștepți un semnal sonor. Riști să lovești vehicule oprite sau să treci pe roșu cu openpilot încă activ. Când openpilot nu vede niciun motiv să încetinească, accelerează din nou până la viteza setată de tine.<br><br>Sub aproximativ 25 mph (40 km/h), openpilot se dezactivează și nu mai controlează nici direcția, chiar și în timp ce încetinește la lumina roșie a semaforului. Se dezactivează și când frânezi sau folosești padela de frânare regenerativă. Când se dezactivează, trebuie să controlezi tu direcția și viteza. De obicei se aude un semnal sonor. Pentru a reactiva openpilot, apasă SET la o viteză de peste aproximativ 25 mph (40 km/h), cu regulatorul de viteză pornit.<br><br>Când această setare este dezactivată, openpilot controlează doar direcția. Regulatorul de viteză menține viteza setată de tine și nu încetinește în nicio situație.<br><br>Dacă această mașină are frânare automată de urgență (AEB), setarea nu modifică AEB-ul. Dezactivează această setare înainte de a muta dispozitivul în altă mașină. Dacă rămâne activată, openpilot ar putea controla accelerația și frânele acelei mașini și i-ar putea dezactiva AEB-ul.<br><br>„Alfa” înseamnă că aceasta este o versiune preliminară, care nu a fost testată complet. Schimbarea acestei setări va reporni openpilot dacă mașina este pornită."
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>On this car, openpilot defaults to the car's built-in ACC instead of openpilot's longitudinal control. Enable this to switch to openpilot longitudinal control. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>AVERTISMENT: controlul longitudinal openpilot este în stadiul alfa pentru această mașină și poate dezactiva frânarea automată de urgență (AEB).</b><br><br>La această mașină, openpilot folosește implicit ACC-ul din dotare în locul controlului longitudinal openpilot. Activează această setare pentru a trece la controlul longitudinal openpilot. Schimbarea acestei setări va reporni openpilot dacă mașina este pornită."
+
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "<b>Your car locks all its doors each time you shift out of Park, and unlocks them each time you shift into Park.</b> Tap \"Lock\" or \"Unlock\" to turn either one off or on, or turn both off at once with the switch. The buttons do not lock or unlock the doors right away.<br><br>Some cars may ignore this without telling you, so check your doors before you rely on it. You still have to lock the car when you leave it.<br><br>After the doors unlock, anyone outside can open one while you wait in the car. If you do not want that, turn \"Unlock\" off.<br><br>If you drive off right after turning the car on, the doors lock a few seconds later. If someone unlocks a door during the drive, openpilot does not lock it again until the next time you shift out of Park.<br><br>This also works when openpilot is not driving, as long as \"Enable openpilot\" is on. It does not change your car's own automatic door locks."
 msgstr "<b>Mașina ta își blochează toate portierele de fiecare dată când scoți schimbătorul din poziția P (parcare) și le deblochează de fiecare dată când îl pui în poziția P.</b> Atinge „Încuie” ca să activezi sau să dezactivezi blocarea, iar „Descuie”, ca să activezi sau să dezactivezi deblocarea. De la comutator le poți dezactiva pe amândouă odată. Butoanele în sine nu blochează și nu deblochează portierele.<br><br>S-ar putea ca unele mașini să ignore această setare fără să te anunțe, așa că verifică portierele înainte să te bazezi pe ea. Tot tu trebuie să încui mașina când pleci de lângă ea.<br><br>După ce portierele se deblochează, oricine este afară poate deschide una cât timp aștepți în mașină. Dacă nu vrei asta, dezactivează „Descuie”.<br><br>Dacă pleci imediat după ce pornești mașina, portierele se blochează câteva secunde mai târziu. Dacă cineva deblochează o portieră în timpul drumului, openpilot nu o mai blochează până când nu scoți din nou schimbătorul din poziția P.<br><br>Această setare funcționează și când openpilot nu conduce, atât timp cât „Activează openpilot” este activată. Nu modifică funcția de blocare automată a portierelor din dotarea mașinii."
@@ -209,6 +217,14 @@ msgstr "<br><br>Calibrarea întârzierii direcției este completă."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "<br><br>Steering lag calibration is {}% complete."
 msgstr "<br><br>Calibrarea întârzierii direcției este completă în proporție de {}%."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "ACTIVE"
+msgstr "ACTIV"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "ADB (Android Debug Bridge) allows connecting to your device over USB or over the network. See https://docs.comma.ai/how-to/connect-to-comma for more info."
+msgstr "ADB (Android Debug Bridge) permite conectarea la dispozitiv prin USB sau prin rețea. Vezi https://docs.comma.ai/how-to/connect-to-comma pentru mai multe informații."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
@@ -537,6 +553,10 @@ msgstr "Călătoriile partajate de alți utilizatori au ajutat la reglarea FrogP
 msgid "Driving Controls"
 msgstr "Setări de condus"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Driving Personality"
+msgstr "Stilul de condus"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "EDIT"
 msgstr "EDITEAZĂ"
@@ -654,9 +674,37 @@ msgstr "Firehose"
 msgid "Firehose Mode"
 msgstr "Mod Firehose"
 
-#: openpilot/selfdrive/ui/layouts/settings/toggles.py
-msgid "Following Distance"
-msgstr "Distanța de urmărire"
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+msgid ""
+"For maximum effectiveness, bring your device inside and connect to a good USB-C adapter and Wi-Fi weekly.\n"
+"\n"
+"Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card.\n"
+"\n"
+"\n"
+"Frequently Asked Questions\n"
+"\n"
+"Does it matter how or where I drive? Nope, just drive as you normally would.\n"
+"\n"
+"Do all of my segments get pulled in Firehose Mode? No, we selectively pull a subset of your segments.\n"
+"\n"
+"What's a good USB-C adapter? Any fast phone or laptop charger should be fine.\n"
+"\n"
+"Does it matter which software I run? Yes, only upstream openpilot (and particular forks) are able to be used for training."
+msgstr ""
+"Pentru eficiență maximă, adu dispozitivul în casă în fiecare săptămână și conectează-l la un adaptor USB-C bun și la Wi-Fi.\n"
+"\n"
+"Modul Firehose poate funcționa și în timp ce conduci, dacă dispozitivul este conectat la un hotspot sau folosește o cartelă SIM cu date nelimitate.\n"
+"\n"
+"\n"
+"Întrebări frecvente\n"
+"\n"
+"Contează cum sau unde conduc? Nu, condu pur și simplu ca de obicei.\n"
+"\n"
+"Sunt preluate toate segmentele mele în modul Firehose? Nu, preluăm selectiv doar o parte dintre segmentele tale.\n"
+"\n"
+"Ce înseamnă un adaptor USB-C bun? Orice încărcător rapid de telefon sau de laptop ar trebui să fie suficient.\n"
+"\n"
+"Contează ce software folosesc? Da, doar openpilot original (și anumite forkuri) poate fi folosit pentru antrenare."
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Forget"
@@ -746,6 +794,10 @@ msgstr "De câte ori s-a oprit complet mașina ta. Dacă înaintează foarte în
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "Hyundai/Kia/Genesis Settings"
 msgstr "Setări Hyundai/Kia/Genesis"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "INACTIVE: connect to an unmetered network"
+msgstr "INACTIV: conectează-te la o rețea necontorizată"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "INACTIVE: paused by \"Pause Uploads\""
@@ -842,6 +894,10 @@ msgstr "MAX"
 #: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
 msgid "March"
 msgstr "martie"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage."
+msgstr "Viteza maximă la activarea openpilot. Dacă mergi deja mai repede, se folosește viteza ta curentă. Butonul de reluare restabilește viteza maximă anterioară. Modificările se aplică la următoarea activare."
 
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Maximize your training data uploads to improve openpilot's driving models."
@@ -1046,6 +1102,10 @@ msgid "Reboot and Update"
 msgstr "Repornește și actualizează"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Receive alerts to steer back into the lane when your vehicle drifts over a detected lane line without a turn signal activated while driving over 31 mph (50 km/h)."
+msgstr "Când conduci cu peste 31 mph (50 km/h) fără semnalizarea pornită și mașina deviază peste un marcaj de bandă detectat, primești avertizări care îți cer să revii pe bandă."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Cabin Camera"
 msgstr "Înregistrează și încarcă imaginile camerei interioare"
 
@@ -1168,6 +1228,10 @@ msgstr "Standard"
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
 msgid "Standard (tuning level)"
 msgstr "Standard"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr "Este recomandat stilul Standard. Cu stilul Agresiv, openpilot păstrează o distanță mai mică față de mașina din față, iar accelerarea și frânarea sunt mai ferme. Cu stilul Relaxat, păstrează aceeași distanță ca la stilul Standard, dar accelerarea este mai lină. La mașinile compatibile, poți trece de la un stil la altul cu butonul de pe volan pentru distanța de urmărire."
 
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "Stop and Go"
@@ -1373,6 +1437,10 @@ msgstr "Folosește sistemul metric"
 msgid "Use openpilot Without Pedal"
 msgstr "Folosește openpilot fără comma Pedal"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature."
+msgstr "Folosește sistemul openpilot ca regulator de viteză adaptiv și pentru asistența șoferului la menținerea benzii. Atenția ta este necesară în permanență când folosești această funcție."
+
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "VEHICLE"
 msgstr "VEHICUL"
@@ -1396,6 +1464,10 @@ msgstr "AVERTISMENT: openpilot nu poate detecta dacă în mașină au rămas che
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
 msgstr "Se așteaptă pornirea"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Warning: This grants SSH access to all public keys in your GitHub settings. Never enter a GitHub username other than your own. A comma employee will NEVER ask you to add their GitHub username."
+msgstr "Avertisment: astfel se acordă acces SSH tuturor cheilor publice din setările tale GitHub. Nu introduce niciodată un nume de utilizator GitHub care nu este al tău. Un angajat comma nu îți va cere NICIODATĂ să adaugi numele său de utilizator GitHub."
 
 #: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
 msgid "Wednesday"
@@ -1556,6 +1628,20 @@ msgstr "openpilot nu este disponibil"
 #: openpilot/selfdrive/selfdrived/alerts_offroad.json
 msgid "openpilot does not recognize your car, so it only records your drives. If your exact car is in FrogPilot's list, you can select it yourself. In settings, open \"FrogPilot\", then \"VEHICLE SETTINGS\" beside \"Vehicle Settings\", then \"Car Model\"."
 msgstr "openpilot nu îți recunoaște mașina, așa că doar îți înregistrează călătoriile. Dacă în lista FrogPilot este exact mașina ta, o poți selecta chiar tu. În setări, deschide „FrogPilot”, apoi „SETĂRI VEHICUL” din dreptul secțiunii „Setări vehicul”, apoi „Modelul mașinii”."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on."
+msgstr "openpilot se calibrează continuu, iar resetarea este rareori necesară. Resetarea calibrării va reporni openpilot dacă mașina este pornită."
+
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+msgid ""
+"openpilot learns to drive by watching humans, like you, drive.\n"
+"\n"
+"Firehose Mode allows you to maximize your training data uploads to improve openpilot's driving models. More data means bigger models, which means better driving."
+msgstr ""
+"openpilot învață să conducă urmărind cum conduc oameni ca tine.\n"
+"\n"
+"Modul Firehose îți permite să maximizezi încărcarea datelor de antrenament pentru a îmbunătăți modelele de condus openpilot. Mai multe date înseamnă modele mai mari, iar asta înseamnă un condus mai bun."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."

@@ -199,6 +199,14 @@ msgstr "<b>警告：この設定をオンにすると、openpilotの開発元で
 msgid "<b>WARNING: Without a DSU re-route harness in your car, turning this on stops openpilot from working and can disable your car's Automatic Emergency Braking (AEB).</b><br><br>The DSU is the computer that runs your car's own cruise control and AEB. The harness is a wiring adapter that you build and install yourself. It sends the DSU's messages through your openpilot device.<br><br>After you install the harness, turn this on. openpilot then controls your car's gas and brakes at any speed, in place of the DSU. The DSU's other messages, AEB included, still reach your car. This has not been tested on a real drive yet.<br><br>If you take the harness out, turn this off. With the harness out and this on, you cannot engage openpilot and your screen shows \"Harness Relay Malfunction\". With the harness in and this off, you cannot engage it either, and your screen shows \"Unknown Vehicle Variant\"."
 msgstr "<b>警告：DSU経路変更ハーネスを取り付けていない車でこの設定をオンにすると、openpilotが動作しなくなるうえ、車の自動緊急ブレーキ（AEB）が無効になる可能性もあります。</b><br><br>DSUは、車に元から備わっているクルーズコントロールとAEBを動かすコンピューターです。このハーネスは、自分で製作して取り付ける配線アダプターで、DSUのメッセージがopenpilotのデバイスを経由するようにします。<br><br>ハーネスを取り付けたら、この設定をオンにしてください。オンにすると、openpilotがDSUに代わって、あらゆる速度で車のアクセルとブレーキを制御します。DSUのその他のメッセージは、AEBのものも含めて、引き続き車に届きます。この機能は、実際の走行ではまだテストされていません。<br><br>ハーネスを取り外したら、この設定をオフにしてください。ハーネスを取り外したのにこの設定がオンのままだと、openpilotを作動させることができず、画面に「Harness Relay Malfunction」と表示されます。ハーネスを取り付けたのにこの設定がオフの場合も、openpilotを作動させることができず、画面に「Unknown Vehicle Variant」と表示されます。"
 
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot cannot stop this car or slow it quickly, so you must brake for sharp curves, red lights, stop signs, and traffic that is stopped, braking, or much slower than you.</b><br><br>When this is on, openpilot steers and also controls your speed through cruise control. It starts slowing for slower traffic, curves, red lights, and stop signs, but much more gently than you would. It can miss any of them, and it may not slow for anything else. Brake early, and do not wait for a chime. You could hit stopped traffic or run a red light with openpilot still on. When openpilot sees nothing to slow for, it speeds back up to the speed you set.<br><br>Below about 25 mph (40 km/h), openpilot turns off, steering included, even while it is slowing for a red light. It also turns off when you brake or use the regen paddle. When it turns off, you must steer and control your speed. A chime usually plays. To turn openpilot back on, press SET above about 25 mph (40 km/h), with cruise control switched on.<br><br>When this is off, openpilot only steers. Your cruise control holds the speed you set and does not slow for anything.<br><br>If this car has automatic emergency braking (AEB), this setting does not change it. Turn this setting off before you move the device to another car. If it stays on, openpilot may control that car's gas and brakes and turn off its AEB.<br><br>Alpha means this is an early version that is not fully tested. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>警告：openpilotは、この車を停止させることも、素早く減速させることもできません。そのため、急カーブ、赤信号、一時停止標識のほか、停止中や減速中の車、自車よりはるかに遅い車に対しては、自分でブレーキを踏む必要があります。</b><br><br>この設定をオンにすると、openpilotはハンドルを操作するほか、クルーズコントロールを通じて車の速度も制御します。自車より遅い車、カーブ、赤信号、一時停止標識に対して減速を始めますが、減速のしかたは自分で運転するときよりもはるかに緩やかです。これらのいずれについても見落とすことがあり、それ以外のものに対しては減速しない可能性があります。通知音を待たずに、早めにブレーキを踏んでください。openpilotが作動したまま、停止中の車に衝突したり、赤信号を通過したりするおそれがあります。減速が必要な対象を認識していないとき、openpilotは設定した速度まで再び加速します。<br><br>速度が約25mph（40km/h）を下回ると、赤信号で減速している途中であっても、openpilotはハンドル操作も含めて解除されます。ブレーキを踏んだときや、回生ブレーキ用パドルを使ったときも解除されます。解除されたら、自分でハンドルを操作し、速度を調整する必要があります。解除時には通常、通知音が鳴ります。openpilotを再び作動させるには、クルーズコントロールのスイッチが入っている状態で、速度が約25mph（40km/h）を超えているときにSETボタンを押します。<br><br>この設定をオフにすると、openpilotはハンドル操作だけを行います。クルーズコントロールは設定した速度を維持し、何があっても減速しません。<br><br>この車に自動緊急ブレーキ（AEB）が搭載されている場合も、この設定によってAEBの動作が変わることはありません。デバイスを別の車に移す前に、この設定をオフにしてください。オンのままだと、移した先の車でopenpilotがアクセルとブレーキを制御し、その車のAEBを無効にする可能性があります。<br><br>「アルファ」とは、まだ十分にテストされていない初期のバージョンという意味です。車が起動中の場合、この設定を変更するとopenpilotが再起動します。"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>On this car, openpilot defaults to the car's built-in ACC instead of openpilot's longitudinal control. Enable this to switch to openpilot longitudinal control. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>警告：この車のopenpilot縦制御はアルファ版であり、自動緊急ブレーキ（AEB）が無効になる可能性があります。</b><br><br>この車では、openpilotは初期状態で、openpilotの縦制御ではなく純正ACCを使用します。この設定を有効にすると、openpilotの縦制御へ切り替わります。車が起動中の場合、この設定を変更するとopenpilotが再起動します。"
+
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "<b>Your car locks all its doors each time you shift out of Park, and unlocks them each time you shift into Park.</b> Tap \"Lock\" or \"Unlock\" to turn either one off or on, or turn both off at once with the switch. The buttons do not lock or unlock the doors right away.<br><br>Some cars may ignore this without telling you, so check your doors before you rely on it. You still have to lock the car when you leave it.<br><br>After the doors unlock, anyone outside can open one while you wait in the car. If you do not want that, turn \"Unlock\" off.<br><br>If you drive off right after turning the car on, the doors lock a few seconds later. If someone unlocks a door during the drive, openpilot does not lock it again until the next time you shift out of Park.<br><br>This also works when openpilot is not driving, as long as \"Enable openpilot\" is on. It does not change your car's own automatic door locks."
 msgstr "<b>シフトをP（パーキング）からP以外にするたびに車のすべてのドアが施錠され、シフトをPにするたびに解錠されます。</b>「施錠」または「解錠」をタップすると、その機能だけをオフまたはオンにできます。スイッチを使うと、両方をまとめてオフにできます。ボタンをタップしただけでは、ドアは施錠も解錠もされません。<br><br>車によっては、何の通知もなくこの設定が無視される可能性があるため、この機能に頼る前に、ドアの施錠と解錠が実際に行われることを確認してください。車を離れるときは、これまでどおりご自身で施錠する必要があります。<br><br>ドアが解錠されると、車内で待っている間、外にいる人は誰でもドアを開けられます。これを防ぎたい場合は、「解錠」をオフにしてください。<br><br>車の電源を入れてすぐに発進した場合、ドアは数秒遅れて施錠されます。走行中に誰かがドアを解錠しても、次にシフトをPからP以外にするまで、openpilotがそのドアを再び施錠することはありません。<br><br>この設定は、「openpilotを有効化」がオンであれば、openpilotが運転していないときも機能します。車自体に備わっている、ドアを自動で施錠または解錠する機能には影響しません。"
@@ -210,6 +218,14 @@ msgstr "<br><br>ステアリング遅延のキャリブレーションが完了�
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "<br><br>Steering lag calibration is {}% complete."
 msgstr "<br><br>ステアリング遅延のキャリブレーションは{}%完了しました。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "ACTIVE"
+msgstr "動作中"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "ADB (Android Debug Bridge) allows connecting to your device over USB or over the network. See https://docs.comma.ai/how-to/connect-to-comma for more info."
+msgstr "ADB（Android Debug Bridge）により、USBまたはネットワーク経由でデバイスに接続できます。詳細は、https://docs.comma.ai/how-to/connect-to-comma を参照してください。"
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
@@ -319,7 +335,7 @@ msgstr "接続中..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Cabin Camera"
-msgstr ""
+msgstr "車内カメラ"
 
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -659,6 +675,38 @@ msgstr "大量配信"
 msgid "Firehose Mode"
 msgstr "Firehoseモード"
 
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+msgid ""
+"For maximum effectiveness, bring your device inside and connect to a good USB-C adapter and Wi-Fi weekly.\n"
+"\n"
+"Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card.\n"
+"\n"
+"\n"
+"Frequently Asked Questions\n"
+"\n"
+"Does it matter how or where I drive? Nope, just drive as you normally would.\n"
+"\n"
+"Do all of my segments get pulled in Firehose Mode? No, we selectively pull a subset of your segments.\n"
+"\n"
+"What's a good USB-C adapter? Any fast phone or laptop charger should be fine.\n"
+"\n"
+"Does it matter which software I run? Yes, only upstream openpilot (and particular forks) are able to be used for training."
+msgstr ""
+"最大の効果を得るためにはデバイスを屋内に持ち込み、品質の良いUSB-C充電器とWi‑Fiに毎週接続してください。\n"
+"\n"
+"Firehoseモードは、テザリングやデータ無制限のSIMカードでインターネットに接続していれば、運転中でも動作します。\n"
+"\n"
+"\n"
+"よくある質問\n"
+"\n"
+"運転のやり方や走る場所は関係ありますか？ いいえ、普段どおりに運転するだけで大丈夫です。\n"
+"\n"
+"Firehoseモードではすべてのセグメントがアップロードされますか？ いいえ、アップロードされるのは選ばれた一部のセグメントのみです。\n"
+"\n"
+"品質の良いUSB-C充電器とは何ですか？ スマートフォンやノートパソコンを急速充電できるものであれば、どれでも問題ないはずです。\n"
+"\n"
+"どのソフトウェアを使うかは関係ありますか？ はい、学習には公式のopenpilot（および特定のフォーク）のみが使用できます。"
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Forget"
 msgstr "削除"
@@ -749,6 +797,10 @@ msgid "Hyundai/Kia/Genesis Settings"
 msgstr "Hyundai / Kia / Genesis 設定"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "INACTIVE: connect to an unmetered network"
+msgstr "停止中：従量課金ではないネットワークに接続してください"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "INACTIVE: paused by \"Pause Uploads\""
 msgstr "停止中：「アップロードを一時停止」がオンになっているためです"
 
@@ -770,7 +822,7 @@ msgstr "この設定をオフにしても、FrogPilotの動作は変わりませ
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
-msgstr ""
+msgstr "作動開始時の最高速度"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
@@ -814,7 +866,7 @@ msgstr "LTE"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
-msgstr ""
+msgstr "横制御マヌーバーモード"
 
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "Lock"
@@ -843,6 +895,10 @@ msgstr "最大"
 #: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
 msgid "March"
 msgstr "3月"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage."
+msgstr "openpilotを作動させたときの最高速度です。すでにそれより速く走行している場合は、現在の速度が使われます。再開ボタンを押すと、前回の最高速度に戻ります。変更は次に作動させたときから適用されます。"
 
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Maximize your training data uploads to improve openpilot's driving models."
@@ -1012,7 +1068,7 @@ msgstr "従量課金の携帯回線接続時は大きなデータのアップロ
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
-msgstr ""
+msgstr "車内カメラをプレビューして、ドライバーモニタリングの視界が良好か確認します。（車両の電源が切れている必要があります。）"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "QR Code Error"
@@ -1047,8 +1103,12 @@ msgid "Reboot and Update"
 msgstr "再起動して更新"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Receive alerts to steer back into the lane when your vehicle drifts over a detected lane line without a turn signal activated while driving over 31 mph (50 km/h)."
+msgstr "31mph（50km/h）を超えて走行中、方向指示器を作動させずに、検出された車線境界線を車両が越えると、車線内へ戻るようハンドル操作を促す警報が出ます。"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Cabin Camera"
-msgstr ""
+msgstr "車内カメラ映像を録画してアップロード"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Microphone Audio"
@@ -1169,6 +1229,10 @@ msgstr "スタンダード"
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
 msgid "Standard (tuning level)"
 msgstr "標準"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr "スタンダードを推奨します。アグレッシブでは、先行車との車間距離が短くなり、アクセルとブレーキの操作が強めになります。リラックスでは、車間距離はスタンダードと同じですが、加速がより穏やかになります。対応車両では、ハンドルの車間距離ボタンでこれらの走行性格を順番に切り替えられます。"
 
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "Stop and Go"
@@ -1356,7 +1420,7 @@ msgstr "今すぐアップグレード"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Upload data from the cabin camera and help improve the driver monitoring algorithm."
-msgstr ""
+msgstr "車内カメラのデータをアップロードし、ドライバーモニタリングのアルゴリズムの改善に役立てます。"
 
 #: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_setup.py
 msgid "Uploads Paused"
@@ -1373,6 +1437,10 @@ msgstr "メートル法を使用"
 #: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_offroad_alerts.py
 msgid "Use openpilot Without Pedal"
 msgstr "comma Pedalなしでopenpilotを使用"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature."
+msgstr "openpilotシステムを使用してアダプティブクルーズコントロールおよび車線維持支援を行います。システム使用中は常に注意を払ってください。"
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "VEHICLE"
@@ -1397,6 +1465,10 @@ msgstr "警告：openpilotは、鍵、お子さま、ペットが車内に残っ
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
 msgstr "開始待機中"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Warning: This grants SSH access to all public keys in your GitHub settings. Never enter a GitHub username other than your own. A comma employee will NEVER ask you to add their GitHub username."
+msgstr "警告：GitHub設定に登録されているすべての公開鍵にSSHアクセスを許可します。自分以外のGitHubユーザー名は絶対に入力しないでください。comma のスタッフが、スタッフ自身のGitHubユーザー名を追加するよう求めることは決してありません。"
 
 #: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
 msgid "Wednesday"
@@ -1557,6 +1629,20 @@ msgstr "openpilotは利用できません"
 #: openpilot/selfdrive/selfdrived/alerts_offroad.json
 msgid "openpilot does not recognize your car, so it only records your drives. If your exact car is in FrogPilot's list, you can select it yourself. In settings, open \"FrogPilot\", then \"VEHICLE SETTINGS\" beside \"Vehicle Settings\", then \"Car Model\"."
 msgstr "openpilotはこの車を認識できないため、走行の記録のみを行います。お使いの車と完全に一致するものがFrogPilotのリストにあれば、自分で選択できます。設定で「FrogPilot」を開き、「車両設定」という項目の横にある「車両設定」ボタン、続いて「車種」をタップしてください。"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on."
+msgstr "openpilotは継続的にキャリブレーションを行っており、リセットが必要になることはほとんどありません。車が起動中の場合、キャリブレーションをリセットするとopenpilotが再起動します。"
+
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+msgid ""
+"openpilot learns to drive by watching humans, like you, drive.\n"
+"\n"
+"Firehose Mode allows you to maximize your training data uploads to improve openpilot's driving models. More data means bigger models, which means better driving."
+msgstr ""
+"openpilotは、皆さんのような人間のドライバーの運転を見て、運転を学びます。\n"
+"\n"
+"Firehoseモードでは、学習データを最大限アップロードし、openpilotの運転モデルを改善することができます。データが多いほどモデルは大きくなり、より良い運転につながります。"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."

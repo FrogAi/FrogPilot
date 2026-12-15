@@ -198,6 +198,14 @@ msgstr "<b>WARNUNG: Mit dieser Einstellung kann openpilot das Lenkrad mit mehr K
 msgid "<b>WARNING: Without a DSU re-route harness in your car, turning this on stops openpilot from working and can disable your car's Automatic Emergency Braking (AEB).</b><br><br>The DSU is the computer that runs your car's own cruise control and AEB. The harness is a wiring adapter that you build and install yourself. It sends the DSU's messages through your openpilot device.<br><br>After you install the harness, turn this on. openpilot then controls your car's gas and brakes at any speed, in place of the DSU. The DSU's other messages, AEB included, still reach your car. This has not been tested on a real drive yet.<br><br>If you take the harness out, turn this off. With the harness out and this on, you cannot engage openpilot and your screen shows \"Harness Relay Malfunction\". With the harness in and this off, you cannot engage it either, and your screen shows \"Unknown Vehicle Variant\"."
 msgstr "<b>WARNUNG: Ist in Ihrem Auto kein DSU-Umleitungskabelsatz eingebaut, funktioniert openpilot nicht mehr, sobald Sie diese Einstellung aktivieren, und der Notbremsassistent (AEB) Ihres Autos kann dadurch ausfallen.</b><br><br>Die DSU ist das Steuergerät, das den Tempomaten und den AEB Ihres Autos steuert. Der Kabelsatz ist ein Kabeladapter, den Sie selbst anfertigen und einbauen. Er leitet die Nachrichten der DSU durch Ihr openpilot-Gerät.<br><br>Aktivieren Sie diese Einstellung, nachdem Sie den Kabelsatz eingebaut haben. openpilot regelt dann anstelle der DSU bei jeder Geschwindigkeit Gas und Bremse Ihres Autos. Die übrigen Nachrichten der DSU, auch die des AEB, erreichen Ihr Auto weiterhin. Diese Einstellung wurde noch nicht auf einer echten Fahrt getestet.<br><br>Deaktivieren Sie diese Einstellung, wenn Sie den Kabelsatz ausbauen. Ist der Kabelsatz ausgebaut und diese Einstellung aktiviert, können Sie openpilot nicht aktivieren, und auf dem Bildschirm erscheint „Harness Relay Malfunction“. Ist der Kabelsatz eingebaut und diese Einstellung deaktiviert, können Sie openpilot ebenfalls nicht aktivieren, und auf dem Bildschirm erscheint „Unknown Vehicle Variant“."
 
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot cannot stop this car or slow it quickly, so you must brake for sharp curves, red lights, stop signs, and traffic that is stopped, braking, or much slower than you.</b><br><br>When this is on, openpilot steers and also controls your speed through cruise control. It starts slowing for slower traffic, curves, red lights, and stop signs, but much more gently than you would. It can miss any of them, and it may not slow for anything else. Brake early, and do not wait for a chime. You could hit stopped traffic or run a red light with openpilot still on. When openpilot sees nothing to slow for, it speeds back up to the speed you set.<br><br>Below about 25 mph (40 km/h), openpilot turns off, steering included, even while it is slowing for a red light. It also turns off when you brake or use the regen paddle. When it turns off, you must steer and control your speed. A chime usually plays. To turn openpilot back on, press SET above about 25 mph (40 km/h), with cruise control switched on.<br><br>When this is off, openpilot only steers. Your cruise control holds the speed you set and does not slow for anything.<br><br>If this car has automatic emergency braking (AEB), this setting does not change it. Turn this setting off before you move the device to another car. If it stays on, openpilot may control that car's gas and brakes and turn off its AEB.<br><br>Alpha means this is an early version that is not fully tested. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>WARNUNG: openpilot kann dieses Auto weder anhalten noch schnell abbremsen. Vor engen Kurven, roten Ampeln und Stoppschildern sowie bei stehendem, bremsendem oder viel langsamerem Verkehr müssen Sie deshalb selbst bremsen.</b><br><br>Ist diese Einstellung aktiviert, lenkt openpilot und regelt über den Tempomaten auch Ihre Geschwindigkeit. Vor langsamerem Verkehr, Kurven, roten Ampeln und Stoppschildern beginnt es, die Geschwindigkeit zu verringern, allerdings viel sanfter, als Sie es tun würden. Es kann jedes davon übersehen, und bei allem anderen wird es möglicherweise nicht langsamer. Bremsen Sie frühzeitig und warten Sie nicht auf einen Signalton. Sie könnten auf stehenden Verkehr auffahren oder eine rote Ampel überfahren, während openpilot noch eingeschaltet ist. Sieht openpilot keinen Grund, langsamer zu fahren, beschleunigt es wieder auf die von Ihnen eingestellte Geschwindigkeit.<br><br>Unterhalb von etwa 25 mph (40 km/h) schaltet sich openpilot ab und lenkt auch nicht mehr, selbst wenn es gerade vor einer roten Ampel langsamer wird. Es schaltet sich auch ab, wenn Sie bremsen oder die Lenkradwippe für das regenerative Bremsen benutzen. Schaltet es sich ab, müssen Sie selbst lenken und Ihre Geschwindigkeit regeln. Meistens ertönt dabei ein Signalton. Um openpilot wieder einzuschalten, drücken Sie SET, während der Tempomat eingeschaltet ist und Sie schneller als etwa 25 mph (40 km/h) fahren.<br><br>Ist diese Einstellung deaktiviert, lenkt openpilot nur. Der Tempomat hält die von Ihnen eingestellte Geschwindigkeit und verringert sie in keiner Situation.<br><br>Falls dieses Auto über einen Notbremsassistenten (AEB) verfügt, hat diese Einstellung keinen Einfluss darauf. Deaktivieren Sie diese Einstellung, bevor Sie das Gerät in ein anderes Auto einbauen. Bleibt sie aktiviert, regelt openpilot in dem anderen Auto möglicherweise Gas und Bremse und schaltet dessen AEB ab.<br><br>Alpha bedeutet, dass dies eine frühe Version ist, die noch nicht vollständig getestet wurde. Durch Ändern dieser Einstellung wird openpilot neu gestartet, wenn das Auto eingeschaltet ist."
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>On this car, openpilot defaults to the car's built-in ACC instead of openpilot's longitudinal control. Enable this to switch to openpilot longitudinal control. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>WARNUNG: Die openpilot-Längsregelung befindet sich bei diesem Auto in der Alpha-Phase und kann den Notbremsassistenten (AEB) deaktivieren.</b><br><br>Bei diesem Auto verwendet openpilot standardmäßig den eingebauten ACC anstelle der openpilot-Längsregelung. Aktivieren Sie diese Option, um zur openpilot-Längsregelung zu wechseln. Durch Ändern dieser Einstellung wird openpilot neu gestartet, wenn das Auto eingeschaltet ist."
+
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "<b>Your car locks all its doors each time you shift out of Park, and unlocks them each time you shift into Park.</b> Tap \"Lock\" or \"Unlock\" to turn either one off or on, or turn both off at once with the switch. The buttons do not lock or unlock the doors right away.<br><br>Some cars may ignore this without telling you, so check your doors before you rely on it. You still have to lock the car when you leave it.<br><br>After the doors unlock, anyone outside can open one while you wait in the car. If you do not want that, turn \"Unlock\" off.<br><br>If you drive off right after turning the car on, the doors lock a few seconds later. If someone unlocks a door during the drive, openpilot does not lock it again until the next time you shift out of Park.<br><br>This also works when openpilot is not driving, as long as \"Enable openpilot\" is on. It does not change your car's own automatic door locks."
 msgstr "<b>Ihr Auto verriegelt alle Türen jedes Mal, wenn Sie aus der Parkstellung schalten, und entriegelt sie jedes Mal, wenn Sie in die Parkstellung schalten.</b> Tippen Sie auf „Verriegeln“ oder „Entriegeln“, um die jeweilige Funktion aus- oder einzuschalten. Mit dem Schalter können Sie beide Funktionen auf einmal ausschalten. Die Schaltflächen selbst ver- oder entriegeln die Türen nicht.<br><br>Manche Autos ignorieren diese Einstellung möglicherweise, ohne Sie darauf hinzuweisen. Prüfen Sie deshalb, ob sich die Türen wirklich von selbst ver- und entriegeln, bevor Sie sich darauf verlassen. Wenn Sie das Auto verlassen, müssen Sie es weiterhin selbst verriegeln.<br><br>Nach dem Entriegeln kann jeder von außen eine Tür öffnen, während Sie im Auto warten. Wenn Sie das nicht möchten, schalten Sie „Entriegeln“ aus.<br><br>Wenn Sie direkt nach dem Einschalten des Autos losfahren, werden die Türen einige Sekunden später verriegelt. Entriegelt jemand während der Fahrt eine Tür, verriegelt openpilot sie erst wieder, wenn Sie das nächste Mal aus der Parkstellung schalten.<br><br>Diese Einstellung funktioniert auch, wenn openpilot gerade nicht fährt, solange „openpilot aktivieren“ eingeschaltet ist. An der eigenen automatischen Türverriegelung Ihres Autos ändert sie nichts."
@@ -209,6 +217,14 @@ msgstr "<br><br>Kalibrierung der Lenkverzögerung abgeschlossen."
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "<br><br>Steering lag calibration is {}% complete."
 msgstr "<br><br>Kalibrierung der Lenkverzögerung zu {}% abgeschlossen."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "ACTIVE"
+msgstr "AKTIV"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "ADB (Android Debug Bridge) allows connecting to your device over USB or over the network. See https://docs.comma.ai/how-to/connect-to-comma for more info."
+msgstr "ADB (Android Debug Bridge) ermöglicht die Verbindung zu Ihrem Gerät über USB oder Netzwerk. Unter https://docs.comma.ai/how-to/connect-to-comma finden Sie weitere Informationen."
 
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "ADD"
@@ -318,7 +334,7 @@ msgstr "VERBINDEN..."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Cabin Camera"
-msgstr ""
+msgstr "Innenraumkamera"
 
 #: openpilot/system/ui/widgets/confirm_dialog.py
 #: openpilot/system/ui/widgets/keyboard.py
@@ -658,6 +674,38 @@ msgstr "Datenstrom"
 msgid "Firehose Mode"
 msgstr "Firehose‑Modus"
 
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+msgid ""
+"For maximum effectiveness, bring your device inside and connect to a good USB-C adapter and Wi-Fi weekly.\n"
+"\n"
+"Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card.\n"
+"\n"
+"\n"
+"Frequently Asked Questions\n"
+"\n"
+"Does it matter how or where I drive? Nope, just drive as you normally would.\n"
+"\n"
+"Do all of my segments get pulled in Firehose Mode? No, we selectively pull a subset of your segments.\n"
+"\n"
+"What's a good USB-C adapter? Any fast phone or laptop charger should be fine.\n"
+"\n"
+"Does it matter which software I run? Yes, only upstream openpilot (and particular forks) are able to be used for training."
+msgstr ""
+"Für maximale Effektivität bringen Sie Ihr Gerät jede Woche ins Haus und verbinden Sie es mit einem guten USB-C-Netzteil und WLAN.\n"
+"\n"
+"Der Firehose‑Modus funktioniert auch während der Fahrt, wenn das Gerät mit einem Hotspot oder einer SIM-Karte mit unbegrenztem Datenvolumen verbunden ist.\n"
+"\n"
+"\n"
+"Häufig gestellte Fragen\n"
+"\n"
+"Spielt es eine Rolle, wie oder wo ich fahre? Nein, fahren Sie einfach wie gewohnt.\n"
+"\n"
+"Werden im Firehose‑Modus alle meine Segmente hochgeladen? Nein, wir wählen gezielt nur einen Teil Ihrer Segmente aus.\n"
+"\n"
+"Welches USB-C-Netzteil eignet sich gut? Jedes Schnellladegerät für Handy oder Laptop sollte ausreichen.\n"
+"\n"
+"Spielt es eine Rolle, welche Software ich nutze? Ja, nur Upstream-openpilot (und bestimmte Forks) kann für das Training verwendet werden."
+
 #: openpilot/system/ui/widgets/network.py
 msgid "Forget"
 msgstr "Vergessen"
@@ -748,6 +796,10 @@ msgid "Hyundai/Kia/Genesis Settings"
 msgstr "Einstellungen für Hyundai/Kia/Genesis"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "INACTIVE: connect to an unmetered network"
+msgstr "INAKTIV: Verbinden Sie das Gerät mit einem Netzwerk ohne Datenlimit"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "INACTIVE: paused by \"Pause Uploads\""
 msgstr "INAKTIV: pausiert durch „Uploads pausieren“"
 
@@ -769,7 +821,7 @@ msgstr "Wenn Sie diese Einstellung deaktivieren, funktioniert FrogPilot weiterhi
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Initial Max Speed"
-msgstr ""
+msgstr "Anfängliches Maximaltempo"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Install Update"
@@ -813,7 +865,7 @@ msgstr "LTE"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
-msgstr ""
+msgstr "Quermanövermodus"
 
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "Lock"
@@ -842,6 +894,10 @@ msgstr "MAX."
 #: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
 msgid "March"
 msgstr "März"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage."
+msgstr "Beim Aktivieren von openpilot wird das Maximaltempo auf diesen Wert gesetzt. Fahren Sie bereits schneller, wird Ihre aktuelle Geschwindigkeit übernommen. Die Fortsetzen-Taste stellt das vorherige Maximaltempo wieder her. Änderungen gelten ab der nächsten Aktivierung."
 
 #: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Maximize your training data uploads to improve openpilot's driving models."
@@ -1011,7 +1067,7 @@ msgstr "Verhindern Sie das Hochladen großer Datenmengen bei einer getakteten Mo
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
-msgstr ""
+msgstr "Sehen Sie sich die Vorschau der Innenraumkamera an, um sicherzustellen, dass die Fahrerüberwachung gute Sicht hat. (Das Auto muss ausgeschaltet sein.)"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "QR Code Error"
@@ -1046,8 +1102,12 @@ msgid "Reboot and Update"
 msgstr "Neustarten und aktualisieren"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Receive alerts to steer back into the lane when your vehicle drifts over a detected lane line without a turn signal activated while driving over 31 mph (50 km/h)."
+msgstr "Wenn Ihr Auto bei mehr als 31 mph (50 km/h) ohne gesetzten Blinker über eine erkannte Fahrstreifenmarkierung driftet, werden Sie mit einer Warnung aufgefordert, zurück in die Spur zu lenken."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Cabin Camera"
-msgstr ""
+msgstr "Innenraumkamera aufzeichnen und hochladen"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Record and Upload Microphone Audio"
@@ -1168,6 +1228,10 @@ msgstr "Standard"
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
 msgid "Standard (tuning level)"
 msgstr "Standard"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr "„Standard“ wird empfohlen. Bei „Aggressiv“ folgt openpilot dem vorausfahrenden Auto mit geringerem Abstand, gibt kräftiger Gas und bremst stärker. Bei „Entspannt“ ist der Abstand derselbe wie bei „Standard“, openpilot beschleunigt aber sanfter. Bei unterstützten Autos können Sie mit der Abstandstaste am Lenkrad zwischen diesen Fahrstilen wechseln."
 
 #: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
 msgid "Stop and Go"
@@ -1355,7 +1419,7 @@ msgstr "Jetzt abonnieren"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Upload data from the cabin camera and help improve the driver monitoring algorithm."
-msgstr ""
+msgstr "Daten der Innenraumkamera hochladen und zur Verbesserung des Algorithmus der Fahrerüberwachung beitragen."
 
 #: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_setup.py
 msgid "Uploads Paused"
@@ -1372,6 +1436,10 @@ msgstr "Metersystem verwenden"
 #: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_offroad_alerts.py
 msgid "Use openpilot Without Pedal"
 msgstr "openpilot ohne comma Pedal verwenden"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature."
+msgstr "Verwenden Sie openpilot für adaptive Geschwindigkeitsregelung und Spurhalteassistenz. Während der Nutzung dieser Funktion ist Ihre Aufmerksamkeit jederzeit erforderlich."
 
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "VEHICLE"
@@ -1396,6 +1464,10 @@ msgstr "WARNUNG: openpilot kann nicht erkennen, ob noch ein Kind, ein Haustier o
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
 msgstr "Warten auf Start"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Warning: This grants SSH access to all public keys in your GitHub settings. Never enter a GitHub username other than your own. A comma employee will NEVER ask you to add their GitHub username."
+msgstr "Warnung: Dies gewährt allen öffentlichen Schlüsseln in Ihren GitHub-Einstellungen SSH-Zugriff. Geben Sie niemals einen anderen GitHub-Benutzernamen als Ihren eigenen ein. Ein Mitarbeiter von comma wird Sie NIEMALS auffordern, seinen GitHub-Benutzernamen hinzuzufügen."
 
 #: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
 msgid "Wednesday"
@@ -1556,6 +1628,20 @@ msgstr "openpilot nicht verfügbar"
 #: openpilot/selfdrive/selfdrived/alerts_offroad.json
 msgid "openpilot does not recognize your car, so it only records your drives. If your exact car is in FrogPilot's list, you can select it yourself. In settings, open \"FrogPilot\", then \"VEHICLE SETTINGS\" beside \"Vehicle Settings\", then \"Car Model\"."
 msgstr "openpilot erkennt Ihr Auto nicht und zeichnet Ihre Fahrten deshalb nur auf. Wenn genau Ihr Auto in der Liste von FrogPilot steht, können Sie es selbst auswählen. Öffnen Sie in den Einstellungen „FrogPilot“, tippen Sie neben „Fahrzeugeinstellungen“ auf die Schaltfläche „FAHRZEUGEINSTELLUNGEN“ und öffnen Sie dann „Automodell“."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on."
+msgstr "openpilot kalibriert sich kontinuierlich; ein Zurücksetzen ist nur selten erforderlich. Das Zurücksetzen der Kalibrierung startet openpilot neu, wenn das Auto eingeschaltet ist."
+
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+msgid ""
+"openpilot learns to drive by watching humans, like you, drive.\n"
+"\n"
+"Firehose Mode allows you to maximize your training data uploads to improve openpilot's driving models. More data means bigger models, which means better driving."
+msgstr ""
+"openpilot lernt das Fahren, indem es Menschen wie Ihnen beim Fahren zuschaut.\n"
+"\n"
+"Der Firehose‑Modus ermöglicht es Ihnen, Ihre Trainingsdaten‑Uploads zu maximieren, um die Fahrmodelle von openpilot zu verbessern. Mehr Daten bedeuten größere Modelle und damit ein besseres Fahrverhalten."
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
