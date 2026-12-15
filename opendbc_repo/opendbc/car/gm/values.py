@@ -309,6 +309,10 @@ class CAR(Platforms):
   )
 
   # FrogPilot variables
+  BUICK_BABYENCLAVE = GMSDGMPlatformConfig(
+    [GMCarDocs("Buick Baby Enclave 2020-23")],
+    GMCarSpecs(wheelbase=2.863, steerRatio=16.0),
+  )
 
 
 class CruiseButtons:
@@ -399,7 +403,7 @@ CAMERA_ACC_CAR = {CAR.CHEVROLET_BOLT_EUV, CAR.CHEVROLET_SILVERADO, CAR.CHEVROLET
 ALT_ACCS = {CAR.GMC_YUKON}
 
 # We're integrated at the Safety Data Gateway Module on these cars
-SDGM_CAR = {CAR.CADILLAC_XT4, CAR.CHEVROLET_VOLT_2019, CAR.CHEVROLET_TRAVERSE}
+SDGM_CAR = {CAR.BUICK_BABYENCLAVE, CAR.CADILLAC_XT4, CAR.CHEVROLET_VOLT_2019, CAR.CHEVROLET_TRAVERSE}
 
 # We're integrated at the ASCM on these cars, which keeps running ACC (instead of being replaced w/ OBD-II harness)
 ASCM_INT = {CAR.CHEVROLET_VOLT_ASCM}

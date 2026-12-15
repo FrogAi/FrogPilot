@@ -218,7 +218,7 @@ class CarInterface(CarInterfaceBase):
       ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
-    elif candidate == CAR.CHEVROLET_TRAVERSE:
+    elif candidate in (CAR.BUICK_BABYENCLAVE, CAR.CHEVROLET_TRAVERSE):
       ret.steerActuatorDelay = 0.2
       CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
@@ -320,8 +320,8 @@ class CarInterface(CarInterfaceBase):
       ret.carFingerprint = MODIFIED_CARS[candidate]
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
-    if candidate in (CAR.CADILLAC_CT6_CC, CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CADILLAC_XT5_CC, CAR.CHEVROLET_MALIBU_CC, CAR.CHEVROLET_TRAILBLAZER_CC,
-                     CAR.CHEVROLET_VOLT_ASCM, CAR.GMC_YUKON) and is_release:
+    if candidate in (CAR.BUICK_BABYENCLAVE, CAR.CADILLAC_CT6_CC, CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CADILLAC_XT5_CC, CAR.CHEVROLET_MALIBU_CC,
+                     CAR.CHEVROLET_TRAILBLAZER_CC, CAR.CHEVROLET_VOLT_ASCM, CAR.GMC_YUKON) and is_release:
       ret.dashcamOnly = True
 
     # FrogPilot variables
