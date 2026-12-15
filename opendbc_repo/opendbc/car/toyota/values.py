@@ -660,6 +660,9 @@ DSU_HARNESS_CAR = {CAR.LEXUS_NX, CAR.LEXUS_NX_MODIFIED, CAR.LEXUS_RX, CAR.LEXUS_
 # comma's names mean stock hardware, so a car with an add-on like a comma pedal goes by another name
 MODIFIED_CARS = {CAR(modified.removesuffix("_MODIFIED")): modified for modified in CAR if modified.endswith("_MODIFIED")}
 
+# The cars with a security key whose recorded drives show the distance button's message
+SECOC_DISTANCE_BUTTON_CAR = {CAR.TOYOTA_RAV4_PRIME, CAR.TOYOTA_SIENNA_4TH_GEN}
+
 # The cars whose own cruise control needs the pedal only to let go of a stop, each added once real drives show it
 STOP_AND_GO_CAR: set[CAR] = set()
 

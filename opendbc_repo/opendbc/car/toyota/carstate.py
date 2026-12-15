@@ -5,7 +5,7 @@ from opendbc.car import Bus, DT_CTRL, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.common.filter_simple import FirstOrderFilter
 from opendbc.car.interfaces import CarStateBase
-from opendbc.car.toyota.values import ToyotaFlags, CAR, DBC, STEER_THRESHOLD, EPS_SCALE
+from opendbc.car.toyota.values import ToyotaFlags, CAR, DBC, SECOC_DISTANCE_BUTTON_CAR, STEER_THRESHOLD, EPS_SCALE
 
 ButtonType = structs.CarState.ButtonEvent.Type
 GearShifter = structs.CarState.GearShifter
@@ -67,6 +67,8 @@ class CarState(CarStateBase):
     self.dsu_harness = bool(CP.flags & ToyotaFlags.DSU_HARNESS)
     self.has_pedal = bool(CP.flags & ToyotaFlags.HAS_PEDAL)
     self.needs_full_range = bool(CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl)
+
+    self.secoc_distance_button = CP.carFingerprint in SECOC_DISTANCE_BUTTON_CAR
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -257,6 +259,12 @@ class CarState(CarStateBase):
       # Where the radar sends 2, the brakes may not answer at low speeds
       ret.accFaulted |= cp.vl["ACC_CONTROL_COPY"]["ACC_TYPE"] != 1
 
+    if self.secoc_distance_button:
+      prev_distance_button = self.distance_button
+      self.distance_button = cp.vl["PCM_CRUISE_4"]["DISTANCE"]
+
+      ret.buttonEvents = buttonEvents + create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
+
     return ret
 
   @staticmethod
@@ -279,6 +287,9 @@ class CarState(CarStateBase):
 
     if CP.flags & ToyotaFlags.NEEDS_FULL_RANGE and CP.openpilotLongitudinalControl:
       pt_messages.append(("ACC_CONTROL_COPY", float("nan")))
+
+    if CP.carFingerprint in SECOC_DISTANCE_BUTTON_CAR:
+      pt_messages.append(("PCM_CRUISE_4", float("nan")))
 
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, 0),
