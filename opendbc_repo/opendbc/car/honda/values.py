@@ -3,7 +3,7 @@ from enum import Enum, IntFlag
 
 from opendbc.car import Bus, CarSpecs, DbcDict, PlatformConfig, Platforms, structs, uds
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column
+from opendbc.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column, SupportType
 from opendbc.car.fw_query_definitions import FwQueryConfig, Request, StdQueries, p16
 
 Ecu = structs.CarParams.Ecu
@@ -509,6 +509,13 @@ class CAR(Platforms):
   ACURA_RDX_MODIFIED = ACURA_RDX.override(car_docs=[])
   HONDA_CITY_7G_MMR = HONDA_CITY_7G.override(car_docs=[HondaCarDocs("Honda City (Brazil only) 2025")])
   HONDA_CIVIC_MODIFIED = HONDA_CIVIC.override(car_docs=[])
+  HONDA_CLARITY = HondaNidecPlatformConfig(
+    [HondaCarDocs("Honda Clarity Plug-in Hybrid 2018-21", "All", min_steer_speed=3. * CV.MPH_TO_MS,
+                  support_link="#community", support_type=SupportType.COMMUNITY)],
+    CarSpecs(wheelbase=2.75, steerRatio=16.5, centerToFrontRatio=0.43, tireStiffnessFactor=0.6),  # measured on real cars, spec is 12.72
+    radar_dbc_dict("honda_clarity_hybrid_2018_can_generated"),
+    flags=HondaFlags.HAS_ALL_DOOR_STATES | HondaFlags.HYBRID,
+  )
   HONDA_CRV_EU_MODIFIED = HONDA_CRV_EU.override(car_docs=[])
   HONDA_CRV_MODIFIED = HONDA_CRV.override(car_docs=[])
   HONDA_CRV_SA_MODIFIED = HONDA_CRV_SA.override(car_docs=[])

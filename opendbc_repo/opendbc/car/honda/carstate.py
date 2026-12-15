@@ -81,7 +81,7 @@ class CarState(CarStateBase):
     # TODO: find CAR_SPEED for HONDA_ODYSSEY_TWN or use ACC_HUD w/ detection
     self.is_metric = self.CP.carFingerprint in (CAR.HONDA_ODYSSEY_TWN,) or not cp.vl["CAR_SPEED"]["IMPERIAL_UNIT"]
     self.v_cruise_factor = CV.MPH_TO_MS if self.dynamic_v_cruise_units and not self.is_metric else CV.KPH_TO_MS
-    if self.CP.carFingerprint in (CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_MODIFIED, CAR.HONDA_CRV, CAR.HONDA_CRV_MODIFIED) and not self.is_metric:
+    if self.CP.carFingerprint in (CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_MODIFIED, CAR.HONDA_CLARITY, CAR.HONDA_CRV, CAR.HONDA_CRV_MODIFIED) and not self.is_metric:
       # these count a mile as 1.6 km
       self.v_cruise_factor = CV.MPH_TO_MS / 1.6
 

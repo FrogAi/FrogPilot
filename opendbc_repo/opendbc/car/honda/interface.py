@@ -223,7 +223,7 @@ class CarInterface(CarInterfaceBase):
     if (candidate == CAR.HONDA_FIT_4G or (ret.transmissionType == TransmissionType.manual and not docs)) and not ret.openpilotLongitudinalControl:
       ret.autoResumeSng = False
     else:
-      ret.autoResumeSng = bool(ret.flags & HondaFlags.BOSCH) or candidate in (CAR.ACURA_RLX, CAR.HONDA_CIVIC)
+      ret.autoResumeSng = bool(ret.flags & HondaFlags.BOSCH) or candidate in (CAR.ACURA_RLX, CAR.HONDA_CIVIC, CAR.HONDA_CLARITY)
     if ret.autoResumeSng:
       ret.minEnableSpeed = -1.
     elif candidate == CAR.HONDA_ODYSSEY_TWN:
