@@ -11,6 +11,7 @@ from collections import deque
 MIN_VELOCITY = 10  # px/s, changes from auto scroll to steady state
 MIN_VELOCITY_FOR_CLICKING = 2 * 60  # px/s, accepts clicks while auto scrolling below this velocity
 MIN_DRAG_PIXELS = 12
+MIN_CROSS_DRAG_PIXELS = 40  # across the scroller, where a finger drifts further in a tap. matches the drag that starts closing a screen
 AUTO_SCROLL_TC_SNAP = 0.025
 AUTO_SCROLL_TC = 0.18
 BOUNCE_RETURN_RATE = 10.0
@@ -164,18 +165,21 @@ class GuiScrollPanel2:
           self._initial_click_event = mouse_event
 
     elif self._state == ScrollState.PRESSED:
-      initial_click_pos = self._get_mouse_pos(cast(MouseEvent, self._initial_click_event))
-      diff = abs(mouse_pos - initial_click_pos)
+      initial_click_pos = cast(MouseEvent, self._initial_click_event).pos
+      diff_x = abs(mouse_event.pos.x - initial_click_pos.x)
+      diff_y = abs(mouse_event.pos.y - initial_click_pos.y)
+      diff, cross_diff = (diff_x, diff_y) if self._horizontal else (diff_y, diff_x)
+      dragged = diff > MIN_DRAG_PIXELS or cross_diff > MIN_CROSS_DRAG_PIXELS
       if mouse_event.left_released:
         # Special handling for down and up clicks across two frames
         # TODO: not sure what that means or if it's accurate anymore
         if out_of_bounds:
           self._state = ScrollState.AUTO_SCROLL
-        elif diff <= MIN_DRAG_PIXELS:
+        elif not dragged:
           self._state = ScrollState.STEADY
         else:
           self._state = ScrollState.MANUAL_SCROLL
-      elif diff > MIN_DRAG_PIXELS:
+      elif dragged:
         self._state = ScrollState.MANUAL_SCROLL
 
     elif self._state == ScrollState.MANUAL_SCROLL:
