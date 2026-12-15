@@ -2,7 +2,7 @@
 import numpy as np
 
 import openpilot.cereal.messaging as messaging
-from opendbc.car.gm.values import CC_ONLY_CAR, CRUISE_ACCEL_MIN, EV_CAR, GAS_CRUISE_ACCEL_MIN, PEDAL_ACCEL_MIN, GMFlags
+from opendbc.car.gm.values import CC_ONLY_CAR, CRUISE_ACCEL_MIN, GAS_CRUISE_ACCEL_MIN, GENTLE_CRUISE_CAR, PEDAL_ACCEL_MIN, GMFlags
 from opendbc.car.interfaces import ACCEL_MIN, ACCEL_MAX
 from openpilot.common.constants import CV
 from openpilot.common.filter_simple import FirstOrderFilter
@@ -62,10 +62,10 @@ class LongitudinalPlanner:
     if self.pedal_long:
       self.mpc.accel_min = PEDAL_ACCEL_MIN
     elif CP.openpilotLongitudinalControl and self.plain_cruise:
-      if CP.carFingerprint in EV_CAR:
-        self.mpc.accel_min = CRUISE_ACCEL_MIN
-      else:
+      if CP.carFingerprint in GENTLE_CRUISE_CAR:
         self.mpc.accel_min = GAS_CRUISE_ACCEL_MIN
+      else:
+        self.mpc.accel_min = CRUISE_ACCEL_MIN
 
     # FrogPilot variables
     self.frogpilot_longitudinal_planner = FrogPilotLongitudinalPlanner()

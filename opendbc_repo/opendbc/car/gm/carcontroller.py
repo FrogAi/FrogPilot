@@ -4,7 +4,7 @@ from opendbc.car import Bus, create_gas_interceptor_command, DT_CTRL, structs
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.gm import gmcan
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.gm.values import CC_ONLY_CAR, DBC, EV_CAR, PEDAL_MAX, CanBus, CarControllerParams, CruiseButtons, GMFlags
+from opendbc.car.gm.values import CC_ONLY_CAR, DBC, GENTLE_CRUISE_CAR, PEDAL_MAX, CanBus, CarControllerParams, CruiseButtons, GMFlags
 from opendbc.car.interfaces import CarControllerBase
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
@@ -284,10 +284,10 @@ class CarController(CarControllerBase):
 
 # OPGM variables
 def hands_back_to_slow(CP, CC):
-  if CP.carFingerprint in EV_CAR:
-    cancel_accel = CANCEL_ACCEL
-  else:
+  if CP.carFingerprint in GENTLE_CRUISE_CAR:
     cancel_accel = GAS_CANCEL_ACCEL
+  else:
+    cancel_accel = CANCEL_ACCEL
 
   return CC.actuators.accel < cancel_accel and not CC.driverMonitoringEscalation
 

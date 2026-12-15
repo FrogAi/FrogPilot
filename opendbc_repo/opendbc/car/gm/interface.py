@@ -41,7 +41,7 @@ class CarInterface(CarInterfaceBase):
     return 0.10006696 * sigmoid * (v_ego + 3.12485927)
 
   def get_steer_feedforward_function(self):
-    if self.CP.carFingerprint in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT_MODIFIED):
+    if self.CP.carFingerprint in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT_CC, CAR.CHEVROLET_VOLT_MODIFIED):
       return self.get_steer_feedforward_volt
     else:
       return CarInterfaceBase.get_steer_feedforward_default
@@ -159,7 +159,7 @@ class CarInterface(CarInterfaceBase):
     ret.steerLimitTimer = 0.4
     ret.longitudinalActuatorDelay = 0.5  # large delay to initially start braking
 
-    if candidate in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM):
+    if candidate in (CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT_CC):
       ret.lateralTuning.pid.kpBP = [0., 40.]
       ret.lateralTuning.pid.kpV = [0., 0.17]
       ret.lateralTuning.pid.kiBP = [0.]
@@ -257,10 +257,12 @@ class CarInterface(CarInterfaceBase):
         ret.safetyConfigs[0].safetyParam |= GMSafetyFlags.NO_ACC_PCM_CRUISE.value
 
       # FrogPilot variables
+      if candidate == CAR.CHEVROLET_VOLT_CC:
+        ret.minSteerSpeed = 7 * CV.MPH_TO_MS  # comma's for the Volt, whose steering faulted just above 10 km/h
+      else:
+        CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
       # OPGM variables
-      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
-
       if cc_long:
         ret.longitudinalActuatorDelay = 1.
 
@@ -322,7 +324,7 @@ class CarInterface(CarInterfaceBase):
 
     # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
     if candidate in (CAR.BUICK_BABYENCLAVE, CAR.CADILLAC_CT6_CC, CAR.CADILLAC_ESCALADE_ESV_2016_CAD, CAR.CADILLAC_XT5_CC, CAR.CHEVROLET_MALIBU_CC,
-                     CAR.CHEVROLET_TRAILBLAZER_CC, CAR.CHEVROLET_TRAX, CAR.CHEVROLET_VOLT_ASCM, CAR.GMC_YUKON) and is_release:
+                     CAR.CHEVROLET_TRAILBLAZER_CC, CAR.CHEVROLET_TRAX, CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT_CC, CAR.GMC_YUKON) and is_release:
       ret.dashcamOnly = True
 
     # FrogPilot variables
