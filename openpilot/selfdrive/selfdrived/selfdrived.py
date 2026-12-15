@@ -307,7 +307,8 @@ class SelfdriveD:
           self.events.add(EventName.startupCruiseCanceled)
 
       # FrogPilot variables
-      frogpilot_car_events = self.frogpilot_car_events.update(self.sm["frogpilotCarState"], CS, self.sm["carControl"].longActive, self.sm).to_msg()
+      frogpilot_car_events = self.frogpilot_car_events.update(self.sm["frogpilotCarState"], CS, self.enabled, self.sm["carControl"].longActive,
+                                                              self.sm).to_msg()
       self.frogpilot_events.add_from_msg(frogpilot_car_events)
 
     # Create events for temperature, disk space, and memory

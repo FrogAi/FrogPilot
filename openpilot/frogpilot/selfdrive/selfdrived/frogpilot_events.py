@@ -1,7 +1,7 @@
 import openpilot.cereal.messaging as messaging
 
 from opendbc.car.structs import car
-from openpilot.cereal import custom
+from openpilot.cereal import custom, log
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.selfdrived.events import ET, Alert, AlertCallbackType, AlertSize, AlertStatus, AudibleAlert, EngagementAlert, Events, \
@@ -62,6 +62,11 @@ class FrogPilotEvents(Events):
           if DT_CTRL * (self.event_counters[e] + 1) >= alert.creation_delay:
             alert.alert_type = f"{FROGPILOT_EVENT_NAME[e]}/{et}"
             alert.event_type = et
+
+            # A sound only starts when it changes, so holding this one would silence comma's sleep warning, which uses it too
+            if e == EventName.cruiseStillOn and DT_CTRL * self.event_counters[e] >= frogpilot_variables.CRUISE_STILL_ON_CHIME_TIME:
+              alert.audible_alert = AudibleAlert.none
+
             ret.append(alert)
     return ret
 
@@ -74,6 +79,20 @@ class FrogPilotEvents(Events):
         setattr(event, event_type, True)
       ret.append(event)
     return ret
+
+
+def cruise_still_on_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  # Never over driver monitoring, whose first alerts are also LOW
+  if sm["driverMonitoringState"].alertLevel == log.DriverMonitoringState.AlertLevel.none:
+    priority = Priority.LOW
+  else:
+    priority = Priority.LOWER
+
+  return Alert(
+    "Steer Now",
+    "openpilot Is Off, but Cruise Is Still On",
+    AlertStatus.userPrompt, AlertSize.mid,
+    priority, VisualAlert.steerRequired, AudibleAlert.prompt, .1)
 
 
 def openpilot_crashed_alert(permanent: bool = False) -> AlertCallbackType:
@@ -89,6 +108,10 @@ def openpilot_crashed_alert(permanent: bool = False) -> AlertCallbackType:
 FROGPILOT_EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   EventName.bookmarkNotSaved: {
     ET.PERMANENT: NormalPermanentAlert("Bookmark Not Saved", '"Pause Drive Recording" is on', duration=3.),
+  },
+
+  EventName.cruiseStillOn: {
+    ET.PERMANENT: cruise_still_on_alert,
   },
 
   EventName.openpilotCrashed: {
