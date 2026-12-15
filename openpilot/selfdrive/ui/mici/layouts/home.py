@@ -14,6 +14,7 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos, T
 from openpilot.selfdrive.ui.ui_state import ui_state, ChestnutState
 from openpilot.common.version import RELEASE_BRANCHES
 
+from openpilot.frogpilot.common import frogpilot_variables
 from openpilot.frogpilot.selfdrive.ui.mici.widgets.frogpilot_settings_icon import FrogPilotSettingsIcon
 
 HEAD_BUTTON_FONT_SIZE = 40
@@ -247,14 +248,17 @@ class MiciHomeLayout(Widget):
       self._branch_label.set_position(version_pos.x + self._version_label.text_width + self._date_label.text_width + 20, version_pos.y)
       self._branch_label.render()
 
+      # 2nd line
       if not release_branch:
-        # 2nd line
-        self._version_commit_label.set_text(self._version_text[2])
-        self._version_commit_label.set_position(version_pos.x, version_pos.y + self._date_label.font_size + 7)
-        self._version_commit_label.render()
+        self._version_commit_label.set_text(f"{self._version_text[2]}  {frogpilot_variables.DEFAULT_MODEL_NAME}")
       # FrogPilot variables
+      else:
+        self._version_commit_label.set_text(frogpilot_variables.DEFAULT_MODEL_NAME)
 
-      version_h = self._date_label.font_size * (1 if release_branch else 2) + 7
+      self._version_commit_label.set_position(version_pos.x, version_pos.y + self._date_label.font_size + 7)
+      self._version_commit_label.render()
+
+      version_h = self._date_label.font_size + 7 + self._version_commit_label.rect.height
       self._fade_in(rl.Rectangle(self.rect.x, version_y, self.rect.width, version_h), version_progress)
 
     # ***** Center-aligned bottom section icons *****

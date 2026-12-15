@@ -10,6 +10,8 @@ from openpilot.system.ui.lib.multilang import tr, trn
 from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.widgets import Widget
 
+from openpilot.frogpilot.common import frogpilot_variables
+from openpilot.frogpilot.selfdrive.ui.layouts import frogpilot_home
 from openpilot.frogpilot.selfdrive.ui.widgets.frogpilot_offroad_alerts import FrogPilotOffroadAlert
 from openpilot.frogpilot.selfdrive.ui.widgets.frogpilot_stats_widget import FrogPilotStatsWidget
 
@@ -25,6 +27,7 @@ RIGHT_COLUMN_WIDTH = 750
 REFRESH_INTERVAL = 10.0
 
 # FrogPilot variables
+HEAD_TEXT_FONT_SIZE = 48
 
 
 class HomeLayoutState(IntEnum):
@@ -67,6 +70,7 @@ class HomeLayout(Widget):
     self._setup_callbacks()
 
     # FrogPilot variables
+    self._date_text = ""
 
   def show_event(self):
     super().show_event()
@@ -166,7 +170,7 @@ class HomeLayout(Widget):
       text_size = measure_text_cached(font, alert_text, HEAD_BUTTON_FONT_SIZE)
       self.alert_notif_rect.x = self.header_rect.x + (self.update_notif_rect.width + HEAD_BUTTON_GAP if self.update_available else 0)
       self.alert_notif_rect.width = max(ALERT_BUTTON_MIN_WIDTH, text_size.x + 2 * HEAD_BUTTON_PADDING)
-      version_text_width -= self.alert_notif_rect.width
+      version_text_width = self.header_rect.x + self.header_rect.width - (self.alert_notif_rect.x + self.alert_notif_rect.width)
 
       # Highlight if currently viewing alerts
       highlight_color = rl.Color(255, 70, 70, 255) if self.current_state == HomeLayoutState.ALERTS else rl.Color(226, 44, 44, 255)
@@ -182,9 +186,17 @@ class HomeLayout(Widget):
 
     version_rect = rl.Rectangle(self.header_rect.x + self.header_rect.width - version_text_width, self.header_rect.y,
                                 version_text_width, self.header_rect.height)
-    gui_label(version_rect, self._version_text, 48, rl.WHITE, alignment=TextAlignment.RIGHT)
+    gui_label(version_rect, self._version_text, HEAD_TEXT_FONT_SIZE, rl.WHITE, alignment=TextAlignment.RIGHT)
 
     # FrogPilot variables
+    if self._date_text:
+      label_font = gui_app.font()
+
+      date_width = measure_text_cached(label_font, self._date_text, HEAD_TEXT_FONT_SIZE).x
+      version_width = measure_text_cached(label_font, self._version_text, HEAD_TEXT_FONT_SIZE).x
+
+      if date_width + SPACING * 1.5 + version_width <= version_rect.width:
+        gui_label(version_rect, self._date_text, HEAD_TEXT_FONT_SIZE, rl.WHITE)
 
   def _render_home_content(self):
     self._render_left_column()
@@ -229,9 +241,11 @@ class HomeLayout(Widget):
     self._notification_image = notifications[0]["image"] if notifications else None
 
     # FrogPilot variables
+    self._date_text = frogpilot_home.get_date_text()
+
     self._prime_widget.refresh()
 
   def _get_version_text(self) -> str:
     brand = "FrogPilot"
-    description = self.params.get("UpdaterCurrentDescription")
-    return f"{brand} {description}" if description else brand
+    version = self.params.get("Version")
+    return f"{brand} v{version} - {frogpilot_variables.DEFAULT_MODEL_NAME}"
