@@ -17,6 +17,7 @@ from opendbc.car.can_definitions import CanData, CanRecvCallable, CanSendCallabl
 from opendbc.car.carlog import carlog
 from opendbc.car.fw_versions import ObdCallback
 from opendbc.car.car_helpers import get_car, interfaces
+from opendbc.car.chrysler.values import ChryslerFlags
 from opendbc.car.gm.values import CC_ONLY_CAR, GMFlags
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
 from openpilot.selfdrive.pandad import can_capnp_to_list, can_list_to_can_capnp
@@ -67,7 +68,7 @@ class Car:
   def __init__(self, CI=None, RI=None) -> None:
     self.can_sock = messaging.sub_sock('can', timeout=20)
     self.sm = messaging.SubMaster(['pandaStates', 'carControl', 'onroadEvents'])
-    self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput', 'radarTracks', 'opgmCarState'])
+    self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput', 'radarTracks', 'opgmCarState', 'realfastCarState'])
 
     self.can_rcv_cum_timeout_counter = 0
 
@@ -176,6 +177,9 @@ class Car:
     # OPGM variables
     self.pedal_long = self.CP.carFingerprint in CC_ONLY_CAR and self.CP.flags & GMFlags.PEDAL_LONG
 
+    # RealFast variables
+    self.newer_eps = self.CP.brand == "chrysler" and self.CP.flags & ChryslerFlags.RAM_1500_NEWER_EPS
+
   def state_update(self) -> tuple[car.CarState, structs.RadarDataT | None]:
     """carState update loop, driven by can"""
 
@@ -232,6 +236,14 @@ class Car:
       opgm_send.valid = CS.canValid
       opgm_send.opgmCarState.singlePedalMode = self.CI.CS.single_pedal_mode
       self.pm.send("opgmCarState", opgm_send)
+
+    # RealFast variables
+    if self.newer_eps:
+      realfast_send = messaging.new_message("realfastCarState")
+      realfast_send.valid = CS.canValid
+      realfast_send.realfastCarState.minSteerSpeed = self.CI.CS.min_steer_speed
+      realfast_send.realfastCarState.steeringAvailable = self.CI.CS.steering_available
+      self.pm.send("realfastCarState", realfast_send)
 
     # kick off controlsd step while we actuate the latest carControl packet
     cs_send = messaging.new_message('carState')

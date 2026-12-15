@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import unittest
 
+from unittest import mock
+
 from opendbc.car.chrysler.values import ChryslerSafetyFlags
 from opendbc.car.structs import CarParams
 import opendbc.safety.tests.common as common
@@ -94,7 +96,7 @@ class TestChryslerRamHDSafety(TestChryslerSafety):
 
   SAFETY_PARAM = ChryslerSafetyFlags.RAM_HD
 
-  TX_MSGS = [[0x275, 0], [0x276, 0], [0x23A, 2]]
+  TX_MSGS = [[0x275, 0], [0x276, 0], [0x23A, 2], [0x23B, 2]]
   RELAY_MALFUNCTION_ADDRS = {0: (0x276, 0x275)}
   FWD_BLACKLISTED_ADDRS = {2: [0x275, 0x276]}
 
@@ -110,6 +112,16 @@ class TestChryslerRamHDSafety(TestChryslerSafety):
   def _speed_msg(self, speed):
     values = {"Vehicle_Speed": speed}
     return self.packer.make_can_msg_safety("ESP_8", 0, values)
+
+  # RealFast variables
+  def test_buttons_alt(self):
+    def button_alt_msg(cancel=False, resume=False):
+      values = {"ACC_Cancel": cancel, "ACC_Resume": resume}
+
+      return self.packer.make_can_msg_safety("CRUISE_BUTTONS_ALT", self.DAS_BUS, values)
+
+    with mock.patch.object(self, "_button_msg", button_alt_msg):
+      self.test_buttons()
 
 
 if __name__ == "__main__":

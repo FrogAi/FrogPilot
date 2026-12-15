@@ -883,3 +883,13 @@ FW_VERSIONS = {
     ],
   },
 }
+
+# RealFast variables
+FW_VERSIONS[CAR.RAM_1500_5TH_GEN][(Ecu.combinationMeter, 0x742, None)] += [b"68453485AC"]
+FW_VERSIONS[CAR.RAM_1500_5TH_GEN][(Ecu.engine, 0x7e0, None)] += [b"05149390AA ", b"68378696AI ", b"68500631AF"]
+FW_VERSIONS[CAR.RAM_1500_5TH_GEN][(Ecu.transmission, 0x7e1, None)] += [b"68360085AF", b"68360086AL", b"68502996AC"]
+FW_VERSIONS[CAR.RAM_HD_5TH_GEN][(Ecu.abs, 0x747, None)] += [b"68530686AD"]
+FW_VERSIONS[CAR.RAM_HD_5TH_GEN][(Ecu.combinationMeter, 0x742, None)] += [b"68437746AD", b"68492682AD", b"68525438AB", b"68620919AB", b"68620921AC",
+                                                                         b"68620923AB", b"68620923AC"]
+FW_VERSIONS[CAR.RAM_HD_5TH_GEN][(Ecu.engine, 0x7e0, None)] += [b"52370231AK", b"52421232AF", b"52421332AG", b"52421492AA", b"68528545AF"]
+FW_VERSIONS[CAR.RAM_HD_5TH_GEN][(Ecu.srs, 0x744, None)] += [b"68346749AB"]

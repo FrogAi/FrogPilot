@@ -78,6 +78,9 @@ class UIState:
         "vehicleParameters",
         "testJoystick",
         "rawAudioData",
+
+        # RealFast variables
+        "realfastCarState",
       ]
     )
 
@@ -146,7 +149,8 @@ class UIState:
 
     # openpilot doesn't steer at or below the car's minimum steering speed
     min_steer_speed = self.sm["carParams"].minSteerSpeed
-    return min_steer_speed > STEER_FROM_STOP_MAX_SPEED and abs(self.sm["carState"].vEgo) <= min_steer_speed
+    too_slow = min_steer_speed > STEER_FROM_STOP_MAX_SPEED and abs(self.sm["carState"].vEgo) <= min_steer_speed
+    return too_slow or not self.sm["realfastCarState"].steeringAvailable
 
   def is_onroad(self) -> bool:
     return self.started

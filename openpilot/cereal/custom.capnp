@@ -59,7 +59,9 @@ struct OPGMCarState @0xbd443b539493bc68 {
   singlePedalMode @0 :Bool;
 }
 
-struct CustomReserved16 @0xfc6241ed8877b611 {
+struct RealFastCarState @0xfc6241ed8877b611 {
+  minSteerSpeed @0 :Float32;
+  steeringAvailable @1 :Bool = true;
 }
 
 struct CustomReserved17 @0xa30662f84033036c {

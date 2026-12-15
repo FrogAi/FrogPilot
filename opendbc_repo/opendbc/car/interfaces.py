@@ -308,6 +308,11 @@ class CarStateBase(ABC):
     # OPGM variables
     self.single_pedal_mode = False
 
+    # RealFast variables
+    self.steering_available = True
+
+    self.min_steer_speed = 0.0
+
   @abstractmethod
   def update(self, can_parsers) -> structs.CarState:
     pass

@@ -65,14 +65,23 @@ class CarInterface(CarInterfaceBase):
       ret.lateralTuning.pid.kf = 0.00006
 
     # Ram
-    elif candidate == CAR.RAM_1500_5TH_GEN:
+    elif candidate in RAM_DT:
       ret.steerActuatorDelay = 0.2
       # Older EPS FW allow steering down to ~2.8 m/s
       if any(fw.ecu == 'eps' and b"68" < fw.fwVersion[:4] <= b"6831" for fw in car_fw):
         ret.minSteerSpeed = 3.0  # m/s
+      # RealFast variables
+      else:
+        ret.minSteerSpeed = 0.
+
+        ret.flags |= ChryslerFlags.RAM_1500_NEWER_EPS.value
 
     elif candidate == CAR.RAM_HD_5TH_GEN:
       ret.steerActuatorDelay = 0.2
+
+      # RealFast variables
+      if 0x23B in fingerprint[0]:
+        ret.flags |= ChryslerFlags.RAM_HD_ALT_BUTTONS.value
 
     else:
       raise ValueError(f"Unsupported car: {candidate}")
@@ -85,5 +94,10 @@ class CarInterface(CarInterfaceBase):
     ret.centerToFront = ret.wheelbase * 0.44
     if (0x62cc033 if candidate in CUSW_CARS else 0x2d0) in fingerprint[0]:
       ret.flags |= ChryslerFlags.HAS_BSM.value
+
+    # RealFast variables
+    # An empty fingerprint, as the docs use, isn't a real truck
+    if candidate == CAR.RAM_1500_5TH_GEN and len(fingerprint[0]) > 0:
+      ret.carFingerprint = CAR.RAM_1500_5TH_GEN_MODIFIED
 
     return ret
