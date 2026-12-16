@@ -134,7 +134,7 @@
 |Honda|Odyssey 2021-26|All|[Upstream](#upstream)|
 |Honda|Odyssey (Japan) 2023-25|All|[Dashcam mode](#dashcam)|
 |Honda|Odyssey (Singapore) 2021|Honda Sensing|[Upstream](#upstream)|
-|Honda|Odyssey (Taiwan) 2018-19|Honda Sensing|[Upstream](#upstream)|
+|Honda|Odyssey (Taiwan) 2018-19, 2021|Honda Sensing|[Upstream](#upstream)|
 |Honda|Passport 2019-25|All|[Upstream](#upstream)|
 |Honda|Passport 2026|All|[Upstream](#upstream)|
 |Honda|Pilot 2016-22|Honda Sensing|[Upstream](#upstream)|
