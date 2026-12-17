@@ -33,6 +33,8 @@ FW_VERSIONS = {
       b'TeMYG4_Main_0.0.0 (92),E4H015.09.2',
       b'TeMYG4_Main_0.0.0 (92),E4L015.10.2',
       b'TeMYG4_Main_0.0.0 (95),E4H015.10.1',
+      b'TeMYG4_Main_0.0.0 (92),E4015.10.2',
+      b'TeMYG4_Main_0.0.0 (92),E4HP015.09.2',
     ],
   },
   CAR.TESLA_MODEL_Y: {
@@ -62,6 +64,9 @@ FW_VERSIONS = {
       b'TeMYG4_Main_0.0.0 (92),Y4003.10.2',
       b'TeMYG4_Main_0.0.0 (92),Y4P003.10.2',
       b'TeMYG4_Main_0.0.0 (95),Y4003.11.1',
+      b'TeM3_ES014p11_0.0.0 (34),YS002.22.0',
+      b'TeMYG4_Main_0.0.0 (92),Y4OC003.11.2',
+      b'TeMYG4_SingleECU_0.0.0 (35),Y4S002.27.0',
     ],
   },
   CAR.TESLA_MODEL_X: {
