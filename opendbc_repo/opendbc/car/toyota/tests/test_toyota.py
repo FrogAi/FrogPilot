@@ -8,11 +8,12 @@ from opendbc.car.toyota.carcontroller import MAX_USER_TORQUE, CarController
 from opendbc.car.toyota.interface import CarInterface
 from opendbc.car.toyota.radar_interface import RadarInterface
 from opendbc.car.toyota.fingerprints import FW_VERSIONS
-from opendbc.car.toyota.values import CAR, DBC, ToyotaFlags, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
+from opendbc.car.toyota.values import CAR, DBC, ToyotaFlags, ToyotaSafetyFlags, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
                                                   FUZZY_EXCLUDED_PLATFORMS, get_platform_codes, match_fw_to_car_fuzzy
 from opendbc.testing import fuzzy_test
 
 Ecu = CarParams.Ecu
+GearShifter = CarState.GearShifter
 
 
 def check_fw_version(fw_version: bytes) -> bool:
@@ -185,6 +186,28 @@ class TestToyotaFingerprint(unittest.TestCase):
         platforms_with_shared_codes |= {str(platform), *matches}
 
     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
+
+
+class TestToyotaGRYaris(unittest.TestCase):
+  def test_car_controls_speed(self):
+    for alpha_long in (False, True):
+      with self.subTest(alpha_long=alpha_long):
+        CP = CarInterface.get_params(CAR.TOYOTA_GR_YARIS, gen_empty_fingerprint(), [], alpha_long, False, docs=False)
+        assert not CP.alphaLongitudinalAvailable
+        assert not CP.openpilotLongitudinalControl
+        assert not CP.flags & ToyotaFlags.DISABLE_RADAR
+        assert CP.safetyConfigs[0].safetyParam & ToyotaSafetyFlags.STOCK_LONGITUDINAL
+
+  def test_gear(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_GR_YARIS))
+    packer = CANPacker(DBC[CAR.TOYOTA_GR_YARIS][Bus.pt])
+
+    # it's sent on each gear change, and otherwise once a second
+    for nanos in range(0, 1_200_000_000, 200_000_000):
+      for reverse, gear in ((0, GearShifter.drive), (1, GearShifter.reverse)):
+        msg = packer.make_can_msg("GEAR_PACKET_MANUAL", 0, {"REVERSE": reverse})
+        assert CI.update([(nanos + reverse * 100_000_000, [msg])]).gearShifter == gear
+    assert CI.can_parsers[Bus.pt].message_states[0x3BF].valid(2_150_000_000, False)
 
 
 class TestToyotaHud(unittest.TestCase):

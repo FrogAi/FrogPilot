@@ -8,6 +8,7 @@ from opendbc.car.disable_ecu import disable_ecu
 from opendbc.car.interfaces import CarInterfaceBase
 
 SteerControlType = structs.CarParams.SteerControlType
+TransmissionType = structs.CarParams.TransmissionType
 
 
 class CarInterface(CarInterfaceBase):
@@ -81,6 +82,9 @@ class CarInterface(CarInterfaceBase):
       # TODO: Some of these platforms are not advertised to have full range ACC, do they really all have sng?
       stop_and_go = True
 
+    elif candidate == CAR.TOYOTA_GR_YARIS:
+      ret.transmissionType = TransmissionType.manual
+
     ret.centerToFront = ret.wheelbase * 0.44
 
     # TODO: Some TSS-P platforms have BSM, but are flipped based on region or driving direction.
@@ -91,7 +95,7 @@ class CarInterface(CarInterfaceBase):
     ret.radarUnavailable = Bus.radar not in DBC[candidate]
 
     # since we don't yet parse radar on TSS2 radar-based ACC cars, gate longitudinal behind alpha toggle
-    if ret.flags & ToyotaFlags.RADAR_ACC:
+    if ret.flags & ToyotaFlags.RADAR_ACC and candidate != CAR.TOYOTA_GR_YARIS:
       ret.alphaLongitudinalAvailable = True
 
       if alpha_long:
