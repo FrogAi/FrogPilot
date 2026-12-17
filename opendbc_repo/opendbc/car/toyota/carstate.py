@@ -223,6 +223,12 @@ class CarState(CarStateBase):
         buttonEvents += create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
 
     # FrogPilot variables
+    if self.CP.carFingerprint in (SECOC_CAR - RADAR_ACC_CAR):
+      prev_distance_button = self.distance_button
+      self.distance_button = cp.vl["PCM_CRUISE_4"]["DISTANCE"]
+
+      buttonEvents += create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
+
     if self.has_sdsu and not self.has_can_filter:
       prev_distance_button = self.distance_button
       self.distance_button = cp.vl["SDSU"]["FD_BUTTON"]
@@ -298,6 +304,10 @@ class CarState(CarStateBase):
       # FrogPilot variables
       ("DOOR_LOCKS", float('nan')),
     ]
+
+    # FrogPilot variables
+    if CP.carFingerprint in (SECOC_CAR - RADAR_ACC_CAR):
+      pt_messages.append(("PCM_CRUISE_4", 1))
 
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, 0),

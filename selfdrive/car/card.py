@@ -127,7 +127,7 @@ class Car:
     self.CP.passive = not controller_available
 
     # FrogPilot variables
-    if self.CP.brand == "tesla" and self.CP.flags & TeslaFlags.STEERING_2_BIT:
+    if self.CP.brand == "mock" or (self.CP.brand == "tesla" and self.CP.flags & TeslaFlags.STEERING_2_BIT):
       self.CP.passive = True
 
     if self.CP.passive:

@@ -195,6 +195,29 @@ class TestToyotaDashboard:
       assert lane_keeping == (0, 0, 0)
 
 
+class TestToyotaDistanceButton:
+  @parameterized.expand([(CAR.TOYOTA_RAV4_PRIME, True), (CAR.TOYOTA_SIENNA_4TH_GEN, True), (CAR.TOYOTA_YARIS, False)])
+  def test_secoc_presses(self, car_model, has_button):
+    CP = CarInterface.get_non_essential_params(car_model)
+    FPCP = CarInterface.get_frogpilot_params(car_model, gen_empty_fingerprint(), [], CP, TOGGLES)
+    CI = CarInterface(CP, FPCP)
+    packer = CANPacker(DBC[car_model][Bus.pt])
+
+    def button_events(distance):
+      CS, _ = CI.update([(0, [packer.make_can_msg("PCM_CRUISE_4", 0, {"DISTANCE": distance})])], TOGGLES)
+
+      return [be.pressed for be in CS.buttonEvents if be.type == CarState.ButtonEvent.Type.gapAdjustCruise]
+
+    assert button_events(0) == []
+
+    if has_button:
+      assert button_events(1) == [True]
+      assert button_events(1) == []
+      assert button_events(0) == [False]
+    else:
+      assert button_events(1) == []
+
+
 class TestToyotaLkasButton:
   @parameterized.expand([(CAR.LEXUS_ES_TSS2,), (CAR.TOYOTA_PRIUS,)])
   def test_lkas_presses(self, car_model):

@@ -269,7 +269,7 @@ class DriverMonitoring:
 
     return distracted_types
 
-  def _update_states(self, driver_state, cal_rpy, car_speed, op_engaged, standstill, demo_mode=False):
+  def _update_states(self, driver_state, cal_rpy, car_speed, op_engaged, standstill, demo_mode=False, always_on_lateral_active=False):
     rhd_pred = driver_state.wheelOnRightProb
     # calibrates only when there's movement and either face detected
     if car_speed > self.settings._WHEELPOS_CALIB_MIN_SPEED and (driver_state.leftDriverData.faceProb > self.settings._FACE_THRESHOLD or
@@ -314,7 +314,8 @@ class DriverMonitoring:
 
     # update offseter
     # only update when driver is actively driving the car above a certain speed
-    if self.face_detected and car_speed > self.settings._POSE_CALIB_MIN_SPEED and self.pose.low_std and (not op_engaged or not self.driver_distracted):
+    if self.face_detected and car_speed > self.settings._POSE_CALIB_MIN_SPEED and self.pose.low_std and \
+       (not (always_on_lateral_active or op_engaged) or not self.driver_distracted):
       self.pose.pitch_offseter.push_and_update(self.pose.pitch)
       self.pose.yaw_offseter.push_and_update(self.pose.yaw)
       self.phone.prob_offseter.push_and_update(self.phone.prob)
@@ -451,16 +452,16 @@ class DriverMonitoring:
       rpyCalib = [0., 0., 0.]
     else:
       highway_speed = sm['carState'].vEgo
-
-      # FrogPilot variables
-      always_on_lateral_active = sm['frogpilotCarState'].alwaysOnLateralAllowed and sm['carState'].gearShifter not in frogpilot_variables.NON_DRIVING_GEARS
-
-      enabled = sm['selfdriveState'].enabled or always_on_lateral_active
+      enabled = sm['selfdriveState'].enabled
       wrong_gear = sm['carState'].gearShifter not in (car.CarState.GearShifter.drive, car.CarState.GearShifter.low)
       standstill = sm['carState'].standstill
       driver_engaged = sm['carState'].steeringPressed or sm['carState'].gasPressed
       brake_disengage_prob = sm['modelV2'].meta.disengagePredictions.brakeDisengageProbs[0] # brake disengage prob in next 2s
       rpyCalib = sm['liveCalibration'].rpyCalib
+
+    # FrogPilot variables
+    always_on_lateral_active = sm["carState"].gearShifter not in frogpilot_variables.NON_DRIVING_GEARS and sm["frogpilotCarState"].alwaysOnLateralAllowed
+
     self._set_policy(
       brake_disengage_prob=brake_disengage_prob,
       car_speed=highway_speed,
@@ -474,12 +475,13 @@ class DriverMonitoring:
       op_engaged=enabled,
       standstill=standstill,
       demo_mode=demo,
+      always_on_lateral_active=always_on_lateral_active,
     )
 
     # Update distraction events
     self._update_events(
       driver_engaged=driver_engaged,
-      op_engaged=enabled,
+      op_engaged=always_on_lateral_active or enabled,
       standstill=standstill,
       wrong_gear=wrong_gear,
       car_speed=highway_speed
