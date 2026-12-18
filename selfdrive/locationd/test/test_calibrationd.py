@@ -47,6 +47,24 @@ class TestCalibrationd:
     assert msg.liveCalibration.validBlocks == c.valid_blocks
 
 
+  def test_calibration_auto_reset_clears_saved_params(self):
+    msg = messaging.new_message('liveCalibration')
+    msg.liveCalibration.validBlocks = INPUTS_NEEDED
+    msg.liveCalibration.rpyCalib = [0.0, 0.0, 0.0]
+    msg.liveCalibration.height = HEIGHT_INIT.tolist()
+    Params().put("CalibrationParams", msg.to_bytes())
+    c = Calibrator(param_put=True)
+    assert c.cal_status == log.LiveCalibrationData.Status.calibrated
+
+    process_messages(c, [0.0, MAX_ALLOWED_PITCH_SPREAD * 1.1, 0.0], BLOCK_SIZE + 10)
+    assert c.cal_status == log.LiveCalibrationData.Status.recalibrating
+    assert Params().get("CalibrationParams") is None
+
+    reloaded = Calibrator(param_put=True)
+    assert reloaded.cal_status == log.LiveCalibrationData.Status.uncalibrated
+    assert reloaded.valid_blocks == 0
+
+
   def test_calibration_basics(self):
     c = Calibrator(param_put=False)
     process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * (INPUTS_WANTED + 1))
