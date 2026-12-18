@@ -19,6 +19,8 @@ SCALAR_KINDS = {
 }
 NESTED_TYPE_KINDS = {"struct", "list"}
 IGNORED_TYPE_KINDS = {"void", "data", "interface", "anyPointer"}
+# longer lists aren't plotted. The plan's are the longest that are
+MAX_LIST_SIZE = 17
 
 
 def cxx_string(value):
@@ -186,7 +188,7 @@ class Generator:
 
     elem_scalar = scalar_kind(elem_type)
     if elem_scalar is not None or elem_kind == "text":
-      self.emit(indent, f"if ({list_expr}.size() <= 16) {{")
+      self.emit(indent, f"if ({list_expr}.size() <= {MAX_LIST_SIZE}) {{")
       index_var = self.tmp("i")
       self.emit(indent + 2, f"for (uint {index_var} = 0; {index_var} < {list_expr}.size(); ++{index_var}) {{")
       item_series = self.tmp("item_series")
