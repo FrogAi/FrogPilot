@@ -172,3 +172,25 @@ class TestCalibrationd(OpenpilotTestCase):
       with self.assertRaises(KeyboardInterrupt):
         calibrationd.main()
       assert (params.get("CalibrationParams") is not None) == kept, vin
+
+  def test_one_invalid_cycle(self, mocker):
+    Params().put("CarParams", car.CarParams().to_bytes(), block=True)
+    mocker.patch.object(calibrationd, "config_realtime_process")
+
+    cycles = range(1, 6)
+    for invalid, valid in (*(((cycle,), True) for cycle in cycles), (cycles, False)):
+      pm, sm = mocker.MagicMock(), mocker.MagicMock(frame=0, updated={'cameraOdometry': False})
+      mocker.patch.object(messaging, "PubMaster", return_value=pm)
+      mocker.patch.object(messaging, "SubMaster", return_value=sm)
+
+      def update(timeout, sm=sm):
+        if sm.frame == cycles[-1]:
+          raise KeyboardInterrupt
+        sm.frame += 1
+
+      sm.update.side_effect = update
+      sm.all_checks.side_effect = lambda sm=sm, invalid=invalid: sm.frame not in invalid
+
+      with self.assertRaises(KeyboardInterrupt):
+        calibrationd.main()
+      assert [call.args[1].valid for call in pm.send.call_args_list] == [valid], invalid

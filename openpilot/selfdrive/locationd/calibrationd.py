@@ -289,6 +289,7 @@ def main() -> NoReturn:
   calibrator = Calibrator(param_put=True)
   calibrator.not_car = CP.notCar
 
+  valid = False
   while 1:
     timeout = 0 if sm.frame == -1 else 100
     sm.update(timeout)
@@ -305,9 +306,13 @@ def main() -> NoReturn:
       if DEBUG and new_rpy is not None:
         print('got new rpy', new_rpy)
 
+    # one bad cycle isn't a fault
+    valid = valid or sm.all_checks()
+
     # 4Hz driven by cameraOdometry
     if sm.frame % 5 == 0:
-      calibrator.send_data(pm, sm.all_checks())
+      calibrator.send_data(pm, valid)
+      valid = False
 
 
 if __name__ == "__main__":
