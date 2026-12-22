@@ -62,7 +62,7 @@ def create_steering_control(packer, CP, frame, apply_steer, lkas):
   return packer.make_can_msg("CAM_LKAS", 0, values)
 
 
-def create_alert_command(packer, cam_msg: dict, ldw: bool, steer_required: bool):
+def create_alert_command(packer, cam_msg: dict, ldw: bool, steer_required: bool, lat_active: bool):
   values = {s: cam_msg[s] for s in [
     "LINE_VISIBLE",
     "LINE_NOT_VISIBLE",
@@ -74,6 +74,9 @@ def create_alert_command(packer, cam_msg: dict, ldw: bool, steer_required: bool)
     "S1",
     "S1_HBEAM",
   ]}
+  if lat_active:
+    # the stock system's picture while it steers: both lines solid
+    values.update({"LANE_LINES": 2, "LINE_NOT_VISIBLE": 0, "LINE_VISIBLE": 1})
   values.update({
     # TODO: what's the difference between all these? do we need to send all?
     "HANDS_WARN_3_BITS": 0b111 if steer_required else 0,

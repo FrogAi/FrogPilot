@@ -9,6 +9,23 @@ from openpilot.selfdrive.car.mazda.values import CAR, DBC
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 
+class TestMazdaLaneLines:
+  # CAM_LANEINFO from the stock camera on a CX-5 2022
+  WAITING = bytes.fromhex("4201000000001040")
+  STEERING = bytes.fromhex("4102000000001040")
+
+  @parameterized.expand([(False, False, WAITING), (True, True, WAITING), (True, False, STEERING)])
+  def test_lane_lines(self, lat_active, blocked, expected):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.MAZDA_CX5_2022), CarController, CarState)
+    packer = CANPacker(DBC[CAR.MAZDA_CX5_2022]["pt"])
+    can = [packer.make_can_msg("STEER_RATE", 0, {"LKAS_BLOCK": blocked}), (0x440, 0, self.WAITING, 2)]
+    CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    _, can_sends = CI.apply(car.CarControl.new_message(latActive=lat_active).as_reader(), 0)
+
+    assert [0x440, 0, expected, 0] in can_sends
+
+
 class TestMazdaStopBlock:
   @parameterized.expand([
     # a stop's block, which ends 3.2 seconds after moving off at the latest, then one that begins while moving
