@@ -62,6 +62,7 @@ def populate_tz_by_type():
     with open(os.path.join("/sys/devices/virtual/thermal", n, "type")) as f:
       tz_by_type[f.read().strip()] = int(n.removeprefix("thermal_zone"))
 
+last_tz: dict[int, int] = {}
 def read_tz(x):
   if x is None:
     return 0
@@ -73,9 +74,13 @@ def read_tz(x):
 
   try:
     with open(f"/sys/devices/virtual/thermal/thermal_zone{x}/temp") as f:
-      return int(f.read())
+      last_tz[x] = int(f.read())
   except FileNotFoundError:
     return 0
+  except (OSError, ValueError):
+    # transient read failure (e.g. SPMI/PMIC transaction error), reuse the last good reading
+    pass
+  return last_tz.get(x, 0)
 
 
 def read_thermal(thermal_config):
