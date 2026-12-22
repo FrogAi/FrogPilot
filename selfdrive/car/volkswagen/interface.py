@@ -23,6 +23,8 @@ class CarInterface(CarInterfaceBase):
     ret.carName = "volkswagen"
     ret.radarUnavailable = DBC[candidate]["radar"] is None
 
+    CAN = CanBus(fingerprint=fingerprint)
+
     if ret.flags & VolkswagenFlags.PQ:
       # Set global PQ35/PQ46/NMS parameters
       safety_configs = [get_safety_config(car.CarParams.SafetyModel.volkswagenPq)]
@@ -67,18 +69,18 @@ class CarInterface(CarInterfaceBase):
       ret.lateralTuning.pid.kiV = [0., 0.12]
       ret.lateralTuning.pid.kf = 1.
 
-      if any(msg in fingerprint[1] for msg in (0x520, 0x86, 0xFD, 0x13D)):  # Airbag_02, LWI_01, ESP_21, QFK_01
+      if any(msg in fingerprint[CAN.alt] for msg in (0x520, 0x86, 0xFD, 0x13D)):  # Airbag_02, LWI_01, ESP_21, QFK_01
         ret.networkLocation = NetworkLocation.gateway
       else:
         ret.networkLocation = NetworkLocation.fwdCamera
         ret.radarUnavailable = True
 
-      ret.enableBsm = 0x24C in fingerprint[0]  # MEB_Side_Assist_01
+      ret.enableBsm = 0x24C in fingerprint[CAN.pt]  # MEB_Side_Assist_01
       ret.radarTimeStep = 0.04  # MEB_Distance_01 is sent at 25Hz
 
-      if 0x25D in fingerprint[0] and ret.flags & VolkswagenFlags.MEB:  # KLR_01
+      if 0x25D in fingerprint[CAN.pt] and ret.flags & VolkswagenFlags.MEB:  # KLR_01
         ret.flags |= VolkswagenFlags.STOCK_KLR_PRESENT.value
-      if 0x3DC in fingerprint[0]:  # Gateway_73
+      if 0x3DC in fingerprint[CAN.pt]:  # Gateway_73
         ret.flags |= VolkswagenFlags.ALT_GEAR.value
 
       # Releases leave the button out, since no log shows a press of it on one of these cars
@@ -146,7 +148,6 @@ class CarInterface(CarInterfaceBase):
     ret.stopAccel = -0.55
     ret.autoResumeSng = ret.minEnableSpeed == -1
 
-    CAN = CanBus(fingerprint=fingerprint)
     if CAN.pt >= 4 and ret.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
       safety_configs.insert(0, get_safety_config(car.CarParams.SafetyModel.noOutput))
     ret.safetyConfigs = safety_configs

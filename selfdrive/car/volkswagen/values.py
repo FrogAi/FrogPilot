@@ -9,7 +9,7 @@ from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import CanBusBase, dbc_dict, CarSpecs, DbcDict, PlatformConfig, Platforms
 from openpilot.selfdrive.car.lateral import CurvatureSteeringLimits
 from openpilot.selfdrive.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column, \
-                                                     Device
+                                                     CommonFootnote, Device
 from openpilot.selfdrive.car.fw_query_definitions import EcuAddrSubAddr, FwQueryConfig, Request, p16
 from openpilot.selfdrive.car.vin import Vin
 
@@ -284,7 +284,9 @@ class VWCarDocs(CarDocs):
   car_parts: CarParts = field(default_factory=CarParts.common([CarHarness.j533]))
 
   def init_make(self, CP: car.CarParams):
-    if not CP.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
+    if CP.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
+      self.footnotes.append(CommonFootnote.CANFD)
+    else:
       self.footnotes.append(Footnote.VW_EXP_LONG)
 
     if "SKODA" in CP.carFingerprint:
@@ -626,6 +628,7 @@ FW_QUERY_CONFIG = FwQueryConfig(
       whitelist_ecus=[Ecu.srs, Ecu.eps, Ecu.fwdRadar, Ecu.fwdCamera],
       rx_offset=VOLKSWAGEN_RX_OFFSET,
       bus=bus,
+      auxiliary=not obd_multiplexing,
       obd_multiplexing=obd_multiplexing,
     ),
     Request(
@@ -633,6 +636,7 @@ FW_QUERY_CONFIG = FwQueryConfig(
       [VOLKSWAGEN_VERSION_RESPONSE],
       whitelist_ecus=[Ecu.engine, Ecu.transmission],
       bus=bus,
+      auxiliary=not obd_multiplexing,
       obd_multiplexing=obd_multiplexing,
     ),
   ]],

@@ -249,6 +249,7 @@ class TestVolkswagenMeb:
 
   @pytest.mark.parametrize("candidate, alt_gear, offset", [
     (CAR.VOLKSWAGEN_ID4_MK1, False, 0),
+    (CAR.VOLKSWAGEN_ID4_MK1, False, 4),
     (CAR.VOLKSWAGEN_ID4_MK1, True, 0),
     (CAR.VOLKSWAGEN_ID4_MK2, False, 0),
   ])
@@ -450,7 +451,7 @@ class TestVolkswagenMeb:
     assert not hands_on(attentive, State.disabled)
     assert hands_on(attentive, State.enabled)
 
-  @pytest.mark.parametrize("candidate, offset", [(CAR.VOLKSWAGEN_ID4_MK1, 0), (CAR.VOLKSWAGEN_ID4_MK2, 0)])
+  @pytest.mark.parametrize("candidate, offset", [(CAR.VOLKSWAGEN_ID4_MK1, 0), (CAR.VOLKSWAGEN_ID4_MK1, 4), (CAR.VOLKSWAGEN_ID4_MK2, 0)])
   def test_params(self, candidate, offset):
     CP = MebCar(candidate, offset=offset).CP
 
@@ -645,7 +646,7 @@ class TestVolkswagenMqbEvo:
     assert CP.dashcamOnly and not CP.experimentalLongitudinalAvailable
     assert [config.safetyModel for config in CP.safetyConfigs] == [SafetyModel.noOutput]
 
-  @pytest.mark.parametrize("offset", [0])
+  @pytest.mark.parametrize("offset", [0, 4])
   def test_readings(self, offset):
     CI = CarInterface(self.get_params(offset=offset), CarController, CarState)
     packer = CANPacker(DBC[CI.CP.carFingerprint]["pt"])

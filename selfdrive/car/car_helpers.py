@@ -143,7 +143,7 @@ def fingerprint(logcan, sendcan, num_pandas):
       # NOTE: this takes ~0.1s and is relied on to allow sendcan subscriber to connect in time
       set_obd_multiplexing(params, True)
       # VIN query only reliably works through OBDII
-      vin_rx_addr, vin_rx_bus, vin = get_vin(logcan, sendcan, (0, 1))
+      vin_rx_addr, vin_rx_bus, vin = get_vin(logcan, sendcan, [bus for bus in (0, 1, 4) if bus < num_pandas * 4])
       ecu_rx_addrs = get_present_ecus(logcan, sendcan, num_pandas=num_pandas)
       car_fw = get_fw_versions_ordered(logcan, sendcan, vin, ecu_rx_addrs, num_pandas=num_pandas)
       cached = False

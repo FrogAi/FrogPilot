@@ -5,7 +5,7 @@ from cereal import car
 from openpilot.common.conversions import Conversions as CV
 from panda.python import uds
 from openpilot.selfdrive.car import CarSpecs, DbcDict, PlatformConfig, Platforms, dbc_dict
-from openpilot.selfdrive.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column, Device
+from openpilot.selfdrive.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column, CommonFootnote, Device
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig, Request, StdQueries, p16
 
 Ecu = car.CarParams.Ecu
@@ -133,6 +133,7 @@ class HondaCarDocs(CarDocs):
     if CP.flags & HondaFlags.BOSCH:
       if CP.flags & HondaFlags.BOSCH_CANFD:
         harness = CarHarness.bosch_c
+        self.footnotes.append(CommonFootnote.CANFD)
       elif CP.flags & HondaFlags.BOSCH_RADARLESS:
         harness = CarHarness.bosch_b
       else:
@@ -540,11 +541,12 @@ FW_QUERY_CONFIG = FwQueryConfig(
       bus=1,
       logging=True,
     ),
-    # Nidec PT bus
+    # Nidec and CAN FD PT bus
     Request(
       [StdQueries.UDS_VERSION_REQUEST],
       [StdQueries.UDS_VERSION_RESPONSE],
       bus=0,
+      auxiliary=True,
     ),
     # Bosch PT bus
     Request(

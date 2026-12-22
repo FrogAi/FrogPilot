@@ -1,12 +1,12 @@
 import re
 from dataclasses import dataclass, field
-from enum import Enum, IntFlag
+from enum import IntFlag
 
 from cereal import car
 from panda.python import uds
 from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import CarSpecs, DbcDict, PlatformConfig, Platforms, dbc_dict
-from openpilot.selfdrive.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column
+from openpilot.selfdrive.car.docs_definitions import CarHarness, CarDocs, CarParts, CommonFootnote
 from openpilot.selfdrive.car.fw_query_definitions import FwQueryConfig, Request, p16
 from openpilot.selfdrive.car.lateral import AngleSteeringLimitsVM
 
@@ -129,20 +129,13 @@ class HyundaiFlags(IntFlag):
   CANFD_ANGLE_STEERING = 2 ** 31
 
 
-class Footnote(Enum):
-  CANFD = CarFootnote(
-    "Requires a <a href=\"https://comma.ai/shop/can-fd-panda-kit\" target=\"_blank\">CAN FD panda kit</a> if not using " +
-    "comma 3X for this <a href=\"https://en.wikipedia.org/wiki/CAN_FD\" target=\"_blank\">CAN FD car</a>.",
-    Column.MODEL, shop_footnote=False)
-
-
 @dataclass
 class HyundaiCarDocs(CarDocs):
   package: str = "Smart Cruise Control (SCC)"
 
   def init_make(self, CP: car.CarParams):
     if CP.flags & (HyundaiFlags.CANFD | HyundaiFlags.CAN_CANFD_BLENDED):
-      self.footnotes.insert(0, Footnote.CANFD)
+      self.footnotes.insert(0, CommonFootnote.CANFD)
 
 
 @dataclass

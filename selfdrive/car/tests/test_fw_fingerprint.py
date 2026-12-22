@@ -5,11 +5,14 @@ from collections import defaultdict
 from parameterized import parameterized
 
 from cereal import car
-from openpilot.selfdrive.car.car_helpers import interfaces
+from openpilot.selfdrive.car import gen_empty_fingerprint
+from openpilot.selfdrive.car.car_helpers import fingerprint, interfaces
 from openpilot.selfdrive.car.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.fw_versions import ESSENTIAL_ECUS, FW_QUERY_CONFIGS, FUZZY_EXCLUDE_ECUS, VERSIONS, build_fw_dict, \
                                                 match_fw_to_car, get_brand_ecu_matches, get_fw_versions, get_present_ecus
+from openpilot.selfdrive.car.honda.values import HONDA_BOSCH_CANFD
 from openpilot.selfdrive.car.vin import get_vin
+from openpilot.selfdrive.car.volkswagen.values import CAR as VOLKSWAGEN, VolkswagenFlags
 
 CarFw = car.CarParams.CarFw
 Ecu = car.CarParams.Ecu
@@ -144,6 +147,27 @@ class TestFwFingerprint:
             for ecu in ecus.keys():
               assert ecu[0] != Ecu.transmission, f"{car_model}: Blacklisted ecu: (Ecu.{ECU_NAME[ecu[0]]}, {hex(ecu[1])})"
 
+  @parameterized.expand([
+    (HONDA_BOSCH_CANFD, {Ecu.fwdCamera: 4, Ecu.fwdRadar: 4}),
+    (VOLKSWAGEN.with_flags(VolkswagenFlags.MEB), {Ecu.fwdRadar: 4, Ecu.srs: 5}),
+  ])
+  def test_canfd_kit(self, cars, ecu_buses):
+    # A comma 3 reaches these cars only through its second panda, on the buses their own drives show each ECU answers on
+    for car_model in cars & FW_VERSIONS.keys():
+      config = FW_QUERY_CONFIGS[interfaces[car_model][0].get_non_essential_params(car_model).carName]
+      for ecu in {ecu for ecu, _, _ in FW_VERSIONS[car_model]} & ecu_buses.keys():
+        assert any(r.bus == ecu_buses[ecu] and (not r.whitelist_ecus or ecu in r.whitelist_ecus) for r in config.requests), (car_model, ECU_NAME[ecu])
+
+  def test_canfd_kit_vin(self, mocker):
+    # Volkswagen's camera gives it only on the car's own bus
+    mocker.patch("openpilot.selfdrive.car.isotp_parallel_query.IsoTpParallelQuery.get_data", autospec=True,
+                 side_effect=lambda query, _: {(0x74f, None): b"1" * 17} if query.bus == 4 else {})
+    mocker.patch("openpilot.selfdrive.car.car_helpers.can_fingerprint", return_value=(None, gen_empty_fingerprint()))
+    mocker.patch("openpilot.selfdrive.car.car_helpers.get_present_ecus", return_value=set())
+    mocker.patch("openpilot.selfdrive.car.car_helpers.set_obd_multiplexing")
+
+    assert fingerprint(FakeSocket(), FakeSocket(), 2)[2] == "1" * 17
+
   def test_non_essential_ecus(self, subtests):
     for brand, config in FW_QUERY_CONFIGS.items():
       with subtests.test(brand):
@@ -271,7 +295,7 @@ class TestFwFingerprintTiming:
         print(f'get_vin {name} case, query time={self.total_time / self.N} seconds')
 
   def test_fw_query_timing(self, subtests, mocker):
-    total_ref_time = {1: 8.3, 2: 8.9}
+    total_ref_time = {1: 8.3, 2: 9.4}
     brand_ref_times = {
       1: {
         'gm': 1.0,
@@ -291,7 +315,9 @@ class TestFwFingerprintTiming:
       },
       2: {
         'ford': 1.6,
+        'honda': 0.55,
         'hyundai': 1.15,
+        'volkswagen': 1.05,
       }
     }
 
