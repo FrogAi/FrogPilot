@@ -151,8 +151,6 @@ class DriverMonitoring:
     self.wheel_on_right_last = None
     self.wheel_on_right_default = rhd_saved
     self.face_detected = False
-    self.terminal_alert_cnt = 0
-    self.terminal_time = 0
     self.step_change = 0.
     self.active_monitoring_mode = True
     self.is_model_uncertain = False
@@ -162,6 +160,8 @@ class DriverMonitoring:
 
     self.params = Params()
     self.too_distracted = self.params.get_bool("DriverTooDistracted")
+    self.terminal_alert_cnt = int(self.params.get("DriverTerminalAlerts") or 0)
+    self.terminal_time = int(self.params.get("DriverTerminalTime") or 0)
 
     self._reset_awareness()
     self._set_timers(active_monitoring=True)
@@ -366,6 +366,10 @@ class DriverMonitoring:
       self.terminal_time += 1
       if awareness_prev > 0.:
         self.terminal_alert_cnt += 1
+      # Saved so that monitoring starting over mid-drive doesn't start the count over
+      if awareness_prev > 0. or self.terminal_time % int(1 / self.settings._DT_DMON) == 0:
+        self.params.put_nonblocking("DriverTerminalAlerts", str(self.terminal_alert_cnt))
+        self.params.put_nonblocking("DriverTerminalTime", str(self.terminal_time))
     elif self.awareness <= self.threshold_prompt:
       # prompt orange alert
       alert = EventName.promptDriverDistracted if self.active_monitoring_mode else EventName.promptDriverUnresponsive

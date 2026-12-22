@@ -1,6 +1,7 @@
 import time
 
 import numpy as np
+import pytest
 
 from cereal import car, log
 from openpilot.common.params import Params, ParamKeyType
@@ -104,6 +105,21 @@ class TestMonitoring:
 
     events, _ = self._run_seq(always_attentive, always_false, always_true, always_false)
     self._assert_no_events(events)
+
+  # engaged, monitoring starts over after each stretch of red alert
+  @pytest.mark.parametrize("stretches, red_seconds", [
+    (dm_settings._MAX_TERMINAL_ALERTS, 1),
+    (2, dm_settings._MAX_TERMINAL_DURATION * DT_DMON / 2 + 1),
+  ])
+  def test_red_alerts_after_restart(self, stretches, red_seconds):
+    distracted = always_distracted[:int((DISTRACTED_SECONDS_TO_RED + red_seconds) / DT_DMON)]
+    for _ in range(stretches):
+      # only the events are kept, since letting go of the monitoring waits for what it saves in the background
+      events = self._run_seq(distracted, always_false, always_true, always_false)[0]
+      assert EventName.tooDistracted not in events[0].names
+
+    events, _ = self._run_seq(always_attentive, always_false, always_true, always_false)
+    assert EventName.tooDistracted in events[0].names
 
   # not engaged, driver is distracted with always-on monitoring
   def test_always_on_lockout_is_temporary(self):
