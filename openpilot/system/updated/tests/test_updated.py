@@ -75,3 +75,25 @@ class TestUpdated(OpenpilotTestCase):
 
     assert finalize_update.call_count == 1
     assert any(c.args[0][:2] == ["git", "fetch"] for c in run.call_args_list)
+
+  def test_restart_offers_the_finished_update_again(self, mocker):
+    # the updater drops a finished update each time it starts, so what it already downloaded has to be fetched again
+    new, old = "b" * 40, "a" * 40
+    commits = {updated.OVERLAY_MERGED: new, updated.BASEDIR: old}
+    mocker.patch.object(updated.os.path, "isdir", return_value=True)
+    mocker.patch.object(updated.Updater, "get_commit_hash", lambda _, path: commits[path])
+    mocker.patch.object(updated.Updater, "get_branch", return_value="master")
+    self.updater.branches["master"] = new
+    for finished, offered in ((True, False), (False, True)):
+      mocker.patch.object(updated.os.path, "isfile", return_value=finished)
+      assert self.updater.update_available == offered
+
+      finalize_update = mocker.patch.object(updated, "finalize_update")
+      mocker.patch.object(updated, "run", return_value="")
+      mocker.patch.object(updated, "set_consistent_flag")
+      self.updater.fetch_update()
+      assert finalize_update.call_count == offered
+
+    # already running it
+    commits[updated.BASEDIR] = new
+    assert not self.updater.update_available
