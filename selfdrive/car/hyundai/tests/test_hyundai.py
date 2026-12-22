@@ -766,7 +766,7 @@ class TestHyundaiLongitudinal:
 
   @pytest.mark.parametrize("candidate", [CAR.GENESIS_G70_2026, CAR.GENESIS_G80_2ND_GEN, CAR.HYUNDAI_ELANTRA_2024, CAR.HYUNDAI_ELANTRA_HEV_2024,
                                          CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.HYUNDAI_TUCSON_4TH_GEN_US, CAR.KIA_CEED_PHEV, CAR.KIA_CEED_SPORTSWAGON,
-                                         CAR.KIA_NIRO_PLUS_EV, CAR.KIA_SELTOS_2023])
+                                         CAR.KIA_K7_2017, CAR.KIA_NIRO_PLUS_EV, CAR.KIA_SELTOS_2023])
   def test_held_out(self, candidate):
     assert not CarInterface.get_params(candidate, gen_empty_fingerprint(), [], True, False).openpilotLongitudinalControl
 
