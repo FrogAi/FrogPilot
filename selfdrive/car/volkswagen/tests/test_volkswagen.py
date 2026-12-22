@@ -69,6 +69,7 @@ class TestVolkswagenCarState:
 
   @pytest.mark.parametrize("candidate, message, signal", [
     (CAR.VOLKSWAGEN_GOLF_MK7, "GRA_ACC_01", "GRA_Verstellung_Zeitluecke"),
+    (CAR.VOLKSWAGEN_PASSAT_NMS, "GRA_Neu", "GRA_Zeitluecke"),
   ])
   @pytest.mark.parametrize("value", [1, 2, 3])
   def test_distance_button(self, candidate, message, signal, value):
