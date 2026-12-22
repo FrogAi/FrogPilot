@@ -2,8 +2,26 @@ import unittest
 
 from opendbc.can import CANPacker
 from opendbc.car import Bus, structs
+from opendbc.car.can_definitions import CanData
 from opendbc.car.mazda.interface import CarInterface
 from opendbc.car.mazda.values import CAR, DBC, CarControllerParams
+
+
+class TestMazdaLaneLines(unittest.TestCase):
+  # CAM_LANEINFO from the stock camera on a CX-5 2022
+  WAITING = bytes.fromhex("4201000000001040")
+  STEERING = bytes.fromhex("4102000000001040")
+
+  def test_lane_lines(self):
+    for lat_active, blocked, expected in ((False, False, self.WAITING), (True, True, self.WAITING), (True, False, self.STEERING)):
+      with self.subTest(lat_active=lat_active, blocked=blocked):
+        CI = CarInterface(CarInterface.get_non_essential_params(CAR.MAZDA_CX5_2022))
+        packer = CANPacker(DBC[CAR.MAZDA_CX5_2022][Bus.pt])
+        CI.update([])
+        CI.update([(0, [packer.make_can_msg("STEER_RATE", 0, {"LKAS_BLOCK": blocked}), CanData(0x440, self.WAITING, 2)])])
+
+        _, can_sends = CI.apply(structs.CarControl(enabled=True, latActive=lat_active).as_reader(), 0)
+        assert (0x440, expected, 0) in can_sends
 
 
 class TestMazdaStopBlock(unittest.TestCase):
