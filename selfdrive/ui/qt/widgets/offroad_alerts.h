@@ -41,6 +41,8 @@ public:
   explicit OffroadAlert(QWidget *parent = 0) : AbstractAlert(false, parent) {}
   int refresh();
 
+  bool new_alert = false;
+
 private:
   std::map<std::string, QLabel*> alerts;
 };

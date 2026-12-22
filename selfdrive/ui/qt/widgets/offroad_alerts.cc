@@ -92,6 +92,7 @@ int OffroadAlert::refresh() {
   }
 
   int alertCount = 0;
+  new_alert = false;
   for (const auto &[key, label] : alerts) {
     QString text;
     std::string bytes = params.get(key);
@@ -103,6 +104,7 @@ int OffroadAlert::refresh() {
         text = text.arg(extra);
       }
     }
+    new_alert |= label->text().isEmpty() && !text.isEmpty();
     label->setText(text);
     label->setVisible(!text.isEmpty());
     alertCount += !text.isEmpty();

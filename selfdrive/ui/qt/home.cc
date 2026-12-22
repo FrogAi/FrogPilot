@@ -235,7 +235,7 @@ void OffroadHome::refresh() {
     idx = 0;
   } else if (updateAvailable && (!update_notif->isVisible() || (!alerts && idx == 2))) {
     idx = 1;
-  } else if (alerts && (!alert_notif->isVisible() || (!updateAvailable && idx == 1))) {
+  } else if (alerts && (alerts_widget->new_alert || (!updateAvailable && idx == 1))) {
     idx = 2;
   }
   center_layout->setCurrentIndex(idx);
