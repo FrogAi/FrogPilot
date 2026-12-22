@@ -295,7 +295,7 @@ class TestFwFingerprintTiming:
         print(f'get_vin {name} case, query time={self.total_time / self.N} seconds')
 
   def test_fw_query_timing(self, subtests, mocker):
-    total_ref_time = {1: 8.3, 2: 9.4}
+    total_ref_time = {1: 8.4, 2: 9.5}
     brand_ref_times = {
       1: {
         'gm': 1.0,
@@ -307,6 +307,7 @@ class TestFwFingerprintTiming:
         'hyundai': 0.65,
         'mazda': 0.1,
         'nissan': 1.6,
+        'psa': 0.1,
         'rivian': 0.3,
         'subaru': 0.65,
         'tesla': 0.2,

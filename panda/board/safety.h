@@ -10,6 +10,7 @@
 #include "safety/safety_ford.h"
 #include "safety/safety_hyundai.h"
 #include "safety/safety_chrysler.h"
+#include "safety/safety_psa.h"
 #include "safety/safety_rivian.h"
 #include "safety/safety_subaru.h"
 #include "safety/safety_subaru_preglobal.h"
@@ -54,6 +55,7 @@
 #define SAFETY_FAW 26U
 #define SAFETY_BODY 27U
 #define SAFETY_HYUNDAI_CANFD 28U
+#define SAFETY_PSA 31U
 #define SAFETY_RIVIAN 33U
 #define SAFETY_VOLKSWAGEN_MEB 34U
 #define SAFETY_BYD 35U
@@ -325,6 +327,7 @@ const safety_hook_config safety_hook_registry[] = {
 #endif
 #ifdef ALLOW_DEBUG
   {SAFETY_BYD, &byd_hooks},
+  {SAFETY_PSA, &psa_hooks},
   {SAFETY_SUBARU_PREGLOBAL, &subaru_preglobal_hooks},
   {SAFETY_VOLKSWAGEN_PQ, &volkswagen_pq_hooks},
   {SAFETY_ALLOUTPUT, &alloutput_hooks},

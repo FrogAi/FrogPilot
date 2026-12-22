@@ -277,6 +277,24 @@ void ignition_can_hook(CANPacket_t *to_push) {
       prev_counter_vw_meb = counter;
     }
   }
+
+  if ((bus == 0) || (bus == 2)) {
+    int addr = GET_ADDR(to_push);
+    int len = GET_LEN(to_push);
+
+    // PSA exception, the BSI is on bus 2 and only reaches bus 0 while the relay is open
+    if ((addr == 0x432) && (len == 8)) {
+      int counter = GET_BYTE(to_push, 1) & 0xFU;
+
+      static int prev_counter_psa[3] = {-1, -1, -1};
+      if ((counter == ((prev_counter_psa[bus] + 1) % 16)) && (prev_counter_psa[bus] != -1)) {
+        // IS_DAT_BSI_432->ETAT_PRINCIP_SEV
+        ignition_can = (GET_BYTE(to_push, 6) & 0x3U) != 0U;  // 0=stop, 1=ignition on, 2=cranking
+        ignition_can_cnt = 0U;
+      }
+      prev_counter_psa[bus] = counter;
+    }
+  }
 }
 
 bool can_tx_check_min_slots_free(uint32_t min) {

@@ -104,6 +104,7 @@ whitelist = [
   "opendbc/mazda_2017.dbc",
   "opendbc/nissan_x_trail_2017_generated.dbc",
   "opendbc/nissan_leaf_2018_generated.dbc",
+  "opendbc/psa_aee2010_r3.dbc",
   "opendbc/rivian_primary_actuator.dbc",
   "opendbc/subaru_global_2017_generated.dbc",
   "opendbc/subaru_global_2020_hybrid_generated.dbc",

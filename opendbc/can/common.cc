@@ -382,6 +382,23 @@ unsigned int hyundai_can_canfd_blended_checksum(uint32_t address, const Signal &
   return crc ^ 0xDF;
 }
 
+unsigned int psa_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {
+  int checksum = 0xB;
+  switch (address) {
+    case 0x38D: checksum = 0x7; break;
+    case 0x42D: checksum = 0xC; break;
+    case 0x452: checksum = 0x4; break;
+  }
+
+  for (int i = 0; i < d.size(); i++) {
+    uint8_t x = d[i];
+    if (i == sig.start_bit / 8) x &= (sig.start_bit % 8 >= 4) ? 0x0F : 0xF0; // remove checksum
+    checksum -= (x & 0xF) + (x >> 4);
+  }
+
+  return checksum & 0xF;
+}
+
 unsigned int rivian_checksum(uint32_t address, const Signal &sig, const std::vector<uint8_t> &d) {
   // CRC-8 with the little-endian CAN address prepended to the payload.
   uint8_t crc = crc8_lut_j1850[address & 0xFF];

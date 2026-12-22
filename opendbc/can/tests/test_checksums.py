@@ -51,6 +51,14 @@ class TestCanChecksums(unittest.TestCase):
 
       self.assertEqual(packer.make_can_msg(message, 0, values)[2].hex(), frame)
 
+  def test_psa_checksum(self):
+    parser = CANParser("psa_aee2010_r3", [("LANE_KEEP_ASSIST", 0)], 0)
+
+    # from a real Peugeot 508
+    parser.update_strings([can_list_to_can_capnp([[0x3F2, 0, bytes.fromhex("40d40000080005be"), 0]])])
+
+    self.assertEqual(len(parser.vl_all["LANE_KEEP_ASSIST"]["CHECKSUM"]), 1)
+
   def test_tesla_hw1_checksum(self):
     parser = CANParser("tesla_can", [("MCU_chassisControl", 0)], 0)
 
