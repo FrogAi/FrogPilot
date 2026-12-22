@@ -279,7 +279,7 @@ class CAR(Platforms):
   )
   HONDA_CITY_7G = HondaBoschPlatformConfig(
     [HondaCarDocs("Honda City (Brazil only) 2023", "All")],
-    CarSpecs(mass=3125 * CV.LB_TO_KG, wheelbase=2.6, steerRatio=19.0, centerToFrontRatio=0.41, minSteerSpeed=23. * CV.KPH_TO_MS),
+    CarSpecs(mass=1170, wheelbase=2.6, steerRatio=19.0, centerToFrontRatio=0.41, minSteerSpeed=23. * CV.KPH_TO_MS),
     dbc_dict('honda_bosch_radarless_generated', None),
     flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.SCM_CAR_STATE,
   )
@@ -307,7 +307,7 @@ class CAR(Platforms):
   )
   HONDA_E_ADVANCE = HondaBoschPlatformConfig(
     [],  # don't show in docs, base trim already in docs
-    CarSpecs(mass=1527, wheelbase=2.5, centerToFrontRatio=0.5, steerRatio=16.71, tireStiffnessFactor=0.82),
+    CarSpecs(mass=1527, wheelbase=2.538, centerToFrontRatio=0.5, steerRatio=16.71, tireStiffnessFactor=0.82),
     dbc_dict('honda_e_advance_2020_can_generated', None), # 8 bit LKAS_HUD in Advance trim
     flags=HondaFlags.SCM_CAR_STATE,
   )
