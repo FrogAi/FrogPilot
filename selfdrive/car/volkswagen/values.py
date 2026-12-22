@@ -284,7 +284,9 @@ class VWCarDocs(CarDocs):
   car_parts: CarParts = field(default_factory=CarParts.common([CarHarness.j533]))
 
   def init_make(self, CP: car.CarParams):
-    self.footnotes.append(Footnote.VW_EXP_LONG)
+    if not CP.flags & (VolkswagenFlags.MEB | VolkswagenFlags.MQB_EVO):
+      self.footnotes.append(Footnote.VW_EXP_LONG)
+
     if "SKODA" in CP.carFingerprint:
       self.footnotes.append(Footnote.SKODA_HEATED_WINDSHIELD)
 
