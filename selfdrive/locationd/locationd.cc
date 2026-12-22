@@ -714,6 +714,11 @@ int Localizer::locationd_thread() {
           this->handle_msg(log);
         }
       }
+
+      // recover in INPUT_INVALID_RECOVERY no matter how long the inputs were bad
+      for (auto &[service, count] : this->observation_values_invalid) {
+        count = std::min(count, this->input_invalid_limit[service]);
+      }
     } else {
       filterInitialized = sm.allAliveAndValid();
     }
