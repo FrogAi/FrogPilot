@@ -823,8 +823,8 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   EventName.espActive: {
-    ET.SOFT_DISABLE: soft_disable_alert("Electronic Stability Control Active"),
-    ET.NO_ENTRY: NoEntryAlert("Electronic Stability Control Active"),
+    ET.SOFT_DISABLE: soft_disable_alert("Tires Losing Grip"),
+    ET.NO_ENTRY: NoEntryAlert("Tires Losing Grip"),
   },
 
   EventName.lowBattery: {
