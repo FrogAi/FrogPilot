@@ -16,6 +16,9 @@ class CarInterface(CarInterfaceBase):
     if 0x321 not in fingerprint[0]:
       ret.flags |= RivianFlags.GEN2.value
 
+    # GEN2 is only recorded, comma doesn't list it as supported
+    ret.dashcamOnly = not docs and bool(ret.flags & RivianFlags.GEN2)
+
     ret.steerActuatorDelay = 0.15
     ret.steerLimitTimer = 0.4
     CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)

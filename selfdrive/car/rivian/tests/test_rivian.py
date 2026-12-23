@@ -8,11 +8,13 @@ from opendbc.can.parser import CANParser
 from openpilot.common.conversions import Conversions as CV
 from openpilot.selfdrive.car import gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import match_fw_to_car
+from openpilot.selfdrive.car.interfaces import get_torque_params
 from openpilot.selfdrive.car.rivian.carcontroller import CarController
 from openpilot.selfdrive.car.rivian.carstate import CarState
 from openpilot.selfdrive.car.rivian.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.car.rivian.interface import CarInterface
-from openpilot.selfdrive.car.rivian.values import CAR, DBC, WMI, ModelLine, ModelYear, RivianSafetyFlags, match_fw_to_car_fuzzy
+from openpilot.selfdrive.car.rivian.values import CAR, DBC, WMI, CarControllerParams, ModelLine, ModelYear, RivianSafetyFlags, match_fw_to_car_fuzzy
+from openpilot.selfdrive.car.tests import test_lateral_limits
 from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_MAX
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
@@ -37,12 +39,12 @@ def decode(sends, message, bus):
   return parser.vl_all[message]
 
 
-def get_params(experimental_long=False, gen2=False):
+def get_params(docs=False, experimental_long=False, gen2=False):
   fingerprint = gen_empty_fingerprint()
   if not gen2:
     fingerprint[0][WHEEL_TOUCH_ADDRESS] = 7
 
-  return CarInterface.get_params(CAR.RIVIAN_R1, fingerprint, [], experimental_long=experimental_long, docs=False)
+  return CarInterface.get_params(CAR.RIVIAN_R1, fingerprint, [], experimental_long=experimental_long, docs=docs)
 
 
 def setup_car(**kwargs):
@@ -149,6 +151,23 @@ class TestRivianInterface:
 
     assert CP.openpilotLongitudinalControl == bool(safety_param)
     assert CP.safetyConfigs[0].safetyParam == safety_param
+
+  def test_gen2_only_records(self):
+    assert not get_params().dashcamOnly
+    assert get_params(gen2=True).dashcamOnly
+
+    # The list of supported cars is made without a fingerprint
+    assert not get_params(docs=True, gen2=True).dashcamOnly
+
+  def test_lateral_limits(self):
+    # test_lateral_limits.py skips cars that only record, and this one looks like a 2025 car without a fingerprint
+    torque_params = get_torque_params()[CAR.RIVIAN_R1]
+
+    up_jerk, down_jerk = test_lateral_limits.TestLateralLimits.calculate_0_5s_jerk(CarControllerParams, torque_params)
+
+    assert up_jerk <= test_lateral_limits.MAX_LAT_JERK_UP + test_lateral_limits.MAX_LAT_JERK_UP_TOLERANCE
+    assert down_jerk <= test_lateral_limits.MAX_LAT_JERK_DOWN
+    assert torque_params["MAX_LAT_ACCEL_MEASURED"] <= test_lateral_limits.MAX_LAT_ACCEL
 
 
 class TestRivianState:
