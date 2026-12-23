@@ -27,8 +27,8 @@ def drive(learner, seconds, gear, v_ego, yaw_rate=0.):
     learner.handle_log(t, "liveLocationKalman", location)
 
 
-def make_car_params(vin, fingerprint="HONDA_CIVIC", name="honda"):
-  return car.CarParams.new_message(carFingerprint=fingerprint, carName=name, carVin=vin, steerRatio=15.)
+def make_car_params(vin, fingerprint="HONDA_CIVIC", name="honda", tire_stiffness=1.):
+  return car.CarParams.new_message(carFingerprint=fingerprint, carName=name, carVin=vin, steerRatio=15., tireStiffnessFactor=tire_stiffness)
 
 
 @pytest.fixture
@@ -79,13 +79,16 @@ class TestParamsdVin:
     self.learner = mocker.patch("openpilot.selfdrive.locationd.paramsd.ParamsLearner", side_effect=SystemExit)
     mocker.patch("openpilot.selfdrive.locationd.paramsd.config_realtime_process")
 
+    self.save()
+
+  def save(self, **values):
     saved = {"angleOffsetAverageDeg": 2., "carFingerprint": "HONDA_CIVIC", "steerRatio": 16., "stiffnessFactor": 1.}
-    Params().put("LiveParameters", json.dumps(saved))
+    Params().put("LiveParameters", json.dumps(saved | values))
 
   def start(self, last_CP, CP):
     params = Params()
-    params.put("CarParams", CP.to_bytes())
-    params.put("CarParamsPrevRoute", last_CP.to_bytes())
+    params.put("CarParams", CP.copy().to_bytes())
+    params.put("CarParamsPrevRoute", last_CP.copy().to_bytes())
 
     with pytest.raises(SystemExit):
       main()
@@ -100,6 +103,33 @@ class TestParamsdVin:
 
   def test_same_vin_restores(self):
     assert self.start(make_car_params(VIN_A), make_car_params(VIN_A)) == (16., 2.)
+
+  def test_tire_stiffness_change_resets(self):
+    assert self.start(make_car_params(VIN_A), make_car_params(VIN_A, tire_stiffness=0.444)) == (15., 0.)
+
+  def test_tire_stiffness_is_saved(self, mocker):
+    self.learner.side_effect = ParamsLearner
+    sm = mocker.patch("openpilot.selfdrive.locationd.paramsd.messaging.SubMaster").return_value
+    sm.all_checks.return_value = False
+    sm.frame = 0
+    sm.update.side_effect = [None, SystemExit]
+    sm.updated = {"liveLocationKalman": True}
+
+    CP = CarInterface.get_non_essential_params(CAR.HONDA_CIVIC)
+    Params().remove("LiveParameters")
+    self.start(CP, CP)
+
+    assert json.loads(Params().get("LiveParameters", block=True))["tireStiffnessFactor"] == CP.tireStiffnessFactor
+
+  def test_tire_stiffness_of_another_start(self):
+    # a start that misses a comma pedal, or doesn't recognize the car, has another number than the saved values were learned with
+    now = make_car_params(VIN_A, tire_stiffness=0.5)
+
+    self.save(tireStiffnessFactor=0.5)
+    assert self.start(make_car_params(VIN_A), now) == (16., 2.)
+
+    self.save(tireStiffnessFactor=1.)
+    assert self.start(now, now) == (15., 0.)
 
   def test_unrecognized_last_drive_restores(self):
     assert self.start(make_car_params(VIN_UNKNOWN, fingerprint="MOCK", name="mock"), make_car_params(VIN_A)) == (16., 2.)

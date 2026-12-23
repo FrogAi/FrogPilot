@@ -145,8 +145,10 @@ def main():
 
   if params is not None and last_carparams_data is not None:
     with car.CarParams.from_bytes(last_carparams_data) as last_CP:
-      if not same_vehicle(last_CP, CP) and "mock" not in (last_CP.carName, CP.carName):
-        cloudlog.info("Parameter learner found parameters for another vehicle.")
+      another_vehicle = not same_vehicle(last_CP, CP) and "mock" not in (last_CP.carName, CP.carName)
+      # A learned steer ratio only fits the tire stiffness it was learned with
+      if another_vehicle or params.get('tireStiffnessFactor', last_CP.tireStiffnessFactor) != CP.tireStiffnessFactor:
+        cloudlog.info("Parameter learner found parameters for another vehicle or tire stiffness.")
         params_reader.remove("LiveParameters")
         params = None
 
@@ -260,6 +262,7 @@ def main():
           'steerRatio': liveParameters.steerRatio,
           'stiffnessFactor': liveParameters.stiffnessFactor,
           'angleOffsetAverageDeg': liveParameters.angleOffsetAverageDeg,
+          'tireStiffnessFactor': CP.tireStiffnessFactor,
         }
         params_reader.put_nonblocking("LiveParameters", json.dumps(params))
 
