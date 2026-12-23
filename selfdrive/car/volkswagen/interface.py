@@ -134,7 +134,7 @@ class CarInterface(CarInterfaceBase):
       ret.longitudinalActuatorDelay = 0.3
     elif not ret.flags & VolkswagenFlags.MQB_EVO:
       ret.experimentalLongitudinalAvailable = ret.networkLocation == NetworkLocation.gateway or docs
-      if experimental_long:
+      if experimental_long and ret.experimentalLongitudinalAvailable:
         ret.openpilotLongitudinalControl = True
         safety_configs[0].safetyParam |= Panda.FLAG_VOLKSWAGEN_LONG_CONTROL
         if ret.transmissionType == TransmissionType.manual:

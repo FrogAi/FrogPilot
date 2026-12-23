@@ -396,8 +396,6 @@ class CarState(CarStateBase):
     if CP.networkLocation == NetworkLocation.fwdCamera:
       # Radars are here on CanBus.pt
       messages += MqbExtraSignals.fwd_radar_messages
-      if CP.openpilotLongitudinalControl:
-        messages.append(("ACC_07", 0))  # From J428 ACC radar, only its counter is read, so a car without it stays valid
       if CP.enableBsm:
         messages += MqbExtraSignals.bsm_radar_messages
 

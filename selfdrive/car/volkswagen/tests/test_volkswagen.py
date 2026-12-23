@@ -609,6 +609,11 @@ class TestVolkswagenGasOverride:
 
 
 class TestVolkswagenInterface:
+  def test_experimental_long_unavailable(self):
+    # An empty fingerprint is the camera harness
+    CP = CarInterface.get_params(CAR.VOLKSWAGEN_GOLF_MK7, gen_empty_fingerprint(), [], experimental_long=True, docs=False)
+    assert not CP.openpilotLongitudinalControl
+
   def test_radar_counters(self):
     fingerprint = gen_empty_fingerprint()
     fingerprint[1][0xFD] = 8  # gateway harness
