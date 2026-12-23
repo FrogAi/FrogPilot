@@ -46,7 +46,9 @@ class CarController(CarControllerBase):
       # with the wheel past the lateral accel limit, safety blocks both its angle and a jump back to the limit. wait for it to be back inside
       max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, CarControllerParams)
       lat_active = lat_active and (self.lat_active_last or abs(CS.out.steeringAngleDeg) < max_angle)
-      self.lat_active_last = lat_active
+
+      # safety resets to its measured angle until controls are allowed, so send one more inactive command to start in sync
+      lat_active, self.lat_active_last = lat_active and self.lat_active_last, lat_active
 
       # Angular rate limit based on speed
       self.apply_angle_last = apply_steer_angle_limits_vm(actuators.steeringAngleDeg, self.apply_angle_last, CS.out.vEgoRaw, CS.out.steeringAngleDeg,

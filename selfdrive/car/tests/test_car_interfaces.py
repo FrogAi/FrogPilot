@@ -167,6 +167,22 @@ class TestCarInterfaces:
     none_brands_in_ret = none_brands.intersection(ret)
     assert len(none_brands_in_ret) == 0, f'Brands with None values in ignore_none=True result: {none_brands_in_ret}'
 
+  @parameterized.expand([("BYD_ATTO_3", 0x1E2), ("TESLA_MODEL_3", 0x488)])
+  def test_angle_steering_start(self, car_name, steer_addr):
+    # safety starts from the measured angle, so the first command after engaging has to match the one sent while not steering
+    CarInterface, CarController, CarState = interfaces[car_name]
+    inactive, engaged = [], []
+    for cmds, lat_active in ((inactive, False), (engaged, True)):
+      car_interface = CarInterface(CarInterface.get_non_essential_params(car_name), CarController, CarState)
+      car_interface.CS.out = car.CarState.new_message(steeringAngleDeg=10.).as_reader()
+      CC = car.CarControl.new_message(latActive=lat_active).as_reader()
+      for _ in range(4):
+        _, can_sends = car_interface.apply(CC, 0)
+        cmds.extend(dat for addr, _, dat, _ in can_sends if addr == steer_addr)
+
+    assert engaged[0] == inactive[0]
+    assert engaged[1] != inactive[1]
+
   @parameterized.expand([
     (FORD.FORD_BRONCO_SPORT_MK1, "PowertrainData_10", "TrnRng_D_Rq", {3, 5}),  # Drive, Low
     (HONDA.HONDA_CIVIC, "GEARBOX", "GEAR_SHIFTER", {8, 16}),  # D, S

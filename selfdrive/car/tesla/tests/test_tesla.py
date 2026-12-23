@@ -15,6 +15,7 @@ from openpilot.selfdrive.car.tesla.radar_interface import BOSCH_RADAR_CAN_ADDR, 
 from openpilot.selfdrive.car.tesla.values import CANBUS, CAR, DBC
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 from panda import Panda
+from panda.tests.libpanda import libpanda_py
 
 ButtonType = car.CarState.ButtonEvent.Type
 Ecu = car.CarParams.Ecu
@@ -236,6 +237,63 @@ class TestTeslaHW1:
     rd = update({}, hw_fail=1)
     assert not rd.points
     assert [str(e) for e in rd.errors] == ["fault"]
+
+
+class TestTeslaSteering:
+  def test_steers_after_override(self):
+    CP = CarInterface.get_params(CAR.TESLA_MODEL_3, gen_empty_fingerprint(), [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+    CI.CS.out = car.CarState.new_message(steeringAngleDeg=10., vEgoRaw=20.)
+
+    CC = car.CarControl.new_message(latActive=True)
+    CI.CS.hands_on_level = 3
+    angles = [CI.apply(CC.as_reader(), 0)[0].steeringAngleDeg for _ in range(4)]
+
+    assert angles == [10.] * 4
+
+    CI.CS.hands_on_level = 0
+    angles = [CI.apply(CC.as_reader(), 0)[0].steeringAngleDeg for _ in range(3)]
+
+    assert 0. < angles[2] < 10.
+
+  @pytest.mark.parametrize("car_model, direction", [(CAR.TESLA_MODEL_S_HW1, 1), (CAR.TESLA_MODEL_Y, -1)])
+  def test_panda_never_refuses_steering(self, car_model, direction):
+    """Turns on with the wheel held past the lateral accel limit, then brings it back, and runs the controller against the panda's own code"""
+    CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], False, False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[car_model]["pt"])
+    safety = libpanda_py.libpanda
+    safety.set_safety_hooks(CP.safetyConfigs[-1].safetyModel.raw, CP.safetyConfigs[-1].safetyParam)
+    safety.init_tests()
+
+    sent, refused, steering = 0, 0, 0
+    for frame in range(400):
+      engaged, held = frame >= 100, frame < 200
+      # the limits are 28.7 and 28.8 at this speed
+      angle = direction * max(35.0 - 0.3 * max(frame - 200, 0), 10.0)
+
+      safety.set_timer(frame * 10_000)
+      can = [packer.make_can_msg("DI_state", 0, {"DI_cruiseState": 2 if engaged else 1})]
+      if car_model == CAR.TESLA_MODEL_S_HW1:
+        can += [packer.make_can_msg("DI_torque2", 0, {"DI_vehicleSpeed": 17.0 * CV.MS_TO_MPH}),
+                packer.make_can_msg("EPAS_sysStatus", 0, {"EPAS_internalSAS": -angle, "EPAS_handsOnLevel": 3 if held else 0})]
+      else:
+        can += [packer.make_can_msg("DI_speed", 0, {"DI_vehicleSpeed": 17.0 * CV.MS_TO_KPH}),
+                packer.make_can_msg("EPAS3S_sysStatus", 0, {"EPAS3S_internalSAS": -angle, "EPAS3S_handsOnLevel": 3 if held else 0})]
+      for addr, _, dat, bus in can:
+        safety.safety_rx_hook(libpanda_py.make_CANPacket(addr, bus, dat))
+      CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+      CC = car.CarControl.new_message(enabled=engaged, latActive=engaged, actuators={"steeringAngleDeg": 10.0 * direction})
+      for addr, _, dat, bus in CI.apply(CC.as_reader(), 0)[1]:
+        refused += not safety.safety_tx_hook(libpanda_py.make_CANPacket(addr, bus, dat))
+        if addr == 0x488:
+          sent += 1
+          steering += dat[2] >> 5 != 0  # DAS_steeringControlType
+
+    assert sent == 200
+    assert refused == 0
+    assert steering > 80, "started too late"
 
 
 class TestTeslaEvents:
