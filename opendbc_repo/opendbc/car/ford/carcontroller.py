@@ -83,11 +83,12 @@ class CarController(CarControllerBase):
         apply_curvature = actuators.curvature
 
       # apply rate limits, curvature error limit, and clip to signal range
-      current_curvature = -CS.out.yawRate / max(CS.out.vEgoRaw, 0.1)
+      # panda divides the yaw rate by the speed it had when it arrived, which can be the one before the newest, so stay within the error of both
+      curvatures = [-CS.out.yawRate / max(speed, 0.1) for speed in CS.speeds]
       # No blending at low speed due to lack of torque wind-up and inaccurate current curvature
       if CS.out.vEgoRaw > 9:
-        apply_curvature = float(np.clip(apply_curvature, current_curvature - CarControllerParams.CURVATURE_ERROR,
-                                        current_curvature + CarControllerParams.CURVATURE_ERROR))
+        apply_curvature = float(np.clip(apply_curvature, max(curvatures) - CarControllerParams.CURVATURE_ERROR,
+                                        min(curvatures) + CarControllerParams.CURVATURE_ERROR))
       apply_curvature = CarControllerParams.CURVATURE_LIMITS.apply_limits(apply_curvature, self.apply_curvature_last, CS.out.vEgoRaw,
                                                                           0., CC.latActive, CarControllerParams.STEER_STEP)
       self.apply_curvature_last = apply_curvature

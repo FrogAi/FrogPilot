@@ -9,6 +9,7 @@ from opendbc.car.fw_versions import build_fw_dict, match_fw_to_car
 from opendbc.car.ford.interface import CarInterface
 from opendbc.car.ford.values import CAR, DBC, CarControllerParams, FW_QUERY_CONFIG, FW_PATTERN, FordSafetyFlags, get_platform_codes, match_fw_to_car_fuzzy
 from opendbc.car.ford.fingerprints import FW_VERSIONS
+from opendbc.safety.tests.libsafety import libsafety_py
 from opendbc.testing import fuzzy_test, parameterized
 
 Ecu = CarParams.Ecu
@@ -274,6 +275,45 @@ class TestFordCarState(unittest.TestCase):
     ])])
 
     self.assertAlmostEqual(CS.cruiseState.speed, 80 * CV.KPH_TO_MS, places=4)
+
+
+class TestFordCurvatureError(unittest.TestCase):
+  @parameterized("platform, address, direction", [(CAR.FORD_ESCAPE_MK4, 0x3D3, 1), (CAR.FORD_ESCAPE_MK4, 0x3D3, -1),
+                                                  (CAR.FORD_F_150_LIGHTNING_MK1, 0x3D6, 1), (CAR.FORD_F_150_LIGHTNING_MK1, 0x3D6, -1),
+                                                  (CAR.FORD_F_150_MK14_5, 0x3D6, 1), (CAR.FORD_F_150_MK14_5, 0x3D6, -1)])
+  def test_panda_never_refuses_steering(self, platform, address, direction):
+    """Brakes in a curve and runs the controller against the panda's own code, with each turn rate landing just before a new speed"""
+    CP = CarInterface.get_params(platform, gen_empty_fingerprint(), [], False, False, docs=False)
+    CI, packer = CarInterface(CP), CANPacker(DBC[platform][Bus.pt])
+    safety = libsafety_py.libsafety
+    safety.set_safety_hooks(CP.safetyConfigs[-1].safetyModel.raw, CP.safetyConfigs[-1].safetyParam)
+    safety.init_tests()
+
+    speed, sent, refused = 24.0, 0, 0
+    for frame in range(800):
+      safety.set_timer(frame * 10_000)
+      messages = [packer.make_can_msg("Yaw_Data_FD1", 0, {"VehYaw_W_Actl": 0.09 * direction, "VehYawWActl_D_Qf": 3})]
+      if frame % 2 == 0:
+        if frame > 300:
+          speed = max(speed - 0.06, 11.0)  # 3 m/s^2
+        reading = (speed + (0.03 if frame % 4 else -0.03)) * CV.MS_TO_KPH
+        messages += [packer.make_can_msg("BrakeSysFeatures", 0, {"Veh_V_ActlBrk": reading, "VehVActlBrk_D_Qf": 3}),
+                     packer.make_can_msg("EngVehicleSpThrottle2", 0, {"Veh_V_ActlEng": reading, "VehVActlEng_D_Qf": 3})]
+      for message in messages:
+        safety.safety_rx_hook(libsafety_py.make_CANPacket(message[0], 0, message[1]))
+      safety.set_controls_allowed(True)
+      CI.update([(frame * 10_000_000, messages)])
+
+      # once the car has its speed, ask for more than it's turning
+      steering = frame > 100
+      CC = CarControl(enabled=True, latActive=steering, actuators={"curvature": -0.02 * direction if steering else 0.0}).as_reader()
+      for addr, dat, bus in CI.apply(CC, frame * 10_000_000)[1]:
+        if addr == address:
+          sent += 1
+          refused += not safety.safety_tx_hook(libsafety_py.make_CANPacket(addr, bus, dat))
+
+    self.assertEqual(sent, 160)
+    self.assertEqual(refused, 0, f"{refused} of {sent} refused")
 
 
 class TestFordTron(unittest.TestCase):
