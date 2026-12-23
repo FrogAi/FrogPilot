@@ -147,9 +147,10 @@ class Alert:
 class NoEntryAlert(Alert):
   def __init__(self, alert_text_2: str,
                alert_text_1: str = "openpilot Unavailable",
-               visual_alert: car.CarControl.HUDControl.VisualAlert=VisualAlert.none):
+               visual_alert: car.CarControl.HUDControl.VisualAlert=VisualAlert.none,
+               priority: Priority = Priority.LOW):
     super().__init__(alert_text_1, alert_text_2, AlertStatus.normal,
-                     AlertSize.mid, Priority.LOW, visual_alert,
+                     AlertSize.mid, priority, visual_alert,
                      AudibleAlert.refuse, 3.)
 
 
@@ -266,16 +267,22 @@ def posenet_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.Sub
   return NoEntryAlert(msg, alert_text_1="Posenet Speed Invalid")
 
 
-def process_not_running_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
-  not_running = [p.name for p in sm['managerState'].processes if not p.running and p.shouldBeRunning]
-  msg = ', '.join(not_running)
-  return NoEntryAlert(msg, alert_text_1="Process Not Running")
+def process_not_running_alert(permanent: bool = False):
+  def func(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+    not_running = [p.name for p in sm['managerState'].processes if not p.running and p.shouldBeRunning]
+    msg = ', '.join(not_running[:4])
+    # never over driver monitoring, whose first alerts are also LOW
+    if len(sm['driverMonitoringState'].events):
+      priority = Priority.LOWER
+    else:
+      priority = Priority.LOW
 
-
-def process_not_running_permanent(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
-  not_running = [p.name for p in sm['managerState'].processes if not p.running and p.shouldBeRunning]
-  msg = ', '.join(not_running)
-  return NormalPermanentAlert("Process Not Running", msg, priority=Priority.LOW)
+    if permanent:
+      return NormalPermanentAlert("Process Not Running", msg, priority=priority)
+    if not msg:
+      return NoEntryAlert("Process Not Running", priority=priority)
+    return NoEntryAlert(msg, alert_text_1="Process Not Running", priority=priority)
+  return func
 
 
 def comm_issue_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
@@ -852,9 +859,9 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   # Thrown when manager detects a service exited unexpectedly while driving
   EventName.processNotRunning: {
-    ET.NO_ENTRY: process_not_running_alert,
+    ET.NO_ENTRY: process_not_running_alert(),
+    ET.PERMANENT: process_not_running_alert(permanent=True),
     ET.SOFT_DISABLE: soft_disable_alert("Process Not Running"),
-    ET.PERMANENT: process_not_running_permanent,
   },
 
   EventName.radarFault: {
