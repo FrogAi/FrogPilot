@@ -276,9 +276,13 @@ def init_pigeon(pigeon: TTYPigeon) -> bool:
   return True
 
 def deinitialize_and_exit(pigeon: TTYPigeon | None):
+  cloudlog.warning("Storing almanac in ublox flash")
+
   if pigeon is not None:
     # controlled GNSS stop
     pigeon.send(b"\xB5\x62\x06\x04\x04\x00\x00\x00\x08\x00\x16\x74")
+
+    save_almanac(pigeon)
 
   # turn off power and exit cleanly
   set_power(False)
