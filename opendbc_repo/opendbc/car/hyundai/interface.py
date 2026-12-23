@@ -97,8 +97,8 @@ class CarInterface(CarInterfaceBase):
     else:
       # Shared configuration for non CAN-FD cars
       ret.alphaLongitudinalAvailable = not (ret.flags & (HyundaiFlags.LEGACY | HyundaiFlags.UNSUPPORTED_LONGITUDINAL))
-      # TODO: offer openpilot longitudinal on release when a FrogPilot drive shows it slowing for a car ahead, stopping, and pulling away
-      if candidate == CAR.GENESIS_G80 and is_release:
+      # Releases leave it out, since no drive shows FrogPilot slowing one of these for a car ahead, stopping it, and pulling away
+      if candidate in (CAR.GENESIS_G80, CAR.HYUNDAI_IONIQ_HEV_2022) and is_release:
         ret.alphaLongitudinalAvailable = False
 
       # Cars with both CAN and CAN FD messages have the car's messages on bus 1 with LKA steering

@@ -9,6 +9,7 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarControl, CarParams
 from opendbc.car.fw_versions import build_fw_dict
 from opendbc.car.hyundai.carcontroller import CANCEL_BUTTON_DELAY_FRAMES, get_safety_CP
+from opendbc.car.hyundai.hyundaican import create_acc_commands, hyundai_checksum
 from opendbc.car.hyundai.interface import CarInterface
 from opendbc.car.hyundai.hyundaicanfd import CanBus
 from opendbc.car.hyundai.radar_interface import RADAR_START_ADDR
@@ -519,7 +520,7 @@ class TestHyundaiFingerprint(unittest.TestCase):
       assert not CP.openpilotLongitudinalControl
 
   def test_longitudinal_held_on_release(self):
-    for car_model in (CAR.GENESIS_G80,):
+    for car_model in (CAR.GENESIS_G80, CAR.HYUNDAI_IONIQ_HEV_2022):
       for is_release in (True, False):
         CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], True, is_release, False)
         assert not CP.dashcamOnly
@@ -530,6 +531,7 @@ class TestHyundaiFingerprint(unittest.TestCase):
     for car_model, fca11, expected_addrs in (
       (CAR.GENESIS_G80, False, set()),
       (CAR.GENESIS_G90, False, {0x483}),
+      (CAR.HYUNDAI_IONIQ_HEV_2022, True, {0x38D, 0x483}),
       (CAR.HYUNDAI_SONATA, True, {0x38D, 0x483}),
     ):
       with self.subTest(car_model=car_model.value):
@@ -546,6 +548,21 @@ class TestHyundaiFingerprint(unittest.TestCase):
         parser.update([(1, sendcan)])
         assert {addr for addr, _, _ in sendcan} & {0x38D, 0x483} == expected_addrs
         assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
+
+  def test_fca11_counter_and_checksum(self):
+    packer = CANPacker("hyundai_can_generated")
+    for car_model in (CAR.HYUNDAI_IONIQ_HEV_2022, CAR.HYUNDAI_SONATA):
+      CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], True, False, False)
+      for idx in range(16):
+        with self.subTest(car_model=car_model.value, idx=idx):
+          commands = create_acc_commands(packer, True, 0., 1., idx, CarControl.HUDControl(), 50, False, False, True, CP)
+          dat = next(dat for addr, dat, _ in commands if addr == 0x38D)
+          if car_model == CAR.HYUNDAI_IONIQ_HEV_2022:
+            assert (dat[4], dat[7] & 0xF) == (0, idx % 15)
+            assert sum(int(digit, 16) for digit in dat.hex()) % 16 == 0
+          else:
+            assert (dat[4] >> 3) & 0xF == idx % 15
+            assert dat[7] == hyundai_checksum(dat[:7])
 
   def test_can_features(self):
     for car_model in CAR:

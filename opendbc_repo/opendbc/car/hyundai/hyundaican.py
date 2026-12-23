@@ -191,13 +191,19 @@ def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, se
     # note that some vehicles most likely have an alternate checksum/counter definition
     # https://github.com/commaai/opendbc/commit/9ddcdb22c4929baf310295e832668e6e7fcfa602
     fca11_values = {
-      "CR_FCA_Alive": idx % 0xF,
       "PAINT1_Status": 1,
       "FCA_DrvSetStatus": 1,
       "FCA_Status": 1,  # AEB disabled
     }
-    fca11_dat = packer.make_can_msg("FCA11", 0, fca11_values)[1]
-    fca11_values["CR_FCA_ChkSum"] = hyundai_checksum(fca11_dat[:7])
+    if CP.carFingerprint == CAR.HYUNDAI_IONIQ_HEV_2022:
+      # the last byte is a 4-bit counter, then a 4-bit checksum that brings the sum of all nibbles to a multiple of 16
+      fca11_values["CR_FCA_ChkSum"] = idx % 0xF
+      fca11_dat = packer.make_can_msg("FCA11", 0, fca11_values)[1]
+      fca11_values["CR_FCA_ChkSum"] += (-sum((b >> 4) + (b & 0xF) for b in fca11_dat) % 0x10) << 4
+    else:
+      fca11_values["CR_FCA_Alive"] = idx % 0xF
+      fca11_dat = packer.make_can_msg("FCA11", 0, fca11_values)[1]
+      fca11_values["CR_FCA_ChkSum"] = hyundai_checksum(fca11_dat[:7])
     commands.append(packer.make_can_msg("FCA11", 0, fca11_values))
 
   return commands
