@@ -1,12 +1,15 @@
 import unittest
+from unittest.mock import patch
 
 from opendbc.can import CANPacker
-from opendbc.car import gen_empty_fingerprint
+from opendbc.car import car_helpers, fw_versions, gen_empty_fingerprint
 from opendbc.car.can_definitions import CanData
+from opendbc.car.fingerprints import all_legacy_fingerprint_cars, eliminate_incompatible_cars
 from opendbc.car.gm import gmcan
-from opendbc.car.gm.fingerprints import FINGERPRINTS
+from opendbc.car.gm.fingerprints import FINGERPRINTS, FW_VERSIONS
 from opendbc.car.gm.interface import CarInterface
-from opendbc.car.gm.values import CAMERA_ACC_CAR, CAR, GM_RX_OFFSET, CanBus
+from opendbc.car.gm.values import CAMERA_ACC_CAR, CAR, GM_RX_OFFSET, GM_SOFTWARE_MODULE_1_REQUEST, CanBus
+from opendbc.car.structs import CarParams
 from opendbc.testing import parameterized
 
 CAMERA_DIAGNOSTIC_ADDRESS = 0x24b
@@ -19,6 +22,15 @@ VOLT_ASCM_MESSAGES = {
   1017: 8, 1020: 8, 1033: 7, 1034: 7, 1217: 8, 1221: 5, 1233: 8, 1249: 8, 1265: 8, 1267: 1, 1280: 4, 1296: 4, 1300: 8, 1922: 7, 1930: 7
 }
 ASCM_MESSAGES = {0x180: 4, 0x2CB: 8, 0x370: 6}
+
+
+def recognize(by_messages, messages, versions):
+  fw = [CarParams.CarFw(ecu=ecu[0], address=ecu[1], subAddress=0, fwVersion=versions[0], brand="gm") for ecu, versions in versions.items()]
+  finger = gen_empty_fingerprint()
+  finger[0] = messages
+  with patch.multiple(car_helpers, get_vin=lambda *a: (-1, -1, "0" * 17), get_present_ecus=lambda *a: set(), get_fw_versions_ordered=lambda *a: fw,
+                      can_fingerprint=lambda *a: (by_messages, finger)):
+    return car_helpers.fingerprint(lambda wait_for_one=False: [], lambda _: None, lambda _: None, None)[0]
 
 
 def read_car_state(car_model, messages, camera_messages, *sent):
@@ -65,6 +77,44 @@ class TestGMFingerprint(unittest.TestCase):
     # Borrow boundary when low byte + rolling counter > 0x100
     msg = gmcan.create_gas_regen_command(packer, 0, 153.875, 2, True, False)
     assert msg[1] == bytes.fromhex("8142c4ff00bd3aff")
+
+
+class TestGMFirmware(unittest.TestCase):
+  @parameterized("car_model, ecus", FW_VERSIONS.items())
+  def test_fw_versions_identify_the_car(self, car_model, ecus):
+    for part_numbers in ecus.values():
+      for part_number in part_numbers:
+        class FakeQuery:
+          """Stands in for the CAN query: only software module 1 returns the part number"""
+          version = part_number
+
+          def __init__(self, can_send, can_recv, bus, addrs, request, response, rx_offset):
+            self.addrs, self.request = addrs, request
+
+          def get_data(self, timeout):
+            version = self.version if self.request[-1] == GM_SOFTWARE_MODULE_1_REQUEST else b"\x00"
+            return {addr: version for addr in self.addrs}
+
+        with patch.object(fw_versions, "IsoTpParallelQuery", FakeQuery):
+          car_fw = fw_versions.get_fw_versions(lambda wait_for_one=False: [], lambda _: None, lambda _: None, query_brand="gm")
+
+        _, candidates = fw_versions.match_fw_to_car(car_fw, vin="", allow_fuzzy=False)
+        assert candidates == {car_model}
+
+  def test_camera_settles_a_tie(self):
+    # only what both cars send
+    equinox, silverado = FINGERPRINTS[CAR.CHEVROLET_EQUINOX][1], FINGERPRINTS[CAR.CHEVROLET_SILVERADO][0]
+    tied = {address: length for address, length in equinox.items() if silverado.get(address) == length}
+    candidates = all_legacy_fingerprint_cars()
+    for address, length in tied.items():
+      candidates = eliminate_incompatible_cars(CanData(address, bytes(length), 0), candidates)
+    assert {CAR.CHEVROLET_EQUINOX, CAR.CHEVROLET_SILVERADO} <= set(candidates)
+
+    assert recognize(None, tied, {}) is None
+    assert recognize(None, tied, FW_VERSIONS[CAR.CHEVROLET_EQUINOX]) == CAR.CHEVROLET_EQUINOX
+
+  def test_messages_come_first(self):
+    assert recognize(CAR.CHEVROLET_SILVERADO, FINGERPRINTS[CAR.CHEVROLET_SILVERADO][0], FW_VERSIONS[CAR.CHEVROLET_EQUINOX]) == CAR.CHEVROLET_SILVERADO
 
 
 class TestGMVoltASCM(unittest.TestCase):

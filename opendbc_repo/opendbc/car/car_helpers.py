@@ -6,8 +6,9 @@ from opendbc.car.can_definitions import CanRecvCallable, CanSendCallable
 from opendbc.car.carlog import carlog
 from opendbc.car.chrysler.values import PLATFORM_CODE_ECUS as CHRYSLER_PLATFORM_CODE_ECUS, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
 from opendbc.car.structs import CarParams, CarParamsT
-from opendbc.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars
+from opendbc.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars, fits_messages
 from opendbc.car.fw_versions import ObdCallback, build_fw_dict, get_fw_versions_ordered, get_present_ecus, match_fw_to_car, match_fw_to_car_fuzzy
+from opendbc.car.gm.values import CAR as GM_CAR
 from opendbc.car.honda.values import CAR as HONDA_CAR, UNTESTED_PARTS as HONDA_UNTESTED_PARTS
 from opendbc.car.hyundai.values import UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
 from opendbc.car.mock.values import CAR as MOCK
@@ -135,7 +136,8 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
   source = CarParams.FingerprintSource.can
 
   # If FW query returns exactly 1 candidate, use it
-  if len(fw_candidates) == 1:
+  # GMs that differ can have the same camera, so a GM's messages have to leave it open and fit
+  if len(fw_candidates) == 1 and (not fw_candidates <= set(GM_CAR) or (car_fingerprint is None and fits_messages(list(fw_candidates)[0], finger[0]))):
     car_fingerprint = list(fw_candidates)[0]
     source = CarParams.FingerprintSource.fw
     exact_match = exact_fw_match

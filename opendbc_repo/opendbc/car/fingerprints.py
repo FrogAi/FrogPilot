@@ -1,3 +1,4 @@
+from opendbc.car.can_definitions import CanData
 from opendbc.car.interfaces import get_interface_attr
 from opendbc.car.body.values import CAR as BODY
 from opendbc.car.chrysler.values import CAR as CHRYSLER
@@ -47,6 +48,12 @@ def eliminate_incompatible_cars(msg, candidate_cars):
         break
 
   return compatible_cars
+
+
+def fits_messages(car, finger):
+  """Whether everything a car sends is on one of the lists we have for it"""
+  # Ignore VIN query response, as can_fingerprint does
+  return all(address in (0x7df, 0x7e0, 0x7e8) or eliminate_incompatible_cars(CanData(address, bytes(length), 0), [car]) for address, length in finger.items())
 
 
 def all_legacy_fingerprint_cars():
