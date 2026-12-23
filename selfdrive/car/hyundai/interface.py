@@ -113,8 +113,8 @@ class CarInterface(CarInterfaceBase):
         ret.experimentalLongitudinalAvailable = False
     else:
       ret.experimentalLongitudinalAvailable = candidate not in UNSUPPORTED_LONGITUDINAL_CAR
-      # TODO: offer openpilot longitudinal on release when a FrogPilot drive shows it slowing for a car ahead, stopping, and pulling away
-      if candidate == CAR.GENESIS_G80 and (docs or Params().get_bool("IsReleaseBranch")):
+      # Releases leave it out, since no drive shows FrogPilot slowing one of these for a car ahead, stopping it, and pulling away
+      if candidate in (CAR.GENESIS_G80, CAR.HYUNDAI_IONIQ_HEV_2022) and (docs or Params().get_bool("IsReleaseBranch")):
         ret.experimentalLongitudinalAvailable = False
     ret.openpilotLongitudinalControl = experimental_long and ret.experimentalLongitudinalAvailable
     ret.pcmCruise = not ret.openpilotLongitudinalControl

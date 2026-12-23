@@ -13,6 +13,7 @@ from openpilot.selfdrive.car import car_helpers, gen_empty_fingerprint
 from openpilot.selfdrive.car.fw_versions import build_fw_dict
 from openpilot.selfdrive.car.hyundai.carcontroller import CarController, get_safety_CP
 from openpilot.selfdrive.car.hyundai.carstate import CarState
+from openpilot.selfdrive.car.hyundai.hyundaican import create_acc_commands, hyundai_checksum
 from openpilot.selfdrive.car.hyundai.hyundaicanfd import CanBus
 from openpilot.selfdrive.car.hyundai.interface import CarInterface
 from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CCNC_CAR, CHECKSUM, DATE_FW_ECUS, DBC, \
@@ -765,6 +766,20 @@ class TestHyundaiLongitudinal:
     assert {address for address, *_ in sends} & {0x38D, 0x483} == addresses
     assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
 
+  @pytest.mark.parametrize("idx", range(16))
+  @pytest.mark.parametrize("candidate", [CAR.HYUNDAI_IONIQ_HEV_2022, CAR.HYUNDAI_SONATA])
+  def test_fca11_counter_and_checksum(self, candidate, idx):
+    CP = CarInterface.get_params(candidate, gen_empty_fingerprint(), [], True, False)
+    commands = create_acc_commands(CANPacker(DBC[candidate]["pt"]), True, 0., 1., idx, car.CarControl.HUDControl.new_message(), 50, False, False, True, CP)
+    dat = next(dat for address, _, dat, _ in commands if address == 0x38D)
+
+    if candidate == CAR.HYUNDAI_IONIQ_HEV_2022:
+      assert (dat[4], dat[7] & 0xF) == (0, idx % 15)
+      assert sum(int(digit, 16) for digit in dat.hex()) % 16 == 0
+    else:
+      assert (dat[4] >> 3) & 0xF == idx % 15
+      assert dat[7] == hyundai_checksum(dat[:7])
+
   @pytest.mark.parametrize("candidate", [CAR.GENESIS_G70_2026, CAR.GENESIS_G80_2ND_GEN, CAR.HYUNDAI_ELANTRA_2024, CAR.HYUNDAI_ELANTRA_HEV_2024,
                                          CAR.HYUNDAI_SONATA_LF_HYBRID, CAR.HYUNDAI_TUCSON_4TH_GEN_US, CAR.KIA_CEED_PHEV, CAR.KIA_CEED_SPORTSWAGON,
                                          CAR.KIA_K7_2017, CAR.KIA_NIRO_PLUS_EV, CAR.KIA_SELTOS_2023])
@@ -804,7 +819,7 @@ class TestHyundaiRelease:
       assert CP.carFingerprint == CAR.HYUNDAI_KONA_EV
       assert CP.dashcamOnly == (held and release)
 
-  @pytest.mark.parametrize("candidate", [CAR.GENESIS_G80])
+  @pytest.mark.parametrize("candidate", [CAR.GENESIS_G80, CAR.HYUNDAI_IONIQ_HEV_2022])
   def test_longitudinal_held_on_release(self, candidate):
     for release in (False, True):
       Params().put_bool("IsReleaseBranch", release)
