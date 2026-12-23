@@ -333,10 +333,8 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
       if (ConfirmationDialog::confirm(tr("Are you sure you want to reset calibration?"), tr("Reset"), this)) {
         // Check engaged again in case it changed while the dialog was open
         if (!uiState()->engaged()) {
-          params.remove("CalibrationParams");
-          params.remove("LiveTorqueParameters");
-          params.remove("LiveParameters");
-          params.remove("LiveDelay");
+          resetCalibration();
+          reset_onroad = uiState()->scene.started;
           params.putBool("OnroadCycleRequested", true);
           updateCalibDescription();
         }
@@ -386,6 +384,12 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
         btn->setEnabled(offroad);
       }
     }
+
+    // the restart waits for a stop, and until then the running processes save what they learned again
+    if (offroad && reset_onroad) {
+      resetCalibration();
+      reset_onroad = false;
+    }
   });
 
   // power buttons
@@ -413,6 +417,13 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
     #poweroff_btn:pressed { background-color: #FF2424; }
   )");
   addItem(power_layout);
+}
+
+void DevicePanel::resetCalibration() {
+  params.remove("CalibrationParams");
+  params.remove("LiveTorqueParameters");
+  params.remove("LiveParameters");
+  params.remove("LiveDelay");
 }
 
 void DevicePanel::updateCalibDescription() {

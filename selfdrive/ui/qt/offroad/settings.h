@@ -54,9 +54,12 @@ private slots:
   void updateCalibDescription();
 
 private:
+  void resetCalibration();
+
   Params params;
   ButtonControl *pair_device;
   ButtonControl *resetCalibBtn;
+  bool reset_onroad = false;
 };
 
 class InitialCruiseSpeedControl : public AbstractControl {

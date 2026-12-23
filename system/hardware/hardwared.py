@@ -175,7 +175,7 @@ def hw_state_thread(end_event, hw_queue):
 
 def hardware_thread(end_event, hw_queue) -> None:
   pm = messaging.PubMaster(['deviceState'])
-  sm = messaging.SubMaster(["peripheralState", "gpsLocationExternal", "controlsState", "pandaStates"], poll="pandaStates")
+  sm = messaging.SubMaster(["peripheralState", "gpsLocationExternal", "carState", "controlsState", "pandaStates"], poll="pandaStates")
 
   count = 0
 
@@ -226,8 +226,9 @@ def hardware_thread(end_event, hw_queue) -> None:
     peripheralState = sm['peripheralState']
     peripheral_panda_present = peripheralState.pandaType != log.PandaState.PandaType.unknown
 
-    # handle requests to cycle system started state
-    if params.get_bool("OnroadCycleRequested"):
+    # handle requests to cycle system started state, which wait until the car is stopped and openpilot is off
+    stopped = sm.alive['carState'] and sm.valid['carState'] and sm['carState'].standstill and not sm['controlsState'].enabled
+    if params.get_bool("OnroadCycleRequested") and (started_ts is None or stopped):
       params.put_bool("OnroadCycleRequested", False)
       offroad_cycle_count = sm.frame
     onroad_conditions["not_onroad_cycle"] = (sm.frame - offroad_cycle_count) >= ONROAD_CYCLE_TIME * SERVICE_LIST['pandaStates'].frequency

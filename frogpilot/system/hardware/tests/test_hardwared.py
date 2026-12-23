@@ -76,13 +76,27 @@ class TestNetworkMetered:
 
 
 class TestOnroadCycle:
-  def test_request(self, mocker):
+  @pytest.mark.parametrize("ignition, car_messages, standstill, engaged, expected, waits", [
+    (False, "silent", False, False, [], False),
+    (True, "invalid", True, False, [(10, True)], True),
+    (True, "silent", True, False, [(10, True)], True),
+    (True, "valid", False, False, [(10, True)], True),
+    (True, "valid", True, False, [(10, True), (22, False), (32, True)], False),
+    (True, "valid", True, True, [(10, True)], True),
+  ])
+  def test_request(self, ignition, car_messages, standstill, engaged, expected, waits, mocker):
     params = Params()
     params.put("CompletedTrainingVersion", training_version)
     params.put("HasAcceptedTerms", terms_version)
 
+    car_state = messaging.new_message("carState", valid=car_messages != "invalid")
+    car_state.carState.standstill = standstill
+
+    controls_state = messaging.new_message("controlsState")
+    controls_state.controlsState.enabled = engaged
+
     panda_states = messaging.new_message("pandaStates", 1)
-    panda_states.pandaStates[0].ignitionLine = True
+    panda_states.pandaStates[0].ignitionLine = ignition
     panda_states.pandaStates[0].pandaType = log.PandaState.PandaType.tres
 
     sent = [(0, False)]
@@ -93,7 +107,13 @@ class TestOnroadCycle:
       if self.frame == REQUEST_FRAME:
         params.put_bool("OnroadCycleRequested", True)
 
-      sm.update_msgs(self.frame / SERVICE_LIST["pandaStates"].frequency, [panda_states.as_reader()])
+      messages = [controls_state.as_reader(), panda_states.as_reader()]
+
+      # A silent car stopped sending after its first message
+      if car_messages != "silent" or self.frame == 0:
+        messages.append(car_state.as_reader())
+
+      sm.update_msgs(self.frame / SERVICE_LIST["pandaStates"].frequency, messages)
 
     def send(service, msg):
       sent.append((self.frame, msg.deviceState.started))
@@ -107,5 +127,5 @@ class TestOnroadCycle:
 
     changes = [(frame, started) for (_, previous), (frame, started) in itertools.pairwise(sent) if started != previous]
 
-    assert changes == [(10, True), (22, False), (32, True)]
-    assert not params.get_bool("OnroadCycleRequested")
+    assert changes == expected
+    assert params.get_bool("OnroadCycleRequested") == waits
