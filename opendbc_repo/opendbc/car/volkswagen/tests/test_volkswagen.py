@@ -100,6 +100,13 @@ class TestVolkswagenSteerTimeLimit(unittest.TestCase):
     self.assertEqual([(steers, len(list(frames))) for steers, frames in groupby(steering)], expected)
 
 
+class TestVolkswagenInterface(unittest.TestCase):
+  def test_alpha_long_unavailable(self):
+    # An empty fingerprint is the camera harness
+    CP = CarInterface.get_params(CAR.VOLKSWAGEN_GOLF_MK7, gen_empty_fingerprint(), [], alpha_long=True, is_release=False, docs=False)
+    assert not CP.openpilotLongitudinalControl
+
+
 class TestVolkswagenPlatformConfigs(unittest.TestCase):
   def test_spare_part_fw_pattern(self):
     # Relied on for determining if a FW is likely VW
