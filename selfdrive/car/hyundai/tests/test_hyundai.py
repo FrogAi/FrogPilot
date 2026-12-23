@@ -678,7 +678,7 @@ class TestHyundaiCanfdGears:
 
     assert CS.gearShifter == GearShifter.drive
 
-  @pytest.mark.parametrize("message, address, gear", [("ACCELERATOR", 0x35, 5)])
+  @pytest.mark.parametrize("message, address, gear", [("ACCELERATOR", 0x35, 5), ("GEAR_SHIFTER", 0x130, 4)])
   def test_electric_cars(self, message, address, gear):
     fingerprint = gen_empty_fingerprint()
     fingerprint[0][address] = 32
