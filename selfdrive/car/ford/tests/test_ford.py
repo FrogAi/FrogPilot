@@ -225,6 +225,19 @@ class TestFordCANFD:
 
     assert CP.dashcamOnly == dashcam_only
 
+  def test_metric_set_speed(self):
+    CP = CarInterface.get_params(CAR.FORD_F_150_MK14, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+    CI = CarInterface(CP, CarController, CarState)
+    packer = CANPacker(DBC[CP.carFingerprint]["pt"])
+
+    can = [
+      packer.make_can_msg("Cluster_Info1_FD1", 0, {"MetricActv_B_Actl": 1}),
+      packer.make_can_msg("EngBrakeData", 0, {"Veh_V_DsplyCcSet": 80}),
+    ]
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp(can)])
+
+    assert CS.cruiseState.speed == pytest.approx(80. * CV.KPH_TO_MS)
+
 
 class TestFordDashSpeed:
   def shown(self, platform, kph, dash=None):
