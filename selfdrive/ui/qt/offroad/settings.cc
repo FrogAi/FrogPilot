@@ -469,9 +469,9 @@ void DevicePanel::updateCalibDescription() {
       AlignedBuffer aligned_buf;
       capnp::FlatArrayMessageReader cmsg(aligned_buf.align(torque_bytes.data(), torque_bytes.size()));
       auto torque = cmsg.getRoot<cereal::Event>().getLiveTorqueParameters();
-      // don't add for non-torque cars
-      if (torque.getUseParams()) {
-        int torque_perc = torque.getCalPerc();
+      int torque_perc = torque.getCalPerc();
+      // don't add for non-torque cars, or for values saved before there was a percent
+      if (torque.getUseParams() && (torque.getTotalBucketPoints() == 0 || torque_perc > 0)) {
         if (torque_perc < 100) {
           desc += tr(" Steering torque response calibration is %1% complete.").arg(torque_perc);
         } else {
