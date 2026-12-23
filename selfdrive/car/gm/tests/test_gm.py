@@ -6,14 +6,15 @@ from parameterized import parameterized
 from cereal import car, log, messaging
 from opendbc.can.packer import CANPacker
 from openpilot.common.params import Params
-from openpilot.selfdrive.car import car_helpers, gen_empty_fingerprint
+from openpilot.selfdrive.car import car_helpers, fw_versions, gen_empty_fingerprint
+from openpilot.selfdrive.car.fingerprints import all_legacy_fingerprint_cars, eliminate_incompatible_cars
 from openpilot.selfdrive.car.gm import gmcan
 from openpilot.selfdrive.car.gm.carcontroller import CarController
 from openpilot.selfdrive.car.gm.carstate import CarState
-from openpilot.selfdrive.car.gm.fingerprints import FINGERPRINTS
+from openpilot.selfdrive.car.gm.fingerprints import FINGERPRINTS, FW_VERSIONS
 from openpilot.selfdrive.car.gm.interface import CarInterface
 from openpilot.selfdrive.car.gm.radar_interface import CAMERA_DATA_HEADER_MSG, RADAR_HEADER_MSG
-from openpilot.selfdrive.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OFFSET, CanBus, GMSafetyFlags
+from openpilot.selfdrive.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OFFSET, GM_SOFTWARE_MODULE_1_REQUEST, CanBus, GMSafetyFlags
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
 
 CAMERA_DIAGNOSTIC_ADDRESS = 0x24b
@@ -53,6 +54,19 @@ def drive_volt(direction):
   return CS, CI.apply(CC.as_reader(), 0)[1]
 
 
+def recognize(mocker, by_messages, messages, versions):
+  fw = [car.CarParams.CarFw(ecu=ecu[0], address=ecu[1], subAddress=0, fwVersion=versions[0], brand="gm") for ecu, versions in versions.items()]
+  finger = gen_empty_fingerprint()
+  finger[0] = messages
+
+  mocker.patch.multiple(car_helpers, get_vin=lambda *args: (-1, -1, "0" * 17), get_present_ecus=lambda *args, **kwargs: set(),
+                        get_fw_versions_ordered=lambda *args, **kwargs: fw, set_obd_multiplexing=lambda *args: None,
+                        can_fingerprint=lambda *args: (by_messages, finger))
+  mocker.patch.object(car_helpers.messaging, "drain_sock_raw")
+
+  return car_helpers.fingerprint(None, None, 1)[0]
+
+
 class TestGMEscaladeESV:
   @parameterized.expand([
     (CAR.CADILLAC_ESCALADE_ESV, RADAR_HEADER_MSG, True, False),
@@ -78,6 +92,47 @@ class TestGMFingerprint:
       for finger in fingerprints:
         for required_addr in (CAMERA_DIAGNOSTIC_ADDRESS, CAMERA_DIAGNOSTIC_ADDRESS + GM_RX_OFFSET):
           assert finger.get(required_addr) == 8, required_addr
+
+
+class TestGMFirmware:
+  def test_fw_versions_identify_the_car(self, mocker):
+    for car_model, ecus in FW_VERSIONS.items():
+      for part_numbers in ecus.values():
+        for part_number in part_numbers:
+          class FakeQuery:
+            """Stands in for the CAN query: only software module 1 returns the part number"""
+            version = part_number
+
+            def __init__(self, sendcan, logcan, bus, addrs, request, response, rx_offset, debug):
+              self.addrs, self.request = addrs, request
+
+            def get_data(self, timeout):
+              version = self.version if self.request[-1] == GM_SOFTWARE_MODULE_1_REQUEST else b"\x00"
+              return {addr: version for addr in self.addrs}
+
+          mocker.patch.object(fw_versions, "IsoTpParallelQuery", FakeQuery)
+          car_fw = fw_versions.get_fw_versions(None, None, query_brand="gm")
+
+          _, candidates = fw_versions.match_fw_to_car(car_fw, "", allow_fuzzy=False)
+          assert candidates == {car_model}
+
+  def test_camera_settles_a_tie(self, mocker):
+    # only what both cars send
+    equinox, silverado = FINGERPRINTS[CAR.CHEVROLET_EQUINOX][1], FINGERPRINTS[CAR.CHEVROLET_SILVERADO][0]
+    tied = {address: length for address, length in equinox.items() if silverado.get(address) == length}
+    candidates = all_legacy_fingerprint_cars()
+    for address, length in tied.items():
+      candidates = eliminate_incompatible_cars(log.CanData.new_message(address=address, dat=bytes(length)), candidates)
+    assert {CAR.CHEVROLET_EQUINOX, CAR.CHEVROLET_SILVERADO} <= set(candidates)
+
+    assert recognize(mocker, None, tied, {}) is None
+    # with the answer to the VIN query, which isn't on any list
+    assert recognize(mocker, None, {**tied, 0x7e8: 8}, FW_VERSIONS[CAR.CHEVROLET_EQUINOX]) == CAR.CHEVROLET_EQUINOX
+
+  def test_messages_come_first(self, mocker):
+    messages = FINGERPRINTS[CAR.CHEVROLET_SILVERADO][0]
+
+    assert recognize(mocker, CAR.CHEVROLET_SILVERADO, messages, FW_VERSIONS[CAR.CHEVROLET_EQUINOX]) == CAR.CHEVROLET_SILVERADO
 
 
 class TestGMGasCommand:

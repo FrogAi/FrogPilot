@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-from openpilot.selfdrive.car.gm.values import CAR
+from openpilot.selfdrive.car.gm.values import CAR, Ecu
 
 # Trailblazer also matches as a SILVERADO, TODO: split with fw versions
 # FIXME: There are Equinox users with different message lengths, specifically 304 and 320
@@ -75,4 +75,9 @@ FINGERPRINTS = {
 }
 
 FW_VERSIONS: dict[str, dict[tuple, list[bytes]]] = {
+  CAR.CHEVROLET_EQUINOX: {
+    (Ecu.fwdCamera, 0x24b, None): [
+      b'\x05\x2c\x20\xd3',
+    ],
+  },
 }

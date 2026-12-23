@@ -11,6 +11,7 @@ from openpilot.selfdrive.car.fw_versions import build_fw_dict, get_fw_versions_o
                                                 set_obd_multiplexing
 from openpilot.selfdrive.car.chrysler.values import CAR as CHRYSLER_CAR, PLATFORM_CODE_ECUS as CHRYSLER_PLATFORM_CODE_ECUS, \
                                                     UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
+from openpilot.selfdrive.car.gm.values import CAR as GM_CAR
 from openpilot.selfdrive.car.honda.values import CAR as HONDA_CAR, UNTESTED_PARTS as HONDA_UNTESTED_PARTS
 from openpilot.selfdrive.car.hyundai.values import UNTESTED_CAMERAS_AFTER as HYUNDAI_UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, \
                                                    get_platform_codes
@@ -175,7 +176,8 @@ def fingerprint(logcan, sendcan, num_pandas):
   source = car.CarParams.FingerprintSource.can
 
   # If FW query returns exactly 1 candidate, use it
-  if len(fw_candidates) == 1:
+  # GMs that differ can have the same camera, so a GM's messages have to leave it open and fit
+  if len(fw_candidates) == 1 and (not fw_candidates <= set(GM_CAR) or (car_fingerprint is None and fits_messages(list(fw_candidates)[0], finger[0]))):
     # a car that its messages recognize too isn't a guess
     exact_match = exact_fw_match or car_fingerprint in fw_candidates
     car_fingerprint = list(fw_candidates)[0]

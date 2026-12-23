@@ -163,7 +163,7 @@ class CAR(Platforms):
     GMCarSpecs(mass=2450, wheelbase=3.75, steerRatio=16.3, tireStiffnessFactor=1.0),
   )
   CHEVROLET_EQUINOX = GMPlatformConfig(
-    [GMCarDocs("Chevrolet Equinox 2019-22")],
+    [GMCarDocs("Chevrolet Equinox 2019-24")],
     GMCarSpecs(mass=1588, wheelbase=2.72, steerRatio=14.4, centerToFrontRatio=0.4),
   )
   CHEVROLET_TRAILBLAZER = GMPlatformConfig(
@@ -251,6 +251,10 @@ GM_FW_REQUESTS = [
 
 GM_RX_OFFSET = 0x400
 
+FW_REQUESTS_USED_FOR_FINGERPRINTING = [
+  GM_SOFTWARE_MODULE_1_REQUEST,
+]
+
 FW_QUERY_CONFIG = FwQueryConfig(
   requests=[request for req in GM_FW_REQUESTS for request in [
     Request(
@@ -258,10 +262,9 @@ FW_QUERY_CONFIG = FwQueryConfig(
       [StdQueries.SHORT_TESTER_PRESENT_RESPONSE, GM_FW_RESPONSE + bytes([req[-1]])],
       rx_offset=GM_RX_OFFSET,
       bus=0,
-      logging=True,
+      logging=req not in FW_REQUESTS_USED_FOR_FINGERPRINTING,
     ),
   ]],
-  extra_ecus=[(Ecu.fwdCamera, 0x24b, None)],
 )
 
 EV_CAR = {CAR.CHEVROLET_VOLT, CAR.CHEVROLET_VOLT_2019, CAR.CHEVROLET_BOLT_EUV, CAR.CHEVROLET_VOLT_ASCM}
