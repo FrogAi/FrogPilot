@@ -140,6 +140,9 @@ def manager_thread() -> None:
     ignition = any(ps.ignitionLine or ps.ignitionCan for ps in sm['pandaStates'] if ps.pandaType != log.PandaState.PandaType.unknown)
     if ignition and not ignition_prev:
       params.clear_all(ParamKeyFlag.CLEAR_ON_IGNITION_ON)
+      # the cabin camera preview may already have this running with the last drive's lockout
+      if not started_prev:
+        managed_processes['dmonitoringd'].stop()
 
     # update offroad state for services that don't subscribe to deviceState
     if started != started_prev:

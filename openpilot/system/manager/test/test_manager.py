@@ -7,6 +7,7 @@ import time
 import unittest
 from pathlib import Path
 
+from openpilot.cereal import log
 from opendbc.car.structs import car
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.common.params import Params
@@ -53,6 +54,38 @@ class TestManager(OpenpilotTestCase):
       os.environ['PREPAREONLY'] = '1'
       manager.main()
       assert params.get("LongitudinalPersonality") == (saved if kept else params.get_default_value("LongitudinalPersonality"))
+
+  def test_ignition_restarts_offroad_dmonitoringd(self, mocker):
+    params = Params()
+    params.put_bool("IsDriverViewEnabled", True, block=True)
+    dmonitoringd = managed_processes["dmonitoringd"]
+    mocker.patch.object(dmonitoringd, "enabled", True)
+    mocker.patch.object(dmonitoringd, "launcher", lambda *_: signal.pause())
+    os.environ["BLOCK"] = ",".join(managed_processes.keys() - {"dmonitoringd"})
+
+    # started, ignition, with the preview open throughout: car turns on, goes onroad, cycles offroad and back, then ignition drops out for a moment
+    states = [(False, True), (True, True), (False, True), (True, True), (True, False), (True, True)]
+    device_state = log.DeviceState.new_message()
+    panda_state = log.PandaState.new_message(pandaType="tres")
+    msgs = {"carParams": car.CarParams.new_message(), "deviceState": device_state, "pandaStates": [panda_state]}
+    pids = []
+
+    def update(_):
+      pids.append(dmonitoringd.get_process_state_msg().pid)
+      if states:
+        device_state.started, panda_state.ignitionLine = states.pop(0)
+      else:
+        params.put_bool("DoShutdown", True, block=True)
+
+    sm = mocker.patch.object(manager, "messaging").SubMaster.return_value
+    sm.__getitem__.side_effect = msgs.get
+    sm.update = update
+    manager.manager_thread()
+
+    preview_pid, *drive_pids = pids
+    assert preview_pid not in drive_pids
+    assert len(set(drive_pids)) == 1
+    assert drive_pids[0] != 0
 
   def test_release_turns_off_navigation(self, mocker):
     params = Params()
