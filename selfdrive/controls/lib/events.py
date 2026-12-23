@@ -735,8 +735,8 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   EventName.steerTempUnavailable: {
-    ET.NO_ENTRY: NoEntryAlert("Steering Temporarily Unavailable"),
     ET.SOFT_DISABLE: soft_disable_alert("Steering Assist Temporarily Unavailable"),
+    ET.NO_ENTRY: NoEntryAlert("Steering Assist Temporarily Unavailable"),
   },
 
   EventName.steerTimeLimit: {
