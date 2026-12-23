@@ -1,5 +1,6 @@
 import numpy as np
 import os
+import pytest
 import re
 import random
 import string
@@ -102,6 +103,57 @@ class TestLoggerd:
     managed_processes["loggerd"].stop()
 
     return sent_msgs
+
+  def _publish_camera_messages(self, num_segs, segment_length, wide_dropout, wide_lag):
+    # Use small frame sizes for testing (width, height, size, stride, uv_offset)
+    # NV12 format: size = stride * height * 1.5, uv_offset = stride * height
+    w, h = 320, 240
+    frame_spec = (w, h, w * h * 3 // 2, w, w * h)
+    streams = [
+      (VisionStreamType.VISION_STREAM_ROAD, frame_spec, "roadCameraState"),
+      (VisionStreamType.VISION_STREAM_DRIVER, frame_spec, "driverCameraState"),
+      (VisionStreamType.VISION_STREAM_WIDE_ROAD, frame_spec, "wideRoadCameraState"),
+    ]
+
+    os.environ["LOGGERD_TEST"] = "1"
+    os.environ["LOGGERD_SEGMENT_LENGTH"] = str(segment_length)
+
+    sm = messaging.SubMaster(["roadEncodeData"])
+    pm = messaging.PubMaster([s for _, _, s in streams])
+    vipc_server = VisionIpcServer("camerad")
+    for stream_type, frame_spec, _ in streams:
+      vipc_server.create_buffers_with_sizes(stream_type, 40, False, *(frame_spec))
+    vipc_server.start_listener()
+
+    managed_processes["loggerd"].start()
+    managed_processes["encoderd"].start()
+    assert pm.wait_for_readers_to_update("roadCameraState", timeout=5, dt=0.001)
+
+    fps = 20
+    for n in range(1, int(num_segs * segment_length * fps) + 1):
+      for stream_type, frame_spec, state in streams:
+        frame_id = n
+        if stream_type == VisionStreamType.VISION_STREAM_WIDE_ROAD:
+          if n in wide_dropout:
+            continue
+          if n >= wide_dropout.stop:
+            frame_id -= wide_lag
+
+        dat = np.empty(frame_spec[2], dtype=np.uint8)
+        vipc_server.send(stream_type, dat[:].flatten().tobytes(), frame_id, int(n / fps * 1e9), int(n / fps * 1e9))
+
+        camera_state = messaging.new_message(state)
+        frame = getattr(camera_state, state)
+        frame.frameId = frame_id
+        pm.send(state, camera_state)
+
+      for _, _, state in streams:
+        assert pm.wait_for_readers_to_update(state, timeout=5, dt=0.001)
+
+      sm.update(100)  # wait for encode data publish
+
+    managed_processes["loggerd"].stop()
+    managed_processes["encoderd"].stop()
 
   def test_init_data_values(self):
     os.environ["CLEAN"] = random.choice(["0", "1"])
@@ -230,6 +282,35 @@ class TestLoggerd:
     managed_processes["loggerd"].stop()
 
     assert self._count_frames() == [{"roadEncodeIdx": 20, "wideRoadEncodeIdx": 20}] * 3
+
+  def test_rotation_after_camera_returns(self):
+    pm = self._start_recording("driver", "road", "wideRoad")
+    self._send_frames(pm, 0, 1, "driver", "road", "wideRoad")
+    self._send_frames(pm, 1, 300, "driver", "road")
+    self._send_frames(pm, 2, 20, "driver", "road")
+    self._send_frames(pm, 1, 1, "wideRoad")
+    self._send_frames(pm, 2, 20, "wideRoad")
+    self._send_frames(pm, 3, 1, "driver", "road")
+    self._send_frames(pm, 2, 1, "wideRoad")
+    self._send_frames(pm, 3, 20, "driver", "road", "wideRoad")
+    managed_processes["loggerd"].stop()
+
+    assert self._count_frames() == [
+      {"driverEncodeIdx": 1, "roadEncodeIdx": 1, "wideRoadEncodeIdx": 1},
+      {"driverEncodeIdx": 300, "roadEncodeIdx": 300},
+      {"driverEncodeIdx": 20, "roadEncodeIdx": 20, "wideRoadEncodeIdx": 21},
+      {"driverEncodeIdx": 21, "roadEncodeIdx": 21, "wideRoadEncodeIdx": 20},
+    ]
+
+  @pytest.mark.parametrize("wide_lag", [0, 660])  # the frame count runs on or stands still while the camera's gone
+  def test_rotation_camera_dropout(self, wide_lag):
+    length = 22  # over 20 seconds, so a camera can come back more than 10 seconds out of step either way
+    self._publish_camera_messages(num_segs=4.2, segment_length=length, wide_dropout=range(300, 960), wide_lag=wide_lag)
+
+    counts = self._count_frames()
+    for n in range(4):
+      assert counts[n]["roadEncodeIdx"] == counts[n]["driverEncodeIdx"] == length * 20, f"lost video in segment {n}"
+    assert counts[3]["wideRoadEncodeIdx"] > length * 19, "the camera that came back isn't recorded"
 
   def test_bootlog(self):
     # generate bootlog with fake launch log

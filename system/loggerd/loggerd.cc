@@ -24,6 +24,7 @@ struct LoggerdState {
 void logger_rotate(LoggerdState *s) {
   bool ret =s->logger.next();
   assert(ret);
+  s->max_waiting = 0;
   s->ready_to_rotate = 0;
   s->last_rotate_tms = millis_since_boot();
   LOGW((s->logger.segment() == 0) ? "logging to %s" : "rotated to %s", s->logger.segmentPath().c_str());
@@ -129,7 +130,6 @@ int handle_encoder_msg(LoggerdState *s, Message *msg, std::string &name, struct 
   if (!re.seen_first_packet) {
     re.seen_first_packet = true;
     re.encoderd_segment_offset = idx.getSegmentNum();
-    ++s->max_waiting;  // only count encoders that publish so a disabled/missing camera doesn't stall rotation
     LOGD("%s: has encoderd offset %d", name.c_str(), re.encoderd_segment_offset);
   }
   int offset_segment_num = idx.getSegmentNum() - re.encoderd_segment_offset;
@@ -145,15 +145,16 @@ int handle_encoder_msg(LoggerdState *s, Message *msg, std::string &name, struct 
       }
       re.current_segment = s->logger.segment();
       re.marked_ready_to_rotate = false;
-      // we are in this segment now, process any queued messages before this one
-      if (!re.q.empty()) {
-        for (auto qmsg : re.q) {
-          capnp::FlatArrayMessageReader reader({(capnp::word *)qmsg->getData(), qmsg->getSize() / sizeof(capnp::word)});
-          bytes_count += write_encode_data(s, reader.getRoot<cereal::Event>(), re, encoder_info);
-          delete qmsg;
-        }
-        re.q.clear();
+      ++s->max_waiting;  // only count encoders that publish so a disabled/missing camera doesn't stall rotation
+    }
+    // we are in this segment now, process any queued messages before this one
+    if (!re.q.empty()) {
+      for (auto qmsg : re.q) {
+        capnp::FlatArrayMessageReader reader({(capnp::word *)qmsg->getData(), qmsg->getSize() / sizeof(capnp::word)});
+        bytes_count += write_encode_data(s, reader.getRoot<cereal::Event>(), re, encoder_info);
+        delete qmsg;
       }
+      re.q.clear();
     }
     bytes_count += write_encode_data(s, event, re, encoder_info);
     delete msg;
@@ -165,6 +166,14 @@ int handle_encoder_msg(LoggerdState *s, Message *msg, std::string &name, struct 
       LOGD("rotate %d -> %d ready %d/%d for %s",
         s->logger.segment(), offset_segment_num,
         s->ready_to_rotate.load(), s->max_waiting, name.c_str());
+    }
+
+    if (idx.getSegmentId() >= MAIN_FPS*10) {
+      if (s->ready_to_rotate*2 > s->max_waiting) {
+        s->max_waiting = s->ready_to_rotate;  // the other encoders have stopped, don't wait for them
+      } else {
+        re.encoderd_segment_offset = idx.getSegmentNum() - s->logger.segment();  // out of step, stay in this segment
+      }
     }
 
     // TODO: define this behavior, but for now don't leak
@@ -180,7 +189,8 @@ int handle_encoder_msg(LoggerdState *s, Message *msg, std::string &name, struct 
       name.c_str(), idx.getSegmentNum(), s->logger.segment(), re.encoderd_segment_offset);
     // free the message, it's useless. this should never happen
     // actually, this can happen if you restart encoderd
-    re.encoderd_segment_offset = -s->logger.segment();
+    // an encoder that's catching up sends one packet per segment, so wait for its second
+    if (idx.getSegmentId() > 0) re.encoderd_segment_offset = idx.getSegmentNum() - s->logger.segment();
     delete msg;
   }
 
