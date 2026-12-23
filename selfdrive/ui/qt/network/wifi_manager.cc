@@ -376,8 +376,10 @@ Connection WifiManager::getConnectionSettings(const QDBusObjectPath &path) {
 
 void WifiManager::initConnections() {
   const QDBusReply<QList<QDBusObjectPath>> response = call(NM_DBUS_PATH_SETTINGS, NM_DBUS_INTERFACE_SETTINGS, "ListConnections");
+  bool all_read = response.isValid();
   for (const QDBusObjectPath &path : response.value()) {
     const Connection settings = getConnectionSettings(path);
+    all_read &= !settings.isEmpty();
     if (settings.value("connection").value("type") == "802-11-wireless") {
       knownConnections[path] = settings.value("802-11-wireless").value("ssid").toString();
     } else if (settings.value("connection").value("id") == "lte") {
@@ -385,7 +387,8 @@ void WifiManager::initConnections() {
     }
   }
 
-  if (!isKnownConnection(tethering_ssid)) {
+  // A connection that wasn't read could be the hotspot, and adding another would bring back the default password
+  if (all_read && !isKnownConnection(tethering_ssid)) {
     addTetheringConnection();
   }
 }
@@ -549,6 +552,10 @@ void WifiManager::tetheringActivated(QDBusPendingCallWatcher *call) {
 
 void WifiManager::setTetheringEnabled(bool enabled) {
   if (enabled) {
+    if (!isKnownConnection(tethering_ssid)) {
+      initConnections();
+    }
+
     auto pending_call = activateWifiConnection(tethering_ssid);
 
     if (pending_call) {
@@ -569,6 +576,9 @@ bool WifiManager::isTetheringEnabled() {
 }
 
 QString WifiManager::getTetheringPassword() {
+  if (!isKnownConnection(tethering_ssid)) {
+    initConnections();
+  }
   const QDBusObjectPath &path = getConnectionPath(tethering_ssid);
   if (!path.path().isEmpty()) {
     QDBusReply<QMap<QString, QVariantMap>> response = call(path.path(), NM_DBUS_INTERFACE_SETTINGS_CONNECTION, "GetSecrets", "802-11-wireless-security");
