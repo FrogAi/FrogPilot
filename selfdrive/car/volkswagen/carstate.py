@@ -346,10 +346,11 @@ class CarState(CarStateBase):
 
   def update_hca_state(self, hca_status, in_drive=True):
     # Treat FAULT as temporary for worst likely EPS recovery time, for cars without factory Lane Assist. It recovers once it gets our messages
+    # Treat INITIALIZING as temporary at any time, since the EPS doesn't steer until it's ready
     # DISABLED means the EPS hasn't been configured to support Lane Assist
     eps_init_complete = self.steer_frame > 600
     perm_fault = in_drive and hca_status == "DISABLED" or (eps_init_complete and hca_status == "FAULT")
-    temp_fault = in_drive and hca_status in ("REJECTED", "PREEMPTED") or \
+    temp_fault = in_drive and hca_status in ("INITIALIZING", "REJECTED", "PREEMPTED") or \
                  (not eps_init_complete and hca_status not in ("DISABLED", "READY", "ACTIVE"))
     return temp_fault, perm_fault
 

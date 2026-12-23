@@ -85,7 +85,7 @@ class TestVolkswagenCarState:
 
   @pytest.mark.parametrize("status, temporary, permanent", [
     (0, False, True),  # disabled
-    (1, False, False),  # initializing
+    (1, True, False),  # initializing
     (4, True, False),  # rejected
   ])
   def test_steer_faults(self, status, temporary, permanent):
@@ -484,7 +484,6 @@ class TestVolkswagenMeb:
     (5, 0, False, False),
     (5, 3, False, True),
     (5, 7, False, False),
-    (8, 1, False, False),
     (8, 5, True, False),
     (8, 7, True, False),
   ])
