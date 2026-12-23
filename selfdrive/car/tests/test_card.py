@@ -26,3 +26,10 @@ class TestCard:
     with car.CarParams.from_bytes(params.get("CarParams")) as CP:
       assert CP.passive == dashcam
       assert (CP.safetyConfigs[0].safetyModel == "noOutput") == dashcam
+
+  def test_secoc_key_not_hex(self):
+    Params().put("SecOCKey", "0123456789abcdef0123456789abcdeg")
+
+    CP = CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_PRIME)
+    card = Car(CI=CarInterface(CP, CarController, CarState))
+    assert not card.CP.secOcKeyAvailable
