@@ -37,8 +37,9 @@ class TestFanSpeed:
 class TestModemRestart:
   @pytest.mark.parametrize("versions,expected_restarts", [
     (["version"] * 3 + [None] * 5, [7]),
+    (["version", None] * 10, []),
     ([None] * 20, [4, 8, 12]),
-  ], ids=["lost during a drive", "never there"])
+  ], ids=["lost during a drive", "misses now and then", "never there"])
   def test_modem_restart(self, mocker, versions, expected_restarts):
     hardware = mocker.patch.object(hardwared, "HARDWARE")
     hardware.get_modem_data_usage.return_value = (0, 0)

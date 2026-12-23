@@ -138,6 +138,9 @@ def hw_state_thread(end_event, hw_queue):
             modem_restart_count += 1
             cloudlog.event("restarting ModemManager")
             os.system("sudo systemctl restart --no-block ModemManager")
+        else:
+          # only misses in a row count, a working modem misses a read now and then
+          modem_missing_count = 0
 
         tx, rx = HARDWARE.get_modem_data_usage()
 
