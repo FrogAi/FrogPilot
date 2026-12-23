@@ -38,6 +38,20 @@ class TestParamsd(OpenpilotTestCase):
     np.testing.assert_equal(p_init.shape, CarKalman.P_initial.shape)
     np.testing.assert_allclose(np.diagonal(p_init), msg.vehicleParameters.debugFilterState.std)
 
+  def test_tire_stiffness_change(self):
+    params = Params()
+
+    last_CP = car.CarParams(carFingerprint="HONDA_PILOT", steerRatio=17.5, tireStiffnessFactor=1.0)
+    CP = car.CarParams(carFingerprint="HONDA_PILOT", steerRatio=18.0, tireStiffnessFactor=0.444)
+
+    params.put("LiveParametersV2", get_random_vehicle_parameters(last_CP).to_bytes(), block=True)
+    params.put("CarParamsPrevRoute", last_CP.to_bytes(), block=True)
+
+    sr, _, offset, _ = retrieve_initial_vehicle_params(params, CP, replay=False, debug=False)
+    np.testing.assert_allclose(sr, CP.steerRatio)
+    self.assertEqual(offset, 0.0)
+    self.assertIsNone(params.get("LiveParametersV2"))
+
 
 VIN_A, VIN_B = "TESTVIN0000000001", "TESTVIN0000000002"
 

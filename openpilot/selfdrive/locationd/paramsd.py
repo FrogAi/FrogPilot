@@ -213,6 +213,10 @@ def retrieve_initial_vehicle_params(params: Params, CP: car.CarParams, replay: b
         if not same_vehicle(last_CP, CP):
           raise Exception("Car model or VIN mismatch")
 
+        # A learned steer ratio only fits the tire stiffness it was learned with
+        if last_CP.tireStiffnessFactor != CP.tireStiffnessFactor:
+          raise Exception("Tire stiffness mismatch")
+
         # Check if starting values are sane
         min_sr, max_sr = 0.5 * CP.steerRatio, 2.0 * CP.steerRatio
         steer_ratio_sane = min_sr <= lp.steerRatio <= max_sr
