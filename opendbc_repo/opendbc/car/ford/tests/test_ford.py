@@ -261,6 +261,21 @@ class TestFordDashSpeed(unittest.TestCase):
       self.assertAlmostEqual(cluster, speed, delta=0.51)
 
 
+class TestFordCarState(unittest.TestCase):
+  def test_canfd_metric_set_speed(self):
+    CP = CarInterface.get_non_essential_params(CAR.FORD_F_150_MK14)
+    CI = CarInterface(CP)
+    packer = CANPacker("ford_lincoln_base_pt")
+
+    CI.update([])  # registers the messages to parse
+    CS = CI.update([(1, [
+      packer.make_can_msg("Cluster_Info1_FD1", 0, {"MetricActv_B_Actl": 1}),
+      packer.make_can_msg("EngBrakeData", 0, {"Veh_V_DsplyCcSet": 80}),
+    ])])
+
+    self.assertAlmostEqual(CS.cruiseState.speed, 80 * CV.KPH_TO_MS, places=4)
+
+
 class TestFordTron(unittest.TestCase):
   def params(self, platform, length):
     """The length of the camera's messages, with openpilot longitudinal asked for"""
