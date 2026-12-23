@@ -7,7 +7,9 @@ from pathlib import Path
 
 from parameterized import parameterized
 
-from cereal import car
+import cereal.messaging as messaging
+
+from cereal import car, log
 from openpilot.common.params import Params
 import openpilot.system.manager.manager as manager
 import openpilot.system.manager.process as process
@@ -91,6 +93,45 @@ class TestManagerInit:
       params.put("LongitudinalPersonality", saved)
       manager.manager_init()
       assert params.get("LongitudinalPersonality") == personality, saved
+
+
+class TestManagerThread:
+  def test_lockout_outlasts_restart(self, mocker):
+    params = Params()
+
+    mocker.patch.object(manager, "ensure_running")
+    dmonitoringd = mocker.Mock(get_process_state_msg=log.ManagerState.ProcessState.new_message, proc=None)
+    mocker.patch.object(manager, "managed_processes", {"dmonitoringd": dmonitoringd})
+
+    # openpilot restarts with the car on, then the car is turned off and on
+    steps = iter([(True, True), (False, True), (True, True), (False, False), (True, True)])
+    locked_out = []
+    restarts = []
+
+    def update(sm, timeout):
+      locked_out.append(params.get_bool("DriverTooDistracted"))
+      restarts.append(dmonitoringd.stop.call_count)
+      if len(locked_out) == 2:
+        params.put_bool("DriverTooDistracted", True)
+
+      started, ignition = next(steps)
+
+      device_state = messaging.new_message("deviceState")
+      device_state.deviceState.started = started
+
+      panda_states = messaging.new_message("pandaStates", 1)
+      panda_states.pandaStates[0].ignitionLine = ignition
+      panda_states.pandaStates[0].pandaType = log.PandaState.PandaType.tres
+
+      sm.update_msgs(0., [device_state.as_reader(), panda_states.as_reader()])
+
+    mocker.patch.object(messaging.SubMaster, "update", autospec=True, side_effect=update)
+
+    with pytest.raises(StopIteration):
+      manager.manager_thread()
+
+    assert locked_out == [False, False, True, True, True, False]
+    assert restarts == [0, 1, 1, 1, 1, 2]
 
 
 class TestProcess:

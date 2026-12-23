@@ -157,6 +157,10 @@ def manager_thread() -> None:
     ignition = any(ps.ignitionLine or ps.ignitionCan for ps in sm['pandaStates'] if ps.pandaType != log.PandaState.PandaType.unknown)
     if ignition and not ignition_prev:
       params.clear_all(ParamKeyType.CLEAR_ON_IGNITION_ON)
+      # the cabin camera preview may already have this running with the last drive's lockout
+      if not started_prev:
+        managed_processes['dmonitoringd'].stop()
+
     # update onroad params, which drives pandad's safety setter thread
     if started != started_prev:
       write_onroad_params(started, params)
