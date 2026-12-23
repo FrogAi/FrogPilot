@@ -13,6 +13,7 @@ class PandaTestDfuList(unittest.TestCase):
     for case, chip_id, uid, expected in (
       ("good", b"\x01\x04\x83", bytes(range(12)), ["0E0C0A080706"]),
       ("garbled uid", b"\x01\x04\x83", b"\xff" * 12, []),
+      ("unknown chip", b"\x01\xff\xff", bytes(12), []),
       ("wrong length", b"\x02\x04\x83", bytes(12), []),
     ):
       with self.subTest(case), mock.patch("panda.python.spi.SpiDevice"), mock.patch.object(STBootloaderSPIHandle, "_cmd", side_effect=[chip_id, uid, uid]):
