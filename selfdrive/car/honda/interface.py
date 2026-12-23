@@ -79,7 +79,8 @@ class CarInterface(CarInterfaceBase):
     if ret.flags & HondaFlags.NIDEC_HYBRID and 0x223 in fingerprint[CAN.pt]:
       ret.flags |= HondaFlags.HYBRID_ALT_BRAKEHOLD.value
 
-    if ret.flags & HondaFlags.ALLOW_MANUAL_TRANS and all(msg not in fingerprint[CAN.pt] for msg in (0x191, 0x1A3)):
+    # 0x17C shows this bus is being heard. Without it, a missing gear message says nothing about the car
+    if ret.flags & HondaFlags.ALLOW_MANUAL_TRANS and 0x17C in fingerprint[CAN.pt] and all(msg not in fingerprint[CAN.pt] for msg in (0x191, 0x1A3)):
       # Manual transmission support for allowlisted cars only, to prevent silent fall-through on auto-detection failures
       ret.transmissionType = TransmissionType.manual
     # Accord ICE 1.5T CVT has different gearbox message

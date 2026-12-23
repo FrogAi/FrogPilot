@@ -284,6 +284,7 @@ class TestHondaGear:
   @parameterized.expand([(CAR.HONDA_CIVIC_2022, "SCM_FEEDBACK"), (CAR.HONDA_FIT, "SCM_BUTTONS")])
   def test_manual(self, candidate, reverse_light_message):
     fingerprint = gen_empty_fingerprint()
+    fingerprint[0] = {0x17C: 8}
 
     CP = CarInterface.get_params(candidate, fingerprint, [], docs=False, experimental_long=False)
     CI = CarInterface(CP, CarController, CarState)
@@ -299,6 +300,7 @@ class TestHondaGear:
       assert CS.gearShifter == gear
 
   @parameterized.expand([
+    (CAR.HONDA_ACCORD, (), "GEARBOX", 8),
     (CAR.HONDA_ACCORD, (0x191,), "GEARBOX_15T", 2),
     (CAR.HONDA_CIVIC_2022, (0x191, 0x1A3), "GEARBOX", 2),
     (CAR.HONDA_CIVIC_2022, (0x1A3,), "GEARBOX_ALT", 8),
