@@ -44,12 +44,13 @@ MIN_LAT_CONTROL_SPEED = 0.3
 
 
 def get_action_from_model(model_output: dict[str, np.ndarray], prev_action: log.ModelDataV2.Action,
-                          v_ego: float) -> log.ModelDataV2.Action:
+                          v_ego: float, steer_at_standstill: bool) -> log.ModelDataV2.Action:
   desired_accel = model_output['action'][0,1]
   desired_curvature = model_output['action'][0,0] / (max(2.5, v_ego))**2
   stop = should_stop(v_ego, desired_accel)
   desired_accel = smooth_value(desired_accel, prev_action.desiredAcceleration, LONG_SMOOTH_SECONDS)
-  if v_ego > MIN_LAT_CONTROL_SPEED:
+  # cars that don't steer at standstill always get the model's, so they still move off with a fresh one
+  if v_ego > MIN_LAT_CONTROL_SPEED or not steer_at_standstill:
     desired_curvature = smooth_value(desired_curvature, prev_action.desiredCurvature, LAT_SMOOTH_SECONDS)
   else:
     desired_curvature = prev_action.desiredCurvature
@@ -320,7 +321,7 @@ def main(demo=False):
 
       if not sm['carControl'].latActive:
         prev_action.desiredCurvature = sm['controlsState'].curvature
-      action = get_action_from_model(model_output, prev_action, v_ego)
+      action = get_action_from_model(model_output, prev_action, v_ego, CP.steerAtStandstill)
       prev_action = action
       fill_model_msg(modelv2_send, model_output, action,
                      publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id,

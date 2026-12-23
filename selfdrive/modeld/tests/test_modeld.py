@@ -24,16 +24,16 @@ class TestAction:
     model_output = {"action": np.array([[0.02 * 2.5**2, 0.]])}
     prev_action = log.ModelDataV2.Action(desiredCurvature=0.01)
 
-    for v_ego, curvature in ((0.3, 0.01), (0.4, 0.02)):
-      action = get_action_from_model(model_output, prev_action, v_ego)
+    for v_ego, steers, curvature in ((0.3, True, 0.01), (0.4, True, 0.02), (0., False, 0.02)):
+      action = get_action_from_model(model_output, prev_action, v_ego, steers)
 
-      assert action.desiredCurvature == pytest.approx(curvature), v_ego
+      assert action.desiredCurvature == pytest.approx(curvature), (v_ego, steers)
 
   def test_stop(self):
     model_output = {"action": np.array([[0., -1.]])}
     prev_action = log.ModelDataV2.Action(desiredAcceleration=1.)
 
-    action = get_action_from_model(model_output, prev_action, 0.2)
+    action = get_action_from_model(model_output, prev_action, 0.2, True)
 
     assert action.shouldStop
     assert action.desiredAcceleration == pytest.approx(0.693, abs=1e-3)
