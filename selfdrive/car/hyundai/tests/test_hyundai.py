@@ -180,6 +180,7 @@ class TestHyundaiFingerprint:
   @pytest.mark.parametrize("cam_bus", [2, 6])
   @pytest.mark.parametrize("address, ecu, hda2, longitudinal", [
     (0x12A, Ecu.fwdCamera, False, True),
+    (0x12A, Ecu.adas, True, True),
     (0x50, Ecu.fwdCamera, True, False),
     (0x50, Ecu.adas, True, True),
     (0x110, Ecu.fwdCamera, True, False),

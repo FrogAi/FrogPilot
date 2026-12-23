@@ -41,7 +41,7 @@ class CarInterface(CarInterfaceBase):
       ret.dashcamOnly = docs or Params().get_bool("IsReleaseBranch")
 
     cam_can = CanBus(None, fingerprint).CAM
-    hda2 = 0x50 in fingerprint[cam_can] or 0x110 in fingerprint[cam_can]
+    hda2 = Ecu.adas in [fw.ecu for fw in car_fw] or 0x50 in fingerprint[cam_can] or 0x110 in fingerprint[cam_can]
     CAN = CanBus(None, fingerprint, hda2)
 
     if candidate in CANFD_CAR:
