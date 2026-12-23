@@ -125,6 +125,23 @@ class TestCarInterfaces(unittest.TestCase):
     none_brands_in_ret = none_brands.intersection(ret)
     assert len(none_brands_in_ret) == 0, f'Brands with None values in ignore_none=True result: {none_brands_in_ret}'
 
+  @parameterized("car_name, steer_addr", [("BYD_ATTO_3", 0x1E2), ("GENESIS_GV80_2025", 0x110), ("TESLA_MODEL_3", 0x488),
+                                           ("TOYOTA_RAV4_TSS2_2023", 0x191)])
+  def test_angle_steering_start(self, car_name, steer_addr):
+    # safety starts from the measured angle, so the first command after engaging has to match the one sent while not steering
+    CarInterface = interfaces[car_name]
+    inactive, engaged = [], []
+    for cmds, lat_active in ((inactive, False), (engaged, True)):
+      car_interface = CarInterface(CarInterface.get_non_essential_params(car_name))
+      car_interface.CS.out = structs.CarState(steeringAngleDeg=10.).as_reader()
+      CC = structs.CarControl(latActive=lat_active).as_reader()
+      for _ in range(4):
+        _, can_sends = car_interface.apply(CC, 0)
+        cmds.extend(dat for addr, dat, _ in can_sends if addr == steer_addr)
+
+    assert engaged[0] == inactive[0]
+    assert engaged[1] != inactive[1]
+
   @parameterized("car_name", ["CHEVROLET_BOLT_EUV", "HYUNDAI_SONATA", "RIVIAN_R1", "TESLA_MODEL_3"])
   def test_gas_pressed_since_command(self, car_name):
     # a command made before the driver pressed the gas has to go out as the first one openpilot makes once it has seen the press

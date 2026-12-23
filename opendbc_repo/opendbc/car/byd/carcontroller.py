@@ -53,7 +53,9 @@ class CarController(CarControllerBase):
       max_angle = get_max_angle_vm(max(v_ego_raw, 1), self.VM, CarControllerParams)
       in_limit = abs(CS.out.steeringAngleDeg) < min(max_angle, CarControllerParams.ANGLE_LIMITS.STEER_ANGLE_MAX)
     lat_active = CC.latActive and in_limit and self.release_frames == 0
-    self.lat_active_last = lat_active
+
+    # safety resets to its measured angle until controls are allowed, so send one more inactive command to start in sync
+    lat_active, self.lat_active_last = lat_active and self.lat_active_last, lat_active
 
     apply_angle = apply_steer_angle_limits_vm(CC.actuators.steeringAngleDeg, self.apply_angle_last, v_ego_raw,
                                               CS.out.steeringAngleDeg, lat_active, CarControllerParams, self.VM)
