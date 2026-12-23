@@ -2,6 +2,7 @@ import copy
 import json
 import os
 import random
+
 from unittest.mock import patch
 
 from openpilot.common.test import OpenpilotTestCase
@@ -10,8 +11,9 @@ from opendbc.car.structs import car
 from openpilot.cereal.messaging import SubMaster
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
-from openpilot.selfdrive.selfdrived.events import Alert, EVENTS, ET, Events
-from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
+from openpilot.selfdrive.selfdrived.events import Alert, EVENT_NAME, EVENTS, ET, Events
+from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroad_alert
+from openpilot.selfdrive.selfdrived.state import StateMachine
 from openpilot.selfdrive.test.process_replay.process_replay import CONFIGS
 
 AlertSize = log.SelfdriveState.AlertSize
@@ -103,6 +105,101 @@ class TestAlerts(OpenpilotTestCase):
       written_alert = params.get(a)
       assert "a"*i == written_alert['extra']
       assert alert["text"] == written_alert['text']
+
+  def test_process_not_running_not_shadowed(self):
+    sm = SubMaster([c for c in CONFIGS if c.proc_name == 'selfdrived'][0].pubs)
+    ms = log.ManagerState.new_message()
+    ms.init('processes', 1)
+    ms.processes[0].name = 'controlsd'
+    ms.processes[0].shouldBeRunning = True
+    ms.processes[0].running = False
+    sm.data['managerState'] = ms.as_reader()
+    cb_args = [self.CP, self.CS, sm, False, 100, log.LongitudinalPersonality.standard]
+
+    for device_type in ('tizi', 'mici'):
+      with patch('openpilot.selfdrive.selfdrived.events.HARDWARE.get_device_type', return_value=device_type):
+        state_machine = StateMachine()
+        am = AlertManager()
+        events = Events()
+        events.add(EventName.steerUnavailable)
+        events.add(EventName.calibrationIncomplete)
+        events.add(EventName.processNotRunning)
+        state_machine.update(events)
+        am.add_many(0, events.create_alerts(state_machine.current_alert_types, cb_args))
+        am.process_alerts(0, set())
+        assert am.current_alert.alert_type == "processNotRunning/permanent"
+        assert am.current_alert.alert_text_1 == "Process Not Running"
+        assert am.current_alert.alert_text_2 == "controlsd"
+
+        # other refusals are just as important, so this one is alone
+        events = Events()
+        events.add(EventName.buttonEnable)
+        events.add(EventName.processNotRunning)
+        state_machine.update(events)
+        am.add_many(1, events.create_alerts(state_machine.current_alert_types, cb_args))
+        am.process_alerts(1, set())
+        assert am.current_alert.alert_type == "processNotRunning/noEntry"
+        assert {am.current_alert.alert_text_1, am.current_alert.alert_text_2} == {"Process Not Running", "controlsd"}
+
+        ev_soft = Events()
+        ev_soft.add(EventName.processNotRunning)
+        am_soft = AlertManager()
+        am_soft.add_many(0, ev_soft.create_alerts([ET.PERMANENT, ET.SOFT_DISABLE], cb_args))
+        am_soft.process_alerts(0, set())
+        assert am_soft.current_alert.alert_type == "processNotRunning/softDisable"
+
+        ev_safety = Events()
+        ev_safety.add(EventName.processNotRunning)
+        ev_safety.add(EventName.aeb)
+        am_safety = AlertManager()
+        am_safety.add_many(0, ev_safety.create_alerts([ET.PERMANENT, ET.NO_ENTRY], cb_args))
+        am_safety.process_alerts(0, set())
+        assert am_safety.current_alert.alert_type == "aeb/permanent"
+
+        empty_args = [self.CP, self.CS, self.sm, False, 100, log.LongitudinalPersonality.standard]
+        no_entry, permanent = ev_soft.create_alerts([ET.NO_ENTRY, ET.PERMANENT], empty_args)
+        assert no_entry.alert_size == AlertSize.mid and len(no_entry.alert_text_1) > 0 and len(no_entry.alert_text_2) > 0
+        assert permanent.alert_size == AlertSize.small and permanent.alert_text_1 == "Process Not Running"
+
+  def test_process_not_running_under_driver_monitoring(self):
+    manager_state = log.ManagerState.new_message()
+    manager_state.processes = [log.ManagerState.ProcessState.new_message(name="controlsd", shouldBeRunning=True, running=False)]
+    sm = SubMaster(['driverMonitoringState', 'extrinsicsCalibration', 'managerState'])
+    sm.data['managerState'] = manager_state.as_reader()
+
+    for level, names in (("one", (EventName.driverDistracted1, EventName.driverUnresponsive1)),
+                         ("two", (EventName.driverDistracted2, EventName.driverUnresponsive2)),
+                         ("three", (EventName.driverDistracted3, EventName.driverUnresponsive3))):
+      sm.data['driverMonitoringState'] = log.DriverMonitoringState.new_message(alertLevel=level).as_reader()
+      for name in names:
+        am = AlertManager()
+        for frame, shown in enumerate(([name], [name, EventName.processNotRunning])):
+          events = Events()
+          for event in shown:
+            events.add(event)
+          am.add_many(frame, events.create_alerts([ET.PERMANENT], [self.CP, self.CS, sm, False, 100, log.LongitudinalPersonality.standard]))
+          am.process_alerts(frame, set())
+          assert am.current_alert.alert_type == f"{EVENT_NAME[name]}/{ET.PERMANENT}", (level, shown)
+
+  def test_process_not_running_refusal_under_driver_monitoring(self):
+    manager_state = log.ManagerState.new_message()
+    manager_state.processes = [log.ManagerState.ProcessState.new_message(name="controlsd", shouldBeRunning=True, running=False)]
+    sm = SubMaster(['driverMonitoringState', 'extrinsicsCalibration', 'managerState'])
+    sm.data['managerState'] = manager_state.as_reader()
+
+    for name in (EventName.driverDistracted1, EventName.driverUnresponsive1):
+      pressed_before = (("none", [EventName.processNotRunning], [ET.PERMANENT, ET.NO_ENTRY]), ("one", [name, EventName.processNotRunning], [ET.PERMANENT]))
+      pressed_during = (("one", [name, EventName.processNotRunning], [ET.PERMANENT]), ("one", [name, EventName.processNotRunning], [ET.PERMANENT, ET.NO_ENTRY]))
+      for frames in (pressed_before, pressed_during):
+        am = AlertManager()
+        for frame, (level, shown, types) in enumerate(frames):
+          sm.data['driverMonitoringState'] = log.DriverMonitoringState.new_message(alertLevel=level).as_reader()
+          events = Events()
+          for event in shown:
+            events.add(event)
+          am.add_many(frame, events.create_alerts(types, [self.CP, self.CS, sm, False, 100, log.LongitudinalPersonality.standard]))
+          am.process_alerts(frame, set())
+        assert am.current_alert.alert_type == f"{EVENT_NAME[name]}/{ET.PERMANENT}", frames
 
   def test_refusal_titles(self):
     manager_state = log.ManagerState.new_message()
