@@ -7,6 +7,7 @@ from cereal import log
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.car.honda.interface import CarInterface
 from openpilot.selfdrive.car.honda.values import CAR
+from openpilot.selfdrive.controls.lib.drive_helpers import should_stop
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
 from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner
 from openpilot.selfdrive.modeld.constants import ModelConstants
@@ -60,11 +61,46 @@ class TestLongitudinalPlanner:
     # A car that answers later is asked to brake earlier
     assert np.all(late[:5] < quick[:5] - 0.02)
 
+  def test_experimental_mode_distance(self):
+    chill = drive(get_planner(), False, 40, d_rel=60., v_lead=15.)[0]
+    experimental = drive(get_planner(), True, 40, d_rel=60., v_lead=15.)[0]
+
+    # The driving model's plan on its own brakes up to 0.4 m/s^2 less than Chill Mode here
+    assert np.all(experimental < chill + 0.05)
+
+  def test_experimental_mode_switch(self):
+    planner = get_planner()
+
+    drive(planner, True, 30, d_rel=40., v_lead=5.)
+    drive(planner, False, 200)
+    switch = drive(planner, True, 20)[0]
+
+    assert np.all(switch > -0.05)
+
   def test_experimental_mode_warning(self):
     chill = np.argmax(drive(get_planner(), False, 100, d_rel=120., v_lead=5.)[1])
     experimental = np.argmax(drive(get_planner(), True, 100, d_rel=120., v_lead=5.)[1])
 
     assert 0 < experimental < chill
+
+  # The wheel speed can read 0 while the car is still braking, the speed filter dips below 0 after a stop, and a car can roll backward on a hill
+  def test_stays_stopped(self):
+    for experimental_mode in (False, True):
+      for v_ego in (0.05, -0.05):
+        planner = get_planner()
+
+        drive(planner, experimental_mode, 10, d_rel=8., v_ego=2.)
+        stopped = drive(planner, experimental_mode, 40, d_rel=6., v_ego=v_ego)[0]
+
+        assert all(should_stop(v_ego, accel) for accel in stopped), (experimental_mode, v_ego)
+
+  # The car's own cruise doesn't follow openpilot's plan, so the warning goes by how the car really slows
+  def test_stock_cruise_warning(self):
+    warnings = []
+    for a_ego in (0., -3.):
+      warnings.append(np.argmax(drive(get_planner(openpilotLongitudinalControl=False), False, 100, a_ego=a_ego, d_rel=120., v_lead=5.)[1]))
+
+    assert 0 < warnings[0] < warnings[1]
 
   def test_turn_limit(self):
     for angle_offset, accel in ((0., 0.), (8., 0.8)):

@@ -11,7 +11,7 @@ from openpilot.selfdrive.car.interfaces import ACCEL_MIN, ACCEL_MAX
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
-from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_MAX, V_CRUISE_UNSET, CONTROL_N, \
+from openpilot.selfdrive.controls.lib.drive_helpers import V_CRUISE_MAX, V_CRUISE_UNSET, CONTROL_N, MIN_STABLE_DELAY, \
                                                            get_speed_error, get_accel_from_plan, should_stop
 from openpilot.common.swaglog import cloudlog
 
@@ -87,7 +87,7 @@ class LongitudinalPlanner:
   def update(self, sm):
     experimental_mode = sm['controlsState'].experimentalMode
 
-    v_ego = sm['carState'].vEgo
+    v_ego = max(sm['carState'].vEgo, 0.)
     v_cruise_kph = min(sm['controlsState'].vCruise, V_CRUISE_MAX)
     v_cruise = v_cruise_kph * CV.KPH_TO_MS
     a_cruise_min = A_CRUISE_MIN
@@ -116,6 +116,15 @@ class LongitudinalPlanner:
     # No change cost when user is controlling the speed, or when standstill
     prev_accel_constraint = not (reset_state or sm['carState'].standstill)
 
+    # Gas and brake follow the plan's acceleration and not its speed, so the plan starts from the speed the car really has
+    if self.CP.openpilotLongitudinalControl:
+      a_start = self.output_a_target
+    else:
+      a_start = sm['carState'].aEgo
+
+    # A plan can't go below a stop, so one that starts from more braking than the car has speed left for asks for gas right after
+    a_start = max(a_start, -2 * v_ego / max(self.action_t, MIN_STABLE_DELAY))
+
     # Experimental Mode follows the driving model's plan, and never gets closer to the car ahead than Chill Mode's plan would
     if experimental_mode:
       mpcs = [self.mpc, self.e2e_mpc]
@@ -125,7 +134,7 @@ class LongitudinalPlanner:
     for mpc in mpcs:
       x, v, a, j = self.parse_model(sm['modelV2'], self.v_model_error)
       mpc.set_weights(prev_accel_constraint, personality=sm['controlsState'].personality)
-      mpc.set_cur_state(self.v_desired_filter.x, self.output_a_target)
+      mpc.set_cur_state(v_ego, a_start)
       mpc.update(sm['radarState'], v_cruise, x, v, a, j, personality=sm['controlsState'].personality)
 
     mpc = min(mpcs, key=self.get_mpc_accel)
