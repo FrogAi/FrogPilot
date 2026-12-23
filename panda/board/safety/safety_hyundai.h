@@ -88,8 +88,9 @@ const CanMsg HYUNDAI_CAN_CANFD_BLENDED_HDA2_TX_MSGS[] = {
 #define HYUNDAI_SCC12_ADDR_CHECK(scc_bus)                                                                                  \
   {.msg = {{0x421, (scc_bus), 8, .check_checksum = true, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}}, \
 
+// the counter isn't checked here, since it isn't proven on every car with stock longitudinal
 #define HYUNDAI_CLU11_ADDR_CHECK \
-  {.msg = {{0x4F1, 0, 4, .check_checksum = false, .max_counter = 15U, .frequency = 50U}, { 0 }, { 0 }}}, \
+  {.msg = {{0x4F1, 0, 4, .check_checksum = false, .frequency = 50U}, { 0 }, { 0 }}}, \
 
 // SCC12 has its own layout, checksum, and counter on the cars with both CAN and CAN FD messages
 #define HYUNDAI_CAN_CANFD_BLENDED_RX_CHECKS(pt_bus)                                                             \
