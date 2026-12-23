@@ -31,11 +31,11 @@ def anti_overshoot(apply_curvature, apply_curvature_last, v_ego):
   return float(np.interp(v_ego, [5, 10], [apply_curvature, output_curvature]))
 
 
-def apply_ford_curvature_limits(apply_curvature, apply_curvature_last, current_curvature, v_ego_raw):
+def apply_ford_curvature_limits(apply_curvature, apply_curvature_last, curvatures, v_ego_raw):
   # No blending at low speed due to lack of torque wind-up and inaccurate current curvature
   if v_ego_raw > 9:
-    apply_curvature = clip(apply_curvature, current_curvature - CarControllerParams.CURVATURE_ERROR,
-                           current_curvature + CarControllerParams.CURVATURE_ERROR)
+    apply_curvature = clip(apply_curvature, max(curvatures) - CarControllerParams.CURVATURE_ERROR,
+                           min(curvatures) + CarControllerParams.CURVATURE_ERROR)
 
   # Curvature rate limit after driver torque limit
   apply_curvature = apply_std_steer_angle_limits(apply_curvature, apply_curvature_last, v_ego_raw, CarControllerParams)
@@ -108,8 +108,9 @@ class CarController(CarControllerBase):
 
       if CC.latActive:
         # apply rate limits, curvature error limit, and clip to signal range
-        current_curvature = -CS.out.yawRate / max(CS.out.vEgoRaw, 0.1)
-        apply_curvature = apply_ford_curvature_limits(apply_curvature, self.apply_curvature_last, current_curvature, CS.out.vEgoRaw)
+        # panda divides the yaw rate by the speed it had when it arrived, which can be the one before the newest, so stay within the error of both
+        curvatures = [-CS.out.yawRate / max(speed, 0.1) for speed in CS.speeds]
+        apply_curvature = apply_ford_curvature_limits(apply_curvature, self.apply_curvature_last, curvatures, CS.out.vEgoRaw)
       else:
         apply_curvature = 0.
 
