@@ -92,7 +92,7 @@ void Networking::connectToNetwork(const Network n) {
 }
 
 void Networking::wrongPassword(const QString &ssid) {
-  if (wifi->seenNetworks.contains(ssid)) {
+  if (isVisible() && wifi->seenNetworks.contains(ssid)) {
     const Network &n = wifi->seenNetworks.value(ssid);
     QString pass = InputDialog::getText(tr("Wrong password"), this, tr("for \"%1\"").arg(QString::fromUtf8(n.ssid)), true, 8);
     if (!pass.isEmpty()) {

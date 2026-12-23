@@ -190,9 +190,12 @@ TEST_CASE("Networking: wrong password") {
     emit page.wifi->wrongPassword("Home");
   };
 
+  use_text_box(refuse, count);
+  int asked_while_hidden = asked;
   page.show();
   use_text_box(refuse, count);
 
+  REQUIRE(asked_while_hidden == 0);
   REQUIRE(asked == 1);
 }
 
