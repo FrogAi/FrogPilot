@@ -1,5 +1,6 @@
 import pytest
 from functools import wraps
+import io
 import json
 import multiprocessing
 import os
@@ -8,6 +9,7 @@ import shutil
 import time
 import threading
 import queue
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta
 
@@ -192,6 +194,34 @@ class TestAthenadMethods:
     item = athenad.UploadItem(path=upload_fn, url=f"{host}/qlog.bz2", headers={}, created_at=int(time.time()*1000), id='')
     resp = athenad._do_upload(item)
     assert resp.status_code == 201
+
+  def test_do_upload_compresses_one_at_a_time(self, mocker):
+    compressing = threading.Lock()
+
+    def get_upload_stream(path, compress):
+      assert compressing.acquire(blocking=False)
+      time.sleep(0.1)
+      compressing.release()
+
+      return io.BytesIO(), 0
+
+    mocker.patch('openpilot.system.athena.athenad.UPLOAD_SESS.put')
+    mocker.patch('openpilot.system.athena.athenad.get_upload_stream', side_effect=get_upload_stream)
+
+    fn = self._create_file('qlog')
+    item = athenad.UploadItem(path=f"{fn}.bz2", url="", headers={}, created_at=int(time.time()*1000), id='')
+    with ThreadPoolExecutor() as executor:
+      list(executor.map(athenad._do_upload, [item] * 2))
+
+  def test_do_upload_aborts_before_compressing(self, mocker):
+    get_upload_stream = mocker.patch('openpilot.system.athena.athenad.get_upload_stream')
+    fn = self._create_file('qlog')
+    item = athenad.UploadItem(path=f"{fn}.bz2", url="", headers={}, created_at=int(time.time()*1000), id='')
+
+    with pytest.raises(athenad.AbortTransferException):
+      athenad._do_upload(item, mocker.Mock(side_effect=athenad.AbortTransferException))
+
+    get_upload_stream.assert_not_called()
 
   def test_upload_file_to_url(self, host):
     fn = self._create_file('qlog.bz2')

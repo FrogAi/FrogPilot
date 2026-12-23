@@ -122,6 +122,8 @@ cancelled_uploads: set[str] = set()
 
 cur_upload_items: dict[int, UploadItem | None] = {}
 
+compress_lock = threading.Lock()
+
 send_seq = itertools.count()
 def send_queue_push(data: str, priority: int) -> None:
   assert priority is not None, "send queue priority must be specified"
@@ -328,7 +330,13 @@ def _do_upload(upload_item: UploadItem, callback: Callable = None) -> requests.R
 
   stream = None
   try:
-    stream, content_length = get_upload_stream(path, compress)
+    if compress:
+      with compress_lock:  # one at a time, bz2 is slow and loggerd runs on the same cores
+        if callback:
+          callback(1, 0)  # raises if the upload was aborted while waiting its turn
+        stream, content_length = get_upload_stream(path, compress)
+    else:
+      stream, content_length = get_upload_stream(path, compress)
     response = UPLOAD_SESS.put(upload_item.url,
                                data=CallbackReader(stream, callback, content_length) if callback else stream,
                                headers={**upload_item.headers, 'Content-Length': str(content_length)},
