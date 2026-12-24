@@ -155,7 +155,7 @@ class LongitudinalPlanner:
     # Save starting point for next iteration
     a_prev = self.output_a_target
 
-    if not experimental_mode:
+    if not experimental_mode or sm['controlsState'].forceDecel:
       steer_angle_without_offset = sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg
       self.a_cruise = get_cruise_accel(v_cruise, self.v_desired_filter.x, self.a_cruise, self.output_a_target,
                                        steer_angle_without_offset, self.CP, self.dt, a_cruise_min)
@@ -165,7 +165,8 @@ class LongitudinalPlanner:
         self.source = 'cruise'
 
       # Experimental Mode takes over from Chill Mode's acceleration
-      self.e2e_mpc.prev_a[:] = output_a_target
+      if not experimental_mode:
+        self.e2e_mpc.prev_a[:] = output_a_target
     else:
       # The driving model's plan holds the set speed itself, so Chill Mode takes over from its acceleration
       self.a_cruise = output_a_target

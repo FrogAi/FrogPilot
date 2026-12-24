@@ -16,7 +16,8 @@ V_EGO = 25.
 
 
 # Holds the car at one speed, on an open road or while it closes in on a slower lead
-def drive(planner, experimental_mode, frames, a_ego=0., angle_offset=0., d_rel=None, force_decel=False, steering_angle=0., v_ego=V_EGO, v_lead=0.):
+def drive(planner, experimental_mode, frames, a_ego=0., angle_offset=0., d_rel=None, force_decel=False, model_slowdown=0., steering_angle=0.,
+          v_ego=V_EGO, v_lead=0.):
   sm = {service: getattr(messaging.new_message(service), service) for service in ("carState", "controlsState", "liveParameters", "modelV2", "radarState")}
   sm["carState"].aEgo = a_ego
   sm["carState"].steeringAngleDeg = steering_angle
@@ -28,8 +29,8 @@ def drive(planner, experimental_mode, frames, a_ego=0., angle_offset=0., d_rel=N
   sm["controlsState"].vCruise = 120.
   sm["liveParameters"].angleOffsetDeg = angle_offset
   sm["modelV2"].acceleration = log.XYZTData.new_message(x=[0.] * ModelConstants.IDX_N)
-  sm["modelV2"].position = log.XYZTData.new_message(x=[v_ego * float(t) for t in ModelConstants.T_IDXS])
-  sm["modelV2"].velocity = log.XYZTData.new_message(x=[v_ego] * ModelConstants.IDX_N)
+  sm["modelV2"].position = log.XYZTData.new_message(x=[(v_ego - model_slowdown) * float(t) for t in ModelConstants.T_IDXS])
+  sm["modelV2"].velocity = log.XYZTData.new_message(x=[v_ego - model_slowdown] * ModelConstants.IDX_N)
 
   plans = []
   for frame in range(frames):
@@ -109,4 +110,13 @@ class TestLongitudinalPlanner:
       assert accels[-1] == pytest.approx(accel, abs=0.05), angle_offset
 
   def test_unresponsive_driver(self):
-    assert drive(get_planner(), False, 60, force_decel=True)[0][-1] == pytest.approx(-1.2, abs=0.01)
+    for experimental_mode in (False, True):
+      assert drive(get_planner(), experimental_mode, 60, force_decel=True)[0][-1] == pytest.approx(-1.2, abs=0.01), experimental_mode
+
+  # The slow-down leaves a harder stop that the driving model asks for as it is
+  def test_unresponsive_driver_model_stop(self):
+    attentive = drive(get_planner(), True, 40, model_slowdown=7.)[0]
+    unresponsive = drive(get_planner(), True, 40, force_decel=True, model_slowdown=7.)[0]
+
+    assert attentive[-1] < -2.
+    assert unresponsive == pytest.approx(attentive, abs=0.01)
