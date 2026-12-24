@@ -153,3 +153,20 @@ class TestPandadExit:
 
     assert popen.call_count == 2
     popen.return_value.send_signal.assert_called_once_with(signal.SIGINT)
+
+
+class TestPandadMissingPanda:
+  @pytest.mark.parametrize("device_type, uptime, recoveries, resets", [("tici", 59., 0, 0), ("tici", 61., 2, 4), ("tizi", 12., 2, 4)])
+  def test_recovery(self, mocker, device_type, uptime, recoveries, resets):
+    hardware = mocker.patch.object(pandad, "HARDWARE")
+    hardware.get_device_type.return_value = device_type
+    mocker.patch.object(pandad.Panda, "list", side_effect=[[]] * 6 + [SystemExit])
+    mocker.patch.object(pandad.PandaDFU, "list", return_value=[])
+    mocker.patch.object(pandad.signal, "signal")
+    mocker.patch.object(pandad, "time").monotonic.return_value = uptime
+
+    with pytest.raises(SystemExit):
+      pandad.main()
+
+    assert hardware.recover_internal_panda.call_count == recoveries
+    assert hardware.reset_internal_panda.call_count == resets
