@@ -456,6 +456,17 @@ class TestFordRadar:
 
       assert len(radar_data[-1].points) == points, (scan_index, dist)
 
+  def test_update_rate(self):
+    self.update([0, 1, 2, 3] * 2, [self.LEAD])
+
+    # 3 s at the 20 updates a second that radard expects
+    assert len(self.update([0, 1, 2, 3] * 25, [self.LEAD])) == 60
+
+    # A silent radar has to stop the updates, since that's what gives the radar fault
+    updates = [self.RI.update([can_list_to_can_capnp([])]) for _ in range(100)]
+
+    assert updates[30:] == [None] * 70
+
   def test_reverse(self):
     self.update([0, 1, 2, 3] * 2, [self.LEAD])
 

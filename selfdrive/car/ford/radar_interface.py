@@ -102,6 +102,8 @@ class RadarInterface(RadarInterfaceBase):
     self.scan_index_invalid_cnt = 0
     self.radar_unavailable_cnt = 0
     self.prev_headerScanIndex = 0
+    self.last_data = None
+    self.last_data_frame = 0
     if CP.radarUnavailable:
       self.rcp = None
     elif self.radar == RADAR.DELPHI_ESR:
@@ -121,6 +123,18 @@ class RadarInterface(RadarInterfaceBase):
     if self.rcp is None:
       return super().update(None)
 
+    self.frame += 1
+    data = self._update_data(can_strings)
+    if data is not None:
+      self.last_data = data
+      self.last_data_frame = self.frame
+
+    # radard needs 20 updates a second, but the MRR only gives 8, so repeat its last one until it's 0.3 s old
+    if self.frame % int(100 * self.radar_ts) == 0 and self.frame - self.last_data_frame < 30:
+      return self.last_data
+    return None
+
+  def _update_data(self, can_strings):
     vls = self.rcp.update_strings(can_strings)
     self.updated_messages.update(vls)
 
