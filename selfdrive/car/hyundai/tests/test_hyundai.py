@@ -774,6 +774,38 @@ class TestHyundaiLongitudinal:
     assert {address for address, *_ in sends} & {0x38D, 0x483} == addresses
     assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
 
+  @pytest.mark.parametrize("braking", [False, True])
+  def test_camera_scc_stock_aeb(self, braking):
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2][0x38D] = 8
+
+    CP = CarInterface.get_params(CAR.HYUNDAI_KONA_EV_2022, fingerprint, [], True, False)
+    CI = CarInterface(CP, CarController, CarState)
+
+    fca_message = CANPacker(DBC[CP.carFingerprint]["pt"]).make_can_msg("FCA11", 2, {"CF_VSM_Warn": 2, "FCA_CmdAct": braking})
+    CS = CI.update(car.CarControl.new_message(), [can_list_to_can_capnp([fca_message])])
+
+    assert CS.stockAeb == braking
+    assert CS.stockFcw != braking
+
+  @pytest.mark.parametrize("candidate", [CAR.HYUNDAI_KONA_EV, CAR.HYUNDAI_KONA_EV_2022])
+  def test_can_messages(self, mocker, candidate):
+    disable_ecu = mocker.patch("openpilot.selfdrive.car.hyundai.interface.disable_ecu")
+
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[2] = {0x38D: 8, 0x485: 4}
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], True, False)
+    CarInterface.init(CP, None, None)
+
+    # The camera keeps its own emergency braking messages, and there's no radar to disable
+    messages = {(0x340, 0): 100, (0x389, 0): 50, (0x420, 0): 50, (0x421, 0): 50, (0x485, 0): 20, (0x4A2, 0): 2, (0x50A, 0): 5}
+    if candidate not in CAMERA_SCC_CAR:
+      messages |= {(0x38D, 0): 50, (0x483, 0): 5, (0x7D0, 0): 1}
+
+    assert self.messages_sent(CP) == messages
+    assert disable_ecu.called == (candidate not in CAMERA_SCC_CAR)
+
   @pytest.mark.parametrize("candidate", [CAR.HYUNDAI_TUCSON_4TH_GEN, CAR.KIA_SORENTO_4TH_GEN])
   def test_canfd_messages(self, mocker, candidate):
     disable_ecu = mocker.patch("openpilot.selfdrive.car.hyundai.interface.disable_ecu")
