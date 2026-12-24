@@ -17,6 +17,7 @@ from openpilot.selfdrive.car.fw_versions import build_fw_dict, match_fw_to_car
 from openpilot.selfdrive.car.ford.carcontroller import CarController
 from openpilot.selfdrive.car.ford.carstate import CarState
 from openpilot.selfdrive.car.ford.interface import CarInterface
+from openpilot.selfdrive.car.ford.radar_interface import RadarInterface
 from openpilot.selfdrive.car.ford.values import CAR, CarControllerParams, DBC, FW_QUERY_CONFIG, FW_PATTERN, get_platform_codes
 from openpilot.selfdrive.car.ford.fingerprints import FW_VERSIONS
 from openpilot.selfdrive.pandad import can_list_to_can_capnp
@@ -389,6 +390,89 @@ class TestFordOvershoot:
   def test_turning_on_in_a_curve(self):
     # 20 s of the curve by hand, then 2 s for the steering to come up to it
     assert self.steer(CAR.FORD_BRONCO_SPORT_MK1, [1.0] * 2200, on_frame=2000)[-1] == pytest.approx(1.0, abs=0.02)
+
+
+class TestFordRadar:
+  # Distance (m), azimuth (rad), and relative speed (m/s) of a car ahead
+  LEAD = (60., 0., -5.)
+
+  def setup_method(self):
+    CP = CarInterface.get_params(CAR.FORD_BRONCO_SPORT_MK1, gen_empty_fingerprint(), [], experimental_long=True, docs=False)
+    self.RI = RadarInterface(CP)
+    self.packer = CANPacker(DBC[CP.carFingerprint]["radar"])
+
+  def update(self, scan_indexes, detections, range_coverages=(42, 164, 45, 175)):
+    """Every 30 ms, the radar sends a header and 64 detections from the next of its four scan modes"""
+    radar_data = []
+    for scan_index in scan_indexes:
+      messages = [
+        self.packer.make_can_msg("MRR_Header_InformationDetections", 1, {"CAN_SCAN_INDEX": scan_index}),
+        self.packer.make_can_msg("MRR_Header_SensorCoverage", 1, {"CAN_RANGE_COVERAGE": range_coverages[scan_index]}),
+      ]
+      for i in range(1, 65):
+        dist, azimuth, rate = detections[i - 1] if i <= len(detections) else (0., 0., 0.)
+        messages.append(self.packer.make_can_msg(f"MRR_Detection_{i:03d}", 1, {
+          f"CAN_DET_AZIMUTH_{i:02d}": azimuth,
+          f"CAN_DET_RANGE_{i:02d}": dist,
+          f"CAN_DET_RANGE_RATE_{i:02d}": rate,
+          f"CAN_DET_VALID_LEVEL_{i:02d}": i <= len(detections),
+          f"CAN_SCAN_INDEX_2LSB_{i:02d}": scan_index,
+        }))
+
+      radar_data += [self.RI.update([can_list_to_can_capnp(can)]) for can in (messages, [], [])]
+
+    return [data for data in radar_data if data is not None]
+
+  def test_unavailable(self):
+    # This radar is only used with openpilot longitudinal
+    CP = CarInterface.get_params(CAR.FORD_BRONCO_SPORT_MK1, gen_empty_fingerprint(), [], experimental_long=False, docs=False)
+
+    assert CP.radarUnavailable
+
+  def test_points(self):
+    (lead,) = self.update([0, 1, 2, 3] * 3, [self.LEAD])[-1].points
+
+    # The detections of one car make one point, at the closest of them, and it stays the same car as it moves
+    (point,) = self.update([0, 1, 2, 3] * 3, [(58., 0.01, -5.), (58.5, 0., -5.), (59., -0.01, -5.)])[-1].points
+
+    assert (point.dRel, point.yRel, point.vRel) == pytest.approx((58., 0., -5.), abs=0.03)
+    assert point.trackId == lead.trackId
+
+    # A car to the left is another one
+    points = self.update([0, 1, 2, 3] * 3, [(58., 0., -5.), (40., -0.1, 2.)])[-1].points
+    (left,) = (point for point in points if point.trackId != lead.trackId)
+
+    assert (left.dRel, left.yRel, left.vRel) == pytest.approx((39.8, 3.99, 2.), abs=0.03)
+
+    assert not len(self.update([0, 1, 2, 3] * 3, [])[-1].points)
+
+  def test_scan_modes(self):
+    # The first two scans aren't used, and the long range one can see the road up close
+    for scan_index, dist, points in ((1, 60., 0), (2, 20., 1), (3, 20., 0), (3, 60., 1)):
+      self.setup_method()
+
+      for i in [0, 1, 2, 3] * 3:
+        radar_data = self.update([i], [(dist, 0., -5.)] if i == scan_index else [])
+
+      assert len(radar_data[-1].points) == points, (scan_index, dist)
+
+  def test_reverse(self):
+    self.update([0, 1, 2, 3] * 2, [self.LEAD])
+
+    # In reverse, the radar sends its last messages over and over
+    radar_data = self.update([3] * 10, [self.LEAD])[-1]
+
+    assert [str(error) for error in radar_data.errors] == ["radarUnavailableTemporary"]
+    assert not len(radar_data.points)
+
+    assert len(self.update([0, 1, 2, 3] * 3, [self.LEAD])[-1].points) == 1
+
+  def test_wrong_config(self):
+    # A wrong range now and then is only a lost header
+    for range_coverages, errors in (((42, 164, 45, 45), []), ((42, 164, 100, 100), ["wrongConfig"])):
+      radar_data = self.update([0, 1, 2, 3] * 4, [self.LEAD], range_coverages)[-1]
+
+      assert [str(error) for error in radar_data.errors] == errors
 
 
 class TestFordTron:
