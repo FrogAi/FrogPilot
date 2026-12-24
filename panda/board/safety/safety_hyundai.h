@@ -297,6 +297,10 @@ static void hyundai_rx_hook(const CANPacket_t *to_push) {
     if (hyundai_longitudinal && (addr == 0x421)) {
       stock_ecu_detected = true;
     }
+    // on camera SCC cars, ensure the camera's other blocked messages stay blocked too
+    if (hyundai_longitudinal && hyundai_camera_scc) {
+      stock_ecu_detected = stock_ecu_detected || (addr == 0x389) || (addr == 0x420) || (addr == 0x485) || (addr == 0x50A);
+    }
     generic_rx_checks(stock_ecu_detected);
   }
 

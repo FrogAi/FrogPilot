@@ -290,6 +290,11 @@ static void hyundai_canfd_rx_hook(const CANPacket_t *to_push) {
     // on others, ensure accel msg is blocked from camera
     const int stock_scc_bus = hyundai_canfd_hda2 ? 1 : 0;
     stock_ecu_detected = stock_ecu_detected || ((addr == 0x1a0) && (bus == stock_scc_bus));
+
+    // on radar SCC cars, ensure the radar's FCA light and the camera's HUD icons stay blocked too
+    if (!hyundai_canfd_hda2 && !hyundai_camera_scc) {
+      stock_ecu_detected = stock_ecu_detected || (((addr == 0x160) || (addr == 0x1e0)) && (bus == 0));
+    }
   }
   if (hyundai_canfd_ccnc) {
     // on ccNC cars, ensure the camera's HUD and the MDPS status it gets stay blocked too
