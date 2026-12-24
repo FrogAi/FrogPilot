@@ -2,6 +2,7 @@ import atexit
 import math
 import os
 import queue
+import re
 import time
 import signal
 import sys
@@ -76,6 +77,11 @@ NOTO_FONTS = {
   "zh-CHS": "NotoSansCJKsc-Regular.otf",
   "zh-CHT": "NotoSansCJKtc-Regular.otf",
 }
+
+# raylib draws a Thai tone mark over the vowel under it, and leaves a gap after a glyph with no advance. NotoSansThai is edited for both:
+# it has the raised marks at these codepoints, and its marks have the least advance raylib keeps at 48 px
+RAISED_THAI_MARKS = {0x0E48: 0xEE48, 0x0E49: 0xEE49, 0x0E4A: 0xEE4A, 0x0E4C: 0xEE4C}
+STACKED_THAI_MARK_RE = re.compile("(?<=[\u0E31\u0E34-\u0E37])[\u0E48-\u0E4C]|[\u0E48-\u0E4C](?=\u0E33)")
 
 
 class FontWeight(StrEnum):
@@ -668,6 +674,8 @@ class GuiApplication:
     if language not in self._fallback_fonts:
       chars = set(map(chr, range(32, 127))) | set(EXTRA_FONT_CHARS)
       chars.update(TRANSLATIONS_DIR.joinpath(f"app_{language}.po").read_text(encoding="utf-8"))
+      if language == "th":
+        chars.update(map(chr, RAISED_THAI_MARKS.values()))
       codepoints = sorted(map(ord, chars))
       with as_file(FONT_DIR) as fspath:
         font = rl.load_font_ex((fspath / NOTO_FONTS[language]).as_posix(), 48,
@@ -711,6 +719,8 @@ class GuiApplication:
 
     def _draw_text_ex_scaled(font, text, position, font_size, spacing, tint):
       font = font_fallback(font)
+      if multilang.language == "th":
+        text = STACKED_THAI_MARK_RE.sub(lambda mark: mark[0].translate(RAISED_THAI_MARKS), text)
       return orig_draw_text_ex(font, text, position, font_size * FONT_SCALE, spacing, tint)
 
     vars(rl).update(draw_text_ex=_draw_text_ex_scaled)
