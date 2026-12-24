@@ -108,8 +108,8 @@ class CarInterface(CarInterfaceBase):
     if candidate in CANFD_CAR:
       # longitudinal disables the ADAS ECU, which turns our angle into the MDPS's command
       ret.experimentalLongitudinalAvailable = candidate not in CANFD_UNSUPPORTED_LONGITUDINAL_CAR and not (ret.flags & HyundaiFlags.CANFD_ANGLE_STEERING)
-      if hda2 and Ecu.adas not in [fw.ecu for fw in car_fw]:
-        # this needs to be figured out for cars without an ADAS ECU
+      if hda2 and (Ecu.adas not in [fw.ecu for fw in car_fw] or candidate in CANFD_RADAR_SCC_CAR):
+        # this needs to be figured out for cars without an ADAS ECU, and isn't proven on the radar SCC platforms
         ret.experimentalLongitudinalAvailable = False
     else:
       ret.experimentalLongitudinalAvailable = candidate not in UNSUPPORTED_LONGITUDINAL_CAR

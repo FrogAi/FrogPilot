@@ -1,3 +1,4 @@
+from collections import Counter
 import math
 
 from hypothesis import settings, given, strategies as st
@@ -16,7 +17,7 @@ from openpilot.selfdrive.car.hyundai.carstate import CarState
 from openpilot.selfdrive.car.hyundai.hyundaican import create_acc_commands, hyundai_checksum
 from openpilot.selfdrive.car.hyundai.hyundaicanfd import CanBus
 from openpilot.selfdrive.car.hyundai.interface import CarInterface
-from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CAN_GEARS, CAR, CCNC_CAR, CHECKSUM, DATE_FW_ECUS, DBC, \
+from openpilot.selfdrive.car.hyundai.values import CAMERA_SCC_CAR, CANFD_CAR, CANFD_RADAR_SCC_CAR, CAN_GEARS, CAR, CCNC_CAR, CHECKSUM, DATE_FW_ECUS, DBC, \
                                                    HYBRID_CAR, EV_CAR, FW_QUERY_CONFIG, LEGACY_SAFETY_MODE_CAR, CANFD_FUZZY_WHITELIST, \
                                                    UNSUPPORTED_LONGITUDINAL_CAR, PLATFORM_CODE_ECUS, HYUNDAI_VERSION_REQUEST_LONG, HyundaiFlags, \
                                                    get_platform_codes, Buttons, CarControllerParams
@@ -743,6 +744,13 @@ class TestHyundaiLaneIcons:
 
 
 class TestHyundaiLongitudinal:
+  def messages_sent(self, CP):
+    CI = CarInterface(CP, CarController, CarState)
+    CI.update(car.CarControl.new_message(), [])
+    CC = car.CarControl.new_message().as_reader()
+
+    return Counter((address, bus) for frame in range(100) for address, _, _, bus in CI.apply(CC, frame * 10_000_000)[1])
+
   # openpilot longitudinal turns off the radar and its emergency braking, so one message has to tell the car that AEB is disabled
   @pytest.mark.parametrize("candidate, fca11, addresses", [
     (CAR.GENESIS_G80, False, set()),
@@ -766,6 +774,24 @@ class TestHyundaiLongitudinal:
     assert {address for address, *_ in sends} & {0x38D, 0x483} == addresses
     assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
 
+  @pytest.mark.parametrize("candidate", [CAR.HYUNDAI_TUCSON_4TH_GEN, CAR.KIA_SORENTO_4TH_GEN])
+  def test_canfd_messages(self, mocker, candidate):
+    disable_ecu = mocker.patch("openpilot.selfdrive.car.hyundai.interface.disable_ecu")
+
+    # a comma 3 with the CAN FD kit has the car's buses 4 higher
+    fingerprint = gen_empty_fingerprint()
+    fingerprint[4][0x1CF] = 8
+
+    CP = CarInterface.get_params(candidate, fingerprint, [], True, False)
+    CarInterface.init(CP, None, None)
+
+    messages = {(0x12A, 4): 100, (0x1A0, 4): 50, (0x1E0, 4): 20}
+    if candidate in CANFD_RADAR_SCC_CAR:
+      messages |= {(0x160, 4): 50, (0x7D0, 4): 1}
+
+    assert self.messages_sent(CP) == messages
+    assert [(call.kwargs["addr"], call.kwargs["bus"]) for call in disable_ecu.mock_calls] == [message for message in messages if message[0] == 0x7D0]
+
   @pytest.mark.parametrize("idx", range(16))
   @pytest.mark.parametrize("candidate", [CAR.HYUNDAI_IONIQ_HEV_2022, CAR.HYUNDAI_SONATA])
   def test_fca11_counter_and_checksum(self, candidate, idx):
@@ -785,6 +811,11 @@ class TestHyundaiLongitudinal:
                                          CAR.KIA_K7_2017, CAR.KIA_NIRO_PLUS_EV, CAR.KIA_SELTOS_2023])
   def test_held_out(self, candidate):
     assert not CarInterface.get_params(candidate, gen_empty_fingerprint(), [], True, False).openpilotLongitudinalControl
+
+  def test_radar_scc_hda2(self):
+    CP = CarInterface.get_params(CAR.KIA_SORENTO_4TH_GEN, gen_empty_fingerprint(), [car.CarParams.CarFw(ecu=Ecu.adas)], True, False)
+
+    assert not CP.openpilotLongitudinalControl
 
 
 class TestHyundaiRelease:
