@@ -15,6 +15,7 @@ from openpilot.frogpilot.system.the_pond.toggle_panels import (account_settings,
 COMMA_FOUR_HIDDEN_ROWS = {
   "AdjacentLeadsUI",
   "AdjacentPathMetrics",
+  "BatteryVoltage",
   "BorderMetrics",
   "Compass",
   "DeveloperSidebar",

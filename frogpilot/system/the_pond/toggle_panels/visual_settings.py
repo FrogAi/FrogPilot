@@ -145,12 +145,21 @@ ROWS = [
     "widget": "toggle"
   },
   {
+    "description": ("<b>Show the car's 12V battery voltage, as read by the panda, in the sidebar, in place of \"VEHICLE ONLINE\".</b><br><br>If " +
+                    "CPU or GPU usage is switched on, that takes the spot instead."),
+    "key": "BatteryVoltage",
+    "order": 1,
+    "path": ("Theme and Appearance", "DRIVING VIEW", "Developer UI", "Developer Metrics"),
+    "title": "Car Battery Voltage",
+    "widget": "toggle"
+  },
+  {
     "description": ("<b>Color the edge of the driving screen to show what openpilot is reacting to.</b><br><br>You can switch on the blind spot, " +
                     "steering effort, and turn signal borders separately. The blind spot one only appears on cars with factory blind spot " +
                     "monitoring, and the steering effort one only appears on cars where openpilot sends a steering effort rather than a steering " +
                     "angle."),
     "key": "BorderMetrics",
-    "order": 1,
+    "order": 2,
     "path": ("Theme and Appearance", "DRIVING VIEW", "Developer UI", "Developer Metrics"),
     "sub_toggles": ({"key": "BlindSpotMetrics", "label": "Blind Spot", "visible": lambda context: context.car_reason(context.has_bsm)},
                     {"key": "ShowSteering", "label": "Steering Torque", "visible": lambda context: context.car_reason(not context.is_angle_car)},
@@ -162,7 +171,7 @@ ROWS = [
     "description": ("<b>Show how many frames a second the driving screen is drawing, along the bottom.</b><br><br>It also tracks the lowest and " +
                     "highest it has seen."),
     "key": "FPSCounter",
-    "order": 2,
+    "order": 3,
     "path": ("Theme and Appearance", "DRIVING VIEW", "Developer UI", "Developer Metrics"),
     "title": "FPS Display",
     "widget": "toggle"
@@ -172,7 +181,7 @@ ROWS = [
                     "handles the gas and brake, it also shows the gap openpilot is aiming for, so you can see it closing in on the distance you " +
                     "asked for."),
     "key": "LeadInfo",
-    "order": 3,
+    "order": 4,
     "path": ("Theme and Appearance", "DRIVING VIEW", "Developer UI", "Developer Metrics"),
     "title": "Lead Info",
     "visible": lambda context: context.level_reason("LeadInfo") or lead_marker_reason(context),
@@ -182,7 +191,7 @@ ROWS = [
     "description": ("<b>Show the device temperature as a number in the sidebar instead of a word like \"GOOD\".</b><br><br>Useful for spotting the " +
                     "device getting hot before it slows itself down."),
     "key": "NumericalTemp",
-    "order": 4,
+    "order": 5,
     "path": ("Theme and Appearance", "DRIVING VIEW", "Developer UI", "Developer Metrics"),
     "sub_toggles": ({"key": "Fahrenheit", "label": "Fahrenheit"},),
     "title": "Numerical Temperature Gauge",
@@ -194,7 +203,7 @@ ROWS = [
                     "RAM, SSD Left, and SSD Used are one at a time, so picking one clears the other."),
     "id": "SidebarMetrics",
     "key": None,
-    "order": 5,
+    "order": 6,
     "path": ("Theme and Appearance", "DRIVING VIEW", "Developer UI", "Developer Metrics"),
     "sub_toggles": (
       {"key": "ShowCPU", "label": "CPU", "on_change": lambda context, old_value, new_value: clear_sidebar_metrics(context, ("ShowGPU",))},
@@ -214,7 +223,7 @@ ROWS = [
     "description": ("<b>Show the developer readouts in plain scientific units instead of the friendlier ones.</b><br><br>This only affects the " +
                     "developer numbers, not the speed or distances you drive by."),
     "key": "UseSI",
-    "order": 6,
+    "order": 7,
     "path": ("Theme and Appearance", "DRIVING VIEW", "Developer UI", "Developer Metrics"),
     "title": "Use International System of Units",
     "widget": "toggle"

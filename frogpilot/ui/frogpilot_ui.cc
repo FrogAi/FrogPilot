@@ -54,7 +54,7 @@ FrogPilotUIState::FrogPilotUIState(QObject *parent) : QObject(parent) {
   sm = std::make_unique<SubMaster>(std::vector<const char*>{
     "carControl", "frogpilotAccountState", "frogpilotCarState", "frogpilotDeviceState",
     "frogpilotPlan", "frogpilotProcessState", "frogpilotRadarState", "frogpilotSelfdriveState", "frogpilotSignReading", "liveDelay",
-    "liveParameters", "liveTorqueParameters", "liveTracks", "mapdExtendedOut", "mapdOut"
+    "liveParameters", "liveTorqueParameters", "liveTracks", "mapdExtendedOut", "mapdOut", "peripheralState"
   });
 
   wifi = new WifiManager(this);

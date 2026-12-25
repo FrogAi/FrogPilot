@@ -786,6 +786,7 @@ SETTING_LABELS = {
   "AlwaysOnLateralLKASButton": {"name": "Always On Lateral: Enable With LKAS"},
   "AutomaticallyDownloadModels": {"name": "Automatically Download New Models"},
   "AutomaticUpdates": {"name": "Automatically Update FrogPilot"},
+  "BatteryVoltage": {"name": "Car Battery Voltage"},
   "BlacklistedModels": {"name": "Model Blacklist"},
   "BlindSpotMetrics": {"name": "Border Metrics (Blind Spot)"},
   "BlindSpotPath": {"name": "Blind Spot Path"},
@@ -1576,6 +1577,7 @@ class FrogPilotVariables:
     toggle.signal_metrics = self.get_value("SignalMetrics", condition=border_metrics) or toggle.debug_mode
     toggle.steering_metrics = not is_angle_car and (self.get_value("ShowSteering", condition=border_metrics) or toggle.debug_mode)
     toggle.show_fps = self.get_value("FPSCounter", condition=toggle.developer_metrics) or toggle.debug_mode
+    toggle.show_battery_voltage = self.get_value("BatteryVoltage", condition=toggle.developer_metrics) or toggle.debug_mode
     toggle.adjacent_path_metrics = self.get_value("AdjacentPathMetrics", condition=toggle.developer_metrics) or toggle.debug_mode
     toggle.lead_info = self.get_value("LeadInfo", condition=toggle.developer_metrics) or toggle.debug_mode
     toggle.numerical_temp = self.get_value("NumericalTemp", condition=toggle.developer_metrics) or toggle.debug_mode
