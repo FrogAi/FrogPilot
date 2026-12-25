@@ -86,7 +86,7 @@ class CarState(CarStateBase):
 
     # blend in transmission speed at low speed, since it has more low speed accuracy
     # STANDSTILL->WHEELS_MOVING bit can be noisy around zero, so use XMISSION_SPEED
-    v_wheel = sum([cp.vl["WHEEL_SPEEDS"][f"WHEEL_SPEED_{s}"] for s in ("FL", "FR", "RL", "RR")]) / 4.0 * CV.KPH_TO_MS
+    v_wheel = sum([cp.vl["WHEEL_SPEEDS"][f"WHEEL_SPEED_{s}"] for s in ("FL", "FR", "RL", "RR")]) / 4.0 * CV.KPH_TO_MS * self.CP.wheelSpeedFactor
     if self.CP.carFingerprint in (CAR.ACURA_INTEGRA,):
       # doesn't send ENGINE_DATA
       self.wheels_moving.extend(cp.vl_all["STANDSTILL"]["WHEELS_MOVING"])
