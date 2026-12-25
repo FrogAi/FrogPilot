@@ -120,6 +120,11 @@ PairingPopup::PairingPopup(QWidget *parent) : DialogBase(parent) {
       reject();
     }
   });
+  QObject::connect(uiState(), &UIState::uiUpdate, this, [this, frames = 0]() mutable {
+    if (isVisible() && (!uiState()->scene.ignition || ++frames < 5 * 60 * UI_FREQ)) {
+      device()->resetInteractiveTimeout();
+    }
+  });
 }
 
 int PairingPopup::exec() {

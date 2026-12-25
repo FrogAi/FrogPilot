@@ -67,6 +67,31 @@ TEST_CASE("PairingPopup: closes once paired") {
   REQUIRE_FALSE(popup.isVisible());
 }
 
+TEST_CASE("PairingPopup: screen stays on") {
+  bool ignition = GENERATE(false, true);
+  Unpaired unpaired;
+  QWidget page;
+  PairingPopup popup(&page);
+  popup.show();
+  unpaired.s->scene.ignition = ignition;
+
+  bool timed_out = false;
+  QObject::connect(device(), &Device::interactiveTimeout, &page, [&timed_out]() {
+    timed_out = true;
+  });
+
+  int frames = 0;
+  while (!timed_out && frames < 6 * 60 * UI_FREQ) {
+    emit unpaired.s->uiUpdate(*unpaired.s);
+    frames++;
+  }
+
+  unpaired.s->scene.ignition = false;
+
+  REQUIRE(frames >= 5 * 60 * UI_FREQ);
+  REQUIRE(timed_out == ignition);
+}
+
 TEST_CASE("SetupWidget: pairing checked onroad") {
   Unpaired unpaired;
   SetupWidget setup;
