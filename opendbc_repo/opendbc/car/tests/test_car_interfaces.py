@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from opendbc.car import DT_CTRL, CanData, structs
+from opendbc.car import DT_CTRL, CanData, gen_empty_fingerprint, structs
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.fingerprints import FW_VERSIONS
 from opendbc.car.fw_versions import FW_QUERY_CONFIGS
@@ -141,6 +141,29 @@ class TestCarInterfaces(unittest.TestCase):
 
     assert engaged[0] == inactive[0]
     assert engaged[1] != inactive[1]
+
+  @parameterized("car_name", ["ACURA_INTEGRA", "ACURA_RLX", "BYD_ATTO_3", "CHEVROLET_VOLT_ASCM", "FORD_F_150_MK14_5", "GENESIS_G70_2026",
+                              "GENESIS_G80_2ND_GEN", "GENESIS_GV80_2025", "GMC_YUKON", "HONDA_CRV_SA", "HONDA_FIT_4G", "HONDA_NVAN",
+                              "HONDA_ODYSSEY_RC5", "HYUNDAI_ELANTRA_2024", "HYUNDAI_ELANTRA_HEV_2024", "HYUNDAI_IONIQ_5_PE", "HYUNDAI_IONIQ_9",
+                              "HYUNDAI_KONA_2ND_GEN", "HYUNDAI_KONA_HEV_2ND_GEN", "HYUNDAI_PALISADE_2023", "HYUNDAI_SANTA_CRUZ_2025",
+                              "HYUNDAI_SANTA_FE_5TH_GEN", "HYUNDAI_SANTA_FE_HEV_5TH_GEN", "HYUNDAI_SONATA_2024", "HYUNDAI_SONATA_HEV_2024",
+                              "HYUNDAI_SONATA_LF_HYBRID", "HYUNDAI_TUCSON_2025", "HYUNDAI_TUCSON_4TH_GEN_US", "HYUNDAI_TUCSON_HEV_2025",
+                              "HYUNDAI_TUCSON_PHEV_2025", "KIA_CARNIVAL_2025", "KIA_CEED_SPORTSWAGON", "KIA_EV6_2025", "KIA_EV9", "KIA_K4_2025",
+                              "KIA_K5_2025", "KIA_K5_HEV_2024", "KIA_NIRO_PLUS_EV", "KIA_SELTOS_2023", "KIA_SORENTO_2024", "LINCOLN_NAVIGATOR_MK4",
+                              "PSA_PEUGEOT_508", "SUBARU_CROSSTREK_2025", "TESLA_MODEL_S_HW1", "TOYOTA_GR_YARIS", "TOYOTA_WILDLANDER"])
+  def test_dashcam_on_release(self, car_name):
+    CarInterface = interfaces[car_name]
+    fingerprint = gen_empty_fingerprint()
+    if car_name == "TESLA_MODEL_S_HW1":
+      fingerprint[2][0x488] = 4  # without its camera it always only records
+    CP = CarInterface.get_non_essential_params(car_name)
+    if CP.brand == "hyundai" and CP.steerControlType == structs.CarParams.SteerControlType.angle:
+      # the ones that steer by angle do so on this message from the camera
+      fingerprint[2][0x110] = 32
+
+    for is_release in (True, False):
+      CP = CarInterface.get_params(car_name, fingerprint, [], alpha_long=False, is_release=is_release, docs=False)
+      assert CP.dashcamOnly == is_release
 
   @parameterized("car_name", ["CHEVROLET_BOLT_EUV", "HYUNDAI_SONATA", "RIVIAN_R1", "TESLA_MODEL_3"])
   def test_gas_pressed_since_command(self, car_name):

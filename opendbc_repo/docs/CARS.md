@@ -79,11 +79,11 @@
 |Genesis|G70 2018|All|[Upstream](#upstream)|
 |Genesis|G70 2019-21|All|[Upstream](#upstream)|
 |Genesis|G70 2022-23|All|[Upstream](#upstream)|
-|Genesis|G70 2026|All|[Upstream](#upstream)|
+|Genesis|G70 2026|All|[Dashcam mode](#dashcam)|
 |Genesis|G80 2017|All|[Upstream](#upstream)|
 |Genesis|G80 2018-19|All|[Upstream](#upstream)|
 |Genesis|G80 (2.5T Advanced Trim, with HDA II) 2024|Highway Driving Assist II|[Upstream](#upstream)|
-|Genesis|G80 (with HDA I) 2022|Highway Driving Assist I|[Upstream](#upstream)|
+|Genesis|G80 (with HDA I) 2022|Highway Driving Assist I|[Dashcam mode](#dashcam)|
 |Genesis|G90 2017-20|All|[Upstream](#upstream)|
 |Genesis|GV60 (Advanced Trim) 2023|All|[Upstream](#upstream)|
 |Genesis|GV60 (Performance Trim) 2022-23|All|[Upstream](#upstream)|
@@ -121,15 +121,15 @@
 |Honda|CR-V Hybrid 2023-27|All|[Upstream](#upstream)|
 |Honda|e 2020|All|[Upstream](#upstream)|
 |Honda|Fit 2018-20|Honda Sensing|[Upstream](#upstream)|
-|Honda|Fit (Taiwan) 2021|All|[Upstream](#upstream)|
-|Honda|Fit (Taiwan) 2024-25|All|[Upstream](#upstream)|
+|Honda|Fit (Taiwan) 2021|All|[Dashcam mode](#dashcam)|
+|Honda|Fit (Taiwan) 2024-25|All|[Dashcam mode](#dashcam)|
 |Honda|Freed 2020|Honda Sensing|[Upstream](#upstream)|
 |Honda|HR-V 2019-22|Honda Sensing|[Upstream](#upstream)|
 |Honda|HR-V 2023-27|All|[Upstream](#upstream)|
 |Honda|Insight 2019-22|All|[Upstream](#upstream)|
 |Honda|Inspire 2018|All|[Upstream](#upstream)|
 |Honda|N-Box 2018|All|[Upstream](#upstream)|
-|Honda|N-VAN 2018|All|[Upstream](#upstream)|
+|Honda|N-VAN 2018|All|[Dashcam mode](#dashcam)|
 |Honda|Odyssey 2018-20|Honda Sensing|[Upstream](#upstream)|
 |Honda|Odyssey 2021-26|All|[Upstream](#upstream)|
 |Honda|Odyssey (Japan) 2023-25|All|[Dashcam mode](#dashcam)|
@@ -150,13 +150,13 @@
 |Hyundai|Elantra 2017-18|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Hyundai|Elantra 2019|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Hyundai|Elantra 2021-23|Smart Cruise Control (SCC)|[Upstream](#upstream)|
-|Hyundai|Elantra 2024-25|Smart Cruise Control (SCC)|[Upstream](#upstream)|
+|Hyundai|Elantra 2024-25|Smart Cruise Control (SCC)|[Dashcam mode](#dashcam)|
 |Hyundai|Elantra GT 2017-20|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Hyundai|Elantra Hybrid 2021-23|Smart Cruise Control (SCC)|[Upstream](#upstream)|
-|Hyundai|Elantra Hybrid 2024-25|Smart Cruise Control (SCC)|[Upstream](#upstream)|
+|Hyundai|Elantra Hybrid 2024-25|Smart Cruise Control (SCC)|[Dashcam mode](#dashcam)|
 |Hyundai|Genesis 2015-16|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Hyundai|i30 2017-19|Smart Cruise Control (SCC)|[Upstream](#upstream)|
-|Hyundai|i30 Hybrid 2024|Smart Cruise Control (SCC)|[Upstream](#upstream)|
+|Hyundai|i30 Hybrid 2024|Smart Cruise Control (SCC)|[Dashcam mode](#dashcam)|
 |Hyundai|Ioniq 5 (Southeast Asia and Europe only) 2022-24|All|[Upstream](#upstream)|
 |Hyundai|Ioniq 5 (with HDA II) 2022-24|Highway Driving Assist II|[Upstream](#upstream)|
 |Hyundai|Ioniq 5 (with HDA II) 2025|Highway Driving Assist II|[Dashcam mode](#dashcam)|
@@ -249,7 +249,7 @@
 |Kia|Niro Plug-in Hybrid 2020|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|Niro Plug-in Hybrid 2021|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|Niro Plug-in Hybrid 2022|Smart Cruise Control (SCC)|[Upstream](#upstream)|
-|Kia|Niro Plus EV 2023-24|Advanced Smart Cruise Control|[Upstream](#upstream)|
+|Kia|Niro Plus EV 2023-24|Advanced Smart Cruise Control|[Dashcam mode](#dashcam)|
 |Kia|Optima 2017|Advanced Smart Cruise Control|[Upstream](#upstream)|
 |Kia|Optima 2019-20|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|Optima Hybrid 2017|Advanced Smart Cruise Control|[Dashcam mode](#dashcam)|
