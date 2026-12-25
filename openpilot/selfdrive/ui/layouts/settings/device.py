@@ -143,9 +143,9 @@ class DeviceLayout(Widget):
     if torque_bytes:
       try:
         torque = messaging.log_from_bytes(torque_bytes, log.Event).lateralTorqueParameters
-        # don't add for non-torque cars
-        if torque.useParams:
-          torque_perc = torque.calPerc
+        torque_perc = torque.calPerc
+        # don't add for non-torque cars, or for values saved before there was a percent
+        if torque.useParams and (torque.totalBucketPoints == 0 or torque_perc > 0):
           if torque_perc < 100:
             desc += tr(" Steering torque response calibration is {}% complete.").format(torque_perc)
           else:
