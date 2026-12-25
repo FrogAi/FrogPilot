@@ -153,7 +153,7 @@
     </message>
     <message>
         <source>Decline, uninstall %1</source>
-        <translation>رفض، إلغاء التثبيت %1</translation>
+        <translation>رفض، إلغاء تثبيت %1</translation>
     </message>
 </context>
 <context>
@@ -533,7 +533,7 @@ Steering lag calibration is complete.</source>
     </message>
     <message>
         <source>openpilot was unable to identify your car. Your car is either unsupported or its ECUs are not recognized. Please submit a pull request to add the firmware versions to the proper vehicle. Need help? Join discord.comma.ai.</source>
-        <translation>لم يكن openpilot قادراً على تحديد سيارتك. إما أن تكون سيارتك غير مدعومة أو أنه لم يتم التعرف على وحدة التحكم الإلكتروني (ECUs) فيها. يرجى تقديم طلب سحب من أجل إضافة نسخ برمجيات ثابتة إلى السيارة المناسبة. هل تحتاج إلى أي مساعدة؟ لا تتردد في التواصل مع doscord.comma.ai.</translation>
+        <translation>لم يكن openpilot قادراً على تحديد سيارتك. إما أن تكون سيارتك غير مدعومة أو أنه لم يتم التعرف على وحدة التحكم الإلكتروني (ECUs) فيها. يرجى تقديم طلب سحب من أجل إضافة نسخ برمجيات ثابتة إلى السيارة المناسبة. هل تحتاج إلى أي مساعدة؟ لا تتردد في التواصل مع discord.comma.ai.</translation>
     </message>
     <message>
         <source>openpilot was unable to identify your car. Check integrity of cables and ensure all connections are secure, particularly that the comma power is fully inserted in the OBD-II port of the vehicle. Need help? Join discord.comma.ai.</source>
@@ -995,7 +995,7 @@ This may take up to a minute.</source>
     </message>
     <message>
         <source>Uninstall %1</source>
-        <translation>إلغاء التثبيت %1</translation>
+        <translation>إلغاء تثبيت %1</translation>
     </message>
     <message>
         <source>Are you sure you want to uninstall?</source>
