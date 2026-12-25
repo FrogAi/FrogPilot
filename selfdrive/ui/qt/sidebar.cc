@@ -138,6 +138,7 @@ void Sidebar::updateState(const UIState &s) {
   // FrogPilot variables
   const QJsonObject &frogpilot_toggles = frogpilotUIState()->frogpilot_scene.frogpilot_toggles;
 
+  bool battery_voltage = frogpilot_toggles.value(QLatin1String("show_battery_voltage")).toBool();
   bool cpu_metrics = frogpilot_toggles.value(QLatin1String("cpu_metrics")).toBool();
   bool gpu_metrics = frogpilot_toggles.value(QLatin1String("gpu_metrics")).toBool();
   bool memory_metrics = frogpilot_toggles.value(QLatin1String("memory_metrics")).toBool();
@@ -222,6 +223,17 @@ void Sidebar::updateState(const UIState &s) {
   }
 
   // FrogPilot variables
+  if (battery_voltage && !cpu_metrics && !gpu_metrics && s.scene.pandaType != cereal::PandaState::PandaType::UNKNOWN && fpsm.alive("peripheralState")) {
+    float voltage = fpsm["peripheralState"].getPeripheralState().getVoltage() / 1000.0f;  // panda reports millivolts
+
+    pandaStatus = {{tr("BATTERY"), QString::number(voltage, 'f', 1) + " V"}, sidebar_color2};
+    if (voltage < 11.8f) {
+      pandaStatus.second = danger_color;   // openpilot stops charging below 11.8 V
+    } else if (voltage < 12.4f) {
+      pandaStatus.second = warning_color;
+    }
+  }
+
   if (cpu_metrics || gpu_metrics) {
     capnp::List<int8_t>::Reader cpu_loads = deviceState.getCpuUsagePercent();
     int cpu_usage = cpu_loads.size() != 0 ? std::accumulate(cpu_loads.begin(), cpu_loads.end(), 0) / cpu_loads.size() : 0;
