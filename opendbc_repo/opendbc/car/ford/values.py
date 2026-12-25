@@ -318,7 +318,7 @@ FW_QUERY_CONFIG = FwQueryConfig(
     # its brakes answer on the OBD bus alone, which isn't used to match. Listing them keeps a near match from passing without them
     Ecu.abs: [CAR.FORD_F_150_MK14_5],
     # an Expedition's or F-150 Lightning's steering computer often doesn't answer, and the Navigator has the Expedition's
-    Ecu.eps: [CAR.FORD_EXPEDITION_MK4, CAR.LINCOLN_NAVIGATOR_MK4],
+    Ecu.eps: [CAR.FORD_EXPEDITION_MK4, CAR.FORD_F_150_LIGHTNING_MK1, CAR.LINCOLN_NAVIGATOR_MK4],
   },
   extra_ecus=[
     (Ecu.engine, 0x7e0, None),        # Powertrain Control Module
