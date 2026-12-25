@@ -279,7 +279,7 @@ class STBootloaderSPIHandle(BaseSTBootloaderHandle):
           pass
 
       self._mcu_type = MCU_TYPE_BY_IDCODE[self.get_chip_id()]
-    except PandaSpiException:
+    except (KeyError, PandaSpiException):
       raise PandaSpiException("failed to connect to panda") from None
 
   def _get_ack(self, spi, timeout=1.0):
