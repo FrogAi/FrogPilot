@@ -1022,6 +1022,10 @@ This may take up to a minute.</source>
         <translation>卸载</translation>
     </message>
     <message>
+        <source>Disengage to Uninstall</source>
+        <translation>取消openpilot以卸载</translation>
+    </message>
+    <message>
         <source>failed to check for update</source>
         <translation>检查更新失败</translation>
     </message>

@@ -1020,6 +1020,10 @@ This may take up to a minute.</source>
         <translation>アンインストール</translation>
     </message>
     <message>
+        <source>Disengage to Uninstall</source>
+        <translation>アンインストールするには openpilot をキャンセルしてください</translation>
+    </message>
+    <message>
         <source>failed to check for update</source>
         <translation type="unfinished"></translation>
     </message>

@@ -1026,6 +1026,10 @@ Cela peut prendre jusqu&apos;à une minute.</translation>
         <translation>Désinstaller</translation>
     </message>
     <message>
+        <source>Disengage to Uninstall</source>
+        <translation>Désengager pour désinstaller</translation>
+    </message>
+    <message>
         <source>failed to check for update</source>
         <translation>échec de la vérification de la mise à jour</translation>
     </message>

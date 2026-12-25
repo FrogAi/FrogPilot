@@ -1022,6 +1022,10 @@ This may take up to a minute.</source>
         <translation>제거</translation>
     </message>
     <message>
+        <source>Disengage to Uninstall</source>
+        <translation>제거하려면 openpilot을 해제하세요</translation>
+    </message>
+    <message>
         <source>failed to check for update</source>
         <translation>업데이트를 확인하지 못했습니다</translation>
     </message>

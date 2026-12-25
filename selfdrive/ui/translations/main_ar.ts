@@ -1042,6 +1042,10 @@ This may take up to a minute.</source>
         <translation>إلغاء التثبيت</translation>
     </message>
     <message>
+        <source>Disengage to Uninstall</source>
+        <translation>فك الارتباط من أجل إلغاء التثبيت</translation>
+    </message>
+    <message>
         <source>failed to check for update</source>
         <translation>فشل التحقق من التحديث</translation>
     </message>

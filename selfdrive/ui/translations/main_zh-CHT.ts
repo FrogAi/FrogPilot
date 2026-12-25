@@ -1022,6 +1022,10 @@ This may take up to a minute.</source>
         <translation>解除安裝</translation>
     </message>
     <message>
+        <source>Disengage to Uninstall</source>
+        <translation>請先取消控車才能解除安裝</translation>
+    </message>
+    <message>
         <source>failed to check for update</source>
         <translation>檢查更新失敗</translation>
     </message>

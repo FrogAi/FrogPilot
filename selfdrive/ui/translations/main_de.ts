@@ -1026,6 +1026,10 @@ This may take up to a minute.</source>
         <translation>Deinstallieren</translation>
     </message>
     <message>
+        <source>Disengage to Uninstall</source>
+        <translation>Zum Deinstallieren openpilot deaktivieren</translation>
+    </message>
+    <message>
         <source>failed to check for update</source>
         <translation type="unfinished"></translation>
     </message>
