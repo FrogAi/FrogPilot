@@ -121,7 +121,8 @@ class CarInterface(CarInterfaceBase):
     # if the smartDSU is detected, openpilot can send ACC_CONTROL and the smartDSU will block it from the DSU or radar.
     # since we don't yet parse radar on TSS2/TSS-P radar-based ACC cars, gate longitudinal behind experimental toggle
     use_sdsu = bool(ret.flags & ToyotaFlags.SMART_DSU)
-    if candidate in (RADAR_ACC_CAR | NO_DSU_CAR):
+    # the safety blocks the message that keeps a SecOC car's radar disabled
+    if candidate in (RADAR_ACC_CAR | NO_DSU_CAR) and not ret.flags & ToyotaFlags.SECOC.value:
       ret.experimentalLongitudinalAvailable = use_sdsu or candidate in RADAR_ACC_CAR
 
       if not use_sdsu:
@@ -137,7 +138,7 @@ class CarInterface(CarInterfaceBase):
     #  - TSS2 cars with camera sending ACC_CONTROL where we can block it
     # openpilot longitudinal behind experimental long toggle:
     #  - TSS2 radar ACC cars w/ smartDSU installed
-    #  - TSS2 radar ACC cars w/o smartDSU installed (disables radar)
+    #  - TSS2 radar ACC cars w/o SecOC or smartDSU installed (disables radar)
     #  - TSS-P DSU-less cars w/ CAN filter installed (no radar parser yet)
 
     ret.openpilotLongitudinalControl = use_sdsu or ret.enableDsu or \
