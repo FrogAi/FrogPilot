@@ -155,6 +155,17 @@ class TestFordFW:
     candidates = FW_QUERY_CONFIG.match_fw_to_car_fuzzy(live_fw, '', {expected_fingerprint: offline_fw})
     assert len(candidates) == 0, "Should not match new model year hint"
 
+  @parameterized.expand([CAR.FORD_EXPEDITION_MK4, CAR.FORD_F_150_LIGHTNING_MK1])
+  def test_without_eps(self, platform):
+    fw = {ecu: car.CarParams.CarFw(ecu=ecu, fwVersion=versions[0], address=address, brand="ford")
+          for (ecu, address, _), versions in FW_VERSIONS[platform].items()}
+    eps = fw.pop(Ecu.eps)
+    assert match_fw_to_car(list(fw.values()), "") == (True, {platform})
+
+    # one it doesn't know still counts
+    eps.fwVersion = b"NL14-14D003-XX".ljust(24, b"\x00")
+    assert match_fw_to_car([*fw.values(), eps], "", allow_fuzzy=False) == (True, set())
+
   @parameterized.expand([(b"ML3T-14H102-ABT", CAR.FORD_EXPEDITION_MK4), (b"RJ6T-14H102-BAH", CAR.LINCOLN_NAVIGATOR_MK4)])
   def test_navigator_by_camera(self, camera, platform):
     # what a 2023 Navigator answers. A 2023 Expedition's answers differ by the camera alone
@@ -166,16 +177,6 @@ class TestFordFW:
     # a version that isn't listed yet
     fw[Ecu.fwdCamera].fwVersion = (camera[:-1] + b"Z").ljust(24, b"\x00")
     assert match_fw_to_car(list(fw.values()), "") == (False, {platform})
-
-  def test_expedition_without_eps(self):
-    fw = {ecu: car.CarParams.CarFw(ecu=ecu, fwVersion=versions[0], address=address, brand="ford")
-          for (ecu, address, _), versions in FW_VERSIONS[CAR.FORD_EXPEDITION_MK4].items()}
-    eps = fw.pop(Ecu.eps)
-    assert match_fw_to_car(list(fw.values()), "") == (True, {CAR.FORD_EXPEDITION_MK4})
-
-    # one it doesn't know still counts
-    eps.fwVersion = b"NL14-14D003-XX".ljust(24, b"\x00")
-    assert match_fw_to_car([*fw.values(), eps], "", allow_fuzzy=False) == (True, set())
 
   def test_tron_without_abs(self):
     fw = {ecu: car.CarParams.CarFw(ecu=ecu, fwVersion=versions[0], address=address, brand="ford")
