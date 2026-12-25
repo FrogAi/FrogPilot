@@ -184,6 +184,21 @@ class TestUploader(UploaderTestCase):
 
     assert [key for _, key, _ in upload_files] == [f"{flagged_seg}/qcamera.ts"]
 
+  def test_no_upload_over_max_size(self):
+    self.make_file_with_data(self.seg_dir, "qcamera.ts", 6)
+
+    uploader = Uploader("", Paths.log_root())
+    while uploader.step(0, False):
+      pass
+    assert not log_handler.upload_order, "File over its max size uploaded"
+
+  def test_deleted_before_marked(self, mocker):
+    self.make_file_with_data(self.seg_dir, "qlog", 26)
+    mocker.patch("openpilot.system.loggerd.uploader.setxattr", side_effect=FileNotFoundError)
+
+    uploader = Uploader("", Paths.log_root())
+    assert uploader.step(0, False)
+
   def test_clear_locks_on_startup(self):
     f_paths = self.gen_files(lock=True, boot=False)
     self.start_thread()

@@ -26,7 +26,7 @@ UPLOAD_ATTR_VALUE = b'1'
 MAX_UPLOAD_SIZES = {
   "qlog": 25*1e6,  # can't be too restrictive here since we use qlogs to find
                    # bugs, including ones that can cause massive log sizes
-  "qcam": 5*1e6,
+  "qcamera.ts": 5*1e6,
 }
 
 allow_sleep = bool(os.getenv("UPLOADER_SLEEP", "1"))
@@ -171,6 +171,7 @@ class Uploader:
 
     cloudlog.event("upload_start", key=key, fn=fn, sz=sz, network_type=network_type, metered=metered)
 
+    last_exc = None
     if sz == 0:
       # tag files of 0 size as uploaded
       success = True
@@ -181,7 +182,6 @@ class Uploader:
       start_time = time.monotonic()
 
       stat = None
-      last_exc = None
       try:
         stat = self.do_upload(key, fn)
       except Exception as e:
