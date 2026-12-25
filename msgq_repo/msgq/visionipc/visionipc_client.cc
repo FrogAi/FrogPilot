@@ -51,7 +51,10 @@ bool VisionIpcClient::connect(bool blocking) {
   }
   // Send stream type to server to request FDs
   int r = ipc_sendrecv_with_fds(true, socket_fd, &type, sizeof(type), nullptr, 0, nullptr);
-  assert(r == sizeof(type));
+  if (r != sizeof(type)) {
+    close(socket_fd);
+    return false;
+  }
 
   // Get FDs
   int fds[VISIONIPC_MAX_FDS] = {};
@@ -131,7 +134,10 @@ std::set<VisionStreamType> VisionIpcClient::getAvailableStreams(const std::strin
   // Send VISION_STREAM_LIST to server to request available streams
   VisionStreamType request = VISION_STREAM_LIST;
   int r = ipc_sendrecv_with_fds(true, socket_fd, &request, sizeof(request), nullptr, 0, nullptr);
-  assert(r == sizeof(request));
+  if (r != sizeof(request)) {
+    close(socket_fd);
+    return {};
+  }
 
   VisionStreamType available_streams[VISIONIPC_MAX_STREAMS] = {};
   r = ipc_sendrecv_with_fds(false, socket_fd, &available_streams, sizeof(available_streams), nullptr, 0, nullptr);
