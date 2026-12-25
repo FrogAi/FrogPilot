@@ -2,13 +2,13 @@ import unittest
 from unittest.mock import patch
 
 from opendbc.can import CANPacker
-from opendbc.car import car_helpers, fw_versions, gen_empty_fingerprint
+from opendbc.car import Bus, car_helpers, fw_versions, gen_empty_fingerprint
 from opendbc.car.can_definitions import CanData
 from opendbc.car.fingerprints import all_legacy_fingerprint_cars, eliminate_incompatible_cars
 from opendbc.car.gm import gmcan
 from opendbc.car.gm.fingerprints import FINGERPRINTS, FW_VERSIONS
 from opendbc.car.gm.interface import CarInterface
-from opendbc.car.gm.values import CAMERA_ACC_CAR, CAR, GM_RX_OFFSET, GM_SOFTWARE_MODULE_1_REQUEST, CanBus
+from opendbc.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OFFSET, GM_SOFTWARE_MODULE_1_REQUEST, CanBus
 from opendbc.car.structs import CarParams
 from opendbc.testing import parameterized
 
@@ -40,6 +40,26 @@ def read_car_state(car_model, messages, camera_messages, *sent):
   for step in range(1, 6):
     CS = CI.update([(step * 10_000_000, [*can, *sent])])
   return CS
+
+
+class TestGMCarState(unittest.TestCase):
+  def test_light_brake_at_standstill(self):
+    CP = CarInterface.get_params(CAR.CHEVROLET_BOLT_EUV, gen_empty_fingerprint(), [], False, False, False)
+    packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+
+    for speed, brake_pressed, position, not_ready in ((0, 1, 19, True), (0, 1, 20, False), (0, 0, 0, False), (10, 1, 19, False)):
+      with self.subTest(speed=speed, brake_pressed=brake_pressed, position=position):
+        msgs = [
+          packer.make_can_msg("EBCMWheelSpdRear", 0, {"RLWheelSpd": speed, "RRWheelSpd": speed}),
+          packer.make_can_msg("ECMAcceleratorPos", 0, {"BrakePedalPos": position}),
+          packer.make_can_msg("ECMEngineStatus", 0, {"BrakePressed": brake_pressed}),
+        ]
+        CI = CarInterface(CP)
+        for i in range(2):
+          CS = CI.update([(int(i * 1e8), [CanData(*msg) for msg in msgs])])
+
+        self.assertEqual(CS.brakePressed, bool(brake_pressed))
+        self.assertEqual(CS.carNotReady, not_ready)
 
 
 class TestGMEscaladeESV(unittest.TestCase):

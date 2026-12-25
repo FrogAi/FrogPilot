@@ -84,6 +84,9 @@ class CarState(CarStateBase):
 
     if self.CP.networkLocation == NetworkLocation.fwdCamera:
       ret.brakePressed = pt_cp.vl["ECMEngineStatus"]["BrakePressed"] != 0
+      if self.CP.minEnableSpeed > 0 and self.CP.carFingerprint not in ASCM_INT:
+        # Engaging at a standstill is allowed with the brake pressed, but the ECM faults below this position
+        ret.carNotReady = pt_cp.vl["ECMAcceleratorPos"]["BrakePedalPos"] < 20 and ret.brakePressed and ret.standstill
     else:
       # Some Volt 2016-17 have loose brake pedal push rod retainers which causes the ECM to believe
       # that the brake is being intermittently pressed without user interaction.
