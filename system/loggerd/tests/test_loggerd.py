@@ -312,6 +312,14 @@ class TestLoggerd:
       assert counts[n]["roadEncodeIdx"] == counts[n]["driverEncodeIdx"] == length * 20, f"lost video in segment {n}"
     assert counts[3]["wideRoadEncodeIdx"] > length * 19, "the camera that came back isn't recorded"
 
+  def test_rotation_camera_starts_late(self):
+    # the others start after 4 seconds, and wide joins near the end of their second segment
+    self._publish_camera_messages(num_segs=5, segment_length=5, wide_dropout=range(265), wide_lag=0)
+
+    log_dir = self._get_latest_log_dir()
+    assert log_dir.name.endswith("--4"), f"the others lost video, {log_dir=}"
+    assert (log_dir / "ecamera.hevc").is_file(), "the late camera isn't in step"
+
   def test_bootlog(self):
     # generate bootlog with fake launch log
     launch_log = ''.join(str(random.choice(string.printable)) for _ in range(100))
