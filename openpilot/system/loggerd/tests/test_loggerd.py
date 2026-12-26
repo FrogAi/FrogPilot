@@ -232,6 +232,14 @@ class TestLoggerd(OpenpilotTestCase):
       assert frames["narrowRoadEncodeIdx"] == frames["cabinEncodeIdx"] == length * 20, f"lost video in segment {n}"
     assert frames["wideRoadEncodeIdx"] > length * 19, "the camera that came back isn't recorded"
 
+  def test_rotation_camera_starts_late(self):
+    # the others start after 4 seconds, and wide joins near the end of their second segment, once qcam's lookahead is through
+    self._publish_camera_and_audio_messages(num_segs=5, wide_dropout=range(265))
+
+    log_dir = self._get_latest_log_dir()
+    assert log_dir.name.endswith("--3"), f"the others lost video, {log_dir=}"
+    assert (log_dir / "ecamera.hevc").is_file(), "the late camera isn't in step"
+
   def test_bootlog(self):
     # generate bootlog with fake launch log
     launch_log = ''.join(str(random.choice(string.printable)) for _ in range(100))
