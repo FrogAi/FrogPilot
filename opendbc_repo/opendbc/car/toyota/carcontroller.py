@@ -126,7 +126,7 @@ class CarController(CarControllerBase):
         # safety resets to its measured angle until controls are allowed, so send one more inactive command to start in sync
         self.last_angle = apply_std_steer_angle_limits(apply_angle, self.last_angle, CS.out.vEgoRaw,
                                                        CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg,
-                                                       CC.latActive and self.lat_active_last, self.params.ANGLE_LIMITS)
+                                                       lat_active and self.lat_active_last, self.params.ANGLE_LIMITS)
 
     self.last_torque = apply_torque
 

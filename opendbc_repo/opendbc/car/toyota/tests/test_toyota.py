@@ -34,6 +34,14 @@ class TestToyotaInterfaces(unittest.TestCase):
     # At this time, only RAV4 2023 is expected to use LTA/angle control
     assert cars_with(ToyotaFlags.ANGLE_CONTROL) == {CAR.TOYOTA_RAV4_TSS2_2023}
 
+  def test_lta_angle_during_override(self):
+    # safety only allows the measured angle while not steering
+    car_interface = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2023))
+    car_interface.CS.out = CarState(steeringAngleDeg=10., steeringTorque=MAX_USER_TORQUE).as_reader()
+    for _ in range(4):
+      actuators, _ = car_interface.apply(CarControl(latActive=True).as_reader(), 0)
+    assert actuators.steeringAngleDeg == 10.
+
   def test_tss2_dbc(self):
     # We make some assumptions about TSS2 platforms,
     # like looking up certain signals only in this DBC
