@@ -108,7 +108,7 @@ class CarInterface(CarInterfaceBase):
     # TODO: make an adas dbc file for dsu-less models
     ret.radarUnavailable = Bus.radar not in DBC[candidate] or candidate in (NO_DSU_CAR - TSS2_CAR)
 
-    # since we don't yet parse radar on TSS2/TSS-P radar-based ACC cars, gate longitudinal behind experimental toggle
+    # TSS2 radar-based ACC cars require disabling the radar for openpilot longitudinal, so gate behind experimental toggle
     if candidate in (RADAR_ACC_CAR | NO_DSU_CAR):
       ret.alphaLongitudinalAvailable = candidate in RADAR_ACC_CAR
 

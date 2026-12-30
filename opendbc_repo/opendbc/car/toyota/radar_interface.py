@@ -2,11 +2,15 @@
 from opendbc.can import CANParser
 from opendbc.car import Bus
 from opendbc.car.structs import RadarData
-from opendbc.car.toyota.values import DBC, TSS2_CAR
+from opendbc.car.toyota.values import DBC, TSS2_CAR, RADAR_ACC_CAR
 from opendbc.car.interfaces import RadarInterfaceBase
 
 
-def _create_radar_can_parser(car_fingerprint):
+def _create_radar_can_parser(car_fingerprint, use_ars510=False):
+  if use_ars510:
+    # Continental ARS510: the target the radar's own ACC follows (50 Hz), the radar's cycle clock and its fault flag
+    messages = [('ACC_TARGET_1', 50), ('ACC_TARGET_2', 50), ('ACC_TARGET_3', 50), ('EVENT_STATE', float('nan'))]
+    return CANParser(DBC[car_fingerprint][Bus.radar], messages, 1)
   if car_fingerprint in TSS2_CAR:
     RADAR_A_MSGS = list(range(0x180, 0x190))
     RADAR_B_MSGS = list(range(0x190, 0x1a0))
@@ -26,7 +30,12 @@ class RadarInterface(RadarInterfaceBase):
     super().__init__(CP)
     self.track_id = 0
 
-    if CP.carFingerprint in TSS2_CAR:
+    # radar-ACC cars (RAV4 2022-25, C-HR, Yaris) have a Continental ARS510: its ACC target becomes the one point
+    self.use_ars510 = CP.carFingerprint in RADAR_ACC_CAR
+    if self.use_ars510:
+      self.RADAR_A_MSGS = []
+      self.RADAR_B_MSGS = [0x239]  # ACC_TARGET_3 carries the radar's cycle clock
+    elif CP.carFingerprint in TSS2_CAR:
       self.RADAR_A_MSGS = list(range(0x180, 0x190))
       self.RADAR_B_MSGS = list(range(0x190, 0x1a0))
     else:
@@ -35,8 +44,10 @@ class RadarInterface(RadarInterfaceBase):
 
     self.valid_cnt = {key: 0 for key in self.RADAR_A_MSGS}
 
-    self.rcp = None if CP.radarUnavailable else _create_radar_can_parser(CP.carFingerprint)
+    self.rcp = None if CP.radarUnavailable else _create_radar_can_parser(CP.carFingerprint, self.use_ars510)
     self.trigger_msg = self.RADAR_B_MSGS[-1]
+    self.ars510_cycle = None
+    self.ars510_fault_cycles = 0
     self.updated_messages = set()
 
   def update(self, can_strings):
@@ -54,7 +65,48 @@ class RadarInterface(RadarInterfaceBase):
 
     return rr
 
+  def _update_ars510(self, rcp, updated_messages):
+    if 0x196 in updated_messages:
+      # Ignore the single fault at power-up. A blocked radar holds the flag.
+      self.ars510_fault_cycles = self.ars510_fault_cycles + 1 if rcp.vl['EVENT_STATE']['RADAR_FAULT'] else 0
+
+    # The 50 Hz frames repeat until the radar recomputes the target (~60 ms).
+    clock = rcp.vl['ACC_TARGET_3']
+    if clock['TIMESTAMP'] == self.ars510_cycle:
+      return None
+
+    target, position = rcp.vl['ACC_TARGET_1'], rcp.vl['ACC_TARGET_2']
+    can_valid = rcp.can_valid
+    # Messages can span batches. Match the three frames by their shared 50 Hz counter.
+    if can_valid and not (target['COUNTER'] == position['COUNTER'] == clock['COUNTER']):
+      return None
+    self.ars510_cycle = clock['TIMESTAMP']
+
+    ret = RadarData()
+    if not can_valid:
+      ret.errors.canError = True
+    elif self.ars510_fault_cycles >= 2:
+      ret.errors.radarUnavailableTemporary = True
+    elif target['STATE'] == 5 and position['PRESENT']:
+      # The radar reuses TARGET_ID. Start a new track on a switch or after a gap.
+      target_id = int(target['TARGET_ID'])
+      if target_id not in self.pts:
+        self.pts = {target_id: RadarData.RadarPoint(trackId=self.track_id, aRel=float('nan'), yvRel=float('nan'), measured=True)}
+        self.track_id += 1
+      pt = self.pts[target_id]
+      pt.dRel = position['LONG_DIST']
+      pt.yRel = position['LAT_DIST']
+      pt.vRel = target['REL_SPEED']
+      ret.points = [pt]
+      return ret
+
+    self.pts.clear()
+    return ret
+
   def _update(self, updated_messages):
+    if self.use_ars510:
+      return self._update_ars510(self.rcp, updated_messages)
+
     ret = RadarData()
     if not self.rcp.can_valid:
       ret.errors.canError = True
