@@ -299,6 +299,9 @@ def flash_agnos_update(manifest_path: str, target_slot_number: int, cloudlog, st
   # set target slot as unbootable
   os.system(f"abctl --set_unbootable {target_slot_number}")
 
+  # wait for udev, which can briefly drop a partition's name before AGNOS 20
+  os.system("sudo udevadm settle")
+
   for partition in update:
     success = False
 
