@@ -194,7 +194,7 @@ class CarState(CarStateBase):
         self.pcs_fcw_cnt = 50 if (pcs["PCS_ALARM"] and pcs["POWER_UP"] == 0) else 0
       else:
         self.pcs_fcw_cnt = max(self.pcs_fcw_cnt - 1, 0)
-      ret.stockFcw = self.pcs_fcw_cnt > 0
+      ret.stockFcw = ret.stockFcw or self.pcs_fcw_cnt > 0
 
     # some TSS2 cars have low speed lockout permanently set, so ignore on those cars
     # these cars are identified by an ACC_TYPE value of 2.
