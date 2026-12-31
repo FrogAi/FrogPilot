@@ -6,7 +6,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner
 import cereal.messaging as messaging
 
-def publish_ui_plan(sm, pm, longitudinal_planner):
+def publish_ui_plan(sm, pm):
   ui_send = messaging.new_message('uiPlan')
   ui_send.valid = sm.all_checks(service_list=['carState', 'controlsState', 'modelV2'])
   uiPlan = ui_send.uiPlan
@@ -14,7 +14,7 @@ def publish_ui_plan(sm, pm, longitudinal_planner):
   uiPlan.position.x = list(sm['modelV2'].position.x)
   uiPlan.position.y = list(sm['modelV2'].position.y)
   uiPlan.position.z = list(sm['modelV2'].position.z)
-  uiPlan.accel = longitudinal_planner.a_desired_trajectory_full.tolist()
+  uiPlan.accel = list(sm['modelV2'].acceleration.x)
   pm.send('uiPlan', ui_send)
 
 def plannerd_thread():
@@ -36,7 +36,7 @@ def plannerd_thread():
     if sm.updated['modelV2']:
       longitudinal_planner.update(sm)
       longitudinal_planner.publish(sm, pm)
-      publish_ui_plan(sm, pm, longitudinal_planner)
+      publish_ui_plan(sm, pm)
 
 def main():
   plannerd_thread()

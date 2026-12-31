@@ -1,7 +1,7 @@
 import math
 import numpy as np
 
-from cereal import car, log
+from cereal import car
 from openpilot.common.conversions import Conversions as CV
 from openpilot.common.numpy_fast import clip, interp
 from openpilot.common.realtime import DT_CTRL, DT_MDL
@@ -21,7 +21,6 @@ CONTROL_N = 17
 CAR_ROTATION_RADIUS = 0.0
 # This is a turn radius smaller than most cars can achieve
 MAX_CURVATURE = 0.2
-MAX_VEL_ERR = 5.0  # m/s
 MIN_STABLE_DELAY = 0.3
 
 # EU guidelines
@@ -207,14 +206,6 @@ def get_friction(lateral_accel_error: float, lateral_accel_deadzone: float, fric
     [-torque_params.friction * torque_params.latAccelFactor, torque_params.friction * torque_params.latAccelFactor]
   )
   return float(friction_interp)
-
-
-def get_speed_error(modelV2: log.ModelDataV2, v_ego: float) -> float:
-  # ToDo: Try relative error, and absolute speed
-  if len(modelV2.temporalPose.trans):
-    vel_err = np.clip(modelV2.temporalPose.trans[0] - v_ego, -MAX_VEL_ERR, MAX_VEL_ERR)
-    return float(vel_err)
-  return 0.0
 
 
 def get_accel_from_plan(speeds, accels, t_idxs, action_t=DT_MDL):
