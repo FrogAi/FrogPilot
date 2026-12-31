@@ -1,3 +1,5 @@
+import pytest
+
 from cereal import car, log
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.car.car_helpers import interfaces
@@ -27,6 +29,10 @@ def make_event(event_types):
 
 
 class TestStateMachine:
+
+  @pytest.fixture(autouse=True)
+  def restore_events(self, mocker):
+    mocker.patch.dict(EVENTS)
 
   def setup_method(self):
     CarInterface, CarController, CarState = interfaces[MOCK.MOCK]
