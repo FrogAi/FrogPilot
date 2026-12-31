@@ -1,7 +1,9 @@
 import jwt
 import os
 import requests
+from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from datetime import datetime, timedelta, UTC
+from typing import Any
 from openpilot.common.hardware.hw import Paths
 from openpilot.common.version import get_version
 
@@ -38,7 +40,9 @@ class Api:
     }
     if payload_extra is not None:
       payload.update(payload_extra)
-    token = jwt.encode(payload, self.private_key, algorithm=self.jwt_algorithm)
+    # jwt validates a key it gets as text, which stops the whole process for 2.7s with a comma three's RSA key
+    private_key: Any = load_pem_private_key(self.private_key.encode(), None, unsafe_skip_rsa_key_validation=True)
+    token = jwt.encode(payload, private_key, algorithm=self.jwt_algorithm)
     if isinstance(token, bytes):
       token = token.decode('utf8')
     return token
