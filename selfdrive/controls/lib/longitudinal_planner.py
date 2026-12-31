@@ -8,6 +8,8 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.selfdrive.car.interfaces import ACCEL_MIN, ACCEL_MAX
+from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
+from openpilot.selfdrive.controls.lib.curve_speed import CurveSpeed
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
@@ -52,6 +54,8 @@ class LongitudinalPlanner:
     self.mpc = LongitudinalMpc(dt=dt)
     self.fcw = False
     self.dt = dt
+    self.accel_boost = AccelBoost()
+    self.curve_speed = CurveSpeed(dt)
     self.action_t = CP.longitudinalActuatorDelay + DT_MDL
 
     self.v_desired_filter = FirstOrderFilter(init_v, 2.0, self.dt)
@@ -85,6 +89,8 @@ class LongitudinalPlanner:
       self.v_desired_filter.x = v_ego
       self.output_a_target = np.clip(sm['carState'].aEgo, ACCEL_MIN, ACCEL_MAX)
       self.a_cruise = self.output_a_target
+      self.accel_boost.reset()
+      self.curve_speed.reset()
 
     # Chill Mode takes over from the driving model's acceleration
     if self.mpc.source == 'e2e' and not sm['controlsState'].experimentalMode:
@@ -136,8 +142,11 @@ class LongitudinalPlanner:
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
                   (self.a_cruise, 'cruise', cruise_should_stop)]
     if sm['controlsState'].experimentalMode:
+      curve_offset = self.curve_speed.update(sm['modelV2'], sm['liveParameters'].roll)
+      output_a_target_e2e = sm['modelV2'].action.desiredAcceleration + curve_offset
+      output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)
       self.e2e_offset = smooth_value(0., self.e2e_offset, LONG_SMOOTH_SECONDS)
-      candidates.append((sm['modelV2'].action.desiredAcceleration + self.e2e_offset, 'e2e', output_should_stop_e2e))
+      candidates.append((output_a_target_e2e + self.e2e_offset, 'e2e', output_should_stop_e2e))
 
     output_a_target, self.mpc.source, _ = min(candidates, key=lambda c: c[0])
     self.output_should_stop = any(should_stop for _, _, should_stop in candidates)
@@ -145,6 +154,8 @@ class LongitudinalPlanner:
 
     # Experimental Mode takes over from Chill Mode's acceleration
     if not sm['controlsState'].experimentalMode:
+      self.accel_boost.reset()
+      self.curve_speed.reset()
       self.e2e_offset = self.output_a_target - sm['modelV2'].action.desiredAcceleration
 
     self.v_desired_filter.x = self.v_desired_filter.x + self.dt * (self.output_a_target + a_prev) / 2.0
