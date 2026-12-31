@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.cereal import log
 from openpilot.common.realtime import DT_CTRL
@@ -24,6 +26,7 @@ def make_event(event_types: list[str | None]):
 
 class TestStateMachine(OpenpilotTestCase):
   def setup_method(self):
+    self.enterContext(patch.dict(EVENTS))
     self.events = Events()
     self.state_machine = StateMachine()
     self.state_machine.soft_disable_timer = int(SOFT_DISABLE_TIME / DT_CTRL)
