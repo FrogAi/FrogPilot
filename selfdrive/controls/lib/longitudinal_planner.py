@@ -111,10 +111,15 @@ class LongitudinalPlanner:
     # A plan can't go below a stop, so one that starts from more braking than the car has speed left for asks for gas right after
     a_start = max(a_start, -2 * v_ego / max(self.action_t, MIN_STABLE_DELAY))
 
+    if self.CP.openpilotLongitudinalControl and sm['controlsState'].experimentalMode and len(sm['modelV2'].leadsV3):
+      modelV2 = sm['modelV2']
+    else:
+      modelV2 = None
+
     self.mpc.set_weights(prev_accel_constraint, personality=sm['controlsState'].personality)
     self.mpc.set_cur_state(v_ego, a_start)
     x, v, a, j = np.zeros((4, len(T_IDXS_MPC)))  # not used in ACC mode
-    self.mpc.update(sm['radarState'], v_cruise, x, v, a, j, personality=sm['controlsState'].personality)
+    self.mpc.update(modelV2, sm['radarState'], v_cruise, x, v, a, j, personality=sm['controlsState'].personality)
 
     self.v_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.v_solution)
     self.a_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.a_solution)

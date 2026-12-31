@@ -18,8 +18,8 @@ V_EGO = 25.
 
 
 # Holds the car at one speed, on an open road or while it closes in on a slower lead
-def drive(planner, experimental_mode, frames, a_ego=0., angle_offset=0., d_rel=None, force_decel=False, model_accel=0., model_speed=0.,
-          model_stop=False, personality="aggressive", steering_angle=0., v_cruise=120., v_ego=V_EGO, v_lead=0., yaw_rate=0.):
+def drive(planner, experimental_mode, frames, a_ego=0., angle_offset=0., d_rel=None, force_decel=False, model_accel=0., model_lead_accel=0.,
+          model_speed=0., model_stop=False, personality="aggressive", steering_angle=0., v_cruise=120., v_ego=V_EGO, v_lead=0., yaw_rate=0.):
   sm = {service: getattr(messaging.new_message(service), service) for service in ("carState", "controlsState", "liveParameters", "modelV2", "radarState")}
   sm["carState"].aEgo = a_ego
   sm["carState"].steeringAngleDeg = steering_angle
@@ -36,6 +36,8 @@ def drive(planner, experimental_mode, frames, a_ego=0., angle_offset=0., d_rel=N
   sm["modelV2"].orientationRate.z = [yaw_rate] * ModelConstants.IDX_N
   sm["modelV2"].position = log.XYZTData.new_message(t=ModelConstants.T_IDXS, x=[model_speed * t for t in ModelConstants.T_IDXS])
   sm["modelV2"].velocity.x = [model_speed] * ModelConstants.IDX_N
+  for lead in sm["modelV2"].init("leadsV3", 2):
+    lead.a = [model_lead_accel] * len(ModelConstants.LEAD_T_IDXS)
 
   plans = []
   for frame in range(frames):
@@ -87,6 +89,13 @@ class TestLongitudinalPlanner:
 
     # The driving model on its own holds the car's speed here
     assert np.all(experimental < chill + 0.05)
+
+  def test_experimental_mode_lead_forecast(self):
+    for experimental_mode in (False, True):
+      holding = drive(get_planner(), experimental_mode, 20, d_rel=40., v_lead=V_EGO)[0]
+      braking = drive(get_planner(), experimental_mode, 20, d_rel=40., model_lead_accel=-3., v_lead=V_EGO)[0]
+
+      assert (braking[-1] < holding[-1] - 0.01) == experimental_mode
 
   def test_experimental_mode_set_speed(self):
     accels = drive(get_planner(), True, 60, model_accel=ACCEL_MAX, v_cruise=V_EGO * CV.MS_TO_KPH)[0]
