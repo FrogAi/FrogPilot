@@ -138,6 +138,10 @@ class CarState(CarStateBase):
       pt_messages += [
         ("Cluster_Info_3_FD1", float('nan')),
       ]
+    if CP.transmissionType == TransmissionType.manual:
+      pt_messages += [
+        ("BCM_Lamp_Stat_FD1", 1),  # sent at 1Hz, 25-33Hz while a lamp fades
+      ]
 
     return {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], pt_messages, CanBus(CP).main),

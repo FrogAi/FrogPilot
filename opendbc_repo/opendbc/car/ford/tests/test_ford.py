@@ -278,6 +278,18 @@ class TestFordCarState(unittest.TestCase):
 
     self.assertAlmostEqual(CS.cruiseState.speed, 80 * CV.KPH_TO_MS, places=4)
 
+  def test_manual_lamp_fading_at_start(self):
+    CP = CarInterface.get_params(CAR.FORD_FOCUS_MK4, gen_empty_fingerprint(), [], False, False, docs=False)
+    CI, packer = CarInterface(CP), CANPacker(DBC[CP.carFingerprint][Bus.pt])
+
+    CI.update([])  # registers the messages to parse
+    for frame in range(500):
+      # a cornering lamp fades for the first second, then its message is back to 1Hz
+      lamp_sent = frame % (3 if frame < 100 else 100) == 0
+      CS = CI.update([(frame * 10_000_000, [packer.make_can_msg(state.name, cp.bus, {}) for cp in CI.can_parsers.values()
+                                            for state in cp.message_states.values() if lamp_sent or state.name != "BCM_Lamp_Stat_FD1"])])
+      self.assertTrue(CS.canValid, frame)
+
 
 class TestFordCurvatureError(unittest.TestCase):
   @parameterized("platform, address, direction", [(CAR.FORD_ESCAPE_MK4, 0x3D3, 1), (CAR.FORD_ESCAPE_MK4, 0x3D3, -1),
