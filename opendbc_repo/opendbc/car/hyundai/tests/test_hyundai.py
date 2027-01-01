@@ -549,6 +549,18 @@ class TestHyundaiFingerprint(unittest.TestCase):
         assert {addr for addr, _, _ in sendcan} & {0x38D, 0x483} == expected_addrs
         assert (parser.vl["FCA11"]["FCA_Status"], parser.vl["SCC12"]["AEB_Status"]) == (fca11, not fca11)
 
+  def test_radar_tester_present(self):
+    # the camera runs the 2022 car's cruise, so there is no radar to keep disabled
+    for car_model, radar_disabled in ((CAR.HYUNDAI_KONA_EV, True), (CAR.HYUNDAI_KONA_EV_2022, False)):
+      with self.subTest(car_model=car_model.value):
+        CP = CarInterface.get_params(car_model, gen_empty_fingerprint(), [], True, False, False)
+        assert CP.openpilotLongitudinalControl
+
+        CI = CarInterface(CP)
+        CI.update([])
+        _, sendcan = CI.apply(CarControl().as_reader(), 1)
+        assert (0x7D0 in {addr for addr, _, _ in sendcan}) == radar_disabled
+
   def test_fca11_counter_and_checksum(self):
     packer = CANPacker("hyundai_can_generated")
     for car_model in (CAR.HYUNDAI_IONIQ_HEV_2022, CAR.HYUNDAI_SONATA):
