@@ -22,6 +22,7 @@ BACKLIGHT_MIN = 30 if HARDWARE.get_device_type() == "mici" else 10  # the lowest
 # auto brightness goes below the backlight's floor by dimming the UI, down to 40% black
 BRIGHTNESS_MIN = BACKLIGHT_MIN * 0.6 if HARDWARE.get_device_type() == "mici" else BACKLIGHT_MIN
 PARAM_UPDATE_TIME = 1 / 5.0
+STEER_FROM_STOP_MAX_SPEED = 0.5  # m/s, Volkswagens that steer from a stop have a minimum of 0.4
 
 
 class UIStatus(Enum):
@@ -136,6 +137,15 @@ class UIState:
   @property
   def engaged(self) -> bool:
     return self.started and self.sm["selfdriveState"].enabled
+
+  @property
+  def too_slow_to_steer(self) -> bool:
+    if self.sm["carControl"].latActive:
+      return False
+
+    # openpilot doesn't steer at or below the car's minimum steering speed
+    min_steer_speed = self.sm["carParams"].minSteerSpeed
+    return min_steer_speed > STEER_FROM_STOP_MAX_SPEED and abs(self.sm["carState"].vEgo) <= min_steer_speed
 
   def is_onroad(self) -> bool:
     return self.started

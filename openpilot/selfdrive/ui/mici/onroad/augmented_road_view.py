@@ -271,7 +271,7 @@ class AugmentedRoadView(CameraView):
     event = alert_to_render.alert_type.split('/')[0] if showing else ''
     warning = showing and event not in UNCOLORED_ALERTS and (alert_to_render.status != log.SelfdriveState.AlertStatus.normal or
                                                              alert_to_render.visual_alert == VisualAlert.steerRequired)
-    self._hud_renderer.set_wheel_critical_icon(warning and event not in DM_ALERTS)
+    self._hud_renderer.set_wheel_critical_icon(warning and event not in DM_ALERTS and not (event == 'belowSteerSpeed' and ui_state.too_slow_to_steer))
     self._driver_state_renderer.set_warning(warning and event in DM_ALERTS and (ui_state.status != UIStatus.DISENGAGED or ui_state.always_on_dm))
     self._alert_renderer.render(self._content_rect)
     self._hud_renderer.render(self._content_rect)
