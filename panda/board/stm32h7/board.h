@@ -1,3 +1,6 @@
+#ifndef BOARD_STM32H7_BOARD_H
+#define BOARD_STM32H7_BOARD_H
+
 // ///////////////////////////////////////////////////////////// //
 // Hardware abstraction layer for all different supported boards //
 // ///////////////////////////////////////////////////////////// //
@@ -6,6 +9,7 @@
 
 // ///// Board definition and detection ///// //
 #include "board/stm32h7/lladc.h"
+#include "board/stm32h7/lldts.h"
 #include "board/drivers/harness.h"
 #include "board/drivers/fan.h"
 #include "board/stm32h7/llfan.h"
@@ -32,7 +36,8 @@ void detect_board_type(void) {
   if (id2 == 3U) {
     hw_type = HW_TYPE_CUATRO;
     current_board = &board_cuatro;
-  } else if (id1 == 0U) {
+  } else if ((get_package_smps_type() == PACKAGE_WITH_SMPS) && (id1 == 0U)) {
+    // id1 also reads 0 on cuatro, the package tells them apart
     hw_type = HW_TYPE_RED_PANDA;
     current_board = &board_red;
   } else if (id1 == 1U) {
@@ -44,6 +49,10 @@ void detect_board_type(void) {
     current_board = &board_tres;
   } else {
     hw_type = HW_TYPE_UNKNOWN;
-    print("Hardware type is UNKNOWN!\n");
   }
+
+  // check for non-supported board types
+  assert_fatal(hw_type != HW_TYPE_UNKNOWN, "Unsupported board type\n");
 }
+
+#endif  // BOARD_STM32H7_BOARD_H

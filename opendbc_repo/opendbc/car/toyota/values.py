@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from enum import Enum, IntFlag
 
 from opendbc.car import Bus, CarSpecs, PlatformConfig, Platforms
+from opendbc.car.can_definitions import CanData
 from opendbc.car.lateral import AngleSteeringLimits
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarParams
@@ -35,6 +36,15 @@ class CarControllerParams:
 
   MAX_LTA_DRIVER_TORQUE_ALLOWANCE = 150  # slightly above steering pressed allows some resistance when changing lanes
 
+  # FrogPilot variables
+  PEDAL_ACCEL_SHORTFALL = 0.2  # m/s^2, how far the Corolla's and the RAV4's drives fell short
+  PEDAL_GAS_MAX = 0.5          # comma's
+  SNG_INTERCEPTOR_GAS = 0.12   # lets go of a stop on a real Prius
+
+  PEDAL_OFFSET_BP = [0., 2.3, MIN_ACC_SPEED + PEDAL_TRANSITION]  # m/s
+  PEDAL_OFFSET_V = [-0.4, 0., 0.2]  # m/s^2, comma's, for creep and wind
+  PEDAL_SCALE_BP = [0., MIN_ACC_SPEED, MIN_ACC_SPEED + PEDAL_TRANSITION]  # m/s
+
   def __init__(self, CP):
     if CP.flags & ToyotaFlags.RAISED_ACCEL_LIMIT:
       self.ACCEL_MAX = 2.0
@@ -49,6 +59,17 @@ class CarControllerParams:
       self.STEER_DELTA_UP = 10       # 1.5s time to peak torque
       self.STEER_DELTA_DOWN = 25     # always lower than 45 otherwise the Rav4 faults (Prius seems ok with 50)
 
+    # FrogPilot variables
+    if CP.carFingerprint in (CAR.LEXUS_ES_MODIFIED, CAR.LEXUS_GS_F_MODIFIED, CAR.LEXUS_IS_MODIFIED, CAR.LEXUS_RC_MODIFIED, CAR.TOYOTA_AVALON_MODIFIED,
+                             CAR.TOYOTA_RAV4_MODIFIED):
+      self.PEDAL_SCALE_V = [0.12, 0.24, 0.]  # less than comma's, which gave these cars too much gas on real drives
+    elif CP.carFingerprint == CAR.TOYOTA_COROLLA_MODIFIED:
+      self.PEDAL_SCALE_V = [0.13, 0.26, 0.]  # less than comma's, which gave the car too much gas on real drives
+    elif CP.carFingerprint in (CAR.TOYOTA_HIGHLANDER_MODIFIED, CAR.TOYOTA_RAV4H_MODIFIED):
+      self.PEDAL_SCALE_V = [0.15, 0.3, 0.]  # comma's
+    else:
+      self.PEDAL_SCALE_V = [0.4, 0.5, 0.]  # comma's
+
 
 class ToyotaSafetyFlags(IntFlag):
   # first byte is for EPS scaling factor
@@ -57,10 +78,14 @@ class ToyotaSafetyFlags(IntFlag):
   LTA = (4 << 8)
   SECOC = (8 << 8)
 
+  # FrogPilot variables
+  GAS_INTERCEPTOR = (16 << 8)
+
 
 class ToyotaFlags(IntFlag):
   # Detected flags
   HYBRID = 1
+  HAS_BSM = 2  # blind spot monitoring
   DISABLE_RADAR = 4
 
   # Static flags
@@ -70,7 +95,6 @@ class ToyotaFlags(IntFlag):
   RADAR_ACC = 64
   # these cars use the Lane Tracing Assist (LTA) message for lateral control
   ANGLE_CONTROL = 128
-  NO_STOP_TIMER = 256
   # these cars can utilize 2.0 m/s^2
   RAISED_ACCEL_LIMIT = 1024
   SECOC = 2048
@@ -78,19 +102,16 @@ class ToyotaFlags(IntFlag):
   # deprecated flags
   # these cars are speculated to allow stop and go when the DSU is unplugged
   SNG_WITHOUT_DSU_DEPRECATED = 512
+  # no resume button press required
+  NO_STOP_TIMER_DEPRECATED = 256
 
-
-# FrogPilot variables
-class ToyotaFrogPilotFlags(IntFlag):
-  DSU_BYPASS = 1
-  RADAR_CAN_FILTER = 2
-  SMART_DSU = 4
-  ZSS = 8
-
-
-class ToyotaFrogPilotSafetyFlags(IntFlag):
-  UNSUPPORTED_DSU = (16 << 8)
-  GAS_INTERCEPTOR = (32 << 8)
+  # FrogPilot variables
+  DSU_HARNESS = 4096
+  HAS_PEDAL = 8192
+  NEEDS_FULL_RANGE = 16384
+  RADAR_FILTER = 32768
+  SMART_DSU = 65536
+  UNPLUGGED_DSU = 131072
 
 
 def dbc_dict(pt, radar):
@@ -110,9 +131,9 @@ class ToyotaCarDocs(CarDocs):
 
 
 @dataclass
-class ToyotaCommunityCarDocs(ToyotaCarDocs):
-  support_type: SupportType = SupportType.COMMUNITY
-  support_link: str = "#community"
+class ToyotaSecOcCarDocs(ToyotaCarDocs):
+  support_type: SupportType = SupportType.CUSTOM
+  support_link: str | None = "#secoc-cars-with-recoverable-keys"
 
 
 @dataclass
@@ -120,7 +141,7 @@ class ToyotaTSS2PlatformConfig(PlatformConfig):
   dbc_dict: dict = field(default_factory=lambda: dbc_dict('toyota_nodsu_pt_generated', 'toyota_tss2_adas'))
 
   def init(self):
-    self.flags |= ToyotaFlags.TSS2 | ToyotaFlags.NO_STOP_TIMER | ToyotaFlags.NO_DSU
+    self.flags |= ToyotaFlags.TSS2 | ToyotaFlags.NO_DSU
 
     if self.flags & ToyotaFlags.RADAR_ACC:
       self.dbc_dict = {Bus.pt: 'toyota_nodsu_pt_generated'}
@@ -131,7 +152,7 @@ class ToyotaSecOCPlatformConfig(PlatformConfig):
   dbc_dict: dict = field(default_factory=lambda: dbc_dict('toyota_secoc_pt_generated', 'toyota_tss2_adas'))
 
   def init(self):
-    self.flags |= ToyotaFlags.TSS2 | ToyotaFlags.NO_STOP_TIMER | ToyotaFlags.NO_DSU | ToyotaFlags.SECOC
+    self.flags |= ToyotaFlags.TSS2 | ToyotaFlags.NO_DSU | ToyotaFlags.SECOC
 
     if self.flags & ToyotaFlags.RADAR_ACC:
       self.dbc_dict = {Bus.pt: 'toyota_secoc_pt_generated'}
@@ -144,14 +165,14 @@ class CAR(Platforms):
       ToyotaCarDocs("Toyota Alphard 2019-20"),
       ToyotaCarDocs("Toyota Alphard Hybrid 2021"),
     ],
-    CarSpecs(mass=4305. * CV.LB_TO_KG, wheelbase=3.0, steerRatio=14.2, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=3.0, steerRatio=14.2, tireStiffnessFactor=0.444),
   )
   TOYOTA_AVALON = PlatformConfig(
     [
       ToyotaCarDocs("Toyota Avalon 2016", "Toyota Safety Sense P"),
       ToyotaCarDocs("Toyota Avalon 2017-18"),
     ],
-    CarSpecs(mass=3505. * CV.LB_TO_KG, wheelbase=2.82, steerRatio=14.8, tireStiffnessFactor=0.7983),
+    CarSpecs(wheelbase=2.82, steerRatio=14.8, tireStiffnessFactor=0.7983),
     dbc_dict('toyota_tnga_k_pt_generated', 'toyota_adas'),
   )
   TOYOTA_AVALON_2019 = PlatformConfig(
@@ -169,13 +190,14 @@ class CAR(Platforms):
     ],
     TOYOTA_AVALON.specs,
   )
+  # TODO: determine if TSS-P NO_DSU cars can work with toyota_adas radar DBC and re-enable
   TOYOTA_CAMRY = PlatformConfig(
     [
       ToyotaCarDocs("Toyota Camry 2018-20", video="https://www.youtube.com/watch?v=fkcjviZY9CM", footnotes=[Footnote.CAMRY]),
       ToyotaCarDocs("Toyota Camry Hybrid 2018-20", video="https://www.youtube.com/watch?v=Q2DYY0AWKgk"),
     ],
-    CarSpecs(mass=3400. * CV.LB_TO_KG, wheelbase=2.82448, steerRatio=13.7, tireStiffnessFactor=0.7933),
-    dbc_dict('toyota_nodsu_pt_generated', 'toyota_adas'),
+    CarSpecs(wheelbase=2.82448, steerRatio=13.7, tireStiffnessFactor=0.7933),
+    {Bus.pt: 'toyota_nodsu_pt_generated'},
     flags=ToyotaFlags.NO_DSU,
   )
   TOYOTA_CAMRY_TSS2 = ToyotaTSS2PlatformConfig( # TSS 2.5
@@ -190,8 +212,8 @@ class CAR(Platforms):
       ToyotaCarDocs("Toyota C-HR 2017-20"),
       ToyotaCarDocs("Toyota C-HR Hybrid 2017-20"),
     ],
-    CarSpecs(mass=3300. * CV.LB_TO_KG, wheelbase=2.63906, steerRatio=13.6, tireStiffnessFactor=0.7933),
-    dbc_dict('toyota_nodsu_pt_generated', 'toyota_adas'),
+    CarSpecs(wheelbase=2.63906, steerRatio=13.6, tireStiffnessFactor=0.7933),
+    {Bus.pt: 'toyota_nodsu_pt_generated'},
     flags=ToyotaFlags.NO_DSU,
   )
   TOYOTA_CHR_TSS2 = ToyotaTSS2PlatformConfig(
@@ -204,7 +226,7 @@ class CAR(Platforms):
   )
   TOYOTA_COROLLA = PlatformConfig(
     [ToyotaCarDocs("Toyota Corolla 2017-19")],
-    CarSpecs(mass=2860. * CV.LB_TO_KG, wheelbase=2.7, steerRatio=18.27, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=2.7, steerRatio=18.27, tireStiffnessFactor=0.444),
     dbc_dict('toyota_new_mc_pt_generated', 'toyota_adas'),
   )
   # LSS2 Lexus UX Hybrid is same as a TSS2 Corolla Hybrid
@@ -217,18 +239,18 @@ class CAR(Platforms):
       ToyotaCarDocs("Toyota Corolla Hybrid 2020-22"),
       ToyotaCarDocs("Toyota Corolla Hybrid (South America only) 2020-23", min_enable_speed=7.5),
       ToyotaCarDocs("Toyota Corolla Cross Hybrid (Non-US only) 2020-22", min_enable_speed=7.5),
+      ToyotaCarDocs("Toyota Corolla Cross Hybrid (Taiwan only) 2026"),
       ToyotaCarDocs("Lexus UX Hybrid 2019-24"),
     ],
-    CarSpecs(mass=3060. * CV.LB_TO_KG, wheelbase=2.67, steerRatio=13.9, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=2.67, steerRatio=13.9, tireStiffnessFactor=0.444),
   )
   TOYOTA_HIGHLANDER = PlatformConfig(
     [
       ToyotaCarDocs("Toyota Highlander 2017-19", video="https://www.youtube.com/watch?v=0wS0wXSLzoo"),
       ToyotaCarDocs("Toyota Highlander Hybrid 2017-19"),
     ],
-    CarSpecs(mass=4516. * CV.LB_TO_KG, wheelbase=2.8194, steerRatio=16.0, tireStiffnessFactor=0.8),
+    CarSpecs(wheelbase=2.8194, steerRatio=16.0, tireStiffnessFactor=0.8),
     dbc_dict('toyota_tnga_k_pt_generated', 'toyota_adas'),
-    flags=ToyotaFlags.NO_STOP_TIMER,
   )
   TOYOTA_HIGHLANDER_TSS2 = ToyotaTSS2PlatformConfig(
     [
@@ -243,28 +265,27 @@ class CAR(Platforms):
       ToyotaCarDocs("Toyota Prius 2017-20", video="https://www.youtube.com/watch?v=8zopPJI8XQ0"),
       ToyotaCarDocs("Toyota Prius Prime 2017-20", video="https://www.youtube.com/watch?v=8zopPJI8XQ0"),
     ],
-    CarSpecs(mass=3045. * CV.LB_TO_KG, wheelbase=2.7, steerRatio=15.74, tireStiffnessFactor=0.6371),
+    CarSpecs(wheelbase=2.7, steerRatio=15.74, tireStiffnessFactor=0.6371),
     dbc_dict('toyota_nodsu_pt_generated', 'toyota_adas'),
   )
   TOYOTA_PRIUS_V = PlatformConfig(
     [ToyotaCarDocs("Toyota Prius v 2017", "Toyota Safety Sense P", min_enable_speed=MIN_ACC_SPEED)],
-    CarSpecs(mass=3340. * CV.LB_TO_KG, wheelbase=2.78, steerRatio=17.4, tireStiffnessFactor=0.5533),
+    CarSpecs(wheelbase=2.78, steerRatio=17.4, tireStiffnessFactor=0.5533),
     dbc_dict('toyota_new_mc_pt_generated', 'toyota_adas'),
-    flags=ToyotaFlags.NO_STOP_TIMER,
   )
   TOYOTA_PRIUS_TSS2 = ToyotaTSS2PlatformConfig(
     [
       ToyotaCarDocs("Toyota Prius 2021-22", video="https://www.youtube.com/watch?v=J58TvCpUd4U"),
       ToyotaCarDocs("Toyota Prius Prime 2021-22", video="https://www.youtube.com/watch?v=J58TvCpUd4U"),
     ],
-    CarSpecs(mass=3115. * CV.LB_TO_KG, wheelbase=2.70002, steerRatio=13.4, tireStiffnessFactor=0.6371),
+    CarSpecs(wheelbase=2.70002, steerRatio=13.4, tireStiffnessFactor=0.6371),
   )
   TOYOTA_RAV4 = PlatformConfig(
     [
       ToyotaCarDocs("Toyota RAV4 2016", "Toyota Safety Sense P"),
       ToyotaCarDocs("Toyota RAV4 2017-18")
     ],
-    CarSpecs(mass=3650. * CV.LB_TO_KG, wheelbase=2.65, steerRatio=16.88, tireStiffnessFactor=0.5533),
+    CarSpecs(wheelbase=2.65, steerRatio=16.88, tireStiffnessFactor=0.5533),
     dbc_dict('toyota_new_mc_pt_generated', 'toyota_adas'),
   )
   TOYOTA_RAV4H = PlatformConfig(
@@ -274,15 +295,13 @@ class CAR(Platforms):
     ],
     TOYOTA_RAV4.specs,
     dbc_dict('toyota_tnga_k_pt_generated', 'toyota_adas'),
-    # Note that the ICE RAV4 does not respect positive acceleration commands under 19 mph
-    flags=ToyotaFlags.NO_STOP_TIMER,
   )
   TOYOTA_RAV4_TSS2 = ToyotaTSS2PlatformConfig(
     [
       ToyotaCarDocs("Toyota RAV4 2019-21", video="https://www.youtube.com/watch?v=wJxjDd42gGA"),
       ToyotaCarDocs("Toyota RAV4 Hybrid 2019-21"),
     ],
-    CarSpecs(mass=3585. * CV.LB_TO_KG, wheelbase=2.68986, steerRatio=14.3, tireStiffnessFactor=0.7933),
+    CarSpecs(wheelbase=2.68986, steerRatio=14.3, tireStiffnessFactor=0.7933),
   )
   TOYOTA_RAV4_TSS2_2022 = ToyotaTSS2PlatformConfig(
     [
@@ -301,33 +320,41 @@ class CAR(Platforms):
     flags=ToyotaFlags.RADAR_ACC | ToyotaFlags.ANGLE_CONTROL,
   )
   TOYOTA_RAV4_PRIME = ToyotaSecOCPlatformConfig(
-    [ToyotaCommunityCarDocs("Toyota RAV4 Prime 2021-23", min_enable_speed=MIN_ACC_SPEED)],
-    CarSpecs(mass=4372. * CV.LB_TO_KG, wheelbase=2.68, steerRatio=16.88, tireStiffnessFactor=0.5533),
+    [ToyotaSecOcCarDocs("Toyota RAV4 Prime 2021-23", min_enable_speed=MIN_ACC_SPEED)],
+    CarSpecs(wheelbase=2.68, steerRatio=16.88, tireStiffnessFactor=0.5533),
   )
   TOYOTA_YARIS = ToyotaSecOCPlatformConfig(
-    [ToyotaCommunityCarDocs("Toyota Yaris (Non-US only) 2020, 2023", min_enable_speed=MIN_ACC_SPEED)],
-    CarSpecs(mass=1170, wheelbase=2.55, steerRatio=14.80, tireStiffnessFactor=0.5533),
+    [ToyotaSecOcCarDocs("Toyota Yaris (Non-US only) 2020, 2023", min_enable_speed=MIN_ACC_SPEED)],
+    CarSpecs(wheelbase=2.55, steerRatio=14.80, tireStiffnessFactor=0.5533),
+    flags=ToyotaFlags.RADAR_ACC,
+  )
+  TOYOTA_GR_YARIS = ToyotaSecOCPlatformConfig(
+    [ToyotaSecOcCarDocs("Toyota GR Yaris (Non-US only) 2020-23", min_enable_speed=MIN_ACC_SPEED)],
+    CarSpecs(wheelbase=2.56, steerRatio=13.6, tireStiffnessFactor=0.5533),
     flags=ToyotaFlags.RADAR_ACC,
   )
   TOYOTA_MIRAI = ToyotaTSS2PlatformConfig( # TSS 2.5
     [ToyotaCarDocs("Toyota Mirai 2021")],
-    CarSpecs(mass=4300. * CV.LB_TO_KG, wheelbase=2.91, steerRatio=14.8, tireStiffnessFactor=0.8),
+    CarSpecs(wheelbase=2.91, steerRatio=14.8, tireStiffnessFactor=0.8),
   )
   TOYOTA_SIENNA = PlatformConfig(
     [ToyotaCarDocs("Toyota Sienna 2018-20", video="https://www.youtube.com/watch?v=q1UPOo4Sh68", min_enable_speed=MIN_ACC_SPEED)],
-    CarSpecs(mass=4590. * CV.LB_TO_KG, wheelbase=3.03, steerRatio=15.5, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=3.03, steerRatio=15.5, tireStiffnessFactor=0.444),
     dbc_dict('toyota_tnga_k_pt_generated', 'toyota_adas'),
-    flags=ToyotaFlags.NO_STOP_TIMER,
   )
   TOYOTA_SIENNA_4TH_GEN = ToyotaSecOCPlatformConfig(
-    [ToyotaCommunityCarDocs("Toyota Sienna 2021-23", min_enable_speed=MIN_ACC_SPEED)],
-    CarSpecs(mass=4625. * CV.LB_TO_KG, wheelbase=3.06, steerRatio=17.8, tireStiffnessFactor=0.444),
+    [ToyotaSecOcCarDocs("Toyota Sienna 2021-26", min_enable_speed=MIN_ACC_SPEED)],
+    CarSpecs(wheelbase=3.06, steerRatio=17.8, tireStiffnessFactor=0.444),
+  )
+  TOYOTA_WILDLANDER = ToyotaSecOCPlatformConfig(
+    [ToyotaSecOcCarDocs("Toyota Wildlander PHEV 2021", min_enable_speed=MIN_ACC_SPEED)],
+    TOYOTA_RAV4_PRIME.specs,
   )
 
   # Lexus
   LEXUS_CTH = PlatformConfig(
     [ToyotaCarDocs("Lexus CT Hybrid 2017-18", "Lexus Safety System+")],
-    CarSpecs(mass=3108. * CV.LB_TO_KG, wheelbase=2.6, steerRatio=18.6, tireStiffnessFactor=0.517),
+    CarSpecs(wheelbase=2.6, steerRatio=18.6, tireStiffnessFactor=0.517),
     dbc_dict('toyota_new_mc_pt_generated', 'toyota_adas'),
   )
   LEXUS_ES = PlatformConfig(
@@ -335,7 +362,7 @@ class CAR(Platforms):
       ToyotaCarDocs("Lexus ES 2017-18"),
       ToyotaCarDocs("Lexus ES Hybrid 2017-18"),
     ],
-    CarSpecs(mass=3677. * CV.LB_TO_KG, wheelbase=2.8702, steerRatio=16.0, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=2.8702, steerRatio=16.0, tireStiffnessFactor=0.444),
     dbc_dict('toyota_new_mc_pt_generated', 'toyota_adas'),
   )
   LEXUS_ES_TSS2 = ToyotaTSS2PlatformConfig(
@@ -347,12 +374,12 @@ class CAR(Platforms):
   )
   LEXUS_IS = PlatformConfig(
     [ToyotaCarDocs("Lexus IS 2017-19")],
-    CarSpecs(mass=3736.8 * CV.LB_TO_KG, wheelbase=2.79908, steerRatio=13.3, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=2.79908, steerRatio=13.3, tireStiffnessFactor=0.444),
     dbc_dict('toyota_tnga_k_pt_generated', 'toyota_adas'),
     flags=ToyotaFlags.UNSUPPORTED_DSU,
   )
   LEXUS_IS_TSS2 = ToyotaTSS2PlatformConfig(
-    [ToyotaCarDocs("Lexus IS 2022-24")],
+    [ToyotaCarDocs("Lexus IS 2022-25")],
     LEXUS_IS.specs,
   )
   LEXUS_NX = PlatformConfig(
@@ -360,7 +387,7 @@ class CAR(Platforms):
       ToyotaCarDocs("Lexus NX 2018-19"),
       ToyotaCarDocs("Lexus NX Hybrid 2018-19"),
     ],
-    CarSpecs(mass=4070. * CV.LB_TO_KG, wheelbase=2.66, steerRatio=14.7, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=2.66, steerRatio=14.7, tireStiffnessFactor=0.444),
     dbc_dict('toyota_tnga_k_pt_generated', 'toyota_adas'),
   )
   LEXUS_NX_TSS2 = ToyotaTSS2PlatformConfig(
@@ -372,7 +399,7 @@ class CAR(Platforms):
   )
   LEXUS_LC_TSS2 = ToyotaTSS2PlatformConfig(
     [ToyotaCarDocs("Lexus LC 2024-25")],
-    CarSpecs(mass=4500. * CV.LB_TO_KG, wheelbase=2.87, steerRatio=13.0, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=2.87, steerRatio=13.0, tireStiffnessFactor=0.444),
   )
   LEXUS_RC = PlatformConfig(
     [ToyotaCarDocs("Lexus RC 2018-20")],
@@ -384,7 +411,7 @@ class CAR(Platforms):
     [
       ToyotaCarDocs("Lexus RC 2023"),
     ],
-    CarSpecs(mass=3986. * CV.LB_TO_KG, wheelbase=2.73, steerRatio=13.9, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=2.73, steerRatio=13.9, tireStiffnessFactor=0.444),
   )
   LEXUS_RX = PlatformConfig(
     [
@@ -394,7 +421,7 @@ class CAR(Platforms):
       ToyotaCarDocs("Lexus RX Hybrid 2016", "Lexus Safety System+"),
       ToyotaCarDocs("Lexus RX Hybrid 2017-19"),
     ],
-    CarSpecs(mass=4481. * CV.LB_TO_KG, wheelbase=2.79, steerRatio=16., tireStiffnessFactor=0.5533),
+    CarSpecs(wheelbase=2.79, steerRatio=16., tireStiffnessFactor=0.5533),
     dbc_dict('toyota_tnga_k_pt_generated', 'toyota_adas'),
   )
   LEXUS_RX_TSS2 = ToyotaTSS2PlatformConfig(
@@ -406,10 +433,38 @@ class CAR(Platforms):
   )
   LEXUS_GS_F = PlatformConfig(
     [ToyotaCarDocs("Lexus GS F 2016")],
-    CarSpecs(mass=4034. * CV.LB_TO_KG, wheelbase=2.84988, steerRatio=13.3, tireStiffnessFactor=0.444),
+    CarSpecs(wheelbase=2.84988, steerRatio=13.3, tireStiffnessFactor=0.444),
     dbc_dict('toyota_new_mc_pt_generated', 'toyota_adas'),
     flags=ToyotaFlags.UNSUPPORTED_DSU,
   )
+  LEXUS_LS = PlatformConfig(
+    [ToyotaCarDocs("Lexus LS 2018", "All except Lexus Safety System+ A")],
+    CarSpecs(wheelbase=3.125, steerRatio=15.0, tireStiffnessFactor=0.444),
+    dbc_dict('toyota_nodsu_pt_generated', 'toyota_adas'),
+  )
+
+  # FrogPilot variables
+  LEXUS_CTH_MODIFIED = LEXUS_CTH.override(car_docs=[])
+  LEXUS_ES_MODIFIED = LEXUS_ES.override(car_docs=[])
+  LEXUS_GS_F_MODIFIED = LEXUS_GS_F.override(car_docs=[])
+  LEXUS_IS_MODIFIED = LEXUS_IS.override(car_docs=[])
+  LEXUS_NX_MODIFIED = LEXUS_NX.override(car_docs=[])
+  LEXUS_RC_MODIFIED = LEXUS_RC.override(car_docs=[])
+  LEXUS_RX_MODIFIED = LEXUS_RX.override(car_docs=[])
+  TOYOTA_AVALON_2019_MODIFIED = TOYOTA_AVALON_2019.override(car_docs=[])
+  TOYOTA_AVALON_MODIFIED = TOYOTA_AVALON.override(car_docs=[])
+  TOYOTA_CAMRY_MODIFIED = TOYOTA_CAMRY.override(car_docs=[])
+  TOYOTA_CHR_MODIFIED = TOYOTA_CHR.override(car_docs=[])
+  TOYOTA_CHR_TSS2_MODIFIED = TOYOTA_CHR_TSS2.override(car_docs=[])
+  TOYOTA_COROLLA_MODIFIED = TOYOTA_COROLLA.override(car_docs=[])
+  TOYOTA_HIGHLANDER_MODIFIED = TOYOTA_HIGHLANDER.override(car_docs=[])
+  TOYOTA_PRIUS_MODIFIED = TOYOTA_PRIUS.override(car_docs=[])
+  TOYOTA_PRIUS_V_MODIFIED = TOYOTA_PRIUS_V.override(car_docs=[])
+  TOYOTA_RAV4_MODIFIED = TOYOTA_RAV4.override(car_docs=[])
+  TOYOTA_RAV4_TSS2_2022_MODIFIED = TOYOTA_RAV4_TSS2_2022.override(car_docs=[])
+  TOYOTA_RAV4_TSS2_2023_MODIFIED = TOYOTA_RAV4_TSS2_2023.override(car_docs=[])
+  TOYOTA_RAV4H_MODIFIED = TOYOTA_RAV4H.override(car_docs=[])
+  TOYOTA_SIENNA_MODIFIED = TOYOTA_SIENNA.override(car_docs=[])
 
 
 def get_platform_codes(fw_versions: list[bytes]) -> dict[bytes, set[bytes]]:
@@ -530,6 +585,7 @@ TOYOTA_VERSION_REQUEST_KWP = b'\x1a\x88\x01'
 TOYOTA_VERSION_RESPONSE_KWP = b'\x5a\x88\x01'
 
 FW_QUERY_CONFIG = FwQueryConfig(
+  fw_version_regex=br"[\x00-\x03A-Z0-9 ]{16,49}",
   # TODO: look at data to whitelist new ECUs effectively
   requests=[
     Request(
@@ -597,25 +653,55 @@ STEER_THRESHOLD = 100
 EPS_SCALE = defaultdict(lambda: 73,
                         {CAR.TOYOTA_PRIUS: 66, CAR.TOYOTA_COROLLA: 88, CAR.LEXUS_IS: 77, CAR.LEXUS_RC: 77, CAR.LEXUS_CTH: 100, CAR.TOYOTA_PRIUS_V: 100})
 
-# Toyota/Lexus Safety Sense 2.0 and 2.5
-TSS2_CAR = CAR.with_flags(ToyotaFlags.TSS2)
-
-NO_DSU_CAR = CAR.with_flags(ToyotaFlags.NO_DSU)
-
-# the DSU uses the AEB message for longitudinal on these cars
-UNSUPPORTED_DSU_CAR = CAR.with_flags(ToyotaFlags.UNSUPPORTED_DSU)
-
-# these cars have a radar which sends ACC messages instead of the camera
-RADAR_ACC_CAR = CAR.with_flags(ToyotaFlags.RADAR_ACC)
-
-ANGLE_CONTROL_CAR = CAR.with_flags(ToyotaFlags.ANGLE_CONTROL)
-
-SECOC_CAR = CAR.with_flags(ToyotaFlags.SECOC)
-
-# no resume button press required
-NO_STOP_TIMER_CAR = CAR.with_flags(ToyotaFlags.NO_STOP_TIMER)
+DBC = CAR.create_dbc_map()
 
 # FrogPilot variables
-STOP_AND_GO_CAR = NO_STOP_TIMER_CAR | {CAR.LEXUS_CTH, CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_AVALON_2019, CAR.TOYOTA_CAMRY, CAR.TOYOTA_CHR, CAR.TOYOTA_PRIUS}
+# On recorded drives, these cars' DSUs let cruise control work at low speeds, which a DSU re-route harness needs
+DSU_HARNESS_CAR = {CAR.LEXUS_NX, CAR.LEXUS_NX_MODIFIED, CAR.LEXUS_RX, CAR.LEXUS_RX_MODIFIED, CAR.TOYOTA_AVALON_2019, CAR.TOYOTA_AVALON_2019_MODIFIED,
+                   CAR.TOYOTA_PRIUS, CAR.TOYOTA_PRIUS_MODIFIED}
 
-DBC = CAR.create_dbc_map()
+# These cars report a hold at a stop, yet let go once openpilot asks for gas. Recorded drives show it, and the Prius v comes from comma's older code
+FALSE_STANDSTILL_CAR = {CAR.TOYOTA_HIGHLANDER_MODIFIED, CAR.TOYOTA_PRIUS_V_MODIFIED, CAR.TOYOTA_RAV4H_MODIFIED, CAR.TOYOTA_SIENNA_MODIFIED}
+
+# comma's names mean stock hardware, so a car with an add-on like a comma pedal goes by another name
+MODIFIED_CARS = {CAR(modified.removesuffix("_MODIFIED")): modified for modified in CAR if modified.endswith("_MODIFIED")}
+
+# The cars whose own cruise control needs the pedal only to let go of a stop, each added once real drives show it
+STOP_AND_GO_CAR: set[CAR] = set()
+
+UNPLUGGED_DSU_CAR = {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_AVALON, CAR.TOYOTA_AVALON_2019, CAR.TOYOTA_COROLLA,
+                     CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_PRIUS, CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_RAV4, CAR.TOYOTA_RAV4H, CAR.TOYOTA_SIENNA}
+
+# comma's copies of what a DSU sends, each with how many frames apart it goes out and the cars that get it.
+# On real drives, the Avalon 2019's own DSU sends each one it gets here
+UNPLUGGED_DSU_MESSAGES = [
+  (CanData(0x128, b"\x03\x00\x20\x00\x00\x52", 1), 3, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_SIENNA}),
+  (CanData(0x128, b"\xf4\x01\x90\x83\x00\x37", 1), 3, {CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_AVALON, CAR.TOYOTA_COROLLA, CAR.TOYOTA_PRIUS,
+                                                       CAR.TOYOTA_RAV4, CAR.TOYOTA_RAV4H}),
+  (CanData(0x128, b"\xf9\x40\xc0\x00\x00\x28", 1), 3, {CAR.TOYOTA_AVALON_2019}),
+  (CanData(0x141, b"\x00\x00\x00\x46", 1), 2, UNPLUGGED_DSU_CAR),
+  (CanData(0x160, b"\x00\x00\x08\x12\x01\x31\x9c\x51", 1), 7, UNPLUGGED_DSU_CAR),
+  (CanData(0x161, b"\x00\x1e\x00\x00\x00\x80\x07", 1), 7, {CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_AVALON, CAR.TOYOTA_AVALON_2019,
+                                                           CAR.TOYOTA_COROLLA, CAR.TOYOTA_PRIUS, CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_RAV4,
+                                                           CAR.TOYOTA_RAV4H}),
+  (CanData(0x161, b"\x00\x1e\x00\xd4\x00\x00\x5b", 1), 7, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_SIENNA}),
+  (CanData(0x283, b"\x00\x00\x00\x00\x00\x00\x8c", 0), 3, UNPLUGGED_DSU_CAR),
+  (CanData(0x2E6, b"\xff\xf8\x00\x08\x7f\xe0\x00\x4e", 0), 3, {CAR.LEXUS_RX, CAR.TOYOTA_PRIUS, CAR.TOYOTA_RAV4H}),
+  (CanData(0x2E7, b"\xa8\x9c\x31\x9c\x00\x00\x00\x02", 0), 3, {CAR.LEXUS_RX, CAR.TOYOTA_PRIUS, CAR.TOYOTA_RAV4H}),
+  (CanData(0x33E, b"\x0f\xff\x26\x40\x00\x1f\x00", 0), 20, {CAR.LEXUS_RX, CAR.TOYOTA_PRIUS, CAR.TOYOTA_RAV4H}),
+  (CanData(0x344, b"\x00\x00\x01\x00\x00\x00\x00\x50", 0), 5, UNPLUGGED_DSU_CAR),
+  (CanData(0x365, b"\x00\x00\x00\x80\x03\x00\x08", 0), 20, {CAR.LEXUS_NX, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_PRIUS}),
+  (CanData(0x365, b"\x00\x00\x00\x80\xfc\x00\x08", 0), 20, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.LEXUS_RX, CAR.TOYOTA_AVALON, CAR.TOYOTA_AVALON_2019,
+                                                            CAR.TOYOTA_COROLLA, CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_RAV4, CAR.TOYOTA_RAV4H,
+                                                            CAR.TOYOTA_SIENNA}),
+  (CanData(0x366, b"\x00\x00\x4d\x82\x40\x02\x00", 0), 20, {CAR.LEXUS_NX, CAR.LEXUS_RX, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_PRIUS, CAR.TOYOTA_RAV4H}),
+  (CanData(0x366, b"\x00\x00\x4d\x83\x00\x02\x00", 0), 20, {CAR.TOYOTA_AVALON_2019}),
+  (CanData(0x366, b"\x00\x72\x07\xff\x09\xfe\x00", 0), 20, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.TOYOTA_AVALON, CAR.TOYOTA_COROLLA, CAR.TOYOTA_PRIUS_V,
+                                                            CAR.TOYOTA_RAV4, CAR.TOYOTA_SIENNA}),
+  (CanData(0x470, b"\x00\x00\x01\x79", 1), 100, {CAR.LEXUS_CTH, CAR.LEXUS_ES, CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_PRIUS_V, CAR.TOYOTA_RAV4H,
+                                                CAR.TOYOTA_SIENNA}),
+  (CanData(0x470, b"\x00\x00\x02\x7a", 1), 100, {CAR.LEXUS_RX, CAR.TOYOTA_AVALON_2019, CAR.TOYOTA_PRIUS}),
+  (CanData(0x4CB, b"\x0c\x00\x00\x00\x00\x00\x00\x00", 0), 100, UNPLUGGED_DSU_CAR)]
+
+# FrogPilot variables
+EPS_SCALE.update({modified: EPS_SCALE[stock] for stock, modified in MODIFIED_CARS.items()})

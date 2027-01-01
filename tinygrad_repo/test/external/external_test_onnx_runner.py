@@ -1,22 +1,21 @@
 import unittest, onnx, tempfile, pathlib
 import numpy as np
-from tinygrad import dtypes, Tensor
+from tinygrad import Tensor
 from tinygrad.uop.ops import Ops
-from tinygrad.device import is_dtype_supported
 from tinygrad.nn.onnx import OnnxRunner, OnnxDataType
 from hypothesis import given, strategies as st
 
 # copied from test_const_folding.py
 def _check_ast_count(desired_count:int, t:Tensor):
   # NOTE: this has side effect because everything can be scheduled only once
-  schedule = t.schedule()
-  asts = [s for s in schedule if s.ast.op is Ops.SINK]
+  linear = t.schedule_linear()
+  asts = [call for call in linear.src if call.src[0].op is Ops.SINK]
   assert len(asts) == desired_count, f"{len(asts)} != {desired_count}"
 
-def build_onnx(nodes, from_disk:bool=True, **kwargs):
+def build_onnx(nodes, from_disk:bool=True, opset_imports=None, **kwargs):
   """Helper to build and return an OnnxRunner from ONNX nodes."""
   graph = onnx.helper.make_graph(nodes, 'test', kwargs.get('inputs', []), kwargs.get('outputs', []), kwargs.get('initializers', []))
-  model = onnx.helper.make_model(graph)
+  model = onnx.helper.make_model(graph) if opset_imports is None else onnx.helper.make_model(graph, opset_imports=opset_imports)
   if from_disk:
     with tempfile.TemporaryDirectory() as tmpdir:
       tmp_path = pathlib.Path(tmpdir)
@@ -29,6 +28,23 @@ def build_onnx(nodes, from_disk:bool=True, **kwargs):
   return runner
 
 class TestOnnxRunner(unittest.TestCase):
+  def test_tinygrad_contiguous(self):
+    runner = build_onnx(
+        nodes=[
+          onnx.helper.make_node('Add', ['inp', 'one'], ['added']),
+          onnx.helper.make_node('Contiguous', ['added'], ['materialized'], domain='org.tinygrad'),
+          onnx.helper.make_node('Mul', ['materialized', 'two'], ['output'])
+        ],
+        inputs=[onnx.helper.make_tensor_value_info('inp', onnx.TensorProto.FLOAT, (4,))],
+        outputs=[onnx.helper.make_tensor_value_info('output', onnx.TensorProto.FLOAT, (4,))],
+        initializers=[
+          onnx.helper.make_tensor('one', onnx.TensorProto.FLOAT, (), [1.0]),
+          onnx.helper.make_tensor('two', onnx.TensorProto.FLOAT, (), [2.0])
+        ],
+        opset_imports=[onnx.helper.make_opsetid('', 13), onnx.helper.make_opsetid('org.tinygrad', 1)],
+        from_disk=False).to('PYTHON')
+    _check_ast_count(2, runner({'inp': Tensor.empty(4, device='PYTHON')})['output'])
+
   def _test_const_fold_unary_op(self, from_disk:bool):
     runner = build_onnx(
         nodes=[
@@ -56,10 +72,12 @@ class TestOnnxRunner(unittest.TestCase):
     output = runner({'inp': Tensor([1, 2, 3, 4])})['output']
     _check_ast_count(0, output)
 
+  @unittest.skip("const folding is removed")
   def test_const_fold_from_disk(self):
     self._test_const_fold_unary_op(True)
     self._test_const_fold_binary_op(True)
 
+  @unittest.skip("const folding is removed")
   def test_const_fold_from_memory(self):
     self._test_const_fold_unary_op(False)
     # TODO: understand this and fix this, bitcast related
@@ -86,23 +104,13 @@ class TestOnnxRunner(unittest.TestCase):
       np.testing.assert_equal(output.numpy(), weights + 1)
 
 all_dtypes = list(OnnxDataType)
-device_supported_dtypes = {odt for odt in OnnxDataType if is_dtype_supported(odt.to_dtype())}
 
 class TestOnnxRunnerDtypes(unittest.TestCase):
   """
   Internal tensors (initializers, attributes) fallback to default dtype if unsupported by device.
   External tensors (inputs) preserve their original dtype - user must ensure compatibility with device.
   """
-  def _get_expected_dtype(self, onnx_dtype: int, is_input: bool):
-    true_dtype = OnnxDataType(onnx_dtype).to_dtype()
-    # inputs always preserve their true dtype.
-    if is_input:
-      return true_dtype
-    # supported types are always themselves.
-    if onnx_dtype in device_supported_dtypes:
-      return true_dtype
-    # otherwise it's an unsupported dtype that's internal to the ONNX model, which should fallback to default.
-    return dtypes.default_int if dtypes.is_int(true_dtype) else dtypes.default_float
+  def _get_expected_dtype(self, onnx_dtype: int, is_input: bool): return OnnxDataType(onnx_dtype).to_dtype()
 
   @given(onnx_dtype=st.sampled_from(all_dtypes))
   def test_input_dtype(self, onnx_dtype: int):

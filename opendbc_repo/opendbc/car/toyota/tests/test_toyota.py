@@ -1,18 +1,19 @@
-from hypothesis import given, settings, strategies as st
-from parameterized import parameterized
+import unittest
 
 from opendbc.can import CANPacker, CANParser
 from opendbc.car import Bus, gen_empty_fingerprint
 from opendbc.car.structs import CarControl, CarParams, CarState
 from opendbc.car.fw_versions import build_fw_dict
-from opendbc.car.tests.test_car_interfaces import TOGGLES
-from opendbc.car.toyota.fingerprints import FW_VERSIONS
+from opendbc.car.toyota.carcontroller import MAX_USER_TORQUE, CarController
 from opendbc.car.toyota.interface import CarInterface
-from opendbc.car.toyota.values import CAR, DBC, TSS2_CAR, ANGLE_CONTROL_CAR, RADAR_ACC_CAR, SECOC_CAR, \
-                                                  FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, FUZZY_EXCLUDED_PLATFORMS, \
-                                                  get_platform_codes
+from opendbc.car.toyota.radar_interface import RadarInterface
+from opendbc.car.toyota.fingerprints import FW_VERSIONS
+from opendbc.car.toyota.values import CAR, DBC, ToyotaFlags, ToyotaSafetyFlags, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
+                                                  FUZZY_EXCLUDED_PLATFORMS, get_platform_codes, match_fw_to_car_fuzzy
+from opendbc.testing import fuzzy_test
 
 Ecu = CarParams.Ecu
+GearShifter = CarState.GearShifter
 
 
 def check_fw_version(fw_version: bytes) -> bool:
@@ -20,27 +21,39 @@ def check_fw_version(fw_version: bytes) -> bool:
   return b'?' not in fw_version and b'!' not in fw_version
 
 
-class TestToyotaInterfaces:
-  def test_car_sets(self):
-    assert len(ANGLE_CONTROL_CAR - TSS2_CAR) == 0
-    assert len(RADAR_ACC_CAR - TSS2_CAR) == 0
+def cars_with(flags):
+  return {c for c in CAR if c.config.flags & flags}
+
+
+class TestToyotaInterfaces(unittest.TestCase):
+  def test_car_flags(self):
+    # Angle and radar-ACC cars are always TSS2 cars
+    assert not (cars_with(ToyotaFlags.ANGLE_CONTROL | ToyotaFlags.RADAR_ACC) - cars_with(ToyotaFlags.TSS2))
 
   def test_lta_platforms(self):
     # At this time, only RAV4 2023 is expected to use LTA/angle control
-    assert ANGLE_CONTROL_CAR == {CAR.TOYOTA_RAV4_TSS2_2023}
+    assert cars_with(ToyotaFlags.ANGLE_CONTROL) == {CAR.TOYOTA_RAV4_TSS2_2023, CAR.TOYOTA_RAV4_TSS2_2023_MODIFIED}
+
+  def test_lta_angle_during_override(self):
+    # safety only allows the measured angle while not steering
+    car_interface = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2023))
+    car_interface.CS.out = CarState(steeringAngleDeg=10., steeringTorque=MAX_USER_TORQUE).as_reader()
+    for _ in range(4):
+      actuators, _ = car_interface.apply(CarControl(latActive=True).as_reader(), 0)
+    assert actuators.steeringAngleDeg == 10.
 
   def test_tss2_dbc(self):
     # We make some assumptions about TSS2 platforms,
     # like looking up certain signals only in this DBC
-    for car_model, dbc in DBC.items():
-      if car_model in TSS2_CAR and car_model not in SECOC_CAR:
-        assert dbc[Bus.pt] == "toyota_nodsu_pt_generated"
+    for car_model in CAR:
+      if car_model.config.flags & ToyotaFlags.TSS2 and not (car_model.config.flags & ToyotaFlags.SECOC):
+        assert DBC[car_model][Bus.pt] == "toyota_nodsu_pt_generated"
 
-  def test_essential_ecus(self, subtests):
+  def test_essential_ecus(self):
     # Asserts standard ECUs exist for each platform
     common_ecus = {Ecu.fwdRadar, Ecu.fwdCamera}
     for car_model, ecus in FW_VERSIONS.items():
-      with subtests.test(car_model=car_model.value):
+      with self.subTest(car_model=car_model.value):
         present_ecus = {ecu[0] for ecu in ecus}
         missing_ecus = common_ecus - present_ecus
         assert len(missing_ecus) == 0
@@ -56,36 +69,48 @@ class TestToyotaInterfaces:
           assert Ecu.eps in present_ecus
 
 
-class TestToyotaFingerprint:
-  def test_non_essential_ecus(self, subtests):
+class TestToyotaRadarInterface(unittest.TestCase):
+  def test_radar_status(self):
+    CP = CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4H)
+    RI = RadarInterface(CP)
+    assert RI.rcp is not None
+    packer = CANPacker(DBC[CP.carFingerprint][Bus.radar])
+
+    # (RADAR_STATUS, RADAR_PRE_FAULT) -> radarUnavailableTemporary
+    for status, pre_fault, unavailable in ((1, 0, False), (1, 3, False), (0, 0, False), (2, 0, True), (3, 3, True), (1, 0, False)):
+      msg = packer.make_can_msg('STATUS_MSG', 1, {'RADAR_STATUS': status, 'RADAR_PRE_FAULT': pre_fault})
+      RI.update([(0, [msg])])
+      ret = RI._update(RI.rcp, set())
+      assert ret.errors.radarUnavailableTemporary == unavailable, (status, pre_fault)
+
+
+class TestToyotaFingerprint(unittest.TestCase):
+  def test_non_essential_ecus(self):
     # Ensures only the cars that have multiple engine ECUs are in the engine non-essential ECU list
     for car_model, ecus in FW_VERSIONS.items():
-      with subtests.test(car_model=car_model.value):
+      with self.subTest(car_model=car_model.value):
         engine_ecus = {ecu for ecu in ecus if ecu[0] == Ecu.engine}
         assert (len(engine_ecus) > 1) == (car_model in FW_QUERY_CONFIG.non_essential_ecus[Ecu.engine]), \
           f"Car model unexpectedly {'not ' if len(engine_ecus) > 1 else ''}in non-essential list"
 
-  def test_valid_fw_versions(self, subtests):
+  def test_valid_fw_versions(self):
     # Asserts all FW versions are valid
     for car_model, ecus in FW_VERSIONS.items():
-      with subtests.test(car_model=car_model.value):
+      with self.subTest(car_model=car_model.value):
         for fws in ecus.values():
           for fw in fws:
             assert check_fw_version(fw), fw
 
   # Tests for part numbers, platform codes, and sub-versions which Toyota will use to fuzzy
   # fingerprint in the absence of full FW matches:
-  @settings(max_examples=100)
-  @given(data=st.data())
-  def test_platform_codes_fuzzy_fw(self, data):
-    fw_strategy = st.lists(st.binary())
-    fws = data.draw(fw_strategy)
-    get_platform_codes(fws)
+  @fuzzy_test(max_examples=100)
+  def test_platform_codes_fuzzy_fw(self, fuzzy):
+    get_platform_codes(fuzzy.list(fuzzy.binary))
 
-  def test_platform_code_ecus_available(self, subtests):
+  def test_platform_code_ecus_available(self):
     # Asserts ECU keys essential for fuzzy fingerprinting are available on all platforms
     for car_model, ecus in FW_VERSIONS.items():
-      with subtests.test(car_model=car_model.value):
+      with self.subTest(car_model=car_model.value):
         for platform_code_ecu in PLATFORM_CODE_ECUS:
           if platform_code_ecu == Ecu.eps and car_model in (CAR.TOYOTA_PRIUS_V, CAR.LEXUS_CTH,):
             continue
@@ -93,14 +118,14 @@ class TestToyotaFingerprint:
             continue
           assert platform_code_ecu in [e[0] for e in ecus]
 
-  def test_fw_format(self, subtests):
+  def test_fw_format(self):
     # Asserts:
     # - every supported ECU FW version returns one platform code
     # - every supported ECU FW version has a part number
     # - expected parsing of ECU sub-versions
 
     for car_model, ecus in FW_VERSIONS.items():
-      with subtests.test(car_model=car_model.value):
+      with self.subTest(car_model=car_model.value):
         for ecu, fws in ecus.items():
           if ecu[0] not in PLATFORM_CODE_ECUS:
             continue
@@ -161,7 +186,7 @@ class TestToyotaFingerprint:
                                         subAddress=0 if sub_addr is None else sub_addr))
 
       CP = CarParams(carFw=car_fw)
-      matches = FW_QUERY_CONFIG.match_fw_to_car_fuzzy(build_fw_dict(CP.carFw), CP.carVin, FW_VERSIONS)
+      matches = match_fw_to_car_fuzzy(build_fw_dict(CP.carFw), CP.carVin, FW_VERSIONS)
       if len(matches) == 1:
         assert list(matches)[0] == platform
       else:
@@ -171,76 +196,72 @@ class TestToyotaFingerprint:
     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
 
 
-# FrogPilot variables
-class TestToyotaDashboard:
-  @parameterized.expand([(True, False, True), (False, True, True), (False, False, False)])
-  def test_lane_keeping_shown(self, enabled, lat_active, shown):
-    CP = CarInterface.get_non_essential_params(CAR.LEXUS_ES_TSS2)
-    FPCP = CarInterface.get_frogpilot_params(CAR.LEXUS_ES_TSS2, gen_empty_fingerprint(), [], CP, TOGGLES)
-    CI = CarInterface(CP, FPCP)
-    parser = CANParser(DBC[CAR.LEXUS_ES_TSS2][Bus.pt], [("LKAS_HUD", float("nan"))], 0)
+class TestToyotaGRYaris(unittest.TestCase):
+  def test_car_controls_speed(self):
+    for alpha_long in (False, True):
+      with self.subTest(alpha_long=alpha_long):
+        CP = CarInterface.get_params(CAR.TOYOTA_GR_YARIS, gen_empty_fingerprint(), [], alpha_long, False, docs=False)
+        assert not CP.alphaLongitudinalAvailable
+        assert not CP.openpilotLongitudinalControl
+        assert not CP.flags & ToyotaFlags.DISABLE_RADAR
+        assert CP.safetyConfigs[0].safetyParam & ToyotaSafetyFlags.STOCK_LONGITUDINAL
 
-    CC = CarControl(enabled=enabled, latActive=lat_active)
-    CC.hudControl.leftLaneVisible = True
+  def test_gear(self):
+    CI = CarInterface(CarInterface.get_non_essential_params(CAR.TOYOTA_GR_YARIS))
+    packer = CANPacker(DBC[CAR.TOYOTA_GR_YARIS][Bus.pt])
 
-    CI.update([], TOGGLES)
-    _, can_sends = CI.apply(CC.as_reader(), 0, TOGGLES)
-    parser.update([(0, can_sends)])
-
-    lane_keeping = (parser.vl["LKAS_HUD"]["BARRIERS"], parser.vl["LKAS_HUD"]["LEFT_LINE"], parser.vl["LKAS_HUD"]["RIGHT_LINE"])
-
-    if shown:
-      assert lane_keeping == (1, 1, 2)
-    else:
-      assert lane_keeping == (0, 0, 0)
+    # it's sent on each gear change, and otherwise once a second
+    for nanos in range(0, 1_200_000_000, 200_000_000):
+      for reverse, gear in ((0, GearShifter.drive), (1, GearShifter.reverse)):
+        msg = packer.make_can_msg("GEAR_PACKET_MANUAL", 0, {"REVERSE": reverse})
+        assert CI.update([(nanos + reverse * 100_000_000, [msg])]).gearShifter == gear
+    assert CI.can_parsers[Bus.pt].message_states[0x3BF].valid(2_150_000_000, False)
 
 
-class TestToyotaDistanceButton:
-  @parameterized.expand([(CAR.TOYOTA_RAV4_PRIME, True), (CAR.TOYOTA_SIENNA_4TH_GEN, True), (CAR.TOYOTA_YARIS, False)])
-  def test_secoc_presses(self, car_model, has_button):
-    CP = CarInterface.get_non_essential_params(car_model)
-    FPCP = CarInterface.get_frogpilot_params(car_model, gen_empty_fingerprint(), [], CP, TOGGLES)
-    CI = CarInterface(CP, FPCP)
-    packer = CANPacker(DBC[car_model][Bus.pt])
+class TestToyotaHud(unittest.TestCase):
+  def _lkas_status(self, car, available, lat_active, driver_torque, hud_control):
+    CI = CarInterface(CarInterface.get_params(car, gen_empty_fingerprint(), [], False, False, docs=False))
+    CI.update([])
+    CI.CS.out = CarState(cruiseState={"available": available}, steeringTorque=driver_torque).as_reader()
+    _, sendcan = CI.apply(CarControl(latActive=lat_active, hudControl=hud_control).as_reader(), 0)
 
-    def button_events(distance):
-      CS, _ = CI.update([(0, [packer.make_can_msg("PCM_CRUISE_4", 0, {"DISTANCE": distance})])], TOGGLES)
+    parser = CANParser(DBC[car][Bus.pt], [("LKAS_HUD", 0)], 0)
+    parser.update([(1, sendcan)])
+    return parser.vl["LKAS_HUD"]["LKAS_STATUS"]
 
-      return [be.pressed for be in CS.buttonEvents if be.type == CarState.ButtonEvent.Type.gapAdjustCruise]
+  def test_lkas_status(self):
+    for available, lat_active, driver_torque, hud_control, lkas_status in (
+      (False, False, 0, {}, 0),
+      (True, False, 0, {}, 1),
+      (True, True, 0, {}, 2),
+      # steering stops while the driver overpowers the wheel
+      (True, True, MAX_USER_TORQUE - 1, {}, 2),
+      (True, True, MAX_USER_TORQUE, {}, 1),
+      # steering with cruise off
+      (False, True, 0, {}, 2),
+      (True, True, 0, {"visualAlert": "steerRequired"}, 2),
+      # lane departure warnings can be turned off
+      (True, False, 0, {"leftLaneDepart": True}, 1),
+      (True, False, 0, {"leftLaneDepart": True, "visualAlert": "ldw"}, 3),
+    ):
+      with self.subTest(available=available, lat_active=lat_active, driver_torque=driver_torque, hud_control=hud_control):
+        assert self._lkas_status(CAR.LEXUS_ES_TSS2, available, lat_active, driver_torque, hud_control) == lkas_status
+        assert self._lkas_status(CAR.TOYOTA_COROLLA, available, lat_active, driver_torque, hud_control) == 1
 
-    assert button_events(0) == []
 
-    if has_button:
-      assert button_events(1) == [True]
-      assert button_events(1) == []
-      assert button_events(0) == [False]
-    else:
-      assert button_events(1) == []
+class TestToyotaLongitudinal(unittest.TestCase):
+  def test_leaving_from_a_stop(self):
+    for standstill, starts_at in ((True, 0.0), (False, -1.0)):
+      with self.subTest(standstill=standstill):
+        CI = CarInterface(CarInterface.get_params(CAR.LEXUS_ES_TSS2, gen_empty_fingerprint(), [], False, False, docs=False))
+        CI.update([])
+        CI.CS.out = CarState(standstill=standstill).as_reader()
 
+        for state, accel, frames in (("stopping", -1.0, 100), ("pid", 1.0, 3)):
+          CC = CarControl(enabled=True, longActive=True, actuators={"accel": accel, "longControlState": state}).as_reader()
+          for _ in range(frames):
+            CI.apply(CC, 0)
 
-class TestToyotaLkasButton:
-  @parameterized.expand([(CAR.LEXUS_ES_TSS2,), (CAR.TOYOTA_PRIUS,)])
-  def test_lkas_presses(self, car_model):
-    CP = CarInterface.get_non_essential_params(car_model)
-    FPCP = CarInterface.get_frogpilot_params(car_model, gen_empty_fingerprint(), [], CP, TOGGLES)
-    CI = CarInterface(CP, FPCP)
-    packer = CANPacker(DBC[car_model][Bus.pt])
-
-    def pressed(lkas_hud, cruise_active=0):
-      can_packets = [(0, [packer.make_can_msg("LKAS_HUD", 2, lkas_hud), packer.make_can_msg("PCM_CRUISE", 0, {"CRUISE_ACTIVE": cruise_active})])]
-      CS, _ = CI.update(can_packets, TOGGLES)
-
-      return any(be.pressed and be.type == CarState.ButtonEvent.Type.lkas for be in CS.buttonEvents)
-
-    assert not pressed({"LKAS_STATUS": 0})
-    assert not pressed({"LKAS_STATUS": 1})
-    assert pressed({"LKAS_STATUS": 0})
-    assert pressed({"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 1})
-    assert not pressed({"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 2})
-
-    for camera_turned_off in ("LDA_MALFUNCTION", "LDA_UNAVAILABLE", "TWO_BEEPS"):
-      assert not pressed({camera_turned_off: 1, "LKAS_STATUS": 0}), camera_turned_off
-      assert not pressed({"LKAS_STATUS": 1}), camera_turned_off
-
-    assert not pressed({"LKAS_STATUS": 0}, cruise_active=1)
-    assert pressed({"LDA_ON_MESSAGE": 2, "LKAS_STATUS": 1}, cruise_active=1)
+        # it climbs at 4 m/s^3, in steps of 0.03 s
+        assert isinstance(CI.CC, CarController)
+        self.assertAlmostEqual(CI.CC.prev_accel, starts_at + 0.12, places=4)

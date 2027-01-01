@@ -10,18 +10,11 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "msgq/ipc.h"
 #include "msgq/visionipc/visionipc.h"
 #include "msgq/visionipc/visionipc_server.h"
-#include "msgq/logger/logger.h"
 
 std::string get_endpoint_name(std::string name, VisionStreamType type){
-  if (messaging_use_zmq()){
-    assert(name == "camerad" || name == "navd");
-    return std::to_string(9000 + static_cast<int>(type));
-  } else {
-    return "visionipc_" + name + "_" + std::to_string(type);
-  }
+  return "visionipc_" + name + "_" + std::to_string(type);
 }
 
 std::string get_ipc_path(const std::string& name) {
@@ -32,9 +25,7 @@ std::string get_ipc_path(const std::string& name) {
   return path + "visionipc_" + name;
 }
 
-VisionIpcServer::VisionIpcServer(std::string name, cl_device_id device_id, cl_context ctx) : name(name), device_id(device_id), ctx(ctx) {
-  msg_ctx = Context::create();
-
+VisionIpcServer::VisionIpcServer(std::string name_) : name(name_) {
   std::random_device rd("/dev/urandom");
   std::uniform_int_distribution<uint64_t> distribution(0, std::numeric_limits<uint64_t>::max());
   server_id = distribution(rd);
@@ -44,13 +35,9 @@ void VisionIpcServer::create_buffers(VisionStreamType type, size_t num_buffers, 
   // TODO: assert that this type is not created yet
   assert(num_buffers < VISIONIPC_MAX_FDS);
 
-  size_t size = 0;
-  size_t stride = 0;
-  size_t uv_offset = 0;
-
-  size = width * height * 3 / 2;
-  stride = width;
-  uv_offset = width * height;
+  size_t size = width * height * 3 / 2;
+  size_t stride = width;
+  size_t uv_offset = width * height;
 
   create_buffers_with_sizes(type, num_buffers, width, height, size, stride, uv_offset);
 }
@@ -63,8 +50,6 @@ void VisionIpcServer::create_buffers_with_sizes(VisionStreamType type, size_t nu
     buf->idx = i;
     buf->type = type;
 
-    if (device_id) buf->init_cl(device_id, ctx);
-
     buf->init_yuv(width, height, stride, uv_offset);
 
     buffers[type].push_back(buf);
@@ -73,8 +58,7 @@ void VisionIpcServer::create_buffers_with_sizes(VisionStreamType type, size_t nu
   cur_idx[type] = 0;
 
   // Create msgq publisher for each of the `name` + type combos
-  // TODO: compute port number directly if using zmq
-  sockets[type] = PubSocket::create(msg_ctx, get_endpoint_name(name, type), false);
+  sockets[type] = PubSocket::create(get_endpoint_name(name, type));
 }
 
 
@@ -84,8 +68,6 @@ void VisionIpcServer::start_listener(){
 
 
 void VisionIpcServer::listener(){
-  std::cout << "Starting listener for: " << name << std::endl;
-
   const std::string ipc_path = get_ipc_path(name);
   int sock = ipc_bind(ipc_path.c_str());
   assert(sock >= 0);
@@ -112,18 +94,21 @@ void VisionIpcServer::listener(){
     int fd = accept(sock, NULL, NULL);
     assert(fd >= 0);
 
-    VisionStreamType type = VisionStreamType::VISION_STREAM_MAX;
+    VisionStreamType type = VISION_STREAM_LIST;
     int r = ipc_sendrecv_with_fds(false, fd, &type, sizeof(type), nullptr, 0, nullptr);
-    assert(r == sizeof(type));
+    if (r != sizeof(type)) {
+      close(fd);
+      if (should_exit) break;
+      continue;
+    }
 
     // send available stream types
-    if (type == VisionStreamType::VISION_STREAM_MAX) {
+    if (type == VISION_STREAM_LIST) {
       std::vector<VisionStreamType> available_stream_types;
       for (auto& [stream_type, _] : buffers) {
         available_stream_types.push_back(stream_type);
       }
       r = ipc_sendrecv_with_fds(true, fd, available_stream_types.data(), available_stream_types.size() * sizeof(VisionStreamType), nullptr, 0, nullptr);
-      assert(r == available_stream_types.size() * sizeof(VisionStreamType));
       close(fd);
       continue;
     }
@@ -134,17 +119,15 @@ void VisionIpcServer::listener(){
       continue;
     }
 
-    int fds[VISIONIPC_MAX_FDS];
+    int fds[VISIONIPC_MAX_FDS] = {};
     int num_fds = buffers[type].size();
-    VisionBuf bufs[VISIONIPC_MAX_FDS];
+    VisionBuf bufs[VISIONIPC_MAX_FDS] = {};
 
     for (int i = 0; i < num_fds; i++){
       fds[i] = buffers[type][i]->fd;
       bufs[i] = *buffers[type][i];
 
-      // Remove some private openCL/ion metadata
-      bufs[i].buf_cl = 0;
-      bufs[i].copy_q = 0;
+      // Remove some private ion metadata
       bufs[i].handle = 0;
 
       bufs[i].server_id = server_id;
@@ -155,7 +138,6 @@ void VisionIpcServer::listener(){
     close(fd);
   }
 
-  std::cout << "Stopping listener for: " << name << std::endl;
   close(sock);
   unlink(ipc_path.c_str());
 }
@@ -165,7 +147,7 @@ void VisionIpcServer::listener(){
 VisionBuf * VisionIpcServer::get_buffer(VisionStreamType type, int idx){
   // Do we want to keep track if the buffer has been sent out yet and warn user?
   assert(buffers.count(type));
-  auto b = buffers[type];
+  const auto &b = buffers[type];
   if (idx < 0) {
     idx = cur_idx[type]++ % b.size();
   } else {
@@ -178,7 +160,7 @@ VisionBuf * VisionIpcServer::get_buffer(VisionStreamType type, int idx){
 void VisionIpcServer::send(VisionBuf * buf, VisionIpcBufExtra * extra, bool sync){
   if (sync) {
     if (buf->sync(VISIONBUF_SYNC_FROM_DEVICE) != 0) {
-      LOGE("Failed to sync buffer");
+      std::cerr << "Failed to sync buffer" << std::endl;
     }
   }
   assert(buffers.count(buf->type));
@@ -195,13 +177,19 @@ void VisionIpcServer::send(VisionBuf * buf, VisionIpcBufExtra * extra, bool sync
 
 VisionIpcServer::~VisionIpcServer(){
   should_exit = true;
-  listener_thread.join();
+  if (listener_thread.joinable()) {
+    int sock = ipc_connect(get_ipc_path(name).c_str());
+    if (sock >= 0) {
+      close(sock);
+    }
+    listener_thread.join();
+  }
 
   // VisionBuf cleanup
   for (auto const& [type, buf] : buffers) {
     for (VisionBuf* b : buf){
       if (b->free() != 0) {
-        LOGE("Failed to free buffer");
+        std::cerr << "Failed to free buffer" << std::endl;
       }
       delete b;
     }
@@ -211,5 +199,4 @@ VisionIpcServer::~VisionIpcServer(){
   for (auto const& [type, sock] : sockets) {
     delete sock;
   }
-  delete msg_ctx;
 }

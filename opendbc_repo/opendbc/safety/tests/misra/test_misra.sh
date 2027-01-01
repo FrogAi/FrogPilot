@@ -11,7 +11,7 @@ YELLOW="\e[1;33m"
 RED="\e[1;31m"
 NC='\033[0m'
 
-: "${CPPCHECK_DIR:=$DIR/cppcheck/}"
+: "${CPPCHECK_DIR:=$(python3 -c "import cppcheck; print(cppcheck.DIR)")}"
 
 # ensure checked in coverage table is up to date
 python3 $CPPCHECK_DIR/addons/misra.py -generate-table > coverage_table
@@ -27,7 +27,10 @@ echo "Cppcheck checkers list from test_misra.sh:" > $CHECKLIST
 
 cppcheck() {
   # get all gcc defines: arm-none-eabi-gcc -dM -E - < /dev/null
-  COMMON_DEFINES="-D__GNUC__=9"
+  # cppcheck does not provide __has_include_next, which is used by Clang's stdint.h
+  # cppcheck does not provide Clang's feature/module builtins used by stddef.h
+  # (including Apple Clang's resource headers).
+  COMMON_DEFINES="-D__GNUC__=9 -D__has_include_next(x)=0 -D__has_feature(x)=0 -D__building_module(x)=0 -D__has_extension(x)=0 -D__has_builtin(x)=0 -D__has_attribute(x)=0"
 
   # note that cppcheck build cache results in inconsistent results as of v2.13.0
   OUTPUT=$(mktemp)
@@ -37,7 +40,9 @@ cppcheck() {
 
   OPENDBC_ROOT=${OPENDBC_ROOT:-$BASEDIR}
   $CPPCHECK_DIR/cppcheck --inline-suppr -I $OPENDBC_ROOT \
-          -I "$(gcc -print-file-name=include)" --suppress=*:/usr/lib/gcc/* --suppress=*:*/usr/lib/clang/* \
+          -I "$(cc -print-file-name=include)" \
+          --suppress=missingIncludeSystem \
+          --suppress=*:*include/* \
           --suppressions-list=$DIR/suppressions.txt  \
            --error-exitcode=2 --check-level=exhaustive --safety \
           --platform=arm32-wchar_t4 $COMMON_DEFINES --checkers-report=$CHECKLIST.tmp \

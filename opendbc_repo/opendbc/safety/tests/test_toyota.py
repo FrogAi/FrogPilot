@@ -4,12 +4,10 @@ import random
 import unittest
 import itertools
 
-from opendbc.car.toyota.values import ToyotaFrogPilotSafetyFlags, ToyotaSafetyFlags
+from opendbc.car.toyota.values import ToyotaSafetyFlags
 from opendbc.car.structs import CarParams
-from opendbc.safety import ALTERNATIVE_EXPERIENCE
 from opendbc.safety.tests.libsafety import libsafety_py
 import opendbc.safety.tests.common as common
-from opendbc.safety.tests.common import CANPackerSafety
 
 TOYOTA_COMMON_TX_MSGS = [[0x2E4, 0], [0x191, 0], [0x412, 0], [0x343, 0], [0x1D2, 0]]  # LKAS + LTA + ACC & PCM cancel cmds
 TOYOTA_SECOC_TX_MSGS = [[0x131, 0], [0x183, 0]] + TOYOTA_COMMON_TX_MSGS
@@ -21,16 +19,19 @@ TOYOTA_COMMON_LONG_TX_MSGS = [[0x283, 0], [0x2E6, 0], [0x2E7, 0], [0x33E, 0], [0
 
 class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyTest):
 
+  DBC = "toyota_nodsu_pt_generated"
+  SAFETY_MODEL = CarParams.SafetyModel.toyota
+
   TX_MSGS = TOYOTA_COMMON_TX_MSGS + TOYOTA_COMMON_LONG_TX_MSGS
   RELAY_MALFUNCTION_ADDRS = {0: (0x2E4, 0x191, 0x412, 0x343)}
   FWD_BLACKLISTED_ADDRS = {2: [0x2E4, 0x412, 0x191, 0x343]}
   EPS_SCALE = 73
+  ECU_DISABLED = True  # radar is knocked out with tester present for openpilot longitudinal
 
-  # FrogPilot variables
-  MAIN_ON_MSG = "PCM_CRUISE_2"
-
-  packer: CANPackerSafety
-  safety: libsafety_py.LibSafety
+  RX_QUALITY_FLAGS = {
+    "WHEEL_SPEEDS": {f"WHEEL_SPEED_{wheel}_FAULT": (0,) for wheel in ("FR", "FL", "RR", "RL")},
+    "STEER_TORQUE_SENSOR": {"STEER_ANGLE_INITIALIZING": (0,)},
+  }
 
   def _torque_meas_msg(self, torque: int, driver_torque: int | None = None):
     values = {"STEER_TORQUE_EPS": (torque / self.EPS_SCALE) * 100.}
@@ -80,14 +81,14 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
     values = {"CRUISE_ACTIVE": enable}
     return self.packer.make_can_msg_safety("PCM_CRUISE", 0, values)
 
-  def test_diagnostics(self, stock_longitudinal: bool = False, ecu_disabled: bool = True):
+  def test_diagnostics(self):
     for should_tx, msg in ((False, b"\x6D\x02\x3E\x00\x00\x00\x00\x00"),  # fwdCamera tester present
                            (False, b"\x0F\x03\xAA\xAA\x00\x00\x00\x00"),  # non-tester present
                            (True, b"\x0F\x02\x3E\x00\x00\x00\x00\x00")):
       tester_present = libsafety_py.make_CANPacket(0x750, 0, msg)
-      self.assertEqual(should_tx and ecu_disabled and not stock_longitudinal, self._tx(tester_present))
+      self.assertEqual(should_tx and self.ECU_DISABLED and self.LONGITUDINAL, self._tx(tester_present))
 
-  def test_block_aeb(self, stock_longitudinal: bool = False):
+  def test_block_aeb(self):
     for controls_allowed in (True, False):
       for bad in (True, False):
         for _ in range(10):
@@ -96,7 +97,7 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
           if not bad:
             dat = [0]*6 + dat[-1:]
           msg = libsafety_py.make_CANPacket(0x283, 0, bytes(dat))
-          self.assertEqual(not bad and not stock_longitudinal, self._tx(msg))
+          self.assertEqual(not bad and self.LONGITUDINAL, self._tx(msg))
 
   # Only allow LTA msgs with no actuation
   def test_lta_steer_cmd(self):
@@ -110,118 +111,33 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
       self.assertEqual(should_tx, self._tx(self._lta_msg(req, req2, angle, torque_wind_down)),
                        f"{req=} {req2=} {angle=} {torque_wind_down=}")
 
-  def test_rx_hook(self):
-    # checksum checks
-    for msg in ["trq", "pcm"]:
-      self.safety.set_controls_allowed(1)
-      if msg == "trq":
-        msg = self._torque_meas_msg(0)
-      if msg == "pcm":
-        msg = self._pcm_status_msg(True)
-      self.assertTrue(self._rx(msg))
-      msg[0].data[4] = 0
-      msg[0].data[5] = 0
-      msg[0].data[6] = 0
-      msg[0].data[7] = 0
-      self.assertFalse(self._rx(msg))
-      self.assertFalse(self.safety.get_controls_allowed())
+  def test_vehicle_moving_any_wheel(self):
+    # one wheel turning either way is moving, even when the wheel speeds sum to zero
+    for wheel_speeds in ({"FL": 0.01}, {"RR": -0.01}, {"FR": 0.01, "RL": -0.01}):
+      self._rx(self._speed_msg(0))
+      self.assertFalse(self.safety.get_vehicle_moving())
+      values = {f"WHEEL_SPEED_{wheel}": wheel_speeds.get(wheel, 0) for wheel in ("FR", "FL", "RR", "RL")}
+      self.assertTrue(self._rx(self.packer.make_can_msg_safety("WHEEL_SPEEDS", 0, values)))
+      self.assertTrue(self.safety.get_vehicle_moving(), wheel_speeds)
+
+  def test_vehicle_speed_measurements(self):
+    # OVERRIDDEN: 72.22_ is the max speed in m/s
+    self._common_measurement_test(self._speed_msg, 0, 259 / 3.6, 1,
+                                  self.safety.get_vehicle_speed_min, self.safety.get_vehicle_speed_max)
 
   # FrogPilot variables
-  def _toggle_aol(self, toggle_on):
-    values = {"MAIN_ON": int(toggle_on)}
-    return self.packer.make_can_msg_safety(self.MAIN_ON_MSG, 0, values)
+  def test_door_messages(self):
+    for controls_allowed, msg in itertools.product((True, False), (b"\x40\x05\x30\x11\x00\x40\x00\x00", b"\x40\x05\x30\x11\x00\x80\x00\x00")):
+      self.safety.set_controls_allowed(controls_allowed)
 
-  def _lkas_hud_msg(self, values):
-    return self.packer.make_can_msg_safety("LKAS_HUD", 2, {"LEFT_LINE": 1, "RIGHT_LINE": 1} | values)
+      for bit in range(64):
+        changed = bytearray(msg)
+        changed[bit // 8] ^= 1 << (bit % 8)
 
-  def _lkas_press_msg(self, pressed):
-    return self._lkas_hud_msg({"LDA_ON_MESSAGE": int(pressed), "LKAS_STATUS": 1})
+        self.assertFalse(self._tx(libsafety_py.make_CANPacket(0x750, 0, bytes(changed))), changed)
 
-  def test_always_on_lateral_lda_on_message_held(self):
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL | ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL_LKAS_BUTTON)
-
-    self._rx(self._toggle_aol(True))
-    self._rx(self._lkas_hud_msg({"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 1}))
-    self._rx(self._toggle_aol(False))
-    self._rx(self._lkas_hud_msg({"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 1}))
-
-    self.assertFalse(self.safety.get_lateral_allowed())
-
-  def test_always_on_lateral_lkas_hud_reset(self):
-    for before_reset, after_reset, pressed in (({"LKAS_STATUS": 1}, {"LKAS_STATUS": 0}, False),
-                                               ({"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 1}, {"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 1}, True)):
-      self._rx(self._lkas_hud_msg(before_reset))
-      self._reset_safety_hooks()
-      self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL | ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL_LKAS_BUTTON)
-      self._rx(self._toggle_aol(False))
-      self._rx(self._lkas_hud_msg(after_reset))
-
-      self.assertEqual(pressed, self.safety.get_lateral_allowed(), after_reset)
-
-  def test_always_on_lateral_lkas_press_after_main_off(self):
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL | ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL_LKAS_BUTTON)
-
-    self._rx(self._toggle_aol(True))
-    self._rx(self._lkas_hud_msg({"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 1}))
-    self._rx(self._toggle_aol(False))
-    self._rx(self._lkas_hud_msg({"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 0}))
-
-    self.assertTrue(self.safety.get_lateral_allowed())
-
-  def test_always_on_lateral_lkas_presses(self):
-    for press in ({"LDA_ON_MESSAGE": 1, "LKAS_STATUS": 1}, {"LKAS_STATUS": 0}):
-      self._reset_safety_hooks()
-      self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL | ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL_LKAS_BUTTON)
-      self._rx(self._toggle_aol(False))
-
-      for camera_turned_off in ("LDA_MALFUNCTION", "LDA_UNAVAILABLE", "TWO_BEEPS"):
-        self._rx(self._lkas_hud_msg({"LKAS_STATUS": 1}))
-        self._rx(self._lkas_hud_msg({camera_turned_off: 1, "LKAS_STATUS": 0}))
-
-        self.assertFalse(self.safety.get_lateral_allowed(), camera_turned_off)
-
-      self._rx(self._lkas_hud_msg({"LKAS_STATUS": 1 - press["LKAS_STATUS"]}))
-
-      self.assertFalse(self.safety.get_lateral_allowed())
-
-      self._rx(self._lkas_hud_msg(press))
-
-      self.assertTrue(self.safety.get_lateral_allowed(), press)
-
-  def test_always_on_lateral_without_lkas_hud(self):
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL)
-
-    for msg in (self._speed_msg(0), self._torque_meas_msg(0), self._pcm_status_msg(False), self._toggle_aol(True), self._user_brake_msg(False),
-                self._user_gas_msg(False)):
-      self._rx(msg)
-
-    if isinstance(self, common.GasInterceptorSafetyTest):
-      self._rx(self._interceptor_user_gas(0))
-
-    self.safety.safety_tick_current_safety_config()
-
-    self.assertTrue(self.safety.get_lateral_allowed())
-
-  def test_always_on_lateral_main_on_checksum(self):
-    if self.MAIN_ON_MSG != "PCM_CRUISE_2":
-      raise unittest.SkipTest("DSU_CRUISE has no checksum")
-
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL)
-
-    msg = self.packer.make_can_msg_safety("PCM_CRUISE_2", 0, {"MAIN_ON": 1})
-    msg[0].data[7] ^= 0xFF
-    self._rx(msg)
-
-    self.assertFalse(self.safety.get_lateral_allowed())
-
-  def test_always_on_lateral_main_on_msg(self):
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL)
-
-    for msg in ("DSU_CRUISE", "PCM_CRUISE_2"):
-      if msg != self.MAIN_ON_MSG:
-        self._rx(self.packer.make_can_msg_safety(msg, 0, {"MAIN_ON": 1}))
-
-        self.assertFalse(self.safety.get_lateral_allowed(), msg)
+      for bus in range(4):
+        self.assertEqual(bus == 0, self._tx(libsafety_py.make_CANPacket(0x750, bus, msg)), (bus, msg))
 
 
 class TestToyotaSafetyTorque(TestToyotaSafetyBase, common.MotorTorqueSteeringSafetyTest, common.SteerRequestCutSafetyTest):
@@ -234,14 +150,17 @@ class TestToyotaSafetyTorque(TestToyotaSafetyBase, common.MotorTorqueSteeringSaf
   TORQUE_MEAS_TOLERANCE = 1  # toyota safety adds one to be conservative for rounding
 
   # Safety around steering req bit
-  MIN_VALID_STEERING_FRAMES = 18
+  MIN_VALID_STEERING_FRAMES = 17
   MAX_INVALID_STEERING_FRAMES = 1
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.EPS_SCALE)
-    self.safety.init_tests()
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE
+
+  def test_steer_angle_initializing_ignored(self):
+    # TSS-P cars don't set STEER_ANGLE_INITIALIZING, so torque control doesn't check it
+    for steer_angle_initializing in (True, False):
+      self.assertTrue(self._rx(self._angle_meas_msg(0, steer_angle_initializing)))
 
 
 class TestToyotaSafetyAngle(TestToyotaSafetyBase, common.AngleSteeringSafetyTest):
@@ -254,15 +173,12 @@ class TestToyotaSafetyAngle(TestToyotaSafetyBase, common.AngleSteeringSafetyTest
   ANGLE_RATE_UP = [0.3, 0.15, 0.15]  # windup limit
   ANGLE_RATE_DOWN = [0.36, 0.26, 0.26]  # unwind limit
 
-  MAX_LTA_ANGLE = 94.9461  # PCS faults if commanding above this, deg
   MAX_MEAS_TORQUE = 1500  # max allowed measured EPS torque before wind down
   MAX_LTA_DRIVER_TORQUE = 150  # max allowed driver torque before wind down
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.EPS_SCALE | ToyotaSafetyFlags.LTA)
-    self.safety.init_tests()
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE | ToyotaSafetyFlags.LTA
 
   # Only allow LKA msgs with no actuation
   def test_lka_steer_cmd(self):
@@ -303,32 +219,41 @@ class TestToyotaSafetyAngle(TestToyotaSafetyBase, common.AngleSteeringSafetyTest
             should_tx = req == req2 and (torque_wind_down in (0, 100)) and not mismatch
             self.assertEqual(should_tx, self._tx(self._lta_msg(req, req2, angle, torque_wind_down)))
 
-          # Test max EPS torque and driver override thresholds
-          cases = itertools.product(
-            (0, self.MAX_MEAS_TORQUE - 1, self.MAX_MEAS_TORQUE, self.MAX_MEAS_TORQUE + 1, self.MAX_MEAS_TORQUE * 2),
-            (0, self.MAX_LTA_DRIVER_TORQUE - 1, self.MAX_LTA_DRIVER_TORQUE, self.MAX_LTA_DRIVER_TORQUE + 1, self.MAX_LTA_DRIVER_TORQUE * 2)
-          )
-
-          for eps_torque, driver_torque in cases:
-            for sign in (-1, 1):
-              for _ in range(6):
-                self._rx(self._torque_meas_msg(sign * eps_torque, sign * driver_torque))
-
-              # Toyota adds 1 to EPS torque since it is rounded after EPS factor
-              should_tx = (eps_torque - 1) <= self.MAX_MEAS_TORQUE and driver_torque <= self.MAX_LTA_DRIVER_TORQUE
-              self.assertEqual(should_tx, self._tx(self._lta_msg(1, 1, angle, 100)))
-              self.assertTrue(self._tx(self._lta_msg(1, 1, angle, 0)))  # should tx if we wind down torque
-
         else:
           # Controls not allowed
           for req, req2, torque_wind_down in itertools.product([0, 1], [0, 1], [0, 50, 100]):
             should_tx = not (req or req2) and torque_wind_down == 0
             self.assertEqual(should_tx, self._tx(self._lta_msg(req, req2, angle, torque_wind_down)))
 
+    # Test max EPS torque and driver override thresholds (independent of angle, test a few representative angles)
+    for angle in (-89, 0, 89):
+      self.safety.set_controls_allowed(True)
+      self._reset_angle_measurement(angle)
+      self._set_prev_desired_angle(angle)
+
+      cases = itertools.product(
+        (0, self.MAX_MEAS_TORQUE - 1, self.MAX_MEAS_TORQUE, self.MAX_MEAS_TORQUE + 1, self.MAX_MEAS_TORQUE * 2),
+        (0, self.MAX_LTA_DRIVER_TORQUE - 1, self.MAX_LTA_DRIVER_TORQUE, self.MAX_LTA_DRIVER_TORQUE + 1, self.MAX_LTA_DRIVER_TORQUE * 2)
+      )
+
+      for eps_torque, driver_torque in cases:
+        for sign in (-1, 1):
+          for _ in range(6):
+            self._rx(self._torque_meas_msg(sign * eps_torque, sign * driver_torque))
+
+          # Toyota adds 1 to EPS torque since it is rounded after EPS factor
+          should_tx = (eps_torque - 1) <= self.MAX_MEAS_TORQUE and driver_torque <= self.MAX_LTA_DRIVER_TORQUE
+          self.assertEqual(should_tx, self._tx(self._lta_msg(1, 1, angle, 100)))
+          self.assertTrue(self._tx(self._lta_msg(1, 1, angle, 0)))  # should tx if we wind down torque
+
+      # only the smaller of |min| and |max| over the window is checked
+      self._rx(self._torque_meas_msg(0, 0))
+      self.assertTrue(self._tx(self._lta_msg(1, 1, angle, 100)))
+
   def test_angle_measurements(self):
     """
     * Tests angle meas quality flag dictates whether angle measurement is parsed, and if rx is valid
-    * Tests rx hook correctly clips the angle measurement, since it is to be compared to LTA cmd when inactive
+    * Tests rx hook correctly tracks the angle measurement min/max, since it is to be compared to LTA cmd when inactive
     """
     for steer_angle_initializing in (True, False):
       for angle in np.arange(0, self.STEER_ANGLE_MAX * 2, 1):
@@ -352,19 +277,14 @@ class TestToyotaSafetyAngle(TestToyotaSafetyBase, common.AngleSteeringSafetyTest
 
 class TestToyotaAltBrakeSafety(TestToyotaSafetyTorque):
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_new_mc_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.EPS_SCALE | ToyotaSafetyFlags.ALT_BRAKE)
-    self.safety.init_tests()
+  DBC = "toyota_new_mc_pt_generated"
 
-  def _user_brake_msg(self, brake):
-    values = {"BRAKE_PRESSED": brake}
-    return self.packer.make_can_msg_safety("BRAKE_MODULE", 0, values)
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE | ToyotaSafetyFlags.ALT_BRAKE
 
-  # No LTA message in the DBC
   def test_lta_steer_cmd(self):
-    pass
+    self.skipTest("new_mc DBC has no STEERING_LTA")
 
 
 class TestToyotaStockLongitudinalBase(TestToyotaSafetyBase):
@@ -375,12 +295,6 @@ class TestToyotaStockLongitudinalBase(TestToyotaSafetyBase):
   FWD_BLACKLISTED_ADDRS = {2: [0x2E4, 0x412, 0x191]}
 
   LONGITUDINAL = False
-
-  def test_diagnostics(self, stock_longitudinal: bool = True, ecu_disabled: bool = True):
-    super().test_diagnostics(stock_longitudinal=stock_longitudinal, ecu_disabled=ecu_disabled)
-
-  def test_block_aeb(self, stock_longitudinal: bool = True):
-    super().test_block_aeb(stock_longitudinal=stock_longitudinal)
 
   def test_acc_cancel(self):
     """
@@ -396,38 +310,35 @@ class TestToyotaStockLongitudinalBase(TestToyotaSafetyBase):
 
 class TestToyotaStockLongitudinalTorque(TestToyotaStockLongitudinalBase, TestToyotaSafetyTorque):
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL)
-    self.safety.init_tests()
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL
 
 
 class TestToyotaStockLongitudinalAngle(TestToyotaStockLongitudinalBase, TestToyotaSafetyAngle):
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota,
-                                 self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.LTA)
-    self.safety.init_tests()
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.LTA
 
 
 class TestToyotaSecOcSafetyBase(TestToyotaSafetyBase):
 
+  DBC = "toyota_secoc_pt_generated"
+
   TX_MSGS = TOYOTA_SECOC_TX_MSGS
   RELAY_MALFUNCTION_ADDRS = {0: (0x2E4, 0x191, 0x412, 0x131)}
   FWD_BLACKLISTED_ADDRS = {2: [0x2E4, 0x191, 0x412, 0x131]}
+  ECU_DISABLED = False
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_secoc_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota,
-                                 self.EPS_SCALE | ToyotaSafetyFlags.SECOC)
-    self.safety.init_tests()
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE | ToyotaSafetyFlags.SECOC
 
-  def test_diagnostics(self, ecu_disabled: bool = False):
-    super().test_diagnostics(ecu_disabled=ecu_disabled)
+  def test_angle_meas_initializing(self):
+    # SecOC doesn't check the STEER_TORQUE_SENSOR quality flag, so the rx hook drops initializing angles itself
+    self.assertTrue(self._rx(self._angle_meas_msg(10, steer_angle_initializing=True)))
+    self.assertEqual(0, self.safety.get_angle_meas_max())
 
   # This platform also has alternate brake and PCM messages, but same naming in the DBC, so same packers work
 
@@ -438,7 +349,7 @@ class TestToyotaSecOcSafetyBase(TestToyotaSafetyBase):
   # This platform sends both STEERING_LTA (same as other Toyota) and STEERING_LTA_2 (SecOC signed)
   # STEERING_LTA is checked for no-actuation by the base class, STEERING_LTA_2 is checked for no-actuation below
 
-  def _lta_2_msg(self, req, req2, angle_cmd, torque_wind_down=100):
+  def _lta_2_msg(self, req, req2, angle_cmd):
     values = {"STEER_REQUEST": req, "STEER_REQUEST_2": req2, "STEER_ANGLE_CMD": angle_cmd}
     return self.packer.make_can_msg_safety("STEERING_LTA_2", 0, values)
 
@@ -453,18 +364,15 @@ class TestToyotaSecOcSafetyBase(TestToyotaSafetyBase):
     values = {"ACCEL_CMD": accel}
     return self.packer.make_can_msg_safety("ACC_CONTROL_2", 0, values)
 
-  def _accel_msg(self, accel, cancel_req=0):
+  def _accel_msg(self, accel):
     return self._accel_msg_183(accel)
 
 
 class TestToyotaSecOcSafetyStockLongitudinal(TestToyotaSecOcSafetyBase, TestToyotaStockLongitudinalBase):
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_secoc_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota,
-                                 self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.SECOC)
-    self.safety.init_tests()
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.SECOC
 
 
 class TestToyotaSecOcSafety(TestToyotaSecOcSafetyBase):
@@ -472,14 +380,8 @@ class TestToyotaSecOcSafety(TestToyotaSecOcSafetyBase):
   RELAY_MALFUNCTION_ADDRS = {0: (0x2E4, 0x191, 0x412, 0x131, 0x343, 0x183)}
   FWD_BLACKLISTED_ADDRS = {2: [0x2E4, 0x191, 0x412, 0x131, 0x343, 0x183]}
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_secoc_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.EPS_SCALE | ToyotaSafetyFlags.SECOC)
-    self.safety.init_tests()
-
   @unittest.skip("test not applicable for cars without a DSU")
-  def test_block_aeb(self, stock_longitudinal: bool = False):
+  def test_block_aeb(self):
     pass
 
   def test_343_actuation_blocked(self):
@@ -496,65 +398,55 @@ class TestToyotaSecOcSafety(TestToyotaSecOcSafetyBase):
 
 
 # FrogPilot variables
-class TestToyotaSafetyGasInterceptorBase(common.GasInterceptorSafetyTest, TestToyotaSafetyBase):
+class TestToyotaInterceptorParams(common.SafetyTestBase):
+  SAFETY_MODEL = CarParams.SafetyModel.toyota
 
-  TX_MSGS = TOYOTA_COMMON_TX_MSGS + TOYOTA_COMMON_LONG_TX_MSGS + [[0x200, 0]]
-  INTERCEPTOR_THRESHOLD = 805
+  # Every mix of the other flags
+  PARAMS = range(0, ToyotaSafetyFlags.GAS_INTERCEPTOR, ToyotaSafetyFlags.ALT_BRAKE)
 
-  def setUp(self):
-    super().setUp()
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.safety.get_current_safety_param() |
-                                 ToyotaFrogPilotSafetyFlags.GAS_INTERCEPTOR)
-    self.safety.init_tests()
+  def _setup_state(self, param):
+    self.safety.set_safety_hooks(self.SAFETY_MODEL, param)
 
-  def test_stock_longitudinal(self):
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.safety.get_current_safety_param() |
-                                 ToyotaSafetyFlags.STOCK_LONGITUDINAL)
-    self.safety.init_tests()
+    setup = libsafety_py.ffi.new("SafetySetup *", self.safety.safety_a.setup)
+    setup.current_safety_param = 0
 
-    for test in (self.test_prev_gas_interceptor, self.test_no_disengage_on_gas_interceptor,
-                 self.test_gas_interceptor_safety_check):
-      with self.subTest(test=test.__name__):
-        with self.assertRaises(AssertionError):
-          test()
+    return libsafety_py.ffi.buffer(setup)[:]
+
+  def test_flag_ignored(self):
+    for param in self.PARAMS:
+      if param & (ToyotaSafetyFlags.SECOC | ToyotaSafetyFlags.STOCK_LONGITUDINAL):
+        self.assertEqual(self._setup_state(param), self._setup_state(param | ToyotaSafetyFlags.GAS_INTERCEPTOR), param)
+
+  def test_no_flag(self):
+    for param, data in itertools.product(self.PARAMS, (b"\x00" * 6, b"\x01" * 6)):
+      self.safety.set_safety_hooks(self.SAFETY_MODEL, param)
+      self.safety.set_controls_allowed(True)
+
+      self.assertFalse(self._tx(common.make_msg(0, 0x200, 6, data)), (param, data))
 
 
-class TestToyotaSafetyTorqueGasInterceptor(TestToyotaSafetyGasInterceptorBase, TestToyotaSafetyTorque):
+class TestToyotaInterceptorSafetyBase(common.GasInterceptorBase, TestToyotaSafetyBase):
+  # A press is the average of the pedal's two tracks over 805, so with one track at 0 the other has to pass 1611
+  GAS_PRESSED_THRESHOLD = 1611
+
+  TX_MSGS = [*TestToyotaSafetyBase.TX_MSGS, [0x200, 0]]
+
+  _car_gas_msg = TestToyotaSafetyBase._user_gas_msg
+
+  @property
+  def SAFETY_PARAM(self):
+    return super().SAFETY_PARAM | ToyotaSafetyFlags.GAS_INTERCEPTOR
+
+
+class TestToyotaInterceptorAltBrakeSafety(TestToyotaInterceptorSafetyBase, TestToyotaAltBrakeSafety):
   pass
 
 
-class TestToyotaSafetyAngleGasInterceptor(TestToyotaSafetyGasInterceptorBase, TestToyotaSafetyAngle):
+class TestToyotaInterceptorSafetyAngle(TestToyotaInterceptorSafetyBase, TestToyotaSafetyAngle):
   pass
 
 
-class TestToyotaAltBrakeSafetyGasInterceptor(TestToyotaSafetyGasInterceptorBase, TestToyotaAltBrakeSafety):
-  pass
-
-
-# FrogPilot variables
-class ToyotaUnsupportedDsuBase:
-  MAIN_ON_MSG = "DSU_CRUISE"
-
-  def setUp(self):
-    super().setUp()
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.safety.get_current_safety_param() |
-                                 ToyotaFrogPilotSafetyFlags.UNSUPPORTED_DSU)
-    self.safety.init_tests()
-
-
-class TestToyotaUnsupportedDsuSafety(ToyotaUnsupportedDsuBase, TestToyotaSafetyTorque):
-  pass
-
-
-class TestToyotaAltBrakeUnsupportedDsuSafety(ToyotaUnsupportedDsuBase, TestToyotaAltBrakeSafety):
-  pass
-
-
-class TestToyotaUnsupportedDsuGasInterceptor(ToyotaUnsupportedDsuBase, TestToyotaSafetyTorqueGasInterceptor):
-  pass
-
-
-class TestToyotaAltBrakeUnsupportedDsuGasInterceptor(ToyotaUnsupportedDsuBase, TestToyotaAltBrakeSafetyGasInterceptor):
+class TestToyotaInterceptorSafetyTorque(TestToyotaInterceptorSafetyBase, TestToyotaSafetyTorque):
   pass
 
 

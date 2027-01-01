@@ -3,7 +3,7 @@ from opendbc.car import get_safety_config, structs
 from opendbc.car.chrysler.carcontroller import CarController
 from opendbc.car.chrysler.carstate import CarState
 from opendbc.car.chrysler.radar_interface import RadarInterface
-from opendbc.car.chrysler.values import CAR, RAM_HD, RAM_DT, RAM_CARS, ChryslerFlags, ChryslerSafetyFlags
+from opendbc.car.chrysler.values import CAR, CUSW_CARS, RAM_HD, RAM_DT, RAM_CARS, ChryslerFlags, ChryslerSafetyFlags
 from opendbc.car.interfaces import CarInterfaceBase
 
 
@@ -12,10 +12,15 @@ class CarInterface(CarInterfaceBase):
   CarController = CarController
   RadarInterface = RadarInterface
 
+  DRIVABLE_GEARS = (structs.CarState.GearShifter.low,)
+
   @staticmethod
   def _get_params(ret: structs.CarParams, candidate, fingerprint, car_fw, alpha_long, is_release, docs) -> structs.CarParams:
     ret.brand = "chrysler"
-    ret.dashcamOnly = candidate in RAM_HD
+
+    # TODO: Chrysler CUSW in dashcam pending comma safety validation and a fix for LKAS fault on disengage
+    # The Grand Cherokee SRT has no steering ratio or torque params of its own, and no drive shows that its EPS doesn't fault
+    ret.dashcamOnly = candidate in CUSW_CARS or candidate == CAR.JEEP_GRAND_CHEROKEE_SRT_2016 or (candidate in RAM_HD and is_release)
 
     # radar parsing needs some work, see https://github.com/commaai/openpilot/issues/26842
     ret.radarUnavailable = True # Bus.radar not in DBC[candidate][Bus.radar]
@@ -28,6 +33,8 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[0].safetyParam |= ChryslerSafetyFlags.RAM_HD.value
     elif candidate in RAM_DT:
       ret.safetyConfigs[0].safetyParam |= ChryslerSafetyFlags.RAM_DT.value
+    elif candidate in CUSW_CARS:
+      ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.chryslerCusw)]
 
     CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
     if candidate not in RAM_CARS:
@@ -46,7 +53,10 @@ class CarInterface(CarInterfaceBase):
       ret.lateralTuning.pid.kf = 0.00006
 
     # Jeep
-    elif candidate in (CAR.JEEP_GRAND_CHEROKEE, CAR.JEEP_GRAND_CHEROKEE_2019):
+    elif candidate == CAR.JEEP_CHEROKEE_5TH_GEN:
+      ret.steerActuatorDelay = 0.15
+
+    elif candidate in (CAR.JEEP_GRAND_CHEROKEE, CAR.JEEP_GRAND_CHEROKEE_2019, CAR.JEEP_GRAND_CHEROKEE_SRT_2016):
       ret.steerActuatorDelay = 0.2
 
       ret.lateralTuning.init('pid')
@@ -55,23 +65,23 @@ class CarInterface(CarInterfaceBase):
       ret.lateralTuning.pid.kf = 0.00006
 
     # Ram
-    elif candidate == CAR.RAM_1500_5TH_GEN:
+    elif candidate in RAM_DT:
       ret.steerActuatorDelay = 0.2
-      ret.wheelbase = 3.88
-
-      # RealFast variables
-      ret.minEnableSpeed = 14.5
-      ret.minSteerSpeed = 0.5
-
-      # Older EPS FW allow steer to zero
+      # Older EPS FW allow steering down to ~2.8 m/s
       if any(fw.ecu == 'eps' and b"68" < fw.fwVersion[:4] <= b"6831" for fw in car_fw):
+        ret.minSteerSpeed = 3.0  # m/s
+      # RealFast variables
+      else:
         ret.minSteerSpeed = 0.
 
-        # RealFast variables
-        ret.minEnableSpeed = 0.
+        ret.flags |= ChryslerFlags.RAM_1500_NEWER_EPS.value
 
     elif candidate == CAR.RAM_HD_5TH_GEN:
       ret.steerActuatorDelay = 0.2
+
+      # RealFast variables
+      if 0x23B in fingerprint[0]:
+        ret.flags |= ChryslerFlags.RAM_HD_ALT_BUTTONS.value
 
     else:
       raise ValueError(f"Unsupported car: {candidate}")
@@ -82,6 +92,12 @@ class CarInterface(CarInterfaceBase):
       ret.minSteerSpeed = 17.5  # m/s 17 on the way up, 13 on the way down once engaged.
 
     ret.centerToFront = ret.wheelbase * 0.44
-    ret.enableBsm = 720 in fingerprint[0]
+    if (0x62cc033 if candidate in CUSW_CARS else 0x2d0) in fingerprint[0]:
+      ret.flags |= ChryslerFlags.HAS_BSM.value
+
+    # RealFast variables
+    # An empty fingerprint, as the docs use, isn't a real truck
+    if candidate == CAR.RAM_1500_5TH_GEN and len(fingerprint[0]) > 0:
+      ret.carFingerprint = CAR.RAM_1500_5TH_GEN_MODIFIED
 
     return ret

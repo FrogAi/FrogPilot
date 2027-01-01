@@ -1,13 +1,13 @@
 import numpy as np
 from opendbc.can import CANPacker
-from opendbc.car import ACCELERATION_DUE_TO_GRAVITY, Bus, DT_CTRL, create_gas_interceptor_command, structs
+from opendbc.car import Bus, create_gas_interceptor_command, DT_CTRL, structs
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.gm import gmcan
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.common.filter_simple import FirstOrderFilter
-from opendbc.car.gm.values import CAMERA_ACC_CAR, CC_ONLY_CAR, DBC, CanBus, CarControllerParams, CruiseButtons, GMFlags
+from opendbc.car.gm.values import CC_ONLY_CAR, DBC, GENTLE_CRUISE_CAR, CanBus, CarControllerParams, CruiseButtons, GMFlags
 from opendbc.car.interfaces import CarControllerBase
-from opendbc.safety import ALTERNATIVE_EXPERIENCE
+
+from openpilot.frogpilot.car.tunes import frogpilot_gm_tune, frogpilot_tune_utilities
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
 NetworkLocation = structs.CarParams.NetworkLocation
@@ -18,22 +18,17 @@ CAMERA_CANCEL_DELAY_FRAMES = 10
 # Enforce a minimum interval between steering messages to avoid a fault
 MIN_STEER_MSG_INTERVAL_MS = 15
 
+# OPGM variables
+CANCEL_ACCEL = -CV.MPH_TO_MS  # m/s^2, OPGM's. Wanting to brake harder once cruise can't slow the car any more hands it back to the driver
+GAS_CANCEL_ACCEL = -0.25      # m/s^2, simulated: 0.15 and 0.2 cancel more often behind steady 24 to 26 mph traffic, and for no more cars that stop
+
+CANCEL_INTERVAL = 0.04    # s, comma's shortest wait before CANCEL
+SET_SPEED_INTERVAL = 0.2  # s, OPGM's shortest wait between presses of SET or RES
+
+STANDSTILL_PEDAL = 18 / 255  # OPGM's tap that has the car's own cruise let go of a stop
+
 # FrogPilot variables
-BRAKE_PITCH_FACTOR_BP = [5., 10.]
-BRAKE_PITCH_FACTOR_V = [0., 1.]
-LONGITUDINAL_STEP = 4
-PITCH_DEADZONE = 0.01
-PITCH_FILTER_TIME_CONSTANT = 0.09 * LONGITUDINAL_STEP
-
-
-def apply_deadzone(error, deadzone):
-  if error > deadzone:
-    error -= deadzone
-  elif error < -deadzone:
-    error += deadzone
-  else:
-    error = 0.
-  return error
+CRUISE_OFF_MESSAGES = 5  # 0.2 s, since the slowest of 48 logged answers took 0.11 s
 
 
 class CarController(CarControllerBase):
@@ -56,23 +51,15 @@ class CarController(CarControllerBase):
     self.packer_obj = CANPacker(DBC[self.CP.carFingerprint][Bus.radar])
     self.packer_ch = CANPacker(DBC[self.CP.carFingerprint][Bus.chassis])
 
+    # OPGM variables
+    self.was_engaged = False
+
     # FrogPilot variables
-    self.send_main_off = self.CP.carFingerprint in CAMERA_ACC_CAR
+    self.cruise_off_messages = 0
 
-    self.pitch = FirstOrderFilter(0., PITCH_FILTER_TIME_CONSTANT, DT_CTRL * LONGITUDINAL_STEP)
+    self.pedal_controller = frogpilot_gm_tune.FrogPilotPedalController(self.CP.longitudinalActuatorDelay)
 
-  # OPGM variables
-  @staticmethod
-  def calc_pedal_command(accel: float, v_ego: float) -> float:
-    if accel < -0.5:
-      pedal_gas = 0
-    else:
-      pedaloffset = np.interp(v_ego, [0., 3, 6, 30], [0.10, 0.175, 0.240, 0.240])
-      pedal_gas = np.clip((pedaloffset + accel * 0.6), 0.0, 1.0)
-
-    return pedal_gas
-
-  def update(self, CC, CS, now_nanos):
+  def update(self, CC, CS, now_nanos, frogpilot_toggles):
     actuators = CC.actuators
     hud_control = CC.hudControl
     hud_alert = hud_control.visualAlert
@@ -118,83 +105,149 @@ class CarController(CarControllerBase):
 
     if self.CP.openpilotLongitudinalControl:
       # Gas/regen, brakes, and UI commands - all at 25Hz
-      if self.frame % 4 == 0:
+      if self.frame % 4 == 0 and self.CP.carFingerprint not in CC_ONLY_CAR:
         stopping = actuators.longControlState == LongCtrlState.stopping
-        interceptor_gas_cmd = 0
-
-        # FrogPilot variables
-        accel = actuators.accel
-        brake_accel = actuators.accel
-        if len(CC.orientationNED) == 3:
-          self.pitch.update(CC.orientationNED[1])
-          if self.frogpilot_toggles.long_pitch:
-            accel_due_to_pitch = ACCELERATION_DUE_TO_GRAVITY * apply_deadzone(self.pitch.x, PITCH_DEADZONE)
-            accel += accel_due_to_pitch
-            brake_accel += accel_due_to_pitch * np.interp(CS.out.vEgo, BRAKE_PITCH_FACTOR_BP, BRAKE_PITCH_FACTOR_V)
-
         if not CC.longActive:
           # ASCM sends max regen when not enabled
           self.apply_gas = self.params.INACTIVE_REGEN
           self.apply_brake = 0
+        # FrogPilot variables
+        elif CS.out.standstill and (ignores_gas(CS.out) or stopping) and self.CP.flags & GMFlags.SNG:
+          # Letting go of the brakes while gas is ignored would let the car roll on a hill
+          if stopping:
+            hold_accel = actuators.accel
+          else:
+            hold_accel = self.CP.stopAccel
+
+          self.apply_gas = self.params.INACTIVE_REGEN
+          self.apply_brake = max(self.apply_brake, int(round(np.interp(hold_accel, self.params.BRAKE_LOOKUP_BP, self.params.BRAKE_LOOKUP_V))))
         else:
-          self.apply_gas = float(np.interp(accel, self.params.GAS_LOOKUP_BP, self.params.GAS_LOOKUP_V))
-          self.apply_brake = int(round(np.interp(brake_accel, self.params.BRAKE_LOOKUP_BP, self.params.BRAKE_LOOKUP_V)))
+          # FrogPilot variables
+          level_target = actuators.accel
+          if len(CC.orientationNED) == 3 and self.CP.flags & GMFlags.USE_PITCH:
+            level_target += frogpilot_tune_utilities.get_accel_due_to_pitch(CC.orientationNED[1])
+
+          self.apply_gas = float(np.interp(level_target, self.params.GAS_LOOKUP_BP, self.params.GAS_LOOKUP_V))
+
+          # FrogPilot variables
+          # The brakes make up for most of a climb by themselves, measured on four GM models, so they only get the slope downhill
+          if level_target < self.params.GAS_LOOKUP_BP[0] or stopping:
+            self.apply_brake = int(round(np.interp(min(actuators.accel, level_target), self.params.BRAKE_LOOKUP_BP, self.params.BRAKE_LOOKUP_V)))
+          else:
+            self.apply_brake = 0
+
           # Don't allow any gas above inactive regen while stopping
           # FIXME: brakes aren't applied immediately when enabling at a stop
           if stopping:
             self.apply_gas = self.params.INACTIVE_REGEN
 
-          # OPGM variables
-          if self.CP.carFingerprint in CC_ONLY_CAR:
-            # gas interceptor only used for full long control on cars without ACC
-            interceptor_gas_cmd = self.calc_pedal_command(actuators.accel, CS.out.vEgo)
-
-        # FrogPilot variables
-        if self.CP.enableGasInterceptorDEPRECATED and self.apply_gas > self.params.INACTIVE_REGEN and CS.out.cruiseState.standstill:
-          interceptor_gas_cmd = self.params.SNG_INTERCEPTOR_GAS
-          self.apply_brake = 0
-          self.apply_gas = self.params.INACTIVE_REGEN
-
         idx = (self.frame // 4) % 4
 
         at_full_stop = CC.longActive and CS.out.standstill
         near_stop = CC.longActive and (abs(CS.out.vEgo) < self.params.NEAR_STOP_BRAKE_PHASE)
-        if self.CP.flags & GMFlags.CC_LONG.value:
-          if CC.longActive and CS.out.vEgo > self.CP.minEnableSpeed:
-            # Using extend instead of append since the message is only sent intermittently
-            can_sends.extend(gmcan.create_gm_cc_spam_command(self.packer_pt, self, CS, actuators))
-        if self.CP.enableGasInterceptorDEPRECATED:
-          can_sends.append(create_gas_interceptor_command(self.packer_pt, interceptor_gas_cmd, idx))
-        if self.CP.carFingerprint not in CC_ONLY_CAR:
-          friction_brake_bus = CanBus.CHASSIS
-          # GM Camera exceptions
-          # TODO: can we always check the longControlState?
-          if self.CP.networkLocation == NetworkLocation.fwdCamera:
-            at_full_stop = at_full_stop and stopping
-            friction_brake_bus = CanBus.POWERTRAIN
+        friction_brake_bus = CanBus.CHASSIS
+        # GM Camera exceptions
+        # TODO: can we always check the longControlState?
+        if self.CP.networkLocation == NetworkLocation.fwdCamera:
+          at_full_stop = at_full_stop and stopping
+          friction_brake_bus = CanBus.POWERTRAIN
 
-          # FrogPilot variables
-          if self.CP.autoResumeSng:
-            at_full_stop = False
+        # FrogPilot variables
+        gas_regen_active = CC.enabled
 
-          if CC.cruiseControl.resume and CS.out.cruiseState.standstill and self.frogpilot_toggles.volt_sng:
-            acc_engaged = False
-          else:
-            acc_engaged = CC.enabled
+        # Told that cruise is off for a moment, a 2017 Volt's ECM leaves its hold
+        if self.CP.flags & GMFlags.SNG:
+          # longControlState comes a frame late, so without the hold it can still be stopping when openpilot wants to go
+          waiting = not CC.cruiseControl.resume and CS.out.cruiseState.standstill and stopping
 
-          # GasRegenCmdActive needs to be 1 to avoid cruise faults. It describes the ACC state, not actuation
-          can_sends.append(gmcan.create_gas_regen_command(self.packer_pt, CanBus.POWERTRAIN, self.apply_gas, idx, acc_engaged, at_full_stop))
-          can_sends.append(gmcan.create_friction_brake_command(self.packer_ch, friction_brake_bus, self.apply_brake,
+          if not CS.out.standstill or waiting:
+            self.cruise_off_messages = 0
+          elif CC.cruiseControl.resume and CS.out.cruiseState.standstill and self.cruise_off_messages < CRUISE_OFF_MESSAGES:
+            self.cruise_off_messages += 1
+            gas_regen_active = False
+          elif self.cruise_off_messages > 0:
+            # A try is over once the car leaves its hold
+            self.cruise_off_messages = CRUISE_OFF_MESSAGES
+
+        # GasRegenCmdActive needs to be 1 to avoid cruise faults. It describes the ACC state, not actuation
+        can_sends.append(gmcan.create_gas_regen_command(self.packer_pt, CanBus.POWERTRAIN, self.apply_gas, idx, gas_regen_active, at_full_stop))
+        can_sends.append(gmcan.create_friction_brake_command(self.packer_ch, friction_brake_bus, self.apply_brake,
                                                              idx, CC.enabled, near_stop, at_full_stop, self.CP))
 
-          # Send dashboard UI commands (ACC status)
-          send_fcw = hud_alert == VisualAlert.fcw
-          can_sends.append(gmcan.create_acc_dashboard_command(self.packer_pt, CanBus.POWERTRAIN, CC.enabled,
-                                                              hud_v_cruise * CV.MS_TO_KPH, hud_control, send_fcw))
+        # Send dashboard UI commands (ACC status)
+        send_fcw = hud_alert == VisualAlert.fcw
+        can_sends.append(gmcan.create_acc_dashboard_command(self.packer_pt, CanBus.POWERTRAIN, CC.enabled,
+                                                            hud_v_cruise * CV.MS_TO_KPH, hud_control, send_fcw))
+
+      # FrogPilot variables
+      if self.frame % 4 == 0 and self.CP.flags & GMFlags.PEDAL_LONG:
+        self.pedal_controller.update_load(CC, CS)
+
+      # OPGM variables
+      if self.frame % 4 == 0:
+        if self.CP.flags & GMFlags.HAS_PEDAL:
+          pedal_gas = 0.
+
+          # openpilot can be on at a stop with the brake held, and lets go a moment after the regen paddle is pressed.
+          # The panda blocks gas in both, and a pedal that gets no commands holds its last one, then faults
+          if CC.longActive and not CS.fp_ret.pedalFaulted and not CS.out.brakePressed and not CS.out.regenBraking and self.CP.flags & GMFlags.PEDAL_LONG:
+            # FrogPilot variables
+            pedal_gas = self.pedal_controller.update(CC, CS)
+          elif not CS.fp_ret.pedalFaulted and taps_pedal_at_stop(self.CP, CC, CS.out):
+            pedal_gas = STANDSTILL_PEDAL
+          else:
+            self.pedal_controller.reset()
+
+          can_sends.append(create_gas_interceptor_command(self.packer_pt, pedal_gas, self.frame // 4))
+
+          # FrogPilot variables
+          if self.CP.flags & GMFlags.PEDAL_LONG:
+            self.apply_gas = pedal_gas
+
+        # The car's set speed moves with the driver's press before openpilot's does, so wait rather than press it back. The press that turns
+        # openpilot on counts too, since cruise turns on before its new set speed arrives. One held after openpilot turns off can't delay CANCEL
+        if CS.cruise_buttons in (CruiseButtons.DECEL_SET, CruiseButtons.RES_ACCEL) and self.cancel_counter == 0 and self.CP.flags & GMFlags.CC_LONG:
+          self.last_button_frame = self.frame
+
+        if CC.longActive and CS.out.cruiseState.enabled and self.CP.flags & GMFlags.CC_LONG:
+          set_speed_kph = CS.out.cruiseState.speed * CV.MS_TO_KPH
+
+          # The ECM's set speed sits on a whole km/h on cars whose cruise steps in km/h
+          if abs(set_speed_kph - round(set_speed_kph)) < 0.01:
+            ms_to_cruise_unit = CV.MS_TO_KPH
+          else:
+            ms_to_cruise_unit = CV.MS_TO_MPH
+
+          floor = round(self.CP.minEnableSpeed * ms_to_cruise_unit)
+          set_speed = round(CS.out.cruiseState.speed * ms_to_cruise_unit)
+
+          speed = CS.out.vEgo * ms_to_cruise_unit
+          time_since_press = (self.frame - self.last_button_frame) * DT_CTRL
+
+          # Cruise can't stop the car, so a forced slow-down or a soft disable holds one step above the floor
+          if CC.driverMonitoringEscalation:
+            lowest_set_speed = floor + 1
+          else:
+            lowest_set_speed = floor
+
+          # Cruise can't slow the car any more at its lowest set speed, and the car may not take SET under the speed cruise can be turned on at
+          at_floor = CS.out.vEgo < self.CP.minEnableSpeed or (set_speed <= floor and speed < floor + 1)
+
+          button = None
+
+          if at_floor and hands_back_to_slow(self.CP, CC) and time_since_press > CANCEL_INTERVAL:
+            button = CruiseButtons.CANCEL
+          elif time_since_press >= SET_SPEED_INTERVAL:
+            # FrogPilot variables
+            button = frogpilot_gm_tune.get_cruise_button(actuators.accel, speed, set_speed, lowest_set_speed, ms_to_cruise_unit)
+
+          if button is not None:
+            self.last_button_frame = self.frame
+            can_sends.append(gmcan.create_no_acc_buttons(self.packer_pt, self.CP, CS, button))
 
       # Radar needs to know current speed and yaw rate (50hz),
       # and that ADAS is alive (10hz)
-      if not self.CP.radarUnavailable and self.CP.networkLocation == NetworkLocation.gateway:
+      if not self.CP.radarUnavailable:
         tt = self.frame * DT_CTRL
         time_and_headlights_step = 10
         if self.frame % time_and_headlights_step == 0:
@@ -211,15 +264,7 @@ class CarController(CarControllerBase):
       if self.CP.networkLocation == NetworkLocation.gateway and self.frame % self.params.ADAS_KEEPALIVE_STEP == 0:
         can_sends += gmcan.create_adas_keepalive(CanBus.POWERTRAIN)
 
-      # OPGM variables
-      # Pedal interceptor: always send CANCEL when cruise is on
-      pedal_cancel = (self.CP.flags & GMFlags.PEDAL_LONG.value) and CS.out.cruiseState.enabled
-      cc_cancel = (self.CP.flags & GMFlags.CC_LONG.value) and CC.cruiseControl.cancel
-      if (pedal_cancel or cc_cancel) and (self.frame - self.last_button_frame) * DT_CTRL > 0.04:
-        self.last_button_frame = self.frame
-        can_sends.append(gmcan.create_buttons(self.packer_pt, self.CP, CanBus.POWERTRAIN, (CS.buttons_counter + 1) % 4, CruiseButtons.CANCEL))
-
-    else:
+    elif self.CP.carFingerprint not in CC_ONLY_CAR:
       # While car is braking, cancel button causes ECM to enter a soft disable state with a fault status.
       # A delayed cancellation allows camera to cancel and avoids a fault when user depresses brake quickly
       self.cancel_counter = self.cancel_counter + 1 if CC.cruiseControl.cancel else 0
@@ -228,7 +273,26 @@ class CarController(CarControllerBase):
       if (self.frame - self.last_button_frame) * DT_CTRL > 0.04:
         if self.cancel_counter > CAMERA_CANCEL_DELAY_FRAMES:
           self.last_button_frame = self.frame
-          can_sends.append(gmcan.create_buttons(self.packer_pt, self.CP, CanBus.CAMERA, CS.buttons_counter, CruiseButtons.CANCEL))
+          can_sends.append(gmcan.create_buttons(self.packer_pt, CanBus.CAMERA, CS.buttons_counter, CruiseButtons.CANCEL))
+
+    # OPGM variables
+    if self.CP.carFingerprint in CC_ONLY_CAR:
+      self.was_engaged = (CC.enabled or self.was_engaged) and CS.out.cruiseState.enabled
+
+      if CC.cruiseControl.cancel and self.was_engaged:
+        self.cancel_counter += 1
+      else:
+        self.cancel_counter = 0
+
+      # The cars openpilot only steers get stock's wait above
+      if self.CP.openpilotLongitudinalControl:
+        cancel_delay = 0
+      else:
+        cancel_delay = CAMERA_CANCEL_DELAY_FRAMES
+
+      if self.cancel_counter > cancel_delay and (self.frame - self.last_button_frame) * DT_CTRL > CANCEL_INTERVAL:
+        self.last_button_frame = self.frame
+        can_sends.append(gmcan.create_no_acc_buttons(self.packer_pt, self.CP, CS, CruiseButtons.CANCEL))
 
     if self.CP.networkLocation == NetworkLocation.fwdCamera:
       # Silence "Take Steering" alert sent by camera, forward PSCMStatus with HandsOffSWlDetectionStatus=1
@@ -242,15 +306,25 @@ class CarController(CarControllerBase):
     new_actuators.brake = self.apply_brake
 
     self.frame += 1
-
-    # FrogPilot variables
-    if CC.enabled or CS.cruise_main_off_seen or CS.out.cruiseState.enabled:
-      self.send_main_off = False
-
-    if CS.loopback_lka_steering_cmd_ts_nanos != 0 and self.send_main_off:
-      if CS.out.cruiseState.available and self.CP.alternativeExperience & ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL:
-        can_sends.append(gmcan.create_buttons(self.packer_pt, self.CP, CanBus.POWERTRAIN, (CS.buttons_counter + 1) % 4, CruiseButtons.MAIN))
-
-      self.send_main_off = False
-
     return new_actuators, can_sends
+
+
+# OPGM variables
+def hands_back_to_slow(CP, CC):
+  if CP.carFingerprint in GENTLE_CRUISE_CAR:
+    cancel_accel = GAS_CANCEL_ACCEL
+  else:
+    cancel_accel = CANCEL_ACCEL
+
+  return CC.actuators.accel < cancel_accel and not CC.driverMonitoringEscalation
+
+
+def taps_pedal_at_stop(CP, CC, CS):
+  return (CC.cruiseControl.resume and CC.longActive and CP.flags & GMFlags.HAS_PEDAL and not CP.flags & GMFlags.PEDAL_LONG and not CS.brakePressed and
+          CS.cruiseState.standstill and not CS.regenBraking)
+
+
+# FrogPilot variables
+def ignores_gas(CS):
+  # A 2017 Volt's ECM takes no gas in its hold or while its cruise is off
+  return not CS.cruiseState.enabled or CS.cruiseState.standstill

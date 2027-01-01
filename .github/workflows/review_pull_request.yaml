@@ -3,41 +3,42 @@ run-name: "Review PR #${{ github.event.pull_request.number }}"
 
 on:
   pull_request_target:
-    types: [edited, opened, reopened]
-
-permissions: {}
-
-env:
-  BRANCH_PR_TARGET: ${{ vars.BRANCH_PR_TARGET }}
-
-  GH_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+    types:
+      - edited
+      - opened
+      - reopened
 
 jobs:
-  redirect:
+  review:
     if: >-
-      github.repository == 'FrogAi/FrogPilot' &&
-      (github.event.action != 'edited' || github.event.changes.base != null) &&
-      github.base_ref != vars.BRANCH_PR_TARGET &&
+      (github.event.action != 'edited' || github.event.changes.base) &&
+      github.actor != 'FrogAi' &&
       github.event.pull_request.user.login != 'FrogAi' &&
-      github.actor != 'FrogAi'
+      github.repository == 'FrogAi/FrogPilot'
     runs-on: ubuntu-latest
-    steps:
-      - run: >
-          gh pr close "${{ github.event.pull_request.html_url }}"
-          --comment "Thanks for contributing! Pull requests need to target the
-          \"$BRANCH_PR_TARGET\" branch, so this one was closed automatically.
-          Please open a new pull request against \"$BRANCH_PR_TARGET\"."
 
-  welcome:
-    if: >-
-      github.repository == 'FrogAi/FrogPilot' &&
-      github.event.action == 'opened' &&
-      github.base_ref == vars.BRANCH_PR_TARGET &&
-      github.event.pull_request.user.login != 'FrogAi'
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          body="Thank you for your PR! If you're not already in the FrogPilot Discord, "
-          body+="[feel free to join](https://discord.FrogPilot.com) and let me know you've opened a PR!"
+    env:
+      GH_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+      PULL_REQUEST: ${{ github.event.pull_request.html_url }}
 
-          gh pr comment "${{ github.event.pull_request.html_url }}" --body "$body"
+    steps:
+      - name: Welcome the contributor
+        if: github.base_ref == vars.BRANCH_PR_TARGET
+        env:
+          COMMENT: >-
+            Thank you for your PR! If you're not already in the FrogPilot Discord, [feel free to join](https://discord.FrogPilot.com)
+            and let me know you've opened a PR!
+        run: |
+          comments=$(gh pr view "$PULL_REQUEST" --jq ".comments[].body" --json comments)
+
+          if [[ "$comments" != *"$COMMENT"* ]]; then
+            gh pr comment "$PULL_REQUEST" --body "$COMMENT"
+          fi
+
+      - name: Close a pull request against another branch
+        if: github.base_ref != vars.BRANCH_PR_TARGET
+        env:
+          COMMENT: >-
+            Thanks for contributing! Pull requests need to target the "${{ vars.BRANCH_PR_TARGET }}" branch, so this one was closed automatically.
+            Please open a new pull request against "${{ vars.BRANCH_PR_TARGET }}".
+        run: gh pr close "$PULL_REQUEST" --comment "$COMMENT"

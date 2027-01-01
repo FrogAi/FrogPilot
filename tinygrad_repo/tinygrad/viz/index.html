@@ -11,13 +11,15 @@
   <script src="assets/cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
   <script src="assets/cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/languages/python.min.js"></script>
   <script src="assets/cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/languages/cpp.min.js"></script>
-  <script src="assets/cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/languages/x86asm.min.js"></script>
   <link rel="stylesheet" href="assets/unpkg.com/@highlightjs/cdn-assets@11.10.0/styles/tokyo-night-dark.min.css" />
   <style>
   * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+  }
+  :focus {
+    outline: none;
   }
   html, body {
     color: #f0f0f5;
@@ -58,6 +60,9 @@
     display: none;
     margin-left: 6px;
   }
+  ul.has-children ul {
+    margin-left: calc(6px + 1ch);
+  }
   ul.has-children > p::before {
     content:"▸ ";
   }
@@ -74,15 +79,12 @@
     pointer-events: none;
   }
   label {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 4px;
     line-height: 1;
     user-select: none;
     cursor: pointer;
-  }
-  input {
-    outline: none;
   }
   #graph svg {
     width: 100%;
@@ -100,19 +102,41 @@
     fill: #FFD700;
     stroke: #B8860B;
   }
+  g.tag.collapsed circle, g.tag.collapsed rect {
+    fill: #5CD68D;
+    stroke: #4a4b57;
+  }
+  g.tag.expanded circle, g.tag.expanded rect {
+    fill: #9FDDE6;
+    stroke: #4a4b57;
+  }
   g.port circle {
     fill: #b3dcc2;
   }
-  g.tag circle, #edge-labels circle {
+  g.tag circle, g.tag rect, #edge-labels circle {
     stroke-width: 0.8;
   }
   g.tag text, #edge-labels text {
+    font-family: monospace;
     text-anchor: middle;
     font-size: 6px;
     fill: #08090e;
   }
-  .label :is(text, p) {
-    font-weight: 350;
+  g.tag.ref * {
+    cursor: pointer;
+  }
+  g.tag.ref circle {
+    fill: #9FDDE6;
+    stroke: #4a4b57;
+  }
+  g.tag.ref path {
+    fill: none;
+    stroke: #08090e;
+    stroke-width: 0.7;
+    stroke-linejoin: miter;
+  }
+  .label text {
+    font-weight: 300;
   }
   g.node rect {
     stroke-width: 1.4;
@@ -121,15 +145,50 @@
   g.overlay rect {
     fill: rgba(26, 27, 38, 0.5);
   }
+  g.err rect {
+    stroke: #ff2e2e;
+  }
+  g.err tspan {
+    fill: #9aa5ce;
+  }
   .edgePath {
-    stroke: #4a4b57;
     fill: none;
     stroke-width: 1.4px;
   }
-  g.node.highlight rect, .edgePath.highlight, g.port circle {
+  g.label rect.bg {
+    fill: transparent;
+    stroke: none;
+  }
+  g.label rect.bg.highlight {
+    fill: #5f0059;
+  }
+  .uir-ref {
+    cursor: pointer;
+    color: #a0a6b8;
+  }
+  .uir-ref.highlight {
+    background-color: #3d425c;
+  }
+  #insts .line {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 8px;
+  }
+  #insts .left {
+    width: fit-content;
+    display: flex;
+    gap: 4px;
+  }
+  #insts .left.highlight {
+    background-color: rgba(0, 199, 47, 0.2);
+  }
+  #insts .pc {
+    color: #73daca;
+  }
+  g.node.highlight rect.node, .edgePath.highlight, g.port circle {
     stroke: #89C9A2;
   }
-  g.highlight.child rect, .edgePath.highlight.child {
+  g.highlight.child rect.node, .edgePath.highlight.child {
     stroke: #C888B0;
   }
   #edge-labels g.port.highlight {
@@ -155,7 +214,7 @@
     position: relative;
     height: 100%;
   }
-  .metadata > * + *, .info > * + *, .rewrite-container > * + *, .ctx-list > * + * {
+  .metadata > * + *, .info > * + *, .ctx-list > * + * {
     margin-top: 12px;
   }
   ul > * + *, .args > * + * {
@@ -169,17 +228,27 @@
   #profiler, #custom {
     flex: 1 1 auto;
     min-width: 0;
-    width: 100%;
     height: calc(100% - 50px);
     margin-top: 50px;
+    margin-left: 15%;
+    margin-right: 20%;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-gutter: stable;
+  }
+  #custom {
+    margin-inline: 0;
+  }
+  #profiler {
+    position: absolute;
+    inset: 0 0 auto;
+    width: auto;
   }
   .ctx-list-parent {
     width: 15%;
     padding-top: 50px;
     border-right: 1px solid #4a4b56;
+    left: 0;
   }
   .ctx-list, .metadata {
     width: 100%;
@@ -191,6 +260,7 @@
     width: 20%;
     border-left: 1px solid #4a4b56;
     margin-left: auto;
+    right: 0;
   }
   .resize-handle {
     position: absolute;
@@ -212,7 +282,6 @@
     gap: 8px;
   }
   .btn {
-    outline: none;
     background-color: #1a1b26;
     border: 1px solid #4a4b56;
     color: #f0f0f5;
@@ -223,13 +292,16 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    text-decoration: none;
   }
   .btn:hover {
     background-color: #2a2b36;
   }
   .collapsed .container {
     display: none;
+  }
+  .collapsed #profiler {
+    margin-left: 0;
+    margin-right: 0;
   }
   .rewrite-list {
     display: flex;
@@ -248,6 +320,14 @@
     padding: 8px;
   }
   pre.full-height code.hljs {
+    max-height: none;
+  }
+  .source-node pre {
+    height: 100%;
+    font: 14px/16px monospace;
+  }
+  .source-node code.hljs {
+    height: 100%;
     max-height: none;
   }
   #progress-message {
@@ -270,12 +350,11 @@
     font-size: 10px;
   }
   #device-list > div {
-    min-height: 32px;
-    width: 132px;
     overflow-x: auto;
     overflow-y: hidden;
     white-space: nowrap;
     display: flex;
+    min-height: 32px;
   }
   #device-list > div:hover {
     background-color: rgba(20, 23, 35, 0.3);
@@ -312,25 +391,11 @@
   table tr:last-child > td {
      border-bottom: none;
   }
-  tr.main-row:hover {
+  tr.main-row:hover, tr.main-row.expanded, tr.nested-row > td > table, tr.nested-row thead {
     background-color: #2a2d3a;
   }
-  tr.sub-row {
-    max-width: 150px;
-  }
-  tr.main-row > td, tr.sub-row > td {
+  tr.main-row > td {
     padding: 8px 12px;
-  }
-  tr.code-row > td:first-child {
-    font-family: monospace;
-  }
-  td.pct-row > div {
-    height: 12px;
-    width: 100%;
-    display: flex;
-  }
-  td.pct-row > div > div {
-    height: 100%;
   }
   thead {
     position: sticky;
@@ -346,13 +411,30 @@
     font-size: 0.95em;
     letter-spacing: 0.03em;
   }
+  tr.nested-row > td {
+    border-bottom: none;
+  }
+  tr.nested-row table tr.main-row:hover {
+    background-color: unset;
+  }
+  tr.main-row.has-children > td:first-child > p {
+    display: inline-block;
+  }
+  tr.main-row.has-children > td:first-child::before {
+    content: "▸ ";
+    width: 1em;
+    margin-left: -0.25em;
+  }
+  tr.main-row.has-children.expanded > td:first-child::before {
+    content: "▾ ";
+  }
   </style>
 </head>
 <body>
   <div class="main-container">
     <div class="floating-container">
       <button class="btn collapse-btn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20"><path d="M15 19l-7-7 7-7"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16"/></svg>
       </button>
       <button class="btn" id="zoom-to-fit-btn" aria-label="Fit graph">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="20">

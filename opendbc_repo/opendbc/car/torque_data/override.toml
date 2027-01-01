@@ -9,11 +9,16 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 
 # PSA angle based controllers
 "PSA_PEUGEOT_208" = [nan, 2.0, nan]
+"PSA_PEUGEOT_508" = [nan, 2.0, nan]
+
+# BYD angle based controllers
+"BYD_ATTO_3" = [nan, 2.0, nan]
 
 # New subarus angle based controllers
 "SUBARU_FORESTER_2022" = [nan, 3.0, nan]
 "SUBARU_OUTBACK_2023" = [nan, 3.0, nan]
 "SUBARU_ASCENT_2023" = [nan, 3.0, nan]
+"SUBARU_CROSSTREK_2025" = [nan, 3.0, nan]
 
 # Toyota LTA also has torque
 "TOYOTA_RAV4_TSS2_2023" = [nan, 3.0, nan]
@@ -22,26 +27,43 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 "TESLA_MODEL_3" = [nan, 2.5, nan]
 "TESLA_MODEL_Y" = [nan, 2.5, nan]
 "TESLA_MODEL_X" = [nan, 2.5, nan]
+"TESLA_MODEL_S_HW1" = [nan, 2.5, nan]
+
+# Hyundai angle based controllers
+"GENESIS_GV80_2025" = [nan, 2.5, nan]
+"HYUNDAI_IONIQ_5_PE" = [nan, 2.5, nan]
+"HYUNDAI_IONIQ_9" = [nan, 2.5, nan]
+"HYUNDAI_SANTA_FE_5TH_GEN" = [nan, 2.5, nan]
+"HYUNDAI_SANTA_FE_HEV_5TH_GEN" = [nan, 2.5, nan]
+"KIA_EV6_2025" = [nan, 2.5, nan]
+"KIA_EV9" = [nan, 2.5, nan]
 
 # Guess
+"SKODA_OCTAVIA_MK4" = [nan, 2.5, nan]
+"VOLKSWAGEN_GOLF_MK8" = [nan, 2.5, nan]
+"VOLKSWAGEN_ID4_MK1" = [nan, 2.5, nan]
+"VOLKSWAGEN_ID4_MK2" = [nan, 2.5, nan]
+"CUPRA_BORN_MK1" = [nan, 2.5, nan]
 "FORD_BRONCO_SPORT_MK1" = [nan, 1.5, nan]
 "FORD_ESCAPE_MK4" = [nan, 1.5, nan]
 "FORD_ESCAPE_MK4_5" = [nan, 1.5, nan]
 "FORD_EXPLORER_MK6" = [nan, 1.5, nan]
 "FORD_EXPEDITION_MK4" = [nan, 1.5, nan]
 "FORD_F_150_MK14" = [nan, 1.5, nan]
+"FORD_F_150_MK14_5" = [nan, 1.5, nan]
 "FORD_FOCUS_MK4" = [nan, 1.5, nan]
 "FORD_MAVERICK_MK1" = [nan, 1.5, nan]
 "FORD_F_150_LIGHTNING_MK1" = [nan, 1.5, nan]
 "FORD_MUSTANG_MACH_E_MK1" = [nan, 1.5, nan]
 "FORD_RANGER_MK2" = [nan, 1.5, nan]
+"LINCOLN_NAVIGATOR_MK4" = [nan, 1.5, nan]
 ###
 
 # No steering wheel
 "COMMA_BODY" = [nan, 1000, nan]
 
 # Totally new cars
-"RAM_1500_5TH_GEN" = [2.0, 2.0, 0.05]
+"RAM_1500_5TH_GEN" = [2.68, 2.68, 0.037]  # stock's [2.0, 2.0, 0.05], rescaled from 261 to 350 torque
 "RAM_HD_5TH_GEN" = [1.4, 1.4, 0.05]
 "SUBARU_OUTBACK" = [2.0, 1.5, 0.2]
 "CADILLAC_ESCALADE" = [1.899999976158142, 1.842270016670227, 0.1120000034570694]
@@ -67,6 +89,7 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 "KIA_NIRO_EV_2ND_GEN" = [2.05, 2.5, 0.14]
 "GENESIS_GV80" = [2.5, 2.5, 0.1]
 "KIA_CARNIVAL_4TH_GEN" = [1.75, 1.75, 0.15]
+"KIA_CARNIVAL_2025" = [1.75, 1.75, 0.15]
 "GMC_ACADIA" = [1.6, 1.6, 0.2]
 "LEXUS_IS_TSS2" = [2.0, 2.0, 0.1]
 "HYUNDAI_KONA_EV_2ND_GEN" = [2.5, 2.5, 0.1]
@@ -76,11 +99,12 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 "KIA_K8_HEV_1ST_GEN" = [2.5, 2.5, 0.1]
 "HYUNDAI_CUSTIN_1ST_GEN" = [2.5, 2.5, 0.1]
 "LEXUS_GS_F" = [2.5, 2.5, 0.08]
+"MG_5_EV" = [1.2, 2.5, 0.18]
 "HYUNDAI_STARIA_4TH_GEN" = [1.8, 2.0, 0.15]
 "GENESIS_GV70_ELECTRIFIED_1ST_GEN" = [1.9, 1.9, 0.09]
 "GENESIS_G80_2ND_GEN_FL" = [2.5819356441497803, 2.5, 0.11244568973779678]
 # Note that some Rivians achieve significantly less lateral acceleration than this
-"RIVIAN_R1_GEN1" = [2.8, 2.5, 0.07]
+"RIVIAN_R1" = [2.8, 2.5, 0.07]
 "HYUNDAI_NEXO_1ST_GEN" = [2.5, 2.5, 0.1]
 "HONDA_ACCORD_11G" = [1.35, 1.35, 0.17]
 "HONDA_PILOT_4G" = [1.25, 1.25, 0.21]
@@ -90,8 +114,38 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 "HONDA_CITY_7G" = [1.2, 1.2, 0.23]
 "HONDA_ODYSSEY_5G_MMR" = [0.9, 0.9, 0.2]
 "HONDA_NBOX_2G" = [1.2, 1.2, 0.2]
+"HONDA_NVAN" = [1.011, 1.2, 0.206]
 "ACURA_TLX_2G" = [1.2, 1.2, 0.15]
+"ACURA_TLX_2G_MMR" = [1.7, 1.7, 0.16]
 "PORSCHE_MACAN_MK1" = [2.0, 2.0, 0.2]
+"AUDI_Q5_MK1" = [1.8, 1.8, 0.18]
+"LEXUS_LS" = [1.35, 1.7, 0.17]
+"TOYOTA_RAV4_PRIME" = [1.7, 2.0, 0.14]
+"TOYOTA_RAV4_TSS2_2022" = [1.9, 1.9304407208090029, 0.112174]
+"KIA_K7_2017" = [2.2, 2.2, 0.1]
+"JEEP_CHEROKEE_5TH_GEN" = [1.5, 1.5, 0.15]
+"ACURA_MDX_4G" = [1.4, 1.4, 0.17]
+"ACURA_RDX_3G_MMR" = [1.5, 1.5, 0.16]
+"ACURA_ADX" = [1.5, 1.5, 0.22]
+"ACURA_INTEGRA" = [1.15, 1.15, 0.2]
+"HONDA_PILOT_4G_MMR" = [2.0, 2.0, 0.13]
+"HONDA_FIT_4G" = [1.3, 1.3, 0.22]
+"GENESIS_G80_2ND_GEN" = [2.5, 2.5, 0.1]
+"GENESIS_G70_2026" = [3.1, 2.7, 0.09]
+"ACURA_RLX" = [1.9, 1.9, 0.14]
+"HYUNDAI_KONA_2ND_GEN" = [2.4, 2.4, 0.11]
+"HYUNDAI_KONA_HEV_2ND_GEN" = [2.35, 2.35, 0.13]
+"HYUNDAI_PALISADE_2023" = [1.7, 1.7, 0.13]
+"HYUNDAI_SANTA_CRUZ_2025" = [2.7, 2.7, 0.1]
+"HYUNDAI_SONATA_2024" = [2.35, 2.35, 0.11]
+"HYUNDAI_SONATA_HEV_2024" = [1.9, 1.9, 0.14]
+"HYUNDAI_TUCSON_2025" = [2.3, 2.3, 0.11]
+"HYUNDAI_TUCSON_4TH_GEN_US" = [2.9, 3.0, 0.109]
+"HYUNDAI_TUCSON_HEV_2025" = [2.3, 2.3, 0.12]
+"KIA_K4_2025" = [2.3, 2.3, 0.13]
+"KIA_K5_2025" = [1.9, 1.9, 0.12]
+"KIA_K5_HEV_2024" = [1.9, 1.9, 0.12]
+"KIA_SORENTO_2024" = [2.1, 2.1, 0.13]
 
 # Dashcam or fallback configured as ideal car
 "MOCK" = [10.0, 10, 0.0]
@@ -102,8 +156,9 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 
 # OPGM variables
 "CHEVROLET_MALIBU_CC" = [1.85, 1.85, 0.075]
+"CHEVROLET_SUBURBAN_CC" = [1.2, 0.95, 0.26]
 
 # FrogPilot variables
-"BUICK_BABYENCLAVE" = [1.45, 1.6, 0.2]
-"FORD_EDGE_MK2" = [nan, 1.5, nan]
-"HYUNDAI_AZERA_DIESEL_6TH_GEN" = [1.8, 1.8, 0.1]
+"HONDA_CLARITY" = [0.95, 0.95, 0.2]
+"SUBARU_IMPREZA_MODIFIED" = [1.601, 2.97, 0.14]  # stock's, rescaled from 2047 to 3071 torque, with 2.97 measured on a raised car's real drives
+"SUBARU_OUTBACK_MODIFIED" = [2.0, 2.5, 0.2]      # stock's, with 2.5 measured on raised cars' real drives

@@ -1,6 +1,15 @@
-import collections, functools, dataclasses
-from typing import Any, ClassVar
-from tinygrad.helpers import round_up, getenv
+from __future__ import annotations
+import collections, functools, dataclasses, enum, struct
+from typing import Any
+from tinygrad.helpers import round_up, getenv, to_mv
+
+class MMIOInterface:
+  def __init__(self, addr:int, nbytes:int, fmt='B'): self.mv, self.addr, self.nbytes, self.fmt = to_mv(addr, nbytes).cast(fmt), addr, nbytes, fmt
+  def __len__(self): return self.nbytes // struct.calcsize(self.fmt)
+  def __getitem__(self, k): return (self.mv[k] if self.fmt == 'B' else self.mv[k].tolist()) if isinstance(k, slice) else self.mv[k]
+  def __setitem__(self, k, v): self.mv[k] = v
+  def view(self, offset:int=0, size:int|None=None, fmt=None) -> MMIOInterface:
+    return MMIOInterface(self.addr+offset, (self.nbytes - offset) if size is None else size, fmt=fmt or self.fmt)
 
 class BumpAllocator:
   def __init__(self, size:int, base:int=0, wrap:bool=True): self.size, self.ptr, self.base, self.wrap = size, 0, base, wrap
@@ -28,51 +37,27 @@ class TLSFAllocator:
 
     # self.blocks is more like a linked list, where each entry is a contiguous block.
     self.blocks:dict[int, tuple[int, int|None, int|None, bool]] = {0: (size, None, None, True)} # size, next, prev, is_free
-    if size > 0: self._insert_block(0, size)
+    if size > 0: self._set_free(0, size, True)
 
-  @functools.cache # pylint: disable=method-cache-max-size-none
-  def lv1(self, size): return size.bit_length()
+  def lv(self, size:int) -> tuple[int, int]: return (l1:=size.bit_length()), (size - (1 << (l1 - 1))) >> max(0, l1 - self.l2_cnt)
 
-  @functools.cache # pylint: disable=method-cache-max-size-none
-  def lv2(self, size): return (size - (1 << (size.bit_length() - 1))) // (1 << max(0, size.bit_length() - self.l2_cnt))
-
-  def _insert_block(self, start:int, size:int, prev:int|None=None):
-    if prev is None: prev = self.blocks[start][2]
-    self.storage[self.lv1(size)][self.lv2(size)].append(start)
-    self.lv1_entries[self.lv1(size)] += 1
-    self.blocks[start] = (size, start + size, prev, True)
-    return self
-
-  def _remove_block(self, start:int, size:int, prev:int|None=None):
-    if prev is None: prev = self.blocks[start][2]
-    self.storage[self.lv1(size)][self.lv2(size)].remove(start)
-    self.lv1_entries[self.lv1(size)] -= 1
-    self.blocks[start] = (size, start + size, prev, False)
+  def _set_free(self, start:int, size:int, free:bool):
+    # Free blocks are kept in the bucket of their size, allocated ones are not.
+    l1, l2 = self.lv(size)
+    if free: self.storage[l1][l2].append(start)
+    else: self.storage[l1][l2].remove(start)
+    self.lv1_entries[l1] += 1 if free else -1
+    self.blocks[start] = (size, start + size, self.blocks[start][2], free)
     return self
 
   def _split_block(self, start:int, size:int, new_size:int):
-    nxt = self.blocks[start][1]
-    assert self.blocks[start][3], "block must be free"
-    self._remove_block(start, size)._insert_block(start, new_size)._insert_block(start + new_size, size - new_size, prev=start)
+    # Splits an allocated block into two allocated blocks, the caller gives the unused one back with _set_free.
+    _, nxt, prev, is_free = self.blocks[start]
+    assert not is_free, "block must be allocated"
+    self.blocks[start] = (new_size, start + new_size, prev, False)
+    self.blocks[start + new_size] = (size - new_size, nxt, start, False)
     if nxt in self.blocks: self.blocks[nxt] = (self.blocks[nxt][0], self.blocks[nxt][1], start + new_size, self.blocks[nxt][3])
     return self
-
-  def _merge_right(self, start:int):
-    size, nxt, _, is_free = self.blocks[start]
-    assert is_free, "block must be free"
-
-    while is_free and nxt in self.blocks:
-      if (blk:=self.blocks[nxt])[3] is False: break
-      self._remove_block(start, size)._remove_block(nxt, blk[0])._insert_block(start, size:=size + blk[0])
-      assert self.blocks[start][1] == blk[1]
-      _, nxt, _, _ = self.blocks.pop(nxt)
-
-    if nxt in self.blocks: self.blocks[nxt] = (self.blocks[nxt][0], self.blocks[nxt][1], start, self.blocks[nxt][3])
-
-  def _merge_block(self, start:int):
-    # Go left while blocks are free. Then merge all them right.
-    while (x:=self.blocks[start][2]) is not None and self.blocks[x][3] is True: start = x
-    self._merge_right(start)
 
   def alloc(self, req_size:int, align:int=1) -> int:
     req_size = max(self.block_size, req_size) # at least block size.
@@ -81,38 +66,56 @@ class TLSFAllocator:
     # Round up the allocation size to the next bucket, so any entry there can fit the requested size.
     size = round_up(size, (1 << size.bit_length() - self.l2_cnt))
 
-    # Search for the smallest block that can fit the requested size. Start with the it's bucket and go up until any block is found.
-    for l1 in range(self.lv1(size), len(self.storage)):
+    # Search for the smallest block that can fit the requested size. Start with its bucket and go up until any block is found.
+    size_l1, size_l2 = self.lv(size)
+    for l1 in range(size_l1, len(self.storage)):
       if self.lv1_entries[l1] == 0: continue
-      for l2 in range(self.lv2(size) if l1 == size.bit_length() else 0, (1 << self.l2_cnt)):
+      for l2 in range(size_l2 if l1 == size_l1 else 0, (1 << self.l2_cnt)):
         if len(self.storage[l1][l2]) > 0:
-          # Block start address.
+          # Block start address. Take the whole block, the unused parts are given back below.
           start = self.storage[l1][l2][0]
           nsize = self.blocks[start][0]
           assert nsize >= size, "block must be larger"
+          self._set_free(start, nsize, False)
 
-          # If request contains alignment, split the block into two parts.
+          # If request contains alignment, give back the unaligned head.
           if (new_start:=round_up(start, align)) != start:
-            self._split_block(start, nsize, new_start - start)
-            start, nsize = new_start, self.blocks[new_start][0]
+            head_size = new_start - start
+            self._split_block(start, nsize, head_size)._set_free(start, head_size, True)
+            start, nsize = new_start, nsize - head_size
 
-          # If the block is larger than the requested size, split it into two parts.
-          if nsize > req_size: self._split_block(start, nsize, req_size)
-          self._remove_block(start, req_size) # Mark the block as allocated.
+          # If the block is larger than the requested size, give back the tail.
+          if nsize > req_size: self._split_block(start, nsize, req_size)._set_free(start + req_size, nsize - req_size, True)
           return start + self.base
     raise MemoryError(f"Can't allocate {req_size} bytes")
 
   def free(self, start:int):
-    self._insert_block(start - self.base, self.blocks[start - self.base][0])._merge_block(start - self.base)
+    start -= self.base
+    size, nxt, prev, _ = self.blocks[start]
 
-# Memory Managment
+    # Merge with the free neighbors. There is at most one on each side, since free blocks are always merged.
+    if nxt in self.blocks and self.blocks[nxt][3]:
+      self._set_free(nxt, nxt_size:=self.blocks[nxt][0], False)
+      del self.blocks[nxt]
+      size, nxt = size + nxt_size, nxt + nxt_size
+    if prev is not None and self.blocks[prev][3]:
+      self._set_free(prev, prev_size:=self.blocks[prev][0], False)
+      del self.blocks[start]
+      start, size = prev, size + prev_size
+
+    if nxt in self.blocks: self.blocks[nxt] = (self.blocks[nxt][0], self.blocks[nxt][1], start, self.blocks[nxt][3])
+    self._set_free(start, size, True)
+
+# Memory Management
+
+class AddrSpace(enum.Enum): PHYS = enum.auto(); SYS = enum.auto(); PEER = enum.auto() # noqa: E702
 
 @dataclasses.dataclass(frozen=True)
-class VirtMapping: va_addr:int; size:int; paddrs:list[tuple[int, int]]; uncached:bool=False; system:bool=False; snooped:bool=False # noqa: E702
+class VirtMapping: va_addr:int; size:int; paddrs:list[tuple[int, int]]; aspace:AddrSpace; uncached:bool=False; snooped:bool=False # noqa: E702
 
 class PageTableTraverseContext:
-  def __init__(self, dev, pt, vaddr, create_pts=False, free_pts=False, boot=False):
-    self.dev, self.vaddr, self.create_pts, self.free_pts, self.boot = dev, vaddr - dev.mm.va_base, create_pts, free_pts, boot
+  def __init__(self, dev, pt, vaddr, create_pts=False, free_pts=False, inspect=False, boot=False):
+    self.dev, self.vaddr, self.create_pts, self.free_pts, self.inspect, self.boot = dev, vaddr - dev.mm.va_base, create_pts, free_pts, inspect, boot
     self.pt_stack:list[tuple[Any, int, int]] = [(pt, self._pt_pte_idx(pt, self.vaddr), self._pt_pte_size(pt))]
 
   def _pt_pte_cnt(self, lv): return self.dev.mm.pte_cnt[lv]
@@ -126,7 +129,7 @@ class PageTableTraverseContext:
       assert self.create_pts, "Not allowed to create new page table"
       pt.set_entry(pte_idx, self.dev.mm.palloc(0x1000, zero=True, boot=self.boot, ptable=True), table=True, valid=True)
 
-    assert not pt.is_page(pte_idx), f"Must be table pt={pt.paddr:#x}, {pt.lv=} {pte_idx=} {pt.read_fields(pte_idx)}"
+    assert not pt.is_page(pte_idx), f"Must be table pt={pt.paddr:#x}, {pt.lv=} {pte_idx=} {pt.entry(pte_idx)=:#x}"
     child_page_table = self.dev.mm.pt_t(self.dev, pt.address(pte_idx), lv=pt.lv+1)
 
     self.pt_stack.append((child_page_table, self._pt_pte_idx(child_page_table, self.vaddr), self._pt_pte_size(child_page_table)))
@@ -149,13 +152,17 @@ class PageTableTraverseContext:
   def next(self, size:int, paddr:int|None=None, off:int=0):
     while size > 0:
       pt, pte_idx, pte_covers = self.pt_stack[-1]
+
+      # create_pts goes down until the page covers the request.
+      # free_pts goes down to the table, it assumses all entries are valid on the range (and validates that)
+      # inspect just visits any valid ranges and yields them.
       if self.create_pts:
         assert paddr is not None, "paddr must be provided when allocating new page tables"
         while pte_covers > size or not pt.supports_huge_page(paddr+off) or self.vaddr&(pte_covers-1) != 0: pt, pte_idx, pte_covers = self.level_down()
       else:
-        while not pt.is_page(pte_idx): pt, pte_idx, pte_covers = self.level_down()
+        while not pt.is_page(pte_idx) and (self.free_pts or pt.valid(pte_idx)): pt, pte_idx, pte_covers = self.level_down()
 
-      entries = min(size // pte_covers, self._pt_pte_cnt(pt.lv) - pte_idx)
+      entries = max(min(size // pte_covers, self._pt_pte_cnt(pt.lv) - pte_idx), 1 if self.inspect else 0)
       assert entries > 0, f"Invalid entries {size=:#x}, {pte_covers=:#x}"
       yield off, pt, pte_idx, entries, pte_covers
 
@@ -164,7 +171,7 @@ class PageTableTraverseContext:
       self.level_up()
 
 class MemoryManager:
-  va_allocator: ClassVar[TLSFAllocator|None] = None
+  va_allocator = TLSFAllocator((1 << 44), base=0x200000000000)
 
   def __init__(self, dev, vram_size:int, boot_size:int, pt_t, va_bits:int, va_shifts:list[int], va_base:int,
                palloc_ranges:list[tuple[int, int]], first_lv:int=0, reserve_ptable=False):
@@ -174,7 +181,7 @@ class MemoryManager:
 
     self.boot_allocator = TLSFAllocator(boot_size, base=0)
     self.ptable_allocator = TLSFAllocator(round_up(vram_size // 512, 1 << 20) if self.reserve_ptable else 0, base=self.boot_allocator.size)
-    self.pa_allocator = TLSFAllocator(vram_size - (64 << 20), base=self.boot_allocator.size + self.ptable_allocator.size)
+    self.pa_allocator = TLSFAllocator(vram_size - (off_sz:=self.boot_allocator.size + self.ptable_allocator.size), base=off_sz)
     self.root_page_table = pt_t(self.dev, self.palloc(0x1000, zero=not self.dev.smi_dev, boot=True), lv=first_lv)
 
   def _frag_size(self, va, sz, must_cover=True):
@@ -190,21 +197,24 @@ class MemoryManager:
     ctx = PageTableTraverseContext(self.dev, self.root_page_table, vaddr, create_pts=True)
     for _ in ctx.next(size, paddr=0): return [pt for pt, _, _ in ctx.pt_stack]
 
-  def map_range(self, vaddr:int, size:int, paddrs:list[tuple[int, int]], uncached=False, system=False, snooped=False, boot=False) -> VirtMapping:
+  def map_range(self, vaddr:int, size:int, paddrs:list[tuple[int, int]], aspace:AddrSpace, uncached=False, snooped=False, boot=False) -> VirtMapping:
     if getenv("MM_DEBUG", 0): print(f"mm {self.dev.devfmt}: mapping {vaddr=:#x} ({size=:#x})")
 
     assert size == sum(p[1] for p in paddrs), f"Size mismatch {size=} {sum(p[1] for p in paddrs)=}"
+
+    ctx = PageTableTraverseContext(self.dev, self.root_page_table, vaddr, boot=boot, inspect=True)
+    for _, pt, pte_idx, pte_cnt, _ in ctx.next(size):
+      for pte_off in range(pte_cnt): assert not pt.valid(pte_idx + pte_off), f"PTE already mapped: {pt.entry(pte_idx + pte_off):#x}"
 
     ctx = PageTableTraverseContext(self.dev, self.root_page_table, vaddr, create_pts=True, boot=boot)
     for paddr, psize in paddrs:
       for off, pt, pte_idx, pte_cnt, pte_covers in ctx.next(psize, paddr=paddr):
         for pte_off in range(pte_cnt):
-          assert not pt.valid(pte_idx + pte_off), f"PTE already mapped: {pt.entry(pte_idx + pte_off):#x}"
-          pt.set_entry(pte_idx + pte_off, paddr + off + pte_off * pte_covers, uncached=uncached, system=system, snooped=snooped,
+          pt.set_entry(pte_idx + pte_off, paddr + off + pte_off * pte_covers, uncached=uncached, aspace=aspace, snooped=snooped,
                        frag=self._frag_size(ctx.vaddr+off, pte_cnt * pte_covers), valid=True)
 
     self.on_range_mapped()
-    return VirtMapping(vaddr, size, paddrs, uncached=uncached, system=system, snooped=snooped)
+    return VirtMapping(vaddr, size, paddrs, aspace=aspace, uncached=uncached, snooped=snooped)
 
   def unmap_range(self, vaddr:int, size:int):
     if getenv("MM_DEBUG", 0): print(f"mm {self.dev.devfmt}: unmapping {vaddr=:#x} ({size=:#x})")
@@ -219,37 +229,45 @@ class MemoryManager:
 
   @classmethod
   def alloc_vaddr(cls, size:int, align=0x1000) -> int:
-    assert cls.va_allocator is not None, "must be set it"
     return cls.va_allocator.alloc(size, max((1 << (size.bit_length() - 1)), align))
 
-  def valloc(self, size:int, align=0x1000, uncached=False, contiguous=False) -> VirtMapping:
-    # Alloc physical memory and map it to the virtual address
-    va = self.alloc_vaddr(size:=round_up(size, 0x1000), align)
+  @functools.cache  # pylint: disable=method-cache-max-size-none
+  def identity_va(self, uncached:bool) -> int:
+    self.map_range(va:=self.alloc_vaddr(self.vram_size, self.vram_size), self.vram_size, [(0, self.vram_size)], AddrSpace.PHYS, uncached=uncached)
+    return va
 
+  def valloc(self, size:int, align=0x1000, uncached=False, contiguous=False, zero=False) -> VirtMapping:
+    if not getenv("GMMU", 1):
+      paddr = self.palloc(size:=round_up(size, 0x1000), align, zero=False)
+      return VirtMapping(self.identity_va(uncached) + paddr, size, [(paddr, size)], aspace=AddrSpace.PHYS, uncached=uncached)
+
+    # Alloc physical memory and map it to the virtual address
+    size = round_up(size, 0x1000)
     if contiguous: paddrs = [(self.palloc(size, zero=True), size)]
     else:
-      # Traverse the PT to find the largest contiguous sizes we need to allocate. Try to allocate the longest segment to reduce TLB pressure.
+      # Try to allocate the longest segment to reduce TLB pressure.
       nxt_range, rem_size, paddrs = 0, size, []
       while rem_size > 0:
         while self.palloc_ranges[nxt_range][0] > rem_size: nxt_range += 1
 
-        try: paddrs += [(self.palloc(try_sz:=self.palloc_ranges[nxt_range][0], self.palloc_ranges[nxt_range][1], zero=False), try_sz)]
+        try: paddrs += [(self.palloc(try_sz:=self.palloc_ranges[nxt_range][0], self.palloc_ranges[nxt_range][1], zero=zero), try_sz)]
         except MemoryError:
           # Move to a smaller size and try again.
           nxt_range += 1
           if nxt_range == len(self.palloc_ranges):
-            for paddr, _ in paddrs: self.pa_allocator.free(paddr)
-            raise MemoryError(f"Failed to allocate memory. (total allocation size={size:#x}, current try={self.palloc_ranges[nxt_range-1]})")
+            for paddr, _ in paddrs: self.pfree(paddr)
+            raise MemoryError(f"Failed to allocate memory (OOM). Request size={size:#x} ({self.palloc_ranges[nxt_range-1]})")
           continue
         rem_size -= self.palloc_ranges[nxt_range][0]
 
-    return self.map_range(va, size, paddrs, uncached=uncached)
+    return self.map_range(self.alloc_vaddr(size, align), size, paddrs, aspace=AddrSpace.PHYS, uncached=uncached)
 
   def vfree(self, vm:VirtMapping):
-    assert self.va_allocator is not None, "must be set it"
+    if not getenv("GMMU", 1): return self.pfree(vm.paddrs[0][0])
+
     self.unmap_range(vm.va_addr, vm.size)
     self.va_allocator.free(vm.va_addr)
-    for paddr, _ in vm.paddrs: self.pa_allocator.free(paddr)
+    for paddr, _ in vm.paddrs: self.pfree(paddr)
 
   def palloc(self, size:int, align:int=0x1000, zero=True, boot=False, ptable=False) -> int:
     assert self.dev.is_booting == boot, "During booting, only boot memory can be allocated"

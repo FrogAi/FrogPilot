@@ -1,26 +1,22 @@
 import os
 import time
 
-from types import SimpleNamespace
-
-from cereal import custom
-from opendbc.car import gen_empty_fingerprint, PEDAL_MSG
+from opendbc.car import gen_empty_fingerprint
 from opendbc.car.can_definitions import CanRecvCallable, CanSendCallable
 from opendbc.car.carlog import carlog
+from opendbc.car.chrysler.values import PLATFORM_CODE_ECUS as CHRYSLER_PLATFORM_CODE_ECUS, UNTESTED_PARTS as CHRYSLER_UNTESTED_PARTS
 from opendbc.car.structs import CarParams, CarParamsT
-from opendbc.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
-from opendbc.car.fw_versions import ObdCallback, get_fw_versions_ordered, get_present_ecus, match_fw_to_car
-from opendbc.car.honda.values import HondaFrogPilotSafetyFlags
+from opendbc.car.fingerprints import FW_VERSIONS, eliminate_incompatible_cars, all_legacy_fingerprint_cars, fallback_fingerprint, fits_messages
+from opendbc.car.fw_versions import ObdCallback, build_fw_dict, get_fw_versions_ordered, get_present_ecus, match_fw_to_car, match_fw_to_car_fuzzy
+from opendbc.car.gm.values import CAR as GM_CAR
+from opendbc.car.honda.values import CAR as HONDA_CAR, UNTESTED_PARTS as HONDA_UNTESTED_PARTS
+from opendbc.car.hyundai.values import UNTESTED_CAMERAS_AFTER, UNTESTED_PARTS as HYUNDAI_UNTESTED_PARTS, get_platform_codes
 from opendbc.car.mock.values import CAR as MOCK
-from opendbc.car.toyota.values import NO_DSU_CAR, NO_STOP_TIMER_CAR, TSS2_CAR, ToyotaFlags, ToyotaFrogPilotFlags, ToyotaFrogPilotSafetyFlags, ToyotaSafetyFlags
-from opendbc.car.values import BRANDS, GAS_INTERCEPTOR_BRANDS
+from opendbc.car.toyota.values import DSU_HARNESS_CAR, ToyotaFlags
+from opendbc.car.values import BRANDS
 from opendbc.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
-from openpilot.common.params import Params
 
 FRAME_FINGERPRINT = 100  # 1s
-
-# FrogPilot variables
-FrogPilotCarParams = custom.FrogPilotCarParams
 
 
 def load_interfaces(brand_names):
@@ -90,7 +86,7 @@ def can_fingerprint(can_recv: CanRecvCallable) -> tuple[str | None, dict[int, di
 
 
 # **** for use live only ****
-def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multiplexing: ObdCallback, num_pandas: int,
+def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multiplexing: ObdCallback,
                 cached_params: CarParamsT | None) -> tuple[str | None, dict, str, list[CarParams.CarFw], CarParams.FingerprintSource, bool]:
   fixed_fingerprint = os.environ.get('FINGERPRINT', "")
   skip_fw_query = os.environ.get('SKIP_FW_QUERY', False)
@@ -100,7 +96,7 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
   start_time = time.monotonic()
   if not skip_fw_query:
     if cached_params is not None and cached_params.brand != "mock" and len(cached_params.carFw) > 0 and \
-       cached_params.carVin is not VIN_UNKNOWN and not disable_fw_cache:
+       (cached_params.carVin != VIN_UNKNOWN or os.environ.get("REPLAY")) and not disable_fw_cache:
       carlog.warning("Using cached CarParams")
       vin_rx_addr, vin_rx_bus, vin = -1, -1, cached_params.carVin
       car_fw = list(cached_params.carFw)
@@ -112,8 +108,8 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
       set_obd_multiplexing(True)
       # VIN query only reliably works through OBDII
       vin_rx_addr, vin_rx_bus, vin = get_vin(can_recv, can_send, (0, 1))
-      ecu_rx_addrs = get_present_ecus(can_recv, can_send, set_obd_multiplexing, num_pandas=num_pandas)
-      car_fw = get_fw_versions_ordered(can_recv, can_send, set_obd_multiplexing, vin, ecu_rx_addrs, num_pandas=num_pandas)
+      ecu_rx_addrs = get_present_ecus(can_recv, can_send, set_obd_multiplexing)
+      car_fw = get_fw_versions_ordered(can_recv, can_send, set_obd_multiplexing, vin, ecu_rx_addrs)
       cached = False
 
     exact_fw_match, fw_candidates = match_fw_to_car(car_fw, vin)
@@ -140,8 +136,13 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
   exact_match = True
   source = CarParams.FingerprintSource.can
 
+  # OPGM variables
+  if car_fingerprint is None:
+    car_fingerprint = fallback_fingerprint(finger[0])
+
   # If FW query returns exactly 1 candidate, use it
-  if len(fw_candidates) == 1:
+  # GMs that differ can have the same camera, so a GM's messages have to leave it open and fit
+  if len(fw_candidates) == 1 and (not fw_candidates <= set(GM_CAR) or (car_fingerprint is None and fits_messages(list(fw_candidates)[0], finger[0]))):
     car_fingerprint = list(fw_candidates)[0]
     source = CarParams.FingerprintSource.fw
     exact_match = exact_fw_match
@@ -158,74 +159,74 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
 
 
 def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multiplexing: ObdCallback, alpha_long_allowed: bool,
-            is_release: bool, num_pandas: int = 1, cached_params: CarParamsT | None = None, frogpilot_toggles: SimpleNamespace = None,
-            block_user: bool = False, disable_openpilot_long=None):
-  candidate, fingerprints, vin, car_fw, source, exact_match = fingerprint(can_recv, can_send, set_obd_multiplexing, num_pandas, cached_params)
+            is_release: bool, cached_params: CarParamsT | None = None, dsu_harness: bool = False, picked_platform: str | None = None):
+  candidate, fingerprints, vin, car_fw, source, exact_match = fingerprint(can_recv, can_send, set_obd_multiplexing, cached_params)
 
   # FrogPilot variables
-  params = Params()
+  if candidate is None and picked_platform in interfaces:
+    candidate = picked_platform
+    source = CarParams.FingerprintSource.fixed
 
-  car_model = params.get("CarModel")
-
-  if car_model in interfaces and (candidate is None or frogpilot_toggles.force_fingerprint):
-    candidate = car_model
-  elif candidate is None:
+  if candidate is None:
     carlog.error({"event": "car doesn't match any fingerprints", "fingerprints": repr(fingerprints)})
     candidate = "MOCK"
-  else:
-    car_make = candidate.split('_')[0]
-    params.put_nonblocking("CarMake", {"GMC": "GMC", "PSA": "Peugeot", "SEAT": "SEAT", "SKODA": "Škoda"}.get(car_make, car_make.title()))
-    if car_model != str(candidate):
-      params.remove("CarModelName")
-    params.put_nonblocking("CarModel", str(candidate))
-
-  # FrogPilot variables
-  if block_user:
-    candidate = MOCK.MOCK
 
   CarInterface = interfaces[candidate]
-  CP: CarParams = CarInterface.get_params(candidate, fingerprints, car_fw, alpha_long_allowed, is_release, docs=False)
+
+  # FrogPilot variables
+  if candidate in DSU_HARNESS_CAR and dsu_harness:
+    flags = ToyotaFlags.DSU_HARNESS.value
+  else:
+    flags = 0
+
+  CP: CarParams = CarInterface.get_params(candidate, fingerprints, car_fw, alpha_long_allowed, is_release, docs=False, flags=flags)
   CP.carVin = vin
   CP.carFw = car_fw
   CP.fingerprintSource = source
   CP.fuzzyFingerprint = not exact_match
 
-  # FrogPilot variables
-  FPCP: FrogPilotCarParams = CarInterface.get_frogpilot_params(candidate, fingerprints, car_fw, CP, frogpilot_toggles)
+  # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed.
+  # an unlisted Hyundai that matches by its camera's three character code can be a model year that isn't listed
+  if CP.brand == "hyundai" and not exact_match and source == CarParams.FingerprintSource.fw and is_release:
+    if any(date is not None and len(date) == 3 for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == CarParams.Ecu.fwdCamera])):
+      CP.dashcamOnly = True
 
-  if CP.brand == "toyota" and FPCP.flags & ToyotaFrogPilotFlags.SMART_DSU.value:
-    if CP.carFingerprint in (NO_DSU_CAR - TSS2_CAR):
-      CP.alphaLongitudinalAvailable = True
+  # a Hyundai with one of these versions is a model or a model year that wasn't recognized before
+  if CP.brand == "hyundai" and source == CarParams.FingerprintSource.fw and is_release:
+    camera_dates = [date for _, date in get_platform_codes([fw.fwVersion for fw in car_fw if fw.ecu == CarParams.Ecu.fwdCamera]) if date is not None]
+    untested_camera = any(date > UNTESTED_CAMERAS_AFTER.get(candidate, date) for date in camera_dates)
+    if untested_camera or any(part in fw.fwVersion for fw in car_fw for part in HYUNDAI_UNTESTED_PARTS):
+      CP.dashcamOnly = True
 
-    if alpha_long_allowed or not CP.alphaLongitudinalAvailable:
-      CP.minEnableSpeed = -1
-      CP.openpilotLongitudinalControl = True
-      CP.flags &= ~ToyotaFlags.DISABLE_RADAR.value
-      CP.safetyConfigs[0].safetyParam &= ~ToyotaSafetyFlags.STOCK_LONGITUDINAL.value
+  if CP.brand == "chrysler" and source == CarParams.FingerprintSource.fw and is_release:
+    # a Chrysler with untested parts, unless it's recognized without them
+    known_fw = [fw for fw in car_fw if fw.fwVersion[:8] not in CHRYSLER_UNTESTED_PARTS.get(candidate, ())]
+    if len(known_fw) < len(car_fw) and match_fw_to_car(known_fw, "", allow_exact=False, log=False)[1] != {candidate}:
+      CP.dashcamOnly = True
 
-  if CP.brand == "toyota" and FPCP.flags & ToyotaFrogPilotFlags.DSU_BYPASS.value:
-    CP.openpilotLongitudinalControl = True
-    CP.safetyConfigs[0].safetyParam &= ~ToyotaSafetyFlags.STOCK_LONGITUDINAL.value
+    # a Chrysler known by its part numbers, with one that isn't listed for it, can be a car that isn't listed
+    live_fw = build_fw_dict(car_fw, CP.brand)
+    listed = {ecu[1:]: {fw[:8] for fw in fws} for ecu, fws in FW_VERSIONS[candidate].items() if ecu[0] in CHRYSLER_PLATFORM_CODE_ECUS}
+    all_listed = all(fw[:8] in parts for addr, parts in listed.items() for fw in live_fw.get(addr, set()))
+    known = all(match_fw_to_car_fuzzy(fw, CP.brand, log=False) for fw in (live_fw, build_fw_dict(known_fw, CP.brand)))
+    if not exact_match and not all_listed and not known:
+      CP.dashcamOnly = True
 
-  if disable_openpilot_long is not None:
-    disable_openpilot_long(CP, FPCP, params, frogpilot_toggles)
+  # a Honda with untested parts, unless it's recognized without them
+  if CP.brand == "honda" and source == CarParams.FingerprintSource.fw and is_release:
+    known_fw = build_fw_dict([fw for fw in car_fw if fw.fwVersion not in HONDA_UNTESTED_PARTS], CP.brand)
+    if known_fw != build_fw_dict(car_fw, CP.brand) and not match_fw_to_car_fuzzy(known_fw, CP.brand, log=False):
+      CP.dashcamOnly = True
 
-  if CP.brand == "toyota":
-    CP.autoResumeSng = CP.openpilotLongitudinalControl and CP.carFingerprint in NO_STOP_TIMER_CAR
-    FPCP.canUsePedal = not CP.autoResumeSng
+  # An update can change what a Tesla's steering message means, so a release only steers one whose version is listed, or that was picked by hand
+  if CP.brand == "tesla" and not exact_match and source == CarParams.FingerprintSource.fw and is_release:
+    CP.dashcamOnly = True
 
-  if CP.brand in GAS_INTERCEPTOR_BRANDS and FPCP.canUsePedal and CP.openpilotLongitudinalControl and PEDAL_MSG in fingerprints[0]:
-    CP.autoResumeSng = True
-    CP.enableGasInterceptorDEPRECATED = True
-    CP.minEnableSpeed = -1
+  # openpilot can't see whether a 2025's steering recall (NHTSA 25V582) was done
+  if candidate == HONDA_CAR.ACURA_RDX_3G_MMR and is_release and vin[9] == "S":  # model year 2025
+    CP.dashcamOnly = True
 
-    if CP.brand == "honda":
-      CP.pcmCruise = False
-      CP.safetyConfigs[-1].safetyParam |= HondaFrogPilotSafetyFlags.GAS_INTERCEPTOR.value
-    elif CP.brand == "toyota":
-      CP.safetyConfigs[0].safetyParam |= ToyotaFrogPilotSafetyFlags.GAS_INTERCEPTOR.value
-
-  return interfaces[CP.carFingerprint](CP, FPCP)
+  return interfaces[CP.carFingerprint](CP)
 
 
 def get_demo_car_params():

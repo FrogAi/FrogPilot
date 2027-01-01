@@ -1,6 +1,3 @@
-from tinygrad.mixin.math import MathMixin
-from tinygrad.mixin.movement import MovementMixin
-
-
-class OpMixin(MathMixin, MovementMixin):
-  pass
+# the full mixin stack shared by Tensor, UOp and UPat
+from tinygrad.mixin.rand import RandMixin as Mixin
+__all__ = ["Mixin"]

@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 import unittest
 
+from unittest import mock
+
 from opendbc.car.chrysler.values import ChryslerSafetyFlags
 from opendbc.car.structs import CarParams
-from opendbc.safety import ALTERNATIVE_EXPERIENCE
-from opendbc.safety.tests.libsafety import libsafety_py
 import opendbc.safety.tests.common as common
-from opendbc.safety.tests.common import CANPackerSafety, MAX_WRONG_COUNTERS
 
 
 class TestChryslerSafety(common.CarSafetyTest, common.MotorTorqueSteeringSafetyTest):
+  DBC = "chrysler_pacifica_2017_hybrid_generated"
+  SAFETY_MODEL = CarParams.SafetyModel.chrysler
+
   TX_MSGS = [[0x23B, 0], [0x292, 0], [0x2A6, 0]]
   RELAY_MALFUNCTION_ADDRS = {0: (0x292, 0x2A6)}
   FWD_BLACKLISTED_ADDRS = {2: [0x292, 0x2A6]}
@@ -23,16 +25,6 @@ class TestChryslerSafety(common.CarSafetyTest, common.MotorTorqueSteeringSafetyT
   LKAS_ACTIVE_VALUE = 1
 
   DAS_BUS = 0
-
-  # FrogPilot variables
-  IGNORED_LKAS_BUTTONS = ((0xDD, 53), (0x28A, 57))
-  LKAS_BUTTONS = (("TRACTION_BUTTON", "TOGGLE_LKAS"),)
-
-  def setUp(self):
-    self.packer = CANPackerSafety("chrysler_pacifica_2017_hybrid_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.chrysler, 0)
-    self.safety.init_tests()
 
   def _button_msg(self, cancel=False, resume=False):
     values = {"ACC_Cancel": cancel, "ACC_Resume": resume}
@@ -76,79 +68,12 @@ class TestChryslerSafety(common.CarSafetyTest, common.MotorTorqueSteeringSafetyT
       self.assertFalse(self._tx(self._button_msg(cancel=True, resume=True)))
       self.assertFalse(self._tx(self._button_msg(cancel=False, resume=False)))
 
-  # FrogPilot variables
-  def _toggle_aol(self, toggle_on):
-    # DAS_3, bit 20 is ACC_AVAILABLE
-    values = {"ACC_AVAILABLE": 1 if toggle_on else 0}
-    return self.packer.make_can_msg_safety("DAS_3", self.DAS_BUS, values)
-
-  def _lkas_press_msg(self, pressed, button=0):
-    msg, signal = self.LKAS_BUTTONS[button]
-    values = {signal: pressed}
-    return self.packer.make_can_msg_safety(msg, 0, values)
-
-  def test_always_on_lateral_invalid_msg(self):
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL)
-    for invalid in ("checksum", "counter", "lag"):
-      msg = self._torque_meas_msg(0)
-      for rx_msg in (self._speed_msg(0), self._user_brake_msg(False), self._user_gas_msg(0), msg, self._toggle_aol(True)):
-        self._rx(rx_msg)
-      self.safety.safety_tick_current_safety_config()
-      self._rx(self._toggle_aol(True))
-      self.assertTrue(self._tx(self._aol_steer_msg()))
-
-      if invalid == "checksum":
-        msg[0].data[7] ^= 0xFF
-        self._rx(msg)
-      elif invalid == "counter":
-        for _ in range(MAX_WRONG_COUNTERS):
-          self._rx(msg)
-      else:
-        self.safety.set_timer(int(2e6))
-      self.safety.safety_tick_current_safety_config()
-      self._rx(self._toggle_aol(True))
-      self.assertFalse(self._tx(self._aol_steer_msg()))
-
-  def test_lkas_button_msgs_not_required(self):
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL)
-
-    for msg in (self._toggle_aol(True), self._speed_msg(0), self._torque_meas_msg(0), self._user_brake_msg(False), self._user_gas_msg(0)):
-      self._rx(msg)
-
-    self.safety.safety_tick_current_safety_config()
-
-    self.assertTrue(self.safety.get_lateral_allowed())
-
-  def test_lkas_button_other_platforms_ignored(self):
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL | ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL_LKAS_BUTTON)
-    self._rx(self._toggle_aol(False))
-
-    for addr, bit in self.IGNORED_LKAS_BUTTONS:
-      pressed = bytearray(8)
-      pressed[bit // 8] = 1 << (bit % 8)
-
-      self._rx(libsafety_py.make_CANPacket(addr, 0, bytes(pressed)))
-      self._rx(libsafety_py.make_CANPacket(addr, 0, bytes(8)))
-
-      self.assertFalse(self.safety.get_lateral_allowed(), hex(addr))
-
-  def test_lkas_button_other_messages(self):
-    for button in range(1, len(self.LKAS_BUTTONS)):
-      self._reset_safety_hooks()
-      self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL | ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL_LKAS_BUTTON)
-
-      self._rx(self._toggle_aol(False))
-      self._rx(self._lkas_press_msg(False, button))
-      self.assertFalse(self.safety.get_lateral_allowed(), self.LKAS_BUTTONS[button])
-
-      self._rx(self._lkas_press_msg(True, button))
-      self.assertTrue(self.safety.get_lateral_allowed(), self.LKAS_BUTTONS[button])
-
-      self._rx(self._lkas_press_msg(False, button))
-      self.assertTrue(self.safety.get_lateral_allowed(), self.LKAS_BUTTONS[button])
-
 
 class TestChryslerRamDTSafety(TestChryslerSafety):
+  DBC = "chrysler_ram_dt_generated"
+
+  SAFETY_PARAM = ChryslerSafetyFlags.RAM_DT
+
   TX_MSGS = [[0xB1, 2], [0xA6, 0], [0xFA, 0]]
   RELAY_MALFUNCTION_ADDRS = {0: (0xA6, 0xFA)}
   FWD_BLACKLISTED_ADDRS = {2: [0xA6, 0xFA]}
@@ -161,22 +86,16 @@ class TestChryslerRamDTSafety(TestChryslerSafety):
 
   LKAS_ACTIVE_VALUE = 2
 
-  # FrogPilot variables
-  IGNORED_LKAS_BUTTONS = ((0xDD, 53), (0x330, 53))
-  LKAS_BUTTONS = (("Center_Stack_2", "LKAS_Button"),)
-
-  def setUp(self):
-    self.packer = CANPackerSafety("chrysler_ram_dt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.chrysler, ChryslerSafetyFlags.RAM_DT)
-    self.safety.init_tests()
-
   def _speed_msg(self, speed):
     values = {"Vehicle_Speed": speed}
     return self.packer.make_can_msg_safety("ESP_8", 0, values)
 
 
 class TestChryslerRamHDSafety(TestChryslerSafety):
+  DBC = "chrysler_ram_hd_generated"
+
+  SAFETY_PARAM = ChryslerSafetyFlags.RAM_HD
+
   TX_MSGS = [[0x275, 0], [0x276, 0], [0x23A, 2], [0x23B, 2]]
   RELAY_MALFUNCTION_ADDRS = {0: (0x276, 0x275)}
   FWD_BLACKLISTED_ADDRS = {2: [0x275, 0x276]}
@@ -190,27 +109,19 @@ class TestChryslerRamHDSafety(TestChryslerSafety):
 
   LKAS_ACTIVE_VALUE = 2
 
-  # FrogPilot variables
-  IGNORED_LKAS_BUTTONS = ((0xDD, 53), (0x330, 53))
-  LKAS_BUTTONS = (("Center_Stack_2", "LKAS_Button"),)
-
-  def setUp(self):
-    self.packer = CANPackerSafety("chrysler_ram_hd_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.chrysler, ChryslerSafetyFlags.RAM_HD)
-    self.safety.init_tests()
-
   def _speed_msg(self, speed):
     values = {"Vehicle_Speed": speed}
     return self.packer.make_can_msg_safety("ESP_8", 0, values)
 
+  # RealFast variables
   def test_buttons_alt(self):
     def button_alt_msg(cancel=False, resume=False):
       values = {"ACC_Cancel": cancel, "ACC_Resume": resume}
+
       return self.packer.make_can_msg_safety("CRUISE_BUTTONS_ALT", self.DAS_BUS, values)
 
-    self._button_msg = button_alt_msg
-    self.test_buttons()
+    with mock.patch.object(self, "_button_msg", button_alt_msg):
+      self.test_buttons()
 
 
 if __name__ == "__main__":

@@ -1,3 +1,6 @@
+#ifndef BOARD_FLASHER_H
+#define BOARD_FLASHER_H
+
 // from the linker script
 // FrogPilot variables
 #ifdef STM32H7
@@ -9,8 +12,6 @@
 // flasher state variables
 uint32_t *prog_ptr = NULL;
 bool unlocked = false;
-
-void spi_init(void);
 
 int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
   int resp_len = 0;
@@ -86,9 +87,9 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
       break;
     // **** 0xd6: get version
     case 0xd6:
-      COMPILE_TIME_ASSERT(sizeof(gitversion) <= USBPACKET_MAX_SIZE);
-      memcpy(resp, gitversion, sizeof(gitversion));
-      resp_len = sizeof(gitversion);
+      COMPILE_TIME_ASSERT(sizeof(GITVERSION) <= USBPACKET_MAX_SIZE);
+      memcpy(resp, GITVERSION, sizeof(GITVERSION));
+      resp_len = sizeof(GITVERSION) - 1U;
       break;
     // **** 0xd8: reset ST
     case 0xd8:
@@ -126,12 +127,12 @@ void comms_endpoint2_write(const uint8_t *data, uint32_t len) {
 
 void soft_flasher_start(void) {
   print("\n\n\n************************ FLASHER START ************************\n");
+  print("MCU UID: "); hexdump((const uint8_t *)UID_BASE, 12);
 
   enter_bootloader_mode = 0;
 
   flasher_peripherals_init();
 
-  gpio_usart2_init();
   gpio_usb_init();
   led_init();
 
@@ -155,3 +156,5 @@ void soft_flasher_start(void) {
     delay(500000);
   }
 }
+
+#endif  // BOARD_FLASHER_H

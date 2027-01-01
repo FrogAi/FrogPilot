@@ -2,19 +2,12 @@ import math
 import numpy as np
 from opendbc.can import CANPacker
 from opendbc.car import ACCELERATION_DUE_TO_GRAVITY, Bus, DT_CTRL, apply_hysteresis, structs
-from opendbc.car.lateral import ISO_LATERAL_ACCEL, apply_std_steer_angle_limits
 from opendbc.car.ford import fordcan
 from opendbc.car.ford.values import CarControllerParams, FordFlags, CAR
 from opendbc.car.interfaces import CarControllerBase, V_CRUISE_MAX
 
 LongCtrlState = structs.CarControl.Actuators.LongControlState
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
-
-# CAN FD limits:
-# Limit to average banked road since safety doesn't have the roll
-AVERAGE_ROAD_ROLL = 0.06  # ~3.4 degrees, 6% superelevation. higher actual roll raises lateral acceleration
-MAX_LATERAL_ACCEL = ISO_LATERAL_ACCEL - (ACCELERATION_DUE_TO_GRAVITY * AVERAGE_ROAD_ROLL)  # ~2.4 m/s^2
-
 
 def anti_overshoot(apply_curvature, apply_curvature_last, v_ego):
   diff = 0.1
@@ -30,25 +23,6 @@ def anti_overshoot(apply_curvature, apply_curvature_last, v_ego):
   output_curvature = last_lataccel / (max(v_ego, 1) ** 2)
 
   return float(np.interp(v_ego, [5, 10], [apply_curvature, output_curvature]))
-
-
-def apply_ford_curvature_limits(apply_curvature, apply_curvature_last, current_curvature, v_ego_raw, steering_angle, lat_active, CP):
-  # No blending at low speed due to lack of torque wind-up and inaccurate current curvature
-  if v_ego_raw > 9:
-    apply_curvature = np.clip(apply_curvature, current_curvature - CarControllerParams.CURVATURE_ERROR,
-                              current_curvature + CarControllerParams.CURVATURE_ERROR)
-
-  # Curvature rate limit after driver torque limit
-  apply_curvature = apply_std_steer_angle_limits(apply_curvature, apply_curvature_last, v_ego_raw, steering_angle, lat_active, CarControllerParams.ANGLE_LIMITS)
-
-  # Ford Q4/CAN FD has more torque available compared to Q3/CAN so we limit it based on lateral acceleration.
-  # Safety is not aware of the road roll so we subtract a conservative amount at all times
-  if CP.flags & FordFlags.CANFD:
-    # Limit curvature to conservative max lateral acceleration
-    curvature_accel_limit = MAX_LATERAL_ACCEL / (max(v_ego_raw, 1) ** 2)
-    apply_curvature = float(np.clip(apply_curvature, -curvature_accel_limit, curvature_accel_limit))
-
-  return apply_curvature
 
 
 def apply_creep_compensation(accel: float, v_ego: float) -> float:
@@ -75,7 +49,7 @@ class CarController(CarControllerBase):
     self.lead_distance_bars_last = None
     self.distance_bar_frame = 0
 
-  def update(self, CC, CS, now_nanos):
+  def update(self, CC, CS, now_nanos, frogpilot_toggles):
     can_sends = []
 
     actuators = CC.actuators
@@ -102,21 +76,26 @@ class CarController(CarControllerBase):
     if (self.frame % CarControllerParams.STEER_STEP) == 0:
       # Bronco and some other cars consistently overshoot curv requests
       # Apply some deadzone + smoothing convergence to avoid oscillations
-      if self.CP.carFingerprint in (CAR.FORD_BRONCO_SPORT_MK1, CAR.FORD_F_150_MK14):
+      if self.CP.carFingerprint in (CAR.FORD_BRONCO_SPORT_MK1, CAR.FORD_F_150_MK14, CAR.FORD_F_150_MK14_5):
         self.anti_overshoot_curvature_last = anti_overshoot(actuators.curvature, self.anti_overshoot_curvature_last, CS.out.vEgoRaw)
         apply_curvature = self.anti_overshoot_curvature_last
       else:
         apply_curvature = actuators.curvature
 
       # apply rate limits, curvature error limit, and clip to signal range
-      current_curvature = -CS.out.yawRate / max(CS.out.vEgoRaw, 0.1)
-
-      self.apply_curvature_last = apply_ford_curvature_limits(apply_curvature, self.apply_curvature_last, current_curvature,
-                                                              CS.out.vEgoRaw, 0., CC.latActive, self.CP)
+      # panda divides the yaw rate by the speed it had when it arrived, which can be the one before the newest, so stay within the error of both
+      curvatures = [-CS.out.yawRate / max(speed, 0.1) for speed in CS.speeds]
+      # No blending at low speed due to lack of torque wind-up and inaccurate current curvature
+      if CS.out.vEgoRaw > 9:
+        apply_curvature = float(np.clip(apply_curvature, max(curvatures) - CarControllerParams.CURVATURE_ERROR,
+                                        min(curvatures) + CarControllerParams.CURVATURE_ERROR))
+      apply_curvature = CarControllerParams.CURVATURE_LIMITS.apply_limits(apply_curvature, self.apply_curvature_last, CS.out.vEgoRaw,
+                                                                          0., CC.latActive, CarControllerParams.STEER_STEP)
+      self.apply_curvature_last = apply_curvature
 
       if self.CP.flags & FordFlags.CANFD:
         # TODO: extended mode
-        # Ford uses four individual signals to dictate how to drive to the car. Curvature alone (limited to 0.02m/s^2)
+        # Ford uses four individual signals to dictate how to drive to the car. Curvature alone (limited to 0.02 m^-1)
         # can actuate the steering for a large portion of any lateral movements. However, in order to get further control on
         # steer actuation, the other three signals are necessary. Ford controls vehicles differently than most other makes.
         # A detailed explanation on ford control can be found here:
@@ -150,20 +129,31 @@ class CarController(CarControllerBase):
       accel = float(np.clip(accel, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))
       gas = float(np.clip(gas, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))
 
+      # Like the stock system, leave light slowing to the engine at speed
+      brake_threshold = float(np.interp(CS.out.vEgo, [3., 10.], [0., -0.6]))
+
       # Both gas and accel are in m/s^2, accel is used solely for braking
-      if not CC.longActive or gas < CarControllerParams.MIN_GAS:
+      if not CC.longActive or gas < min(CarControllerParams.MIN_GAS, brake_threshold):
         gas = CarControllerParams.INACTIVE_GAS
+      else:
+        gas = max(gas, CarControllerParams.MIN_GAS)
 
       # PCM applies pitch compensation to gas/accel, but we need to compensate for the brake/pre-charge bits
       accel_due_to_pitch = 0.0
       if len(CC.orientationNED) == 3:
         accel_due_to_pitch = math.sin(CC.orientationNED[1]) * ACCELERATION_DUE_TO_GRAVITY
 
+      # accel is rate limited, which would prime the brakes late in a hard stop, so compare what was asked for
       accel_pitch_compensated = accel + accel_due_to_pitch
-      if accel_pitch_compensated > 0.3 or not CC.longActive:
+      request_pitch_compensated = apply_creep_compensation(actuators.accel, CS.out.vEgo) + accel_due_to_pitch
+      if request_pitch_compensated > brake_threshold + 0.3 or not CC.longActive:
         self.brake_request = False
-      elif accel_pitch_compensated < 0.0:
+      elif request_pitch_compensated < brake_threshold and accel_pitch_compensated < 0.0:
         self.brake_request = True
+
+      # The stock system never requests gas while braking. Keep it up to 3 m/s, and when asked for more than the hill gives, so it isn't late when pulling away
+      if self.brake_request and brake_threshold < 0.0 and request_pitch_compensated < 0.0:
+        gas = CarControllerParams.INACTIVE_GAS
 
       stopping = CC.actuators.longControlState == LongCtrlState.stopping
       # TODO: look into using the actuators packet to send the desired speed
@@ -173,9 +163,11 @@ class CarController(CarControllerBase):
       self.gas = gas
 
     ### ui ###
+    # the camera signs these on TRON platforms, so the dash keeps getting its own
+    stock_ui = bool(self.CP.flags & FordFlags.TRON)
     send_ui = (self.main_on_last != main_on) or (self.lkas_enabled_last != CC.latActive) or (self.steer_alert_last != steer_alert)
     # send lkas ui msg at 1Hz or if ui state changes
-    if (self.frame % CarControllerParams.LKAS_UI_STEP) == 0 or send_ui:
+    if not stock_ui and ((self.frame % CarControllerParams.LKAS_UI_STEP) == 0 or send_ui):
       can_sends.append(fordcan.create_lkas_ui_msg(self.packer, self.CAN, main_on, CC.latActive, steer_alert, hud_control, CS.lkas_status_stock_values))
 
     # send acc ui msg at 5Hz or if ui state changes
@@ -183,7 +175,7 @@ class CarController(CarControllerBase):
       send_ui = True
       self.distance_bar_frame = self.frame
 
-    if (self.frame % CarControllerParams.ACC_UI_STEP) == 0 or send_ui:
+    if not stock_ui and ((self.frame % CarControllerParams.ACC_UI_STEP) == 0 or send_ui):
       show_distance_bars = self.frame - self.distance_bar_frame < 400
       can_sends.append(fordcan.create_acc_ui_msg(self.packer, self.CAN, self.CP, main_on, CC.latActive,
                                                  fcw_alert, CS.out.cruiseState.standstill, show_distance_bars,

@@ -19,6 +19,7 @@ class CarControllerParams:
     ([0., 5., 15.], [5., 3.5, 0.4]),
   )
 
+  LKAS_MIN_TORQUE = 0.2             # Adequate torque when overriding without faulting
   LKAS_MAX_TORQUE = 1               # A value of 1 is easy to overpower
   STEER_THRESHOLD = 1.0
 
@@ -28,11 +29,6 @@ class CarControllerParams:
 
 class NissanSafetyFlags(IntFlag):
   ALT_EPS_BUS = 1
-
-
-# FrogPilot variables
-class NissanFrogPilotSafetyFlags(IntFlag):
-  PRO_PILOT = 2
 
 
 class Footnote(Enum):
@@ -62,27 +58,23 @@ class NissanPlatformConfig(PlatformConfig):
 class CAR(Platforms):
   NISSAN_XTRAIL = NissanPlatformConfig(
     [NissanCarDocs("Nissan X-Trail 2017")],
-    NissanCarSpecs(mass=1610, wheelbase=2.705)
+    NissanCarSpecs(wheelbase=2.705)
   )
   NISSAN_LEAF = NissanPlatformConfig(
     [NissanCarDocs("Nissan Leaf 2018-23", video="https://youtu.be/vaMbtAh_0cY")],
-    NissanCarSpecs(mass=1610, wheelbase=2.705),
+    NissanCarSpecs(wheelbase=2.705),
     {Bus.pt: 'nissan_leaf_2018_generated'},
   )
   # Leaf with ADAS ECU found behind instrument cluster instead of glovebox
   # Currently the only known difference between them is the inverted seatbelt signal.
-  NISSAN_LEAF_IC = NissanPlatformConfig(
-    [NissanCarDocs("Nissan Leaf Instrument Cluster 2018-23", video="https://youtu.be/vaMbtAh_0cY")],
-    NISSAN_LEAF.specs,
-    {Bus.pt: 'nissan_leaf_2018_generated'},
-  )
+  NISSAN_LEAF_IC = NISSAN_LEAF.override(car_docs=[])
   NISSAN_ROGUE = NissanPlatformConfig(
     [NissanCarDocs("Nissan Rogue 2018-20")],
-    NissanCarSpecs(mass=1610, wheelbase=2.705)
+    NissanCarSpecs(wheelbase=2.705)
   )
   NISSAN_ALTIMA = NissanPlatformConfig(
-    [NissanCarDocs("Nissan Altima 2019-20, 2024", car_parts=CarParts.common([CarHarness.nissan_b]))],
-    NissanCarSpecs(mass=1492, wheelbase=2.824)
+    [NissanCarDocs("Nissan Altima 2019-24", car_parts=CarParts.common([CarHarness.nissan_b]))],
+    NissanCarSpecs(wheelbase=2.824)
   )
 
 
@@ -101,34 +93,48 @@ NISSAN_VERSION_RESPONSE_KWP = b'\x61\x83'
 
 NISSAN_RX_OFFSET = 0x20
 
+# TODO: once we gather enough Altima data on PT bus (1), we can remove OBD queries to speed up fingerprinting
 FW_QUERY_CONFIG = FwQueryConfig(
-  requests=[request for bus, logging in ((0, False), (1, True)) for request in [
+  fw_version_regex=br"(?:[A-Z0-9]{10}|[\x00-\xff]{24})",
+  requests=[request for bus, obd_multiplexing in ((0, False), (1, False), (1, True)) for request in [
     Request(
       [NISSAN_DIAGNOSTIC_REQUEST_KWP, NISSAN_VERSION_REQUEST_KWP],
       [NISSAN_DIAGNOSTIC_RESPONSE_KWP, NISSAN_VERSION_RESPONSE_KWP],
       bus=bus,
-      logging=logging,
+      logging=obd_multiplexing,
+      obd_multiplexing=obd_multiplexing,
     ),
     Request(
       [NISSAN_DIAGNOSTIC_REQUEST_KWP, NISSAN_VERSION_REQUEST_KWP],
       [NISSAN_DIAGNOSTIC_RESPONSE_KWP, NISSAN_VERSION_RESPONSE_KWP],
       rx_offset=NISSAN_RX_OFFSET,
       bus=bus,
-      logging=logging,
+      logging=obd_multiplexing,
+      obd_multiplexing=obd_multiplexing,
     ),
     # Rogue's engine solely responds to this
     Request(
       [NISSAN_DIAGNOSTIC_REQUEST_KWP_2, NISSAN_VERSION_REQUEST_KWP],
       [NISSAN_DIAGNOSTIC_RESPONSE_KWP_2, NISSAN_VERSION_RESPONSE_KWP],
       bus=bus,
-      logging=logging,
+      logging=obd_multiplexing,
+      obd_multiplexing=obd_multiplexing,
     ),
     Request(
       [StdQueries.MANUFACTURER_SOFTWARE_VERSION_REQUEST],
       [StdQueries.MANUFACTURER_SOFTWARE_VERSION_RESPONSE],
       rx_offset=NISSAN_RX_OFFSET,
       bus=bus,
-      logging=logging,
+      logging=obd_multiplexing,
+      obd_multiplexing=obd_multiplexing,
+    ),
+    # Some newer Altima engines respond at normal rx offset
+    Request(
+      [StdQueries.MANUFACTURER_SOFTWARE_VERSION_REQUEST],
+      [StdQueries.MANUFACTURER_SOFTWARE_VERSION_RESPONSE],
+      bus=bus,
+      logging=obd_multiplexing,
+      obd_multiplexing=obd_multiplexing,
     ),
   ]],
 )

@@ -4,30 +4,21 @@ import time
 import tomllib
 from abc import abstractmethod, ABC
 from enum import StrEnum
+from types import SimpleNamespace
 from typing import Any
 from collections.abc import Callable
 from functools import cache
-from types import SimpleNamespace
 
-from cereal import custom
-from opendbc.car import DT_CTRL, apply_hysteresis, gen_empty_fingerprint, scale_rot_inertia, scale_tire_stiffness, STD_CARGO_KG
+from opendbc.car import DT_CTRL, apply_hysteresis, gen_empty_fingerprint, scale_rot_inertia_per_mass, scale_tire_stiffness_per_mass
 from opendbc.car import structs
 from opendbc.car.can_definitions import CanData, CanRecvCallable, CanSendCallable
-from opendbc.car.chrysler.values import CAR as CHRYSLER, ChryslerFrogPilotFlags
 from opendbc.car.common.basedir import BASEDIR
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.common.simple_kalman import KF1D, get_kalman_gain
-from opendbc.car.ford.fordcan import CanBus as FordCanBus
-from opendbc.car.ford.values import CAR as FORD, NO_CRUISE_STANDBY_CAR, FordFlags
-from opendbc.car.gm.values import CAR as GM
-from opendbc.car.honda.values import CAR as HONDA, HONDA_BOSCH
-from opendbc.car.hyundai.hyundaicanfd import CanBus as HyundaiCanBus
-from opendbc.car.hyundai.values import CAR as HYUNDAI, CANFD_CAR, CRUISE_STANDBY_LFA_BUTTON_CAR, HyundaiFlags, HyundaiFrogPilotSafetyFlags
-from opendbc.car.mock.values import CAR as MOCK
-from opendbc.car.subaru.values import CAR as SUBARU, SubaruSafetyFlags
-from opendbc.car.toyota.values import CAR as TOYOTA, NO_DSU_CAR, TSS2_CAR, UNSUPPORTED_DSU_CAR, ToyotaFrogPilotFlags
 from opendbc.car.values import PLATFORMS
 from opendbc.can import CANParser
+from opendbc.can.parser import MAX_BAD_COUNTER
+from openpilot.cereal import custom
 
 GearShifter = structs.CarState.GearShifter
 ButtonType = structs.CarState.ButtonEvent.Type
@@ -53,8 +44,8 @@ GEAR_SHIFTER_MAP: dict[str, structs.CarState.GearShifter] = {
   'B': GearShifter.brake, 'BRAKE': GearShifter.brake,
 }
 
-TorqueFromLateralAccelCallbackType = Callable[[float, structs.CarParams.LateralTorqueTuning, bool], float]
-LateralAccelFromTorqueCallbackType = Callable[[float, structs.CarParams.LateralTorqueTuning, bool], float]
+TorqueFromLateralAccelCallbackType = Callable[[float, structs.CarParams.LateralTorqueTuning], float]
+LateralAccelFromTorqueCallbackType = Callable[[float, structs.CarParams.LateralTorqueTuning], float]
 
 
 @cache
@@ -90,25 +81,43 @@ def get_torque_params():
 
 
 class RadarInterfaceBase(ABC):
+  trigger_msg: int  # last message of a radar frame, required when rcp is set
+
   def __init__(self, CP: structs.CarParams):
     self.CP = CP
-    self.rcp = None
+    self.rcp: CANParser | None = None
+    self.updated_messages: set[int] = set()
     self.pts: dict[int, structs.RadarData.RadarPoint] = {}
+    self.track_id: int = 0
     self.frame = 0
 
-  def update(self, can_packets: list[tuple[int, list[CanData]]]) -> structs.RadarDataT | None:
-    self.frame += 1
-    if (self.frame % 5) == 0:  # 20 Hz is very standard
-      return structs.RadarData()
-    return None
+  def update(self, can_strings: list[tuple[int, list[CanData]]]) -> structs.RadarDataT | None:
+    # no radar parser: publish empty radar data at 20Hz to keep radard running
+    if self.rcp is None:
+      self.frame += 1
+      return structs.RadarData() if self.frame % 5 == 0 else None
+
+    # accumulate updated messages until the radar frame is complete
+    self.updated_messages.update(self.rcp.update(can_strings))
+    if self.trigger_msg not in self.updated_messages:
+      return None
+
+    ret = self._update(self.rcp, self.updated_messages)
+    self.updated_messages.clear()
+    return ret
+
+  def _update(self, rcp: CANParser, updated_messages: set[int]) -> structs.RadarDataT | None:
+    raise NotImplementedError
 
 
 class CarInterfaceBase(ABC):
-  CarState: 'CarStateBase'
-  CarController: 'CarControllerBase'
-  RadarInterface: 'RadarInterfaceBase' = RadarInterfaceBase
+  CarState: type['CarStateBase']
+  CarController: type['CarControllerBase']
+  RadarInterface: type['RadarInterfaceBase'] = RadarInterfaceBase
 
-  def __init__(self, CP: structs.CarParams, FPCP: custom.FrogPilotCarParams):
+  DRIVABLE_GEARS: tuple[structs.CarState.GearShifter, ...] = ()
+
+  def __init__(self, CP: structs.CarParams):
     self.CP = CP
 
     self.frame = 0
@@ -120,19 +129,21 @@ class CarInterfaceBase(ABC):
     dbc_names = {bus: cp.dbc_name for bus, cp in self.can_parsers.items()}
     self.CC: CarControllerBase = self.CarController(dbc_names, CP)
 
-    # FrogPilot variables
-    self.FPCP = FPCP
-    self.CS.FPCP = FPCP
-    self.CS.init_frogpilot_params()
-
-  def apply(self, c: structs.CarControl, now_nanos: int | None = None, frogpilot_toggles: SimpleNamespace = None) -> tuple[structs.CarControl.Actuators, list[CanData]]:
+  def apply(self, c: structs.CarControl, now_nanos: int | None = None,
+            frogpilot_toggles: SimpleNamespace | None = None) -> tuple[structs.CarControl.Actuators, list[CanData]]:
     if now_nanos is None:
       now_nanos = int(time.monotonic() * 1e9)
 
-    # FrogPilot variables
-    self.CC.frogpilot_toggles = frogpilot_toggles
+    # the driver can press the gas after openpilot made this command. safety then blocks its gas and brakes, so send the
+    # one openpilot makes next, which still has the old longControlState
+    if c.longActive and self.CS.out.gasPressed:
+      c = c.as_builder()
+      c.longActive = False
+      c.actuators.accel = 0.0
+      c.cruiseControl.override = True
+      c = c.as_reader()
 
-    return self.CC.update(c, self.CS, now_nanos)
+    return self.CC.update(c, self.CS, now_nanos, frogpilot_toggles)
 
   @staticmethod
   def get_pid_accel_limits(CP, current_speed, cruise_speed):
@@ -147,108 +158,26 @@ class CarInterfaceBase(ABC):
 
   @classmethod
   def get_params(cls, candidate: str, fingerprint: dict[int, dict[int, int]], car_fw: list[structs.CarParams.CarFw],
-                 alpha_long: bool, is_release: bool, docs: bool) -> structs.CarParams:
+                 alpha_long: bool, is_release: bool, docs: bool, flags: int = 0) -> structs.CarParams:
     ret = CarInterfaceBase.get_std_params(candidate)
 
     platform = PLATFORMS[candidate]
-    ret.mass = platform.config.specs.mass
     ret.wheelbase = platform.config.specs.wheelbase
     ret.steerRatio = platform.config.specs.steerRatio
     ret.centerToFront = ret.wheelbase * platform.config.specs.centerToFrontRatio
     ret.minEnableSpeed = platform.config.specs.minEnableSpeed
     ret.minSteerSpeed = platform.config.specs.minSteerSpeed
     ret.tireStiffnessFactor = platform.config.specs.tireStiffnessFactor
-    ret.flags |= int(platform.config.flags)
+    ret.flags |= int(platform.config.flags) | flags
 
     ret = cls._get_params(ret, candidate, fingerprint, car_fw, alpha_long, is_release, docs)
 
-    # Vehicle mass is published curb weight plus assumed payload such as a human driver; notCars have no assumed payload
-    if not ret.notCar:
-      ret.mass = ret.mass + STD_CARGO_KG
-
     # Set params dependent on values set by the car interface
-    ret.rotationalInertia = scale_rot_inertia(ret.mass, ret.wheelbase)
-    ret.tireStiffnessFront, ret.tireStiffnessRear = scale_tire_stiffness(ret.mass, ret.wheelbase, ret.centerToFront, ret.tireStiffnessFactor)
-
-    # FrogPilot variables
+    ret.rotationalInertiaPerMass = scale_rot_inertia_per_mass(ret.wheelbase)
+    ret.tireStiffnessFrontPerMass, ret.tireStiffnessRearPerMass = scale_tire_stiffness_per_mass(ret.wheelbase, ret.centerToFront,
+                                                                                              ret.tireStiffnessFactor)
 
     return ret
-
-  # FrogPilot variables
-  @classmethod
-  def get_frogpilot_params(cls, candidate: str, fingerprint: dict[int, dict[int, int]], car_fw: list[structs.CarParams.CarFw], CP: structs.CarParams, frogpilot_toggles: SimpleNamespace):
-    from openpilot.frogpilot.common import frogpilot_utilities
-
-    fp_ret = custom.FrogPilotCarParams.new_message()
-
-    platform = PLATFORMS[candidate]
-
-    if platform not in MOCK:
-      use_nnff = frogpilot_utilities.nnff_supported(candidate) and frogpilot_toggles.nnff_selected
-      if CP.lateralTuning.which() == "pid" and CP.steerControlType != structs.CarParams.SteerControlType.angle and \
-         (frogpilot_toggles.force_torque_controller or use_nnff or frogpilot_toggles.nnff_lite_selected):
-        CarInterfaceBase.configure_torque_tune(candidate, CP.lateralTuning)
-
-      if platform in CHRYSLER:
-        if candidate == CHRYSLER.RAM_HD_5TH_GEN:
-          if 0x23A not in fingerprint[0]:
-            fp_ret.flags |= ChryslerFrogPilotFlags.RAM_HD_ALT_BUTTONS.value
-
-      elif platform in FORD:
-        fp_ret.alwaysOnLateralLKASButton = candidate in NO_CRUISE_STANDBY_CAR
-        fp_ret.hasDashboardSpeedLimit = bool(CP.flags & FordFlags.CANFD) and 0x3CD in fingerprint[FordCanBus(CP).camera]
-
-      elif platform in GM:
-        fp_ret.canUsePedal = True
-
-      elif platform in HONDA:
-        fp_ret.alwaysOnLateralLKASButton = True
-        fp_ret.canUsePedal = candidate not in HONDA_BOSCH
-
-        if candidate not in HONDA_BOSCH and frogpilot_toggles.honda_alt_tune:
-          CP.longitudinalTuning.kiV = [0.6, 0.4, 0.25]
-
-      elif platform in HYUNDAI:
-        if candidate in CANFD_CAR:
-          can_bus = HyundaiCanBus(CP)
-          speed_limit_bus = can_bus.ECAN if CP.flags & HyundaiFlags.CANFD_LKA_STEERING else can_bus.CAM
-          fp_ret.hasDashboardSpeedLimit = 0x1FA in fingerprint[speed_limit_bus]
-        else:
-          fp_ret.hasDashboardSpeedLimit = 0x53E in fingerprint[2] or 0x544 in fingerprint[0]
-
-        if CP.flags & HyundaiFlags.HAS_LDA_BUTTON:
-          CP.safetyConfigs[-1].safetyParam |= HyundaiFrogPilotSafetyFlags.HAS_LDA_BUTTON.value
-
-        if CP.flags & HyundaiFlags.CANFD and frogpilot_toggles.taco_tune_hacks:
-          CP.safetyConfigs[-1].safetyParam |= HyundaiFrogPilotSafetyFlags.TACO_TUNE_HACK.value
-
-        if CP.flags & HyundaiFlags.CANFD:
-          fp_ret.alwaysOnLateralLKASButton = True
-        elif CP.flags & HyundaiFlags.HAS_LDA_BUTTON:
-          fp_ret.alwaysOnLateralLKASButton = candidate not in CRUISE_STANDBY_LFA_BUTTON_CAR
-
-      elif platform in SUBARU:
-        if CP.autoResumeSng and frogpilot_toggles.subaru_sng:
-          CP.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.SNG.value
-
-      elif platform in TOYOTA:
-        fp_ret.canUsePedal = not CP.autoResumeSng
-        fp_ret.canUseSDSU = candidate not in UNSUPPORTED_DSU_CAR and candidate not in TSS2_CAR
-        fp_ret.hasDashboardSpeedLimit = 0x489 in fingerprint[2]
-
-        if 0x2AA in fingerprint[0] and candidate in NO_DSU_CAR:
-          fp_ret.flags |= ToyotaFrogPilotFlags.RADAR_CAN_FILTER.value
-
-        if 0x2FF in fingerprint[0] or (0x2AA in fingerprint[0] and candidate in NO_DSU_CAR):
-          fp_ret.flags |= ToyotaFrogPilotFlags.SMART_DSU.value
-
-        if 0x23 in fingerprint[0]:
-          fp_ret.flags |= ToyotaFrogPilotFlags.ZSS.value
-
-        if not fp_ret.flags & ToyotaFrogPilotFlags.SMART_DSU.value and candidate not in (NO_DSU_CAR | UNSUPPORTED_DSU_CAR) and frogpilot_toggles.toyota_dsu_bypass:
-          fp_ret.flags |= ToyotaFrogPilotFlags.DSU_BYPASS.value
-
-    return fp_ret
 
   @staticmethod
   @abstractmethod
@@ -303,14 +232,8 @@ class CarInterfaceBase(ABC):
 
     ret.pcmCruise = True     # openpilot's state is tied to the PCM's cruise state on most cars
     ret.minEnableSpeed = -1. # enable is done by stock ACC, so ignore this
-    ret.steerRatioRear = 0.  # no rear steering, at least on the listed cars aboveA
     ret.openpilotLongitudinalControl = False
     ret.stopAccel = -2.0
-    ret.stoppingDecelRate = 0.8 # brake_travel/s while trying to stop
-    ret.vEgoStopping = 0.5
-    ret.vEgoStarting = 0.5
-    ret.longitudinalTuning.kpBP = [0.]
-    ret.longitudinalTuning.kpV = [0.]
     ret.longitudinalTuning.kiBP = [0.]
     ret.longitudinalTuning.kiV = [0.]
     # TODO estimate car specific lag, use .15s for now
@@ -328,16 +251,14 @@ class CarInterfaceBase(ABC):
     tune.torque.latAccelOffset = 0.0
     tune.torque.steeringAngleDeadzoneDeg = steering_angle_deadzone_deg
 
-  def update(self, can_packets: list[tuple[int, list[CanData]]], frogpilot_toggles: SimpleNamespace) -> structs.CarState:
+  def update(self, can_packets: list[tuple[int, list[CanData]]]) -> structs.CarState:
     # parse can
     for cp in self.can_parsers.values():
       if cp is not None:
         cp.update(can_packets)
 
     # FrogPilot variables
-    fp_ret = custom.FrogPilotCarState.new_message()
-    self.CS.fp_ret = fp_ret
-    self.CS.frogpilot_toggles = frogpilot_toggles
+    self.CS.fp_ret = custom.FrogPilotCarState.new_message()
 
     # get CarState
     ret = self.CS.update(self.can_parsers)
@@ -364,11 +285,16 @@ class CarInterfaceBase(ABC):
     self.CS.out = ret
 
     # FrogPilot variables
-    fp_ret.distancePressed = bool(self.CS.distance_button)
-    fp_ret.ecoGear |= ret.gearShifter == GearShifter.eco
-    fp_ret.sportGear |= ret.gearShifter == GearShifter.sport
+    if not ret.canValid:
+      invalid_messages = set()
+      for cp in self.can_parsers.values():
+        for state in cp.message_states.values():
+          if state.counter_fail >= MAX_BAD_COUNTER or not state.valid(cp._last_update_nanos, False):
+            invalid_messages.add(state.name)
 
-    return ret, fp_ret
+      self.CS.fp_ret.pedalLost = invalid_messages == {"GAS_SENSOR"}
+
+    return ret
 
 
 class CarStateBase(ABC):
@@ -396,14 +322,16 @@ class CarStateBase(ABC):
     K = get_kalman_gain(DT_CTRL, np.array(A), np.array(C), np.array(Q), R)
     self.v_ego_kf = KF1D(x0=x0, A=A, C=C[0], K=K)
 
+    # OPGM variables
+    self.single_pedal_mode = False
+
+    # RealFast variables
+    self.steering_available = True
+
+    self.min_steer_speed = 0.0
+
     # FrogPilot variables
-    self.CC: structs.CarControl = structs.CarControl.new_message()
-
-    self.distance_button = False
-
-  # FrogPilot variables
-  def init_frogpilot_params(self):
-    pass
+    self.fp_ret = custom.FrogPilotCarState.new_message()
 
   @abstractmethod
   def update(self, can_parsers) -> structs.CarState:
@@ -483,7 +411,8 @@ class CarControllerBase(ABC):
     self.secoc_key: bytes = b"00" * 16
 
   @abstractmethod
-  def update(self, CC: structs.CarControl, CS: CarStateBase, now_nanos: int) -> tuple[structs.CarControl.Actuators, list[CanData]]:
+  def update(self, CC: structs.CarControl, CS: CarStateBase, now_nanos: int,
+             frogpilot_toggles: SimpleNamespace | None) -> tuple[structs.CarControl.Actuators, list[CanData]]:
     pass
 
 
@@ -519,3 +448,7 @@ def get_interface_attr(attr: str, combine_brands: bool = False, ignore_none: boo
       pass
 
   return result
+
+
+# OPGM variables
+INTERFACE_ATTR_FILE["FALLBACK_FINGERPRINTS"] = "fingerprints"

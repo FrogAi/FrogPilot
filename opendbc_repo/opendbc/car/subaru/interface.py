@@ -1,9 +1,9 @@
 from opendbc.car import get_safety_config, structs, uds
 from opendbc.car.disable_ecu import disable_ecu
-from opendbc.car.interfaces import CarInterfaceBase
+from opendbc.car.interfaces import CarInterfaceBase, get_torque_params
 from opendbc.car.subaru.carcontroller import CarController
 from opendbc.car.subaru.carstate import CarState
-from opendbc.car.subaru.values import CAR, GLOBAL_ES_ADDR, SubaruFlags, SubaruSafetyFlags
+from opendbc.car.subaru.values import CAR, GLOBAL_ES_ADDR, MODIFIED_CARS, CarControllerParams, SubaruFlags, SubaruSafetyFlags
 
 
 class CarInterface(CarInterfaceBase):
@@ -18,31 +18,45 @@ class CarInterface(CarInterfaceBase):
     # - replacement for ES_Distance so we can cancel the cruise control
     # - to find the Cruise_Activated bit from the car
     # - proper panda safety setup (use the correct cruise_activated bit, throttle from Throttle_Hybrid, etc)
-    ret.dashcamOnly = bool(ret.flags & (SubaruFlags.PREGLOBAL | SubaruFlags.LKAS_ANGLE | SubaruFlags.HYBRID))
-    ret.autoResumeSng = not (ret.flags & SubaruFlags.GLOBAL_GEN2 or ret.flags & SubaruFlags.HYBRID)
+    ret.dashcamOnly = bool(ret.flags & SubaruFlags.HYBRID or (ret.flags & SubaruFlags.PREGLOBAL and is_release))
+    if ret.flags & SubaruFlags.LKAS_ANGLE:
+      ret.dashcamOnly = is_release or candidate != CAR.SUBARU_CROSSTREK_2025
+    ret.autoResumeSng = False
 
     # Detect infotainment message sent from the camera
     if not (ret.flags & SubaruFlags.PREGLOBAL) and 0x323 in fingerprint[2]:
       ret.flags |= SubaruFlags.SEND_INFOTAINMENT.value
 
     if ret.flags & SubaruFlags.PREGLOBAL:
-      ret.enableBsm = 0x25c in fingerprint[0]
+      if 0x25c in fingerprint[0]:
+        ret.flags |= SubaruFlags.HAS_BSM.value
       ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.subaruPreglobal)]
     else:
-      ret.enableBsm = 0x228 in fingerprint[0]
+      if 0x228 in fingerprint[0]:
+        ret.flags |= SubaruFlags.HAS_BSM.value
       ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.subaru)]
       if ret.flags & SubaruFlags.GLOBAL_GEN2:
         ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.GEN2.value
+        if ret.flags & SubaruFlags.LKAS_ANGLE:
+          ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.LKAS_ANGLE.value
 
     ret.steerLimitTimer = 0.4
     ret.steerActuatorDelay = 0.1
 
+    # FrogPilot variables
+    # An empty fingerprint, as the docs use, isn't a real car
+    if candidate in MODIFIED_CARS and len(fingerprint[0]) > 0:
+      ret.carFingerprint = MODIFIED_CARS[candidate]
+
+    candidate = CAR(candidate.removesuffix("_MODIFIED"))
+
+    if not (ret.flags & SubaruFlags.LKAS_ANGLE):
+      CarInterfaceBase.configure_torque_tune(ret.carFingerprint, ret.lateralTuning)
+
     if ret.flags & SubaruFlags.LKAS_ANGLE:
       ret.steerControlType = structs.CarParams.SteerControlType.angle
-    else:
-      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
-    if candidate in (CAR.SUBARU_ASCENT, CAR.SUBARU_ASCENT_2023):
+    elif candidate == CAR.SUBARU_ASCENT:
       ret.steerActuatorDelay = 0.3  # end-to-end angle controller
       ret.lateralTuning.init('pid')
       ret.lateralTuning.pid.kf = 0.00003
@@ -52,12 +66,9 @@ class CarInterface(CarInterfaceBase):
     elif candidate == CAR.SUBARU_IMPREZA:
       ret.steerActuatorDelay = 0.4  # end-to-end angle controller
       ret.lateralTuning.init('pid')
-      ret.lateralTuning.pid.kf = 0.00003333
+      ret.lateralTuning.pid.kf = 0.00005
       ret.lateralTuning.pid.kiBP, ret.lateralTuning.pid.kpBP = [[0., 20.], [0., 20.]]
-      ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.133, 0.2], [0.0133, 0.02]]
-
-      # FrogPilot variables
-      ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.RAISED_STEER_LIMIT.value
+      ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.2, 0.3], [0.02, 0.03]]
 
     elif candidate == CAR.SUBARU_IMPREZA_2020:
       ret.lateralTuning.init('pid')
@@ -68,13 +79,13 @@ class CarInterface(CarInterfaceBase):
     elif candidate == CAR.SUBARU_CROSSTREK_HYBRID:
       ret.steerActuatorDelay = 0.1
 
-    elif candidate in (CAR.SUBARU_FORESTER, CAR.SUBARU_FORESTER_2022, CAR.SUBARU_FORESTER_HYBRID):
+    elif candidate in (CAR.SUBARU_FORESTER, CAR.SUBARU_FORESTER_HYBRID):
       ret.lateralTuning.init('pid')
       ret.lateralTuning.pid.kf = 0.000038
       ret.lateralTuning.pid.kiBP, ret.lateralTuning.pid.kpBP = [[0., 14., 23.], [0., 14., 23.]]
       ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = [[0.01, 0.065, 0.2], [0.001, 0.015, 0.025]]
 
-    elif candidate in (CAR.SUBARU_OUTBACK, CAR.SUBARU_LEGACY, CAR.SUBARU_OUTBACK_2023):
+    elif candidate in (CAR.SUBARU_OUTBACK, CAR.SUBARU_LEGACY):
       ret.steerActuatorDelay = 0.1
 
     elif candidate in (CAR.SUBARU_FORESTER_PREGLOBAL, CAR.SUBARU_OUTBACK_PREGLOBAL_2018):
@@ -89,8 +100,9 @@ class CarInterface(CarInterfaceBase):
     else:
       raise ValueError(f"unknown car: {candidate}")
 
-    ret.alphaLongitudinalAvailable = not (ret.flags & (SubaruFlags.GLOBAL_GEN2 | SubaruFlags.PREGLOBAL |
-                                                       SubaruFlags.LKAS_ANGLE | SubaruFlags.HYBRID))
+    # TODO: the longitudinal limits need to be speed-dependent, so alpha long is disabled for now
+    # revert this in the PR that re-enables Subaru longitudinal: https://github.com/commaai/opendbc/pull/3689
+    ret.alphaLongitudinalAvailable = False
     ret.openpilotLongitudinalControl = alpha_long and ret.alphaLongitudinalAvailable
 
     if ret.flags & SubaruFlags.GLOBAL_GEN2 and ret.openpilotLongitudinalControl:
@@ -98,6 +110,28 @@ class CarInterface(CarInterfaceBase):
 
     if ret.openpilotLongitudinalControl:
       ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.LONG.value
+
+    # FrogPilot variables
+    # No drive shows an Ascent or a 2017-19 Impreza, Crosstrek, or XV pulling away yet, so not on release builds
+    if candidate in (CAR.SUBARU_FORESTER, CAR.SUBARU_IMPREZA_2020) or (candidate in (CAR.SUBARU_ASCENT, CAR.SUBARU_IMPREZA) and not is_release):
+      ret.flags |= SubaruFlags.SNG.value
+      ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.SNG.value
+
+    if ret.carFingerprint in MODIFIED_CARS.values():
+      ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.RAISED_TORQUE.value
+
+      ret.maxLateralAccel = get_torque_params()[ret.carFingerprint]["MAX_LAT_ACCEL_MEASURED"]
+
+      # The gains are shares of the most torque, so they go down by as much as it went up
+      if candidate == CAR.SUBARU_IMPREZA:
+        stock_steer_max = CarControllerParams(structs.CarParams(carFingerprint=candidate)).STEER_MAX
+
+        torque_ratio = stock_steer_max / CarControllerParams(ret).STEER_MAX
+
+        ret.lateralTuning.pid.kf *= torque_ratio
+
+        ret.lateralTuning.pid.kiV = [ki * torque_ratio for ki in ret.lateralTuning.pid.kiV]
+        ret.lateralTuning.pid.kpV = [kp * torque_ratio for kp in ret.lateralTuning.pid.kpV]
 
     return ret
 

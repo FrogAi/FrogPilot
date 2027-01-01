@@ -1,3 +1,4 @@
+from opendbc.car.can_definitions import CanData
 from opendbc.car.interfaces import get_interface_attr
 from opendbc.car.body.values import CAR as BODY
 from opendbc.car.chrysler.values import CAR as CHRYSLER
@@ -8,12 +9,16 @@ from opendbc.car.hyundai.values import CAR as HYUNDAI
 from opendbc.car.mazda.values import CAR as MAZDA
 from opendbc.car.mock.values import CAR as MOCK
 from opendbc.car.nissan.values import CAR as NISSAN
+from opendbc.car.rivian.values import CAR as RIVIAN
 from opendbc.car.subaru.values import CAR as SUBARU
 from opendbc.car.toyota.values import CAR as TOYOTA
 from opendbc.car.volkswagen.values import CAR as VW
 
 FW_VERSIONS = get_interface_attr('FW_VERSIONS', combine_brands=True, ignore_none=True)
 _FINGERPRINTS = get_interface_attr('FINGERPRINTS', combine_brands=True, ignore_none=True)
+
+# OPGM variables
+FALLBACK_FINGERPRINTS = get_interface_attr("FALLBACK_FINGERPRINTS", combine_brands=True, ignore_none=True)
 
 _DEBUG_ADDRESS = {1880: 8}   # reserved for debug purposes
 
@@ -46,6 +51,12 @@ def eliminate_incompatible_cars(msg, candidate_cars):
         break
 
   return compatible_cars
+
+
+def fits_messages(car, finger):
+  """Whether everything a car sends is on one of the lists we have for it"""
+  # Ignore VIN query response, as can_fingerprint does
+  return all(address in (0x7df, 0x7e0, 0x7e8) or eliminate_incompatible_cars(CanData(address, bytes(length), 0), [car]) for address, length in finger.items())
 
 
 def all_legacy_fingerprint_cars():
@@ -333,6 +344,32 @@ MIGRATION = {
   "SKODA SCALA 1ST GEN": VW.SKODA_KAMIQ_MK1,
   "SKODA_SCALA_MK1": VW.SKODA_KAMIQ_MK1,
   "SKODA SUPERB 3RD GEN": VW.SKODA_SUPERB_MK3,
+  "RIVIAN_R1_GEN1": RIVIAN.RIVIAN_R1,
+  "RIVIAN_R1_GEN2": RIVIAN.RIVIAN_R1,
 
   "mock": MOCK.MOCK,
 }
+
+
+# OPGM variables
+def fallback_fingerprint(finger):
+  # A stock car's messages can fit these lists too, so they only count when stock's lists don't settle on one car
+  messages = {}
+  for address, length in finger.items():
+    # Ignore extended messages and VIN query response.
+    if address < 0x800 and address not in (0x7df, 0x7e0, 0x7e8):
+      messages[address] = length
+
+  cars = []
+  for car, fingerprints in FALLBACK_FINGERPRINTS.items():
+    known_messages = set(_DEBUG_ADDRESS.items())
+    for fingerprint in fingerprints:
+      known_messages.update(fingerprint.items())
+
+    if messages.items() <= known_messages:
+      cars.append(car)
+
+  if len(cars) == 1:
+    return cars[0]
+
+  return None

@@ -25,8 +25,6 @@
 #define INTERRUPT_TIMER_IRQ TIM6_DAC_IRQn
 #define INTERRUPT_TIMER TIM6
 
-#define IND_WDG IWDG
-
 #define PROVISION_CHUNK_ADDRESS 0x1FFF79E0U
 #define DEVICE_SERIAL_NUMBER_ADDRESS 0x1FFF79C0U
 
@@ -40,8 +38,8 @@
 #endif
 
 #include "board/libc.h"
-#include "board/critical.h"
-#include "board/faults.h"
+#include "board/sys/critical.h"
+#include "board/sys/faults.h"
 #include "board/utils.h"
 
 #include "board/drivers/registers.h"
@@ -54,8 +52,7 @@
 #include "board/stm32f4/clock.h"
 
 #if !defined(BOOTSTUB)
-  #include "board/drivers/uart.h"
-  #include "board/stm32f4/lluart.h"
+  #include "board/drivers/debug.h"
 #endif
 
 #ifdef BOOTSTUB
@@ -67,9 +64,26 @@
 #include "board/stm32f4/llusb.h"
 
 // unused
-void spi_init(void) {};
-void sound_tick(void) {};
-void can_tx_comms_resume_spi(void) {};
+uint16_t sound_output_level = 0U;
+uint16_t spi_error_count = 0U;
+void adc_check(uint32_t expected_avdd_mV) { UNUSED(expected_avdd_mV); }
+void can_tx_comms_resume_spi(void) {}
+void check_option_bytes(void) {}
+void clock_check(void) {}
+void clock_check_init(void) {}
+float dts_get_temperature(void) { return 0.0f; }
+void dts_init(void) {}
+void enter_stop_mode(void) {}
+void mpu_check(void) {}
+void mpu_init(void) {}
+void self_test_init(void) {}
+void self_test_tick(void) {}
+void sound_tick(void) {}
+void spi_init(void) {}
+
+// the F4 has no MPU regions set up, interrupts still stay off while the safety state is written
+void mpu_safety_open(void) { ENTER_CRITICAL(); }
+void mpu_safety_close(void) { EXIT_CRITICAL(); }
 
 void early_gpio_float(void) {
   RCC->AHB1ENR = RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIOCEN;

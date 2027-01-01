@@ -1,4 +1,5 @@
-#pragma once
+#ifndef BOARD_STM32H7_LLFDCAN_DECLARATIONS_H
+#define BOARD_STM32H7_LLFDCAN_DECLARATIONS_H
 
 // SAE J2284-4 document specifies a bus-line network running at 2 Mbit/s
 // SAE J2284-5 document specifies a point-to-point communication running at 5 Mbit/s
@@ -37,9 +38,6 @@
 #define CAN_NAME_FROM_CANIF(CAN_DEV) (((CAN_DEV)==FDCAN1) ? "FDCAN1" : (((CAN_DEV) == FDCAN2) ? "FDCAN2" : "FDCAN3"))
 #define CAN_NUM_FROM_CANIF(CAN_DEV) (((CAN_DEV)==FDCAN1) ? 0UL : (((CAN_DEV) == FDCAN2) ? 1UL : 2UL))
 
-
-void print(const char *a);
-
 // kbps multiplied by 10
 #define SPEEDS_ARRAY_SIZE 8
 extern const uint32_t speeds[SPEEDS_ARRAY_SIZE];
@@ -51,3 +49,5 @@ void llcan_irq_disable(const FDCAN_GlobalTypeDef *FDCANx);
 void llcan_irq_enable(const FDCAN_GlobalTypeDef *FDCANx);
 bool llcan_init(FDCAN_GlobalTypeDef *FDCANx);
 void llcan_clear_send(FDCAN_GlobalTypeDef *FDCANx);
+
+#endif  // BOARD_STM32H7_LLFDCAN_DECLARATIONS_H

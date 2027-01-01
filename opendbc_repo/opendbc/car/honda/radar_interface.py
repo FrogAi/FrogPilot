@@ -14,44 +14,25 @@ def _create_nidec_can_parser(car_fingerprint):
 class RadarInterface(RadarInterfaceBase):
   def __init__(self, CP):
     super().__init__(CP)
-    self.track_id = 0
     self.radar_fault = False
     self.radar_wrong_config = False
-    self.radar_off_can = CP.radarUnavailable
+    self.radar_unavailable_temporary = False
 
-    # Nidec
-    if self.radar_off_can:
-      self.rcp = None
-    else:
-      self.rcp = _create_nidec_can_parser(CP.carFingerprint)
+    # Nidec only. With Bosch radar we're only steering for now, so radard gets no points
+    self.rcp = None if CP.radarUnavailable else _create_nidec_can_parser(CP.carFingerprint)
     self.trigger_msg = 0x445
-    self.updated_messages = set()
 
-  def update(self, can_strings):
-    # in Bosch radar and we are only steering for now, so sleep 0.05s to keep
-    # radard at 20Hz and return no points
-    if self.radar_off_can:
-      return super().update(None)
-
-    vls = self.rcp.update(can_strings)
-    self.updated_messages.update(vls)
-
-    if self.trigger_msg not in self.updated_messages:
-      return None
-
-    rr = self._update(self.updated_messages)
-    self.updated_messages.clear()
-    return rr
-
-  def _update(self, updated_messages):
+  def _update(self, rcp, updated_messages):
     ret = structs.RadarData()
 
     for ii in sorted(updated_messages):
-      cpt = self.rcp.vl[ii]
+      cpt = rcp.vl[ii]
       if ii == 0x400:
-        # check for radar faults
-        self.radar_fault = cpt['RADAR_STATE'] != 0x79
-        self.radar_wrong_config = cpt['RADAR_STATE'] == 0x69
+        # check for radar faults; 0x6e (briefly 0x68) is reported when idling in park / standstill
+        radar_state = cpt['RADAR_STATE']
+        self.radar_unavailable_temporary = radar_state in (0x68, 0x6E)
+        self.radar_fault = radar_state not in (0x79, 0x68, 0x6E)
+        self.radar_wrong_config = radar_state == 0x69
       elif cpt['LONG_DIST'] < 255:
         if ii not in self.pts or cpt['NEW_TRACK']:
           self.pts[ii] = structs.RadarData.RadarPoint()
@@ -60,19 +41,18 @@ class RadarInterface(RadarInterfaceBase):
         self.pts[ii].dRel = cpt['LONG_DIST']  # from front of car
         self.pts[ii].yRel = -cpt['LAT_DIST']  # in car frame's y axis, left is positive
         self.pts[ii].vRel = cpt['REL_SPEED']
-        self.pts[ii].aRel = float('nan')
-        self.pts[ii].yvRel = float('nan')
-        self.pts[ii].measured = True
       else:
         if ii in self.pts:
           del self.pts[ii]
 
-    if not self.rcp.can_valid:
+    if not rcp.can_valid:
       ret.errors.canError = True
     if self.radar_fault:
       ret.errors.radarFault = True
     if self.radar_wrong_config:
       ret.errors.wrongConfig = True
+    if self.radar_unavailable_temporary:
+      ret.errors.radarUnavailableTemporary = True
 
     ret.points = list(self.pts.values())
 

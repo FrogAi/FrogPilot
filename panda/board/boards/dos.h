@@ -1,6 +1,9 @@
 #pragma once
 
-#include "board_declarations.h"
+#include "board/boards/board_declarations.h"
+
+#define FAN_STALL_THRESHOLD_MIN 3U  // s, without the fan turning
+#define FAN_STALL_THRESHOLD_MAX 8U  // s
 
 // /////////////////////// //
 // Dos (STM32F4) + Harness //
@@ -66,8 +69,32 @@ static void dos_set_ir_power(uint8_t percentage){
   pwm_set(TIM4, 2, percentage);
 }
 
+// called at FAN_TICK_FREQ, a stalled fan is turned off for one tick to start it again
 static void dos_set_fan_enabled(bool enabled){
-  set_gpio_output(GPIOA, 1, enabled);
+  bool fan_stalled = false;
+
+  static uint8_t stall_counter = 0U;
+
+  static uint8_t stall_threshold = FAN_STALL_THRESHOLD_MIN;
+
+  if (fan_state.power > 0U) {
+    if (fan_state.rpm == 0U) {
+      stall_counter += 1U;
+    } else {
+      stall_counter = 0U;
+    }
+
+    if (stall_counter > (stall_threshold * FAN_TICK_FREQ)) {
+      fan_stalled = true;
+      stall_counter = 0U;
+      stall_threshold = MIN(stall_threshold + 2U, FAN_STALL_THRESHOLD_MAX);
+    }
+  } else {
+    stall_counter = 0U;
+    stall_threshold = FAN_STALL_THRESHOLD_MIN;
+  }
+
+  set_gpio_output(GPIOA, 1, enabled && !fan_stalled);
 }
 
 static void dos_set_siren(bool enabled){
@@ -102,7 +129,7 @@ static void dos_init(void) {
   dos_set_ir_power(0U);
 
   // Bootkick
-  dos_set_bootkick(true);
+  dos_set_bootkick(BOOT_BOOTKICK);
 
   // Init clock source (camera strobe) using PWM
   clock_source_init(false);
@@ -126,10 +153,8 @@ board board_dos = {
   .has_spi = false,
   .has_fan = true,
   .avdd_mV = 3300U,
-  .fan_stall_recovery = true,
   .fan_enable_cooldown_time = 3U,
   .init = dos_init,
-  .init_bootloader = unused_init_bootloader,
   .enable_can_transceiver = dos_enable_can_transceiver,
   .led_GPIO = {GPIOC, GPIOC, GPIOC},
   .led_pin = {9, 7, 6},

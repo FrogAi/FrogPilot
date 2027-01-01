@@ -1,26 +1,35 @@
 import numpy as np
 from opendbc.can import CANPacker
-from opendbc.car import Bus, make_tester_present_msg
-from opendbc.car.lateral import apply_driver_steer_torque_limits, common_fault_avoidance
+from opendbc.car import DT_CTRL, Bus, make_tester_present_msg
+from opendbc.car.lateral import apply_driver_steer_torque_limits, apply_steer_angle_limits_vm, common_fault_avoidance, get_max_angle_vm
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.subaru import subarucan
-from opendbc.car.subaru.values import DBC, GLOBAL_ES_ADDR, CanBus, CarControllerParams, SubaruFlags
-from opendbc.safety import ALTERNATIVE_EXPERIENCE
+from opendbc.car.subaru.values import CAR, DBC, GLOBAL_ES_ADDR, CanBus, CarControllerParams, SubaruFlags
+from opendbc.car.vehicle_model import VehicleModel
+
+from openpilot.frogpilot.common import frogpilot_variables
 
 # FIXME: These limits aren't exact. The real limit is more than likely over a larger time period and
 # involves the total steering angle change rather than rate, but these limits work well for now
 MAX_STEER_RATE = 25  # deg/s
 MAX_STEER_RATE_FRAMES = 7  # tx control frames needed before torque can be cut
 
-# FrogPilot variables
-_SNG_ACC_MIN_DIST = 3
-_SNG_ACC_MAX_DIST = 4.5
+
+def get_safety_CP():
+  # match safety: 13.0 is Subaru's own ratio for the Crosstrek 2024+, the lowest of the angle LKAS cars
+  # these cars learn about 16.6, so the real limit is about a fifth tighter
+  from opendbc.car.subaru.interface import CarInterface
+  CP = CarInterface.get_non_essential_params(CAR.SUBARU_CROSSTREK_2025)
+  CP.steerRatio = 13.0
+  return CP
 
 
 class CarController(CarControllerBase):
   def __init__(self, dbc_names, CP):
     super().__init__(dbc_names, CP)
     self.apply_torque_last = 0
+    self.apply_angle_last = 0
+    self.lat_active_last = False
 
     self.cruise_button_prev = 0
     self.steer_rate_counter = 0
@@ -28,17 +37,32 @@ class CarController(CarControllerBase):
     self.p = CarControllerParams(CP)
     self.packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
 
+    if CP.flags & SubaruFlags.LKAS_ANGLE:
+      self.VM = VehicleModel(get_safety_CP())
+
     # FrogPilot variables
-    self.manual_hold = False
-    self.prev_standstill = False
-    self.sng_acc_resume = False
+    self.last_moving_frame = 0
 
-    self.prev_close_distance = 0
-    self.prev_cruise_state = 0
-    self.sng_acc_resume_cnt = -1
-    self.standstill_start = 0
+  def update_angle_steering(self, CC, CS):
+    if (self.frame % self.p.STEER_STEP) != 0:
+      return []
 
-  def update(self, CC, CS, now_nanos):
+    # engaging while the driver steers can start beyond the lateral accel limit, panda blocks those frames
+    # and the EPS faults on the missing message. wait for the driver to release the wheel, and for it to be back inside the limit
+    max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, self.p)
+    can_start = not CS.out.steeringPressed and abs(CS.out.steeringAngleDeg) < max_angle
+    lat_active = CC.latActive and (self.lat_active_last or can_start)
+
+    # safety resets to its latest measured angle until controls are allowed, so send one more inactive command to start from the same angle
+    lat_active, self.lat_active_last = lat_active and self.lat_active_last, lat_active
+
+    apply_angle = apply_steer_angle_limits_vm(CC.actuators.steeringAngleDeg, self.apply_angle_last, CS.out.vEgoRaw,
+                                              CS.out.steeringAngleDeg, lat_active, self.p, self.VM)
+
+    self.apply_angle_last = apply_angle
+    return [subarucan.create_steering_control_angle(self.packer, apply_angle, lat_active)]
+
+  def update(self, CC, CS, now_nanos, frogpilot_toggles):
     actuators = CC.actuators
     hud_control = CC.hudControl
     pcm_cancel_cmd = CC.cruiseControl.cancel
@@ -46,7 +70,10 @@ class CarController(CarControllerBase):
     can_sends = []
 
     # *** steering ***
-    if (self.frame % self.p.STEER_STEP) == 0:
+    if self.CP.flags & SubaruFlags.LKAS_ANGLE:
+      can_sends.extend(self.update_angle_steering(CC, CS))
+
+    elif (self.frame % self.p.STEER_STEP) == 0:
       apply_torque = int(round(actuators.torque * self.p.STEER_MAX))
 
       # limits due to driver torque
@@ -72,11 +99,6 @@ class CarController(CarControllerBase):
 
       self.apply_torque_last = apply_torque
 
-    # FrogPilot variables
-    # *** stop and go ***
-    if CS.subaru_sng:
-      throttle_cmd, speed_cmd = self.stop_and_go(CC, CS)
-
     # *** longitudinal ***
 
     if CC.longActive:
@@ -101,7 +123,7 @@ class CarController(CarControllerBase):
         if pcm_cancel_cmd:
           cruise_button = 1
         # turn main on if off and past start-up state
-        elif not CS.out.cruiseState.available and CS.ready and not self.CP.alternativeExperience & ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL:
+        elif not CS.out.cruiseState.available and CS.ready:
           cruise_button = 1
         else:
           cruise_button = CS.cruise_button
@@ -113,26 +135,17 @@ class CarController(CarControllerBase):
 
         can_sends.append(subarucan.create_preglobal_es_distance(self.packer, cruise_button, CS.es_distance_msg))
 
-      # FrogPilot variables
-      if CS.subaru_sng:
-        can_sends.append(subarucan.create_preglobal_throttle(self.packer, CS.throttle_msg["COUNTER"] + 1, CS.throttle_msg, throttle_cmd))
     else:
       if self.frame % 10 == 0:
         can_sends.append(subarucan.create_es_dashstatus(self.packer, self.frame // 10, CS.es_dashstatus_msg, CC.enabled,
                                                         self.CP.openpilotLongitudinalControl, CC.longActive, hud_control.leadVisible))
 
-        can_sends.append(subarucan.create_es_lkas_state(self.packer, self.frame // 10, CS.es_lkas_state_msg, CC.enabled or CC.latActive,
-                                                        hud_control.visualAlert, hud_control.leftLaneVisible, hud_control.rightLaneVisible,
+        can_sends.append(subarucan.create_es_lkas_state(self.packer, self.frame // 10, CS.es_lkas_state_msg, CC.enabled, hud_control.visualAlert,
+                                                        hud_control.leftLaneVisible, hud_control.rightLaneVisible,
                                                         hud_control.leftLaneDepart, hud_control.rightLaneDepart))
 
         if self.CP.flags & SubaruFlags.SEND_INFOTAINMENT:
           can_sends.append(subarucan.create_es_infotainment(self.packer, self.frame // 10, CS.es_infotainment_msg, hud_control.visualAlert))
-
-      # FrogPilot variables
-      if CS.subaru_sng:
-        can_sends.append(subarucan.create_throttle(self.packer, CS.throttle_msg["COUNTER"] + 1, CS.throttle_msg, throttle_cmd))
-        if self.frame % 2 == 0:
-          can_sends.append(subarucan.create_brake_pedal(self.packer, self.frame // 2, CS.brake_pedal_msg, speed_cmd, pcm_cancel_cmd))
 
       if self.CP.openpilotLongitudinalControl:
         if self.frame % 5 == 0:
@@ -166,56 +179,23 @@ class CarController(CarControllerBase):
           can_sends.append(subarucan.create_es_static_2(self.packer))
 
     new_actuators = actuators.as_builder()
+    new_actuators.steeringAngleDeg = self.apply_angle_last
     new_actuators.torque = self.apply_torque_last / self.p.STEER_MAX
     new_actuators.torqueOutputCan = self.apply_torque_last
 
     self.frame += 1
-    return new_actuators, can_sends
 
-  # FrogPilot variables
-  def stop_and_go(self, CC, CS, speed_cmd=False, throttle_cmd=False):
-    if self.CP.flags & SubaruFlags.PREGLOBAL:
-      trigger_resume = CC.enabled
-      trigger_resume &= CS.car_follow == 1
-      trigger_resume &= CS.close_distance > self.prev_close_distance
-      trigger_resume &= CS.out.standstill
-      trigger_resume &= _SNG_ACC_MIN_DIST < CS.close_distance < _SNG_ACC_MAX_DIST
-
-      if trigger_resume:
-        self.sng_acc_resume = True
-    else:
-      if CS.car_follow == 0 and CS.cruise_state == 3 and CS.out.standstill and self.prev_cruise_state == 1:
-        self.manual_hold = True
-
+    # FrogPilot variables
+    if self.CP.flags & SubaruFlags.SNG and frogpilot_toggles is not None and frogpilot_toggles.subaru_sng:
       if not CS.out.standstill:
-        self.manual_hold = False
+        self.last_moving_frame = self.frame
 
-      trigger_resume = CC.enabled
-      trigger_resume &= CS.car_follow == 1
-      trigger_resume &= CS.close_distance > self.prev_close_distance
-      trigger_resume &= CS.cruise_state == 3
-      trigger_resume &= not self.manual_hold
-      trigger_resume &= _SNG_ACC_MIN_DIST < CS.close_distance < _SNG_ACC_MAX_DIST
+      following = CS.es_distance_msg["Car_Follow"] == 1
+      holding = CS.es_dashstatus_msg["Cruise_State"] != 0
+      stopped = (self.frame - self.last_moving_frame) * DT_CTRL > frogpilot_variables.SUBARU_SNG_DELAY
 
-      if trigger_resume:
-        self.sng_acc_resume = True
+      # EyeSight goes into hold soon after the car stops, so it's told that the car still rolls
+      if CC.enabled and CS.brake_pedal_updated and following and not holding and stopped:
+        can_sends.append(subarucan.create_brake_pedal(self.packer, CS.brake_pedal_msg))
 
-      if CS.out.standstill and not self.prev_standstill:
-        self.standstill_start = self.frame
-
-      if CC.enabled and CS.car_follow == 1 and CS.out.standstill and self.frame > self.standstill_start + 50:
-        speed_cmd = True
-
-      self.prev_standstill = CS.out.standstill
-      self.prev_cruise_state = CS.cruise_state
-
-    if self.sng_acc_resume:
-      if self.sng_acc_resume_cnt < 5:
-        throttle_cmd = True
-        self.sng_acc_resume_cnt += 1
-      else:
-        self.sng_acc_resume = False
-        self.sng_acc_resume_cnt = -1
-
-    self.prev_close_distance = CS.close_distance
-    return throttle_cmd, speed_cmd
+    return new_actuators, can_sends
