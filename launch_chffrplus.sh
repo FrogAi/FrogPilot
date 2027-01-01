@@ -46,13 +46,16 @@ function launch {
   #    switching branches/forks, which should not be overwritten.
   # 2. The FINALIZED consistent file has to exist, indicating there's an update
   #    that completed successfully and synced to disk.
+  # 3. The FINALIZED branch has to be the target branch, since another one can
+  #    be picked after the download.
 
   if [ -f "${DIR}/.overlay_init" ]; then
     find "${DIR}/.git" -newer "${DIR}/.overlay_init" | grep -q '.' 2> /dev/null
     if [ $? -eq 0 ]; then
       echo "${DIR} has been modified, skipping overlay update installation"
     else
-      if [ -f "${STAGING_ROOT}/finalized/.overlay_consistent" ]; then
+      if [ -f "${STAGING_ROOT}/finalized/.overlay_consistent" ] &&
+         [ "$(git -C "${STAGING_ROOT}/finalized" branch --show-current)" == "$(< /data/params/d/UpdaterTargetBranch)" ]; then
         if [ ! -d /data/safe_staging/old_openpilot ]; then
           echo "Valid overlay update found, installing"
           LAUNCHER_LOCATION="${BASH_SOURCE[0]}"
