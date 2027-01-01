@@ -77,7 +77,7 @@ class TestToyotaRadarInterface(unittest.TestCase):
     packer = CANPacker(DBC[CP.carFingerprint][Bus.radar])
 
     # (RADAR_STATUS, RADAR_PRE_FAULT) -> radarUnavailableTemporary
-    for status, pre_fault, unavailable in ((1, 0, False), (1, 3, False), (0, 0, True), (2, 0, True), (3, 3, True), (1, 0, False)):
+    for status, pre_fault, unavailable in ((1, 0, False), (1, 3, False), (0, 0, False), (2, 0, True), (3, 3, True), (1, 0, False)):
       msg = packer.make_can_msg('STATUS_MSG', 1, {'RADAR_STATUS': status, 'RADAR_PRE_FAULT': pre_fault})
       RI.update([(0, [msg])])
       ret = RI._update(RI.rcp, set())

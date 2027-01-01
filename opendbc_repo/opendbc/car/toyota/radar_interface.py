@@ -40,7 +40,8 @@ class RadarInterface(RadarInterfaceBase):
       ret.errors.canError = True
 
     # RADAR_PRE_FAULT is not checked: it can be set while frames keep arriving (#3738)
-    if rcp.vl['STATUS_MSG']['RADAR_STATUS'] != 1:
+    # no points while initializing, or at a standstill in non-US cars, isn't a fault
+    if rcp.vl['STATUS_MSG']['RADAR_STATUS'] not in (0, 1):
       ret.errors.radarUnavailableTemporary = True
 
     for ii in sorted(updated_messages):
