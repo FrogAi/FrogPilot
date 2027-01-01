@@ -63,7 +63,7 @@ class MainLayout(Widget):
     for layout in (self._layouts[MainState.ONROAD], self._home_body_layout):
       layout.set_click_callback(self._on_onroad_clicked)
 
-    device.add_interactive_timeout_callback(self._set_mode_for_state)
+    device.add_interactive_timeout_callback(self._handle_interactive_timeout)
     ui_state.add_offroad_transition_callback(self._handle_onroad_transition)
     ui_state.add_on_body_changed_callbacks(self._on_body_changed)
 
@@ -72,6 +72,12 @@ class MainLayout(Widget):
 
     x_offset = SIDEBAR_WIDTH if self._sidebar.is_visible else 0
     self._content_rect = rl.Rectangle(self._rect.x + x_offset, self._rect.y, self._rect.width - x_offset, self._rect.height)
+
+  def _handle_interactive_timeout(self):
+    # An open dialog would cover the road view
+    if ui_state.started:
+      gui_app.pop_widgets_to(self)
+    self._set_mode_for_state()
 
   def _handle_onroad_transition(self):
     # An open dialog would cover the road view
