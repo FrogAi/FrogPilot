@@ -169,6 +169,8 @@ class CarInterface(CarInterfaceBase):
 
     if ret.openpilotLongitudinalControl:
       ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.LONG.value
+    elif candidate == CAR.GENESIS_G90 and ret.flags & HyundaiFlags.USE_FCA:
+      ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.SEND_MDPS12.value
     if ret.flags & HyundaiFlags.HYBRID:
       ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.HYBRID_GAS.value
     elif ret.flags & HyundaiFlags.EV:

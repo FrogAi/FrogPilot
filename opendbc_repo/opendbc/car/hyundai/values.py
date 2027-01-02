@@ -109,6 +109,7 @@ class HyundaiSafetyFlags(IntFlag):
   CANFD_CCNC = 2048
   CAN_CANFD_BLENDED = 4096
   CANFD_ANGLE_STEERING = 8192
+  SEND_MDPS12 = 32768
 
   # FrogPilot variables
   CANFD_TACO_TORQUE_HACK = 16384

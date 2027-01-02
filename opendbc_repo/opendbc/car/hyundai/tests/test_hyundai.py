@@ -559,6 +559,41 @@ class TestHyundaiFingerprint(unittest.TestCase):
         _, sendcan = CI.apply(CarControl().as_reader(), 1)
         assert (0x7D0 in {addr for addr, _, _ in sendcan}) == radar_disabled
 
+  def test_mdps12_copy(self):
+    # the camera of a G90 with FCA11 gets the MDPS status with the torque interface idle, counted on its own, with stock longitudinal only
+    for car_model, alpha_long, fca11, sent in ((CAR.GENESIS_G90, False, True, True), (CAR.GENESIS_G90, False, False, False),
+                                               (CAR.GENESIS_G90, True, True, False), (CAR.GENESIS_G80, False, True, False)):
+      with self.subTest(car_model=car_model.value, alpha_long=alpha_long, fca11=fca11):
+        fingerprint = gen_empty_fingerprint()
+        if fca11:
+          fingerprint[0][0x38D] = 8
+
+        CP = CarInterface.get_params(car_model, fingerprint, [], alpha_long, False, False)
+        assert CP.openpilotLongitudinalControl == alpha_long
+        assert bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.SEND_MDPS12) == sent
+
+        CI = CarInterface(CP)
+        CI.update([])
+        packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+        parser = CANParser(DBC[CP.carFingerprint][Bus.pt], [("MDPS12", 0)], 0)
+        parser_cam = CANParser(DBC[CP.carFingerprint][Bus.pt], [("MDPS12", 0)], 2)
+
+        for frame in range(257):
+          mdps12 = packer.make_can_msg("MDPS12", 0, {"CR_Mdps_StrColTq": frame, "CF_Mdps_Def": 1, "CF_Mdps_ToiActive": 1, "CF_Mdps_ToiFlt": 1,
+                                                     "CF_Mdps_FailStat": 1, "CF_Mdps_MsgCount2": 42, "CF_Mdps_Chksum2": 7, "CF_Mdps_SErr": 1,
+                                                     "CR_Mdps_StrTq": 1.5, "CR_Mdps_OutTq": 30})
+          CI.update([(1, [CanData(*mdps12)])])
+          _, sendcan = CI.apply(CarControl(latActive=frame % 2 == 0).as_reader(), 1)
+          copies = [(bus, dat) for addr, dat, bus in sendcan if addr == 0x251]
+          assert [bus for bus, _ in copies] == ([2] if sent else [])
+
+          if sent:
+            dat = copies[0][1]
+            parser.update([(1, [mdps12])])
+            parser_cam.update([(1, sendcan)])
+            assert parser_cam.vl["MDPS12"] == parser.vl["MDPS12"] | {"CF_Mdps_ToiActive": 0, "CF_Mdps_ToiUnavail": 1, "CF_Mdps_MsgCount2": frame % 256,
+                                                                     "CF_Mdps_Chksum2": sum(dat[:3] + dat[4:]) % 256}
+
   def test_fca11_counter_and_checksum(self):
     packer = CANPacker("hyundai_can_generated")
     for car_model in (CAR.HYUNDAI_IONIQ_HEV_2022, CAR.HYUNDAI_SONATA):
