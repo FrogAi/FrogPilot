@@ -3,7 +3,7 @@ from enum import Enum, IntFlag
 
 from opendbc.car import Bus, CarSpecs, DbcDict, PlatformConfig, Platforms, structs, uds
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column
+from opendbc.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column, SupportType
 from opendbc.car.fw_query_definitions import FwQueryConfig, Request, StdQueries, p16
 
 Ecu = structs.CarParams.Ecu
@@ -34,20 +34,73 @@ class CarControllerParams:
 
   BOSCH_GAS_LOOKUP_BP = [-0.2, 2.0]  # 2m/s^2
   BOSCH_GAS_LOOKUP_V = [0, 1600]
+  # Optional coast lookup, blended in over BOSCH_COAST_SPEED_BP (see carcontroller). Empty = not used.
+  BOSCH_COAST_GAS_LOOKUP_BP: list[float] = []
+  BOSCH_COAST_GAS_LOOKUP_V: list[float] = []
+  BOSCH_COAST_SPEED_BP = [4.0, 6.0]  # m/s: default lookup below, coast lookup above
+  BOSCH_COAST_BRAKE_HYST = 0.05  # m/s^2: once braking, release 0.05 above the brake point (scaled with the blend)
+  BOSCH_STOP_ACCEL = 0.0  # m/s^2: weaker brake requests are firmed up to this near a stop (see carcontroller). 0 = not used.
 
   STEER_STEP = 1  # 100 Hz
   STEER_DELTA_UP = 3  # min/max in 0.33s for all Honda
   STEER_DELTA_DOWN = 3
   STEER_GLOBAL_MIN_SPEED = 3 * CV.MPH_TO_MS
 
+  # FrogPilot variables
+  PEDAL_FACTOR_BP = [0., 5., 10.]  # m/s
+
+  STEER_LOOKUP_BP: list[float] = []  # empty = not used
+  STEER_LOOKUP_V = [-3840, -2560, 2560, 3840]  # above about 2560 a flashed Civic or CR-V answers far more strongly
+
   def __init__(self, CP):
-    self.STEER_MAX = CP.lateralParams.torqueBP[-1]
-    # mirror of list (assuming first item is zero) for interp of signed request
-    # values and verify that both arrays begin at zero
-    assert CP.lateralParams.torqueBP[0] == 0
-    assert CP.lateralParams.torqueV[0] == 0
-    self.STEER_LOOKUP_BP = [v * -1 for v in CP.lateralParams.torqueBP][1:][::-1] + list(CP.lateralParams.torqueBP)
-    self.STEER_LOOKUP_V = [v * -1 for v in CP.lateralParams.torqueV][1:][::-1] + list(CP.lateralParams.torqueV)
+    # FrogPilot variables
+    car = CP.carFingerprint.removesuffix("_MODIFIED")
+
+    if car in (CAR.HONDA_CRV, CAR.HONDA_CRV_EU, CAR.HONDA_CRV_SA, CAR.ACURA_RDX):
+      self.STEER_MAX = 1000  # TODO: determine if there is a dead zone at the top end
+    elif car in (CAR.ACURA_ILX, CAR.HONDA_CRV_5G, CAR.ACURA_RDX_3G, CAR.ACURA_TLX_2G_MMR, CAR.ACURA_MDX_4G,
+                 CAR.ACURA_ADX, CAR.HONDA_FIT_4G):
+      self.STEER_MAX = 3840  # TODO: determine if there is a dead zone at the top end (ACURA_ILX)
+    elif car in (CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.HONDA_CIVIC_2022, CAR.HONDA_ACCORD,
+                 CAR.HONDA_CRV_HYBRID, CAR.HONDA_FIT, CAR.HONDA_FREED, CAR.HONDA_HRV, CAR.HONDA_HRV_3G,
+                 CAR.HONDA_ODYSSEY, CAR.HONDA_PILOT, CAR.HONDA_RIDGELINE, CAR.HONDA_INSIGHT, CAR.HONDA_NBOX_2G,
+                 CAR.HONDA_NVAN, CAR.HONDA_E, CAR.HONDA_E_ADVANCE, CAR.HONDA_PRELUDE_6G, CAR.HONDA_ODYSSEY_RC5):
+      # TODO: determine if there is a dead zone at the top end (except HONDA_FREED, HONDA_HRV, HONDA_HRV_3G)
+      self.STEER_MAX = 4096
+    elif car in (CAR.ACURA_RLX, CAR.HONDA_ODYSSEY_TWN):
+      self.STEER_MAX = 32767  # TODO: determine if there is a dead zone at the top end
+    elif car == CAR.HONDA_PILOT_4G_MMR:
+      self.STEER_MAX = 3628
+    else:
+      # Odyssey MMR uses up to 2560 for LKA; higher RDM commands are nonlinear and also apply brake drag.
+      self.STEER_MAX = 2560
+
+    if (CP.carFingerprint == CAR.HONDA_ACCORD or
+        (CP.carFingerprint == CAR.HONDA_ACCORD_MODIFIED and CP.flags & HondaFlags.MODIFIED_EPS)) and CP.flags & HondaFlags.HYBRID:
+      # With no gas this car already slows about -0.4 to -0.5 m/s^2 (regen), so above ~13 mph taper the gas
+      # down to zero at -0.45 instead of braking (and lighting the brake lights) for any request below -0.2.
+      # The brake point must stay above openpilot's A_CRUISE_MIN (longitudinal_planner.py, -0.5 since
+      # openpilot #39060): cruise never asks for less than that when over set speed, so it could never brake.
+      # Above 0 m/s^2 this matches the default lookup. Below ~9 mph the default lookup is used, so weak
+      # requests near a stop keep a brake request instead of adding gas.
+      self.BOSCH_COAST_GAS_LOOKUP_BP = [-0.45, -0.2, 0.0, 2.0]
+      self.BOSCH_COAST_GAS_LOOKUP_V = [0, 40, self.BOSCH_GAS_LOOKUP_V[1] * 0.2 / 2.2, self.BOSCH_GAS_LOOKUP_V[1]]
+
+      # At walking pace this car ignores requests weaker than about -0.75, so it would creep and never stop
+      self.BOSCH_STOP_ACCEL = -1.0
+
+    # FrogPilot variables
+    if CP.carFingerprint in (CAR.HONDA_CIVIC_MODIFIED, CAR.HONDA_PILOT_MODIFIED, CAR.HONDA_RIDGELINE_MODIFIED):
+      self.PEDAL_FACTOR_V = [0.4, 0.6, 1.0]  # these cars' drives showed comma's line to be too strong
+    else:
+      self.PEDAL_FACTOR_V = [0.4, 0.7, 1.0]
+
+    # Measured on real drives
+    if CP.flags & HondaFlags.MODIFIED_EPS:
+      if CP.carFingerprint == CAR.HONDA_CIVIC_MODIFIED:
+        self.STEER_LOOKUP_BP = [-1., -0.32, 0.32, 1.]
+      elif CP.carFingerprint == CAR.HONDA_CRV_5G_MODIFIED:
+        self.STEER_LOOKUP_BP = [-1., -0.256, 0.256, 1.]
 
 
 class HondaSafetyFlags(IntFlag):
@@ -56,12 +109,11 @@ class HondaSafetyFlags(IntFlag):
   NIDEC_ALT = 4
   RADARLESS = 8
   BOSCH_CANFD = 16
+  NIDEC_HYBRID = 64
+  NO_ENGINE_DATA = 128
 
-
-# FrogPilot variables
-class HondaFrogPilotSafetyFlags(IntFlag):
+  # FrogPilot variables
   GAS_INTERCEPTOR = 32
-  CLARITY = 64
 
 
 class HondaFlags(IntFlag):
@@ -82,9 +134,15 @@ class HondaFlags(IntFlag):
 
   HAS_ALL_DOOR_STATES = 256  # Some Hondas have all door states, others only driver door
   BOSCH_ALT_RADAR = 512
-  ALLOW_MANUAL_TRANS = 1024
+  HAS_BSM = 1024  # blind spot monitoring
   HYBRID = 2048
   BOSCH_TJA_CONTROL = 4096
+  HYBRID_ALT_BRAKEHOLD = 16384  # Some Nidec hybrids use a different brake hold message
+
+  # FrogPilot variables
+  HAS_PEDAL = 8192
+  MODIFIED_EPS = 32768
+  NIDEC_BRAKE_TUNE = 65536
 
 
 # Car button codes
@@ -117,11 +175,19 @@ class HondaCarDocs(CarDocs):
 
     self.car_parts = CarParts.common([harness])
 
+    if CP.alphaLongitudinalAvailable:
+      self.footnotes.append(Footnote.HONDA_ALPHALONG)
 
 class Footnote(Enum):
   CIVIC_DIESEL = CarFootnote(
-    "2019 Honda Civic 1.6L Diesel Sedan does not have ALC below 12mph.",
+    "Manual transmission models are supported above 25mph. 2019 Honda Civic 1.6L Diesel Sedan does not have ALC below 12mph.",
     Column.FSR_STEERING)
+  HONDA_ALPHALONG = CarFootnote(
+    "Enabling longitudinal control (alpha) will disable all CMBS functionality, including AEB and FCW.",
+    Column.LONGITUDINAL)
+  MANUAL_MINSPEED = CarFootnote(
+    "Manual transmission models are supported above 25mph.",
+    Column.MODEL)
 
 
 @dataclass
@@ -161,35 +227,44 @@ class CAR(Platforms):
     [
       HondaCarDocs("Honda N-Box 2018", "All", min_steer_speed=5.),
     ],
-    CarSpecs(mass=890., wheelbase=2.520, steerRatio=18.64),
+    CarSpecs(wheelbase=2.520, steerRatio=18.64),
+    {Bus.pt: 'acura_rdx_2020_can_generated'},
+  )
+  HONDA_NVAN = HondaBoschPlatformConfig(
+    [
+      HondaCarDocs("Honda N-VAN 2018", "All", min_steer_speed=5.),
+    ],
+    CarSpecs(wheelbase=2.520, steerRatio=18.64),
     {Bus.pt: 'acura_rdx_2020_can_generated'},
   )
   HONDA_ACCORD = HondaBoschPlatformConfig(
     [
-      HondaCarDocs("Honda Accord 2018-22", "All", video="https://www.youtube.com/watch?v=mrUwlj3Mi58", min_steer_speed=3. * CV.MPH_TO_MS),
+      HondaCarDocs("Honda Accord 2018-22", "All", video="https://www.youtube.com/watch?v=mrUwlj3Mi58", min_steer_speed=3. * CV.MPH_TO_MS,
+                   footnotes=[Footnote.MANUAL_MINSPEED]),
       HondaCarDocs("Honda Inspire 2018", "All", min_steer_speed=3. * CV.MPH_TO_MS),
       HondaCarDocs("Honda Accord Hybrid 2018-22", "All", min_steer_speed=3. * CV.MPH_TO_MS),
     ],
     # steerRatio: 11.82 is spec end-to-end
-    CarSpecs(mass=3279 * CV.LB_TO_KG, wheelbase=2.83, steerRatio=16.33, centerToFrontRatio=0.39, tireStiffnessFactor=0.8467),
+    CarSpecs(wheelbase=2.83, steerRatio=16.33, centerToFrontRatio=0.39, tireStiffnessFactor=0.8467),
     {Bus.pt: 'honda_civic_hatchback_ex_2017_can_generated'},
-    flags=HondaFlags.ALLOW_MANUAL_TRANS,
   )
   HONDA_ACCORD_11G = HondaBoschCANFDPlatformConfig(
     [
       HondaCarDocs("Honda Accord 2023-25", "All"),
-      HondaCarDocs("Honda Accord Hybrid 2023-25", "All"),
+      HondaCarDocs("Honda Accord Hybrid 2023-26", "All"),
   ],
-    CarSpecs(mass=3477 * CV.LB_TO_KG, wheelbase=2.83, steerRatio=16.0, centerToFrontRatio=0.39),
+    CarSpecs(wheelbase=2.83, steerRatio=16.0, centerToFrontRatio=0.39),
   )
   HONDA_CIVIC_BOSCH = HondaBoschPlatformConfig(
     [
       HondaCarDocs("Honda Civic 2019-21", "All", video="https://www.youtube.com/watch?v=4Iz1Mz5LGF8",
                    footnotes=[Footnote.CIVIC_DIESEL], min_steer_speed=2. * CV.MPH_TO_MS),
-      HondaCarDocs("Honda Civic Hatchback 2017-18", min_steer_speed=12. * CV.MPH_TO_MS),
-      HondaCarDocs("Honda Civic Hatchback 2019-21", "All", min_steer_speed=12. * CV.MPH_TO_MS),
+      HondaCarDocs("Honda Civic Hatchback 2017-18", min_steer_speed=12. * CV.MPH_TO_MS,
+                   footnotes=[Footnote.MANUAL_MINSPEED]),
+      HondaCarDocs("Honda Civic Hatchback 2019-21", "All", min_steer_speed=12. * CV.MPH_TO_MS,
+                   footnotes=[Footnote.MANUAL_MINSPEED]),
     ],
-    CarSpecs(mass=1326, wheelbase=2.7, steerRatio=15.38, centerToFrontRatio=0.4),  # steerRatio: 10.93 is end-to-end spec
+    CarSpecs(wheelbase=2.7, steerRatio=15.38, centerToFrontRatio=0.4),  # steerRatio: 10.93 is end-to-end spec
     {Bus.pt: 'honda_civic_hatchback_ex_2017_can_generated'},
   )
   HONDA_CIVIC_BOSCH_DIESEL = HondaBoschPlatformConfig(
@@ -199,89 +274,152 @@ class CAR(Platforms):
   )
   HONDA_CIVIC_2022 = HondaBoschPlatformConfig(
     [
-      HondaCarDocs("Honda Civic 2022-24", "All", video="https://youtu.be/ytiOT5lcp6Q"),
+      HondaCarDocs("Honda Civic 2022-26", "All", video="https://youtu.be/ytiOT5lcp6Q",
+                  footnotes=[Footnote.MANUAL_MINSPEED]),
       HondaCarDocs("Honda Civic Hybrid 2025-26", "All"),
-      HondaCarDocs("Honda Civic Hatchback 2022-24", "All", video="https://youtu.be/ytiOT5lcp6Q"),
+      HondaCarDocs("Honda Civic Hatchback 2022-26", "All", video="https://youtu.be/ytiOT5lcp6Q",
+                  footnotes=[Footnote.MANUAL_MINSPEED]),
       HondaCarDocs("Honda Civic Hatchback Hybrid (Europe only) 2023", "All"),
       # TODO: Confirm 2024
       HondaCarDocs("Honda Civic Hatchback Hybrid 2025-26", "All"),
     ],
     HONDA_CIVIC_BOSCH.specs,
     {Bus.pt: 'honda_bosch_radarless_generated'},
-    flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.ALLOW_MANUAL_TRANS
+    flags=HondaFlags.BOSCH_RADARLESS
   )
   HONDA_CRV_5G = HondaBoschPlatformConfig(
     [HondaCarDocs("Honda CR-V 2017-22", min_steer_speed=15. * CV.MPH_TO_MS)],
     # steerRatio: 12.3 is spec end-to-end
-    CarSpecs(mass=3410 * CV.LB_TO_KG, wheelbase=2.66, steerRatio=16.0, centerToFrontRatio=0.41, tireStiffnessFactor=0.677),
+    CarSpecs(wheelbase=2.66, steerRatio=16.0, centerToFrontRatio=0.41, tireStiffnessFactor=0.677),
     {Bus.pt: 'honda_civic_hatchback_ex_2017_can_generated', Bus.body: 'honda_crv_ex_2017_body_generated'},
     flags=HondaFlags.BOSCH_ALT_BRAKE,
   )
   HONDA_CRV_6G = HondaBoschCANFDPlatformConfig(
     [
       HondaCarDocs("Honda CR-V 2023-26", "All"),
-      HondaCarDocs("Honda CR-V Hybrid 2023-25", "All"),
+      HondaCarDocs("Honda CR-V Hybrid 2023-27", "All"),
     ],
-    CarSpecs(mass=1703, wheelbase=2.7, steerRatio=16.2, centerToFrontRatio=0.42),
+    CarSpecs(wheelbase=2.7, steerRatio=16.2, centerToFrontRatio=0.42),
   )
   HONDA_CRV_HYBRID = HondaBoschPlatformConfig(
     [HondaCarDocs("Honda CR-V Hybrid 2017-22", min_steer_speed=12. * CV.MPH_TO_MS)],
-    # mass: mean of 4 models in kg, steerRatio: 12.3 is spec end-to-end
-    CarSpecs(mass=1667, wheelbase=2.66, steerRatio=16, centerToFrontRatio=0.41, tireStiffnessFactor=0.677),
+    # steerRatio: 12.3 is spec end-to-end
+    CarSpecs(wheelbase=2.66, steerRatio=16, centerToFrontRatio=0.41, tireStiffnessFactor=0.677),
     {Bus.pt: 'honda_civic_hatchback_ex_2017_can_generated'},
   )
   HONDA_HRV_3G = HondaBoschPlatformConfig(
-    [HondaCarDocs("Honda HR-V 2023-25", "All")],
-    CarSpecs(mass=3125 * CV.LB_TO_KG, wheelbase=2.61, steerRatio=15.2, centerToFrontRatio=0.41, tireStiffnessFactor=0.5),
+    [HondaCarDocs("Honda HR-V 2023-27", "All")],
+    CarSpecs(wheelbase=2.61, steerRatio=15.2, centerToFrontRatio=0.41, tireStiffnessFactor=0.5),
     {Bus.pt: 'honda_bosch_radarless_generated'},
     flags=HondaFlags.BOSCH_RADARLESS,
   )
   HONDA_CITY_7G = HondaBoschPlatformConfig(
-    [HondaCarDocs("Honda City (Brazil only) 2023-25", "All")],
-    CarSpecs(mass=3125 * CV.LB_TO_KG, wheelbase=2.6, steerRatio=19.0, centerToFrontRatio=0.41, minSteerSpeed=23. * CV.KPH_TO_MS),
+    [HondaCarDocs("Honda City (Brazil only) 2023", "All")],
+    CarSpecs(wheelbase=2.6, steerRatio=19.0, centerToFrontRatio=0.41, minSteerSpeed=23. * CV.KPH_TO_MS),
     {Bus.pt: 'honda_bosch_radarless_generated'},
     flags=HondaFlags.BOSCH_RADARLESS,
   )
   ACURA_RDX_3G = HondaBoschPlatformConfig(
     [HondaCarDocs("Acura RDX 2019-21", "All", min_steer_speed=3. * CV.MPH_TO_MS)],
-    CarSpecs(mass=4068 * CV.LB_TO_KG, wheelbase=2.75, steerRatio=11.95, centerToFrontRatio=0.41, tireStiffnessFactor=0.677),  # as spec
+    CarSpecs(wheelbase=2.75, steerRatio=11.95, centerToFrontRatio=0.41, tireStiffnessFactor=0.677),  # as spec
     {Bus.pt: 'acura_rdx_2020_can_generated'},
     flags=HondaFlags.BOSCH_ALT_BRAKE,
   )
+  ACURA_RDX_3G_MMR = HondaBoschPlatformConfig(
+    [HondaCarDocs("Acura RDX 2022-24, 2026", "All", min_steer_speed=70. * CV.KPH_TO_MS)],
+    CarSpecs(wheelbase=2.75, centerToFrontRatio=0.41, steerRatio=16.2),
+    {Bus.pt: 'acura_rdx_2020_can_generated'},
+    flags=HondaFlags.BOSCH_ALT_BRAKE | HondaFlags.BOSCH_ALT_RADAR,
+  )
   HONDA_INSIGHT = HondaBoschPlatformConfig(
     [HondaCarDocs("Honda Insight 2019-22", "All", min_steer_speed=3. * CV.MPH_TO_MS)],
-    CarSpecs(mass=2987 * CV.LB_TO_KG, wheelbase=2.7, steerRatio=15.0, centerToFrontRatio=0.39, tireStiffnessFactor=0.82),  # as spec
+    CarSpecs(wheelbase=2.7, steerRatio=15.0, centerToFrontRatio=0.39, tireStiffnessFactor=0.82),  # as spec
     {Bus.pt: 'honda_insight_ex_2019_can_generated'},
   )
   HONDA_E = HondaBoschPlatformConfig(
     [HondaCarDocs("Honda e 2020", "All", min_steer_speed=3. * CV.MPH_TO_MS)],
-    CarSpecs(mass=3338.8 * CV.LB_TO_KG, wheelbase=2.5, centerToFrontRatio=0.5, steerRatio=16.71, tireStiffnessFactor=0.82),
+    CarSpecs(wheelbase=2.5, centerToFrontRatio=0.5, steerRatio=16.71, tireStiffnessFactor=0.82),
     {Bus.pt: 'acura_rdx_2020_can_generated'},
+  )
+  HONDA_E_ADVANCE = HondaBoschPlatformConfig(
+    [],  # don't show in docs, base trim already in docs
+    CarSpecs(wheelbase=2.5, centerToFrontRatio=0.5, steerRatio=16.71, tireStiffnessFactor=0.82),
+    {Bus.pt: 'honda_e_advance_2020_can_generated'}, # 8 bit LKAS_HUD in Advance trim
   )
   HONDA_PILOT_4G = HondaBoschCANFDPlatformConfig(
     [HondaCarDocs("Honda Pilot 2023-25", "All")],
-    CarSpecs(mass=4660 * CV.LB_TO_KG, wheelbase=2.89, centerToFrontRatio=0.442, steerRatio=17.5),
+    CarSpecs(wheelbase=2.89, centerToFrontRatio=0.442, steerRatio=17.5),
+  )
+  # Mid-Model Refresh has more powerful EPS
+  HONDA_PILOT_4G_MMR = HondaBoschCANFDPlatformConfig(
+    [HondaCarDocs("Honda Pilot 2026", "All")],
+    CarSpecs(wheelbase=2.89, centerToFrontRatio=0.442, steerRatio=19.2),
   )
   HONDA_PASSPORT_4G = HondaBoschCANFDPlatformConfig(
     [HondaCarDocs("Honda Passport 2026", "All")],
-    CarSpecs(mass=4620 * CV.LB_TO_KG, wheelbase=2.89, centerToFrontRatio=0.442, steerRatio=18.5),
+    CarSpecs(wheelbase=2.89, centerToFrontRatio=0.442, steerRatio=18.5),
+  )
+  HONDA_PRELUDE_6G = HondaBoschPlatformConfig(
+    [HondaCarDocs("Honda Prelude 2026", "All")],
+    CarSpecs(wheelbase=2.605, steerRatio=13.65, centerToFrontRatio=0.37),
+    {Bus.pt: 'honda_bosch_radarless_generated'},
+    flags=HondaFlags.BOSCH_RADARLESS,
+  )
+  ACURA_MDX_4G = HondaBoschPlatformConfig(
+    [HondaCarDocs("Acura MDX 2022-24", "All", min_steer_speed=70. * CV.KPH_TO_MS)],
+    CarSpecs(wheelbase=2.89, steerRatio=15.8, centerToFrontRatio=0.428),  # as spec
+    {Bus.pt: 'honda_common_canfd_generated'}, # not CANFD car but shares same dbc
+    flags=HondaFlags.BOSCH_ALT_RADAR,
   )
   # mid-model refresh
   ACURA_MDX_4G_MMR = HondaBoschCANFDPlatformConfig(
-    [HondaCarDocs("Acura MDX 2025", "All except Type S")],
-    CarSpecs(mass=4544 * CV.LB_TO_KG, wheelbase=2.89, centerToFrontRatio=0.428, steerRatio=16.2),
+    [HondaCarDocs("Acura MDX 2025-26", "All except Type S")],
+    CarSpecs(wheelbase=2.89, centerToFrontRatio=0.428, steerRatio=16.2),
   )
   HONDA_ODYSSEY_5G_MMR = HondaBoschPlatformConfig(
     [HondaCarDocs("Honda Odyssey 2021-26", "All", min_steer_speed=70. * CV.KPH_TO_MS)],
-    CarSpecs(mass=4590 * CV.LB_TO_KG, wheelbase=3.00, steerRatio=19.4, centerToFrontRatio=0.41),
+    CarSpecs(wheelbase=3.00, steerRatio=19.4, centerToFrontRatio=0.41),
     {Bus.pt: 'acura_rdx_2020_can_generated'},
     flags=HondaFlags.BOSCH_ALT_BRAKE | HondaFlags.BOSCH_ALT_RADAR,
   )
   ACURA_TLX_2G = HondaBoschPlatformConfig(
-    [HondaCarDocs("Acura TLX 2021", "All")],
-    CarSpecs(mass=3982 * CV.LB_TO_KG, wheelbase=2.87, steerRatio=14.0, centerToFrontRatio=0.43),
+    [HondaCarDocs("Acura TLX 2021-22", "All")],
+    CarSpecs(wheelbase=2.87, steerRatio=14.0, centerToFrontRatio=0.43),
     {Bus.pt: 'honda_civic_hatchback_ex_2017_can_generated'},
     flags=HondaFlags.BOSCH_ALT_RADAR,
+  )
+  # mid-model refresh
+  ACURA_TLX_2G_MMR = HondaBoschCANFDPlatformConfig(
+    [HondaCarDocs("Acura TLX 2025", "All")],
+    CarSpecs(wheelbase=2.87, centerToFrontRatio=0.43, steerRatio=13.7),
+  )
+  ACURA_ADX = HondaBoschPlatformConfig(
+    [HondaCarDocs("Acura ADX 2025-26", "All")],
+    CarSpecs(wheelbase=2.65, steerRatio=17.6, centerToFrontRatio=0.43),
+    {Bus.pt: 'honda_bosch_radarless_generated'},
+    flags=HondaFlags.BOSCH_RADARLESS
+  )
+  ACURA_INTEGRA = HondaBoschPlatformConfig(
+    [HondaCarDocs("Acura Integra 2023-26", "All", footnotes=[Footnote.MANUAL_MINSPEED])],
+    CarSpecs(wheelbase=2.74, steerRatio=14.3, centerToFrontRatio=0.39),
+    {Bus.pt: 'honda_bosch_radarless_generated'},
+    flags=HondaFlags.BOSCH_RADARLESS,
+  )
+  HONDA_FIT_4G = HondaBoschPlatformConfig(
+    [
+      HondaCarDocs("Honda Fit (Taiwan) 2021", "All"),
+      # TODO: add 2022-2023 fingerprints
+      HondaCarDocs("Honda Fit (Taiwan) 2024-25", "All"),
+    ],
+    CarSpecs(wheelbase=2.53, steerRatio=19.7, centerToFrontRatio=0.39, minSteerSpeed=23. * CV.KPH_TO_MS),
+    {Bus.pt: 'honda_bosch_radarless_generated'},
+    flags=HondaFlags.BOSCH_RADARLESS,
+  )
+  HONDA_ODYSSEY_RC5 = HondaBoschPlatformConfig(
+    [HondaCarDocs("Honda Odyssey (Japan) 2023-25", "All")],
+    CarSpecs(wheelbase=2.9, steerRatio=17.3, centerToFrontRatio=0.44, tireStiffnessFactor=0.82),  # ratio learned on a real car
+    {Bus.pt: 'honda_odyssey_rc5_can_generated'},
+    flags=HondaFlags.BOSCH_RADARLESS | HondaFlags.NIDEC_ALT_SCM_MESSAGES,
   )
 
   # Nidec Cars
@@ -290,13 +428,13 @@ class CAR(Platforms):
       HondaCarDocs("Acura ILX 2016-18", "Technology Plus Package or AcuraWatch Plus", min_steer_speed=25. * CV.MPH_TO_MS),
       HondaCarDocs("Acura ILX 2019", "All", min_steer_speed=25. * CV.MPH_TO_MS),
     ],
-    CarSpecs(mass=3095 * CV.LB_TO_KG, wheelbase=2.67, steerRatio=18.61, centerToFrontRatio=0.37, tireStiffnessFactor=0.72),  # 15.3 is spec end-to-end
+    CarSpecs(wheelbase=2.67, steerRatio=18.61, centerToFrontRatio=0.37, tireStiffnessFactor=0.72),  # 15.3 is spec end-to-end
     radar_dbc_dict('acura_ilx_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
   )
   HONDA_CRV = HondaNidecPlatformConfig(
     [HondaCarDocs("Honda CR-V 2015-16", "Touring Trim", min_steer_speed=12. * CV.MPH_TO_MS)],
-    CarSpecs(mass=3572 * CV.LB_TO_KG, wheelbase=2.62, steerRatio=16.89, centerToFrontRatio=0.41, tireStiffnessFactor=0.444),  # as spec
+    CarSpecs(wheelbase=2.62, steerRatio=16.89, centerToFrontRatio=0.41, tireStiffnessFactor=0.444),  # as spec
     radar_dbc_dict('honda_crv_touring_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
   )
@@ -306,15 +444,21 @@ class CAR(Platforms):
     radar_dbc_dict('honda_crv_touring_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
   )
+  HONDA_CRV_SA = HondaNidecPlatformConfig(
+    [],  # South Africa version of CRV Touring, don't show in docs
+    HONDA_CRV.specs.override(wheelbase=2.63),
+    radar_dbc_dict('acura_rdx_2018_can_generated'),  # different gearbox message from USA CRV
+    flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
+  )
   HONDA_FIT = HondaNidecPlatformConfig(
     [HondaCarDocs("Honda Fit 2018-20", min_steer_speed=12. * CV.MPH_TO_MS)],
-    CarSpecs(mass=2644 * CV.LB_TO_KG, wheelbase=2.53, steerRatio=13.06, centerToFrontRatio=0.39, tireStiffnessFactor=0.75),
+    CarSpecs(wheelbase=2.53, steerRatio=13.06, centerToFrontRatio=0.39, tireStiffnessFactor=0.75),
     radar_dbc_dict('acura_ilx_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES,
   )
   HONDA_FREED = HondaNidecPlatformConfig(
     [HondaCarDocs("Honda Freed 2020", min_steer_speed=12. * CV.MPH_TO_MS)],
-    CarSpecs(mass=3086. * CV.LB_TO_KG, wheelbase=2.74, steerRatio=13.06, centerToFrontRatio=0.39, tireStiffnessFactor=0.75),  # mostly copied from FIT
+    CarSpecs(wheelbase=2.74, steerRatio=13.06, centerToFrontRatio=0.39, tireStiffnessFactor=0.75),  # mostly copied from FIT
     radar_dbc_dict('acura_ilx_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES,
   )
@@ -326,13 +470,22 @@ class CAR(Platforms):
   )
   HONDA_ODYSSEY = HondaNidecPlatformConfig(
     [HondaCarDocs("Honda Odyssey 2018-20")],
-    CarSpecs(mass=1900, wheelbase=3.0, steerRatio=14.35, centerToFrontRatio=0.41, tireStiffnessFactor=0.82),
+    CarSpecs(wheelbase=3.0, steerRatio=14.35, centerToFrontRatio=0.41, tireStiffnessFactor=0.82),
     radar_dbc_dict('honda_odyssey_exl_2018_generated'),
     flags=HondaFlags.NIDEC_ALT_PCM_ACCEL | HondaFlags.HAS_ALL_DOOR_STATES,
   )
+  HONDA_ODYSSEY_TWN = HondaNidecPlatformConfig(
+    [
+      HondaCarDocs("Honda Odyssey (Taiwan) 2018-19, 2021"),
+      HondaCarDocs("Honda Odyssey (Singapore) 2021")
+    ],
+    CarSpecs(wheelbase=2.9, steerRatio=14.35, centerToFrontRatio=0.44, tireStiffnessFactor=0.82),
+    radar_dbc_dict('honda_odyssey_twn_2018_generated'),
+    flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES,
+  )
   ACURA_RDX = HondaNidecPlatformConfig(
     [HondaCarDocs("Acura RDX 2016-18", "AcuraWatch Plus or Advance Package", min_steer_speed=12. * CV.MPH_TO_MS)],
-    CarSpecs(mass=3925 * CV.LB_TO_KG, wheelbase=2.68, steerRatio=15.0, centerToFrontRatio=0.38, tireStiffnessFactor=0.444),  # as spec
+    CarSpecs(wheelbase=2.68, steerRatio=15.0, centerToFrontRatio=0.38, tireStiffnessFactor=0.444),  # as spec
     radar_dbc_dict('acura_rdx_2018_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
   )
@@ -341,43 +494,89 @@ class CAR(Platforms):
       HondaCarDocs("Honda Pilot 2016-22", min_steer_speed=12. * CV.MPH_TO_MS),
       HondaCarDocs("Honda Passport 2019-25", "All", min_steer_speed=12. * CV.MPH_TO_MS),
     ],
-    HONDA_PILOT_4G.specs,
+    CarSpecs(wheelbase=2.82, centerToFrontRatio=0.428, steerRatio=18.0, tireStiffnessFactor=0.444),  # measured on real cars, spec is about 16
     radar_dbc_dict('acura_ilx_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
   )
   HONDA_RIDGELINE = HondaNidecPlatformConfig(
-    [HondaCarDocs("Honda Ridgeline 2017-25", min_steer_speed=12. * CV.MPH_TO_MS)],
-    CarSpecs(mass=4515 * CV.LB_TO_KG, wheelbase=3.18, centerToFrontRatio=0.41, steerRatio=15.59, tireStiffnessFactor=0.444),  # as spec
+    [HondaCarDocs("Honda Ridgeline 2017-26", min_steer_speed=12. * CV.MPH_TO_MS)],
+    CarSpecs(wheelbase=3.18, centerToFrontRatio=0.41, steerRatio=15.59, tireStiffnessFactor=0.444),  # as spec
     radar_dbc_dict('acura_ilx_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
   )
   HONDA_CIVIC = HondaNidecPlatformConfig(
     [HondaCarDocs("Honda Civic 2016-18", min_steer_speed=12. * CV.MPH_TO_MS, video="https://youtu.be/-IkImTe1NYE")],
-    CarSpecs(mass=1326, wheelbase=2.70, centerToFrontRatio=0.4, steerRatio=15.38),  # 10.93 is end-to-end spec
+    CarSpecs(wheelbase=2.70, centerToFrontRatio=0.4, steerRatio=15.38),  # 10.93 is end-to-end spec
     radar_dbc_dict('honda_civic_touring_2016_can_generated'),
     flags=HondaFlags.HAS_ALL_DOOR_STATES
   )
-
-  # FrogPilot variables
-  HONDA_CLARITY = HondaNidecPlatformConfig(
-    [HondaCarDocs("Honda Clarity 2018-21", "All", min_steer_speed=3. * CV.MPH_TO_MS)],
-    CarSpecs(mass=4052 * CV.LB_TO_KG, wheelbase=2.75, steerRatio=16.5, centerToFrontRatio=0.43),
-    radar_dbc_dict('honda_clarity_hybrid_2018_can_generated'),
-    flags=HondaFlags.HAS_ALL_DOOR_STATES | HondaFlags.HYBRID,
+  ACURA_RLX = HondaNidecPlatformConfig(
+    [HondaCarDocs("Acura RLX Hybrid 2018", "All")],
+    CarSpecs(wheelbase=2.85, steerRatio=19.1, centerToFrontRatio=0.43),  # spec is 13.9, but real cars learn higher
+    radar_dbc_dict('honda_odyssey_twn_2018_generated'),
+    flags=HondaFlags.HYBRID | HondaFlags.NIDEC_ALT_SCM_MESSAGES,
   )
 
+  # FrogPilot variables
+  ACURA_ADX_MODIFIED = ACURA_ADX.override(car_docs=[])
+  ACURA_ILX_MODIFIED = ACURA_ILX.override(car_docs=[])
+  ACURA_INTEGRA_MODIFIED = ACURA_INTEGRA.override(car_docs=[])
+  ACURA_MDX_4G_MMR_MODIFIED = ACURA_MDX_4G_MMR.override(car_docs=[])
+  ACURA_MDX_4G_MODIFIED = ACURA_MDX_4G.override(car_docs=[])
+  ACURA_RDX_3G_MMR_MODIFIED = ACURA_RDX_3G_MMR.override(car_docs=[])
+  ACURA_RDX_3G_MODIFIED = ACURA_RDX_3G.override(car_docs=[])
+  ACURA_RDX_MODIFIED = ACURA_RDX.override(car_docs=[])
+  ACURA_RLX_MODIFIED = ACURA_RLX.override(car_docs=[])
+  ACURA_TLX_2G_MMR_MODIFIED = ACURA_TLX_2G_MMR.override(car_docs=[])
+  ACURA_TLX_2G_MODIFIED = ACURA_TLX_2G.override(car_docs=[])
+  HONDA_ACCORD_11G_MODIFIED = HONDA_ACCORD_11G.override(car_docs=[])
+  HONDA_ACCORD_MODIFIED = HONDA_ACCORD.override(car_docs=[])
+  HONDA_CITY_7G_MMR = HONDA_CITY_7G.override(car_docs=[HondaCarDocs("Honda City (Brazil only) 2025")])
+  HONDA_CITY_7G_MMR_MODIFIED = HONDA_CITY_7G_MMR.override(car_docs=[])
+  HONDA_CITY_7G_MODIFIED = HONDA_CITY_7G.override(car_docs=[])
+  HONDA_CIVIC_2022_MODIFIED = HONDA_CIVIC_2022.override(car_docs=[])
+  HONDA_CIVIC_BOSCH_DIESEL_MODIFIED = HONDA_CIVIC_BOSCH_DIESEL.override(car_docs=[])
+  HONDA_CIVIC_BOSCH_MODIFIED = HONDA_CIVIC_BOSCH.override(car_docs=[])
+  HONDA_CIVIC_MODIFIED = HONDA_CIVIC.override(car_docs=[])
+  HONDA_CLARITY = HondaNidecPlatformConfig(
+    [HondaCarDocs("Honda Clarity Plug-in Hybrid 2018-21", "All", min_steer_speed=3. * CV.MPH_TO_MS,
+                  support_link="#community", support_type=SupportType.COMMUNITY)],
+    CarSpecs(wheelbase=2.75, steerRatio=16.5, centerToFrontRatio=0.43, tireStiffnessFactor=0.6),  # measured on real cars, spec is 12.72
+    radar_dbc_dict("honda_clarity_hybrid_2018_can_generated"),
+    flags=HondaFlags.HAS_ALL_DOOR_STATES | HondaFlags.HYBRID,
+  )
+  HONDA_CLARITY_MODIFIED = HONDA_CLARITY.override(car_docs=[])
+  HONDA_CRV_5G_MODIFIED = HONDA_CRV_5G.override(car_docs=[])
+  HONDA_CRV_6G_MODIFIED = HONDA_CRV_6G.override(car_docs=[])
+  HONDA_CRV_EU_MODIFIED = HONDA_CRV_EU.override(car_docs=[])
+  HONDA_CRV_HYBRID_MODIFIED = HONDA_CRV_HYBRID.override(car_docs=[])
+  HONDA_CRV_MODIFIED = HONDA_CRV.override(car_docs=[])
+  HONDA_CRV_SA_MODIFIED = HONDA_CRV_SA.override(car_docs=[])
+  HONDA_E_ADVANCE_MODIFIED = HONDA_E_ADVANCE.override(car_docs=[])
+  HONDA_E_MODIFIED = HONDA_E.override(car_docs=[])
+  HONDA_FIT_4G_MODIFIED = HONDA_FIT_4G.override(car_docs=[])
+  HONDA_FIT_MODIFIED = HONDA_FIT.override(car_docs=[])
+  HONDA_FREED_MODIFIED = HONDA_FREED.override(car_docs=[])
+  HONDA_HRV_3G_MODIFIED = HONDA_HRV_3G.override(car_docs=[])
+  HONDA_HRV_MODIFIED = HONDA_HRV.override(car_docs=[])
+  HONDA_INSIGHT_MODIFIED = HONDA_INSIGHT.override(car_docs=[])
+  HONDA_NBOX_2G_MODIFIED = HONDA_NBOX_2G.override(car_docs=[])
+  HONDA_NVAN_MODIFIED = HONDA_NVAN.override(car_docs=[])
+  HONDA_ODYSSEY_5G_MMR_MODIFIED = HONDA_ODYSSEY_5G_MMR.override(car_docs=[])
+  HONDA_ODYSSEY_MODIFIED = HONDA_ODYSSEY.override(car_docs=[])
+  HONDA_ODYSSEY_RC5_MODIFIED = HONDA_ODYSSEY_RC5.override(car_docs=[])
+  HONDA_ODYSSEY_TWN_MODIFIED = HONDA_ODYSSEY_TWN.override(car_docs=[])
+  HONDA_PASSPORT_4G_MODIFIED = HONDA_PASSPORT_4G.override(car_docs=[])
+  HONDA_PILOT_4G_MMR_MODIFIED = HONDA_PILOT_4G_MMR.override(car_docs=[])
+  HONDA_PILOT_4G_MODIFIED = HONDA_PILOT_4G.override(car_docs=[])
+  HONDA_PILOT_MODIFIED = HONDA_PILOT.override(car_docs=[])
+  HONDA_PRELUDE_6G_MODIFIED = HONDA_PRELUDE_6G.override(car_docs=[])
+  HONDA_RIDGELINE_MODIFIED = HONDA_RIDGELINE.override(car_docs=[])
 
-HONDA_NIDEC_ALT_PCM_ACCEL = CAR.with_flags(HondaFlags.NIDEC_ALT_PCM_ACCEL)
-HONDA_NIDEC_ALT_SCM_MESSAGES = CAR.with_flags(HondaFlags.NIDEC_ALT_SCM_MESSAGES)
-HONDA_BOSCH = CAR.with_flags(HondaFlags.BOSCH)
-HONDA_BOSCH_RADARLESS = CAR.with_flags(HondaFlags.BOSCH_RADARLESS)
-HONDA_BOSCH_CANFD = CAR.with_flags(HondaFlags.BOSCH_CANFD)
-HONDA_BOSCH_ALT_RADAR = CAR.with_flags(HondaFlags.BOSCH_ALT_RADAR)
-HONDA_BOSCH_TJA_CONTROL = CAR.with_flags(HondaFlags.BOSCH_TJA_CONTROL)
 
 # FrogPilot variables
-HONDA_NIDEC_BRAKE_LIGHT_CARS = {CAR.HONDA_CIVIC, CAR.HONDA_ODYSSEY}
-
+# comma's names mean stock hardware, so a modified car, such as one with a comma pedal, goes by another name
+MODIFIED_CARS = {CAR(modified.removesuffix("_MODIFIED")): modified for modified in CAR if modified.endswith("_MODIFIED")}
 
 DBC = CAR.create_dbc_map()
 
@@ -386,14 +585,20 @@ STEER_THRESHOLD = {
   # default is 1200, overrides go here
   CAR.ACURA_RDX: 400,
   CAR.HONDA_CRV_EU: 400,
+  CAR.HONDA_CRV_SA: 400,
   CAR.HONDA_ACCORD_11G: 600,
   CAR.HONDA_PILOT_4G: 600,
+  CAR.HONDA_PILOT_4G_MMR: 600,
   CAR.HONDA_PASSPORT_4G: 600,
   CAR.ACURA_MDX_4G_MMR: 600,
   CAR.HONDA_CRV_6G: 600,
   CAR.HONDA_CITY_7G: 600,
   CAR.HONDA_NBOX_2G: 600,
+  CAR.HONDA_NVAN: 600,
 }
+
+# Parts of cars no log shows FrogPilot steering yet
+UNTESTED_PARTS = (b'36161-TYF-J020\x00\x00', b'36802-TBJ-A020\x00\x00', b'36802-TYF-J020\x00\x00', b'77959-TBF-A030\x00\x00')
 
 
 HONDA_ALT_VERSION_REQUEST = bytes([uds.SERVICE_TYPE.READ_DATA_BY_IDENTIFIER]) + \
@@ -403,6 +608,7 @@ HONDA_ALT_VERSION_RESPONSE = bytes([uds.SERVICE_TYPE.READ_DATA_BY_IDENTIFIER + 0
 
 
 FW_QUERY_CONFIG = FwQueryConfig(
+  fw_version_regex=br"[A-Z0-9]{5}(-|,)[A-Z0-9]{3}(-|,)[A-Z0-9]{4}(\x00){2}$",
   requests=[
     # Currently used to fingerprint
     Request(
@@ -437,9 +643,11 @@ FW_QUERY_CONFIG = FwQueryConfig(
   # Note that we still attempt to match with them when they are present
   # This is or'd with (ALL_ECUS - ESSENTIAL_ECUS) from fw_versions.py
   non_essential_ecus={
-    Ecu.eps: [CAR.ACURA_RDX_3G, CAR.HONDA_ACCORD, CAR.HONDA_E, *HONDA_BOSCH_ALT_RADAR, *HONDA_BOSCH_RADARLESS, *HONDA_BOSCH_CANFD],
-    Ecu.vsa: [CAR.ACURA_RDX_3G, CAR.HONDA_ACCORD, CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CRV_5G, CAR.HONDA_CRV_HYBRID,
-              CAR.HONDA_E, CAR.HONDA_INSIGHT, CAR.HONDA_NBOX_2G, *HONDA_BOSCH_ALT_RADAR, *HONDA_BOSCH_RADARLESS, *HONDA_BOSCH_CANFD],
+    Ecu.eps: [CAR.ACURA_RDX_3G, CAR.HONDA_ACCORD, CAR.HONDA_E, CAR.HONDA_E_ADVANCE, CAR.ACURA_MDX_4G,
+              *[c for c in CAR if c.config.flags & (HondaFlags.BOSCH_ALT_RADAR | HondaFlags.BOSCH_RADARLESS | HondaFlags.BOSCH_CANFD)]],
+    Ecu.vsa: [CAR.ACURA_RDX_3G, CAR.HONDA_ACCORD, CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CRV_5G, CAR.HONDA_CRV_HYBRID, CAR.HONDA_E,
+              CAR.HONDA_E_ADVANCE, CAR.HONDA_INSIGHT, CAR.HONDA_NBOX_2G, CAR.HONDA_NVAN, CAR.ACURA_MDX_4G,
+              *[c for c in CAR if c.config.flags & (HondaFlags.BOSCH_ALT_RADAR | HondaFlags.BOSCH_RADARLESS | HondaFlags.BOSCH_CANFD)]],
   },
   extra_ecus=[
     (Ecu.combinationMeter, 0x18da60f1, None),
@@ -451,3 +659,7 @@ FW_QUERY_CONFIG = FwQueryConfig(
     # (Ecu.unknown, 0x18DAB3F1, None),
   ],
 )
+
+# FrogPilot variables
+STEER_THRESHOLD[CAR.HONDA_CITY_7G_MMR] = STEER_THRESHOLD[CAR.HONDA_CITY_7G]
+STEER_THRESHOLD.update({modified: STEER_THRESHOLD[stock] for stock, modified in MODIFIED_CARS.items() if stock in STEER_THRESHOLD})

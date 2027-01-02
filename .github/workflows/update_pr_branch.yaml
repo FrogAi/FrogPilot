@@ -3,59 +3,57 @@ run-name: Update ${{ vars.BRANCH_PR_TARGET }}
 
 on:
   push:
-    branches: [FrogPilot-Testing]
+    branches:
+      - FrogPilot-Testing
   workflow_dispatch:
 
-permissions: {}
-
-env:
-  GIT_EMAIL: ${{ vars.GIT_EMAIL }}
-  GIT_NAME: ${{ vars.GIT_NAME }}
-
-  BRANCH_PR_TARGET: ${{ vars.BRANCH_PR_TARGET }}
+concurrency: update-pr-branch
 
 jobs:
-  sync:
+  update:
     if: github.repository == 'FrogAi/FrogPilot'
     runs-on: ubuntu-latest
+
+    env:
+      BRANCH_PR_TARGET: ${{ vars.BRANCH_PR_TARGET }}
+      BRANCH_TESTING: ${{ vars.BRANCH_TESTING }}
+      TZ: America/New_York
+
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          ref: refs/heads/FrogPilot-Testing
-          token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
-      - run: |
-          target_ref="refs/remotes/origin/$BRANCH_PR_TARGET"
+      - name: Get the branches
+        run: |
+          git init
+          git remote add origin "https://x-access-token:${{ secrets.PERSONAL_ACCESS_TOKEN }}@github.com/$GITHUB_REPOSITORY"
+          git fetch --depth=2 origin "$BRANCH_PR_TARGET" "$BRANCH_TESTING"
 
-          if [[ -f prebuilt ]]; then
-            tree="$(git rev-parse 'HEAD~1^{tree}')"
-          else
-            tree="$(git rev-parse 'HEAD^{tree}')"
-          fi
+      - name: Refuse a branch without a build on top
+        run: |
+          [ "$(git log --format=%s --max-count=1 "origin/$BRANCH_TESTING")" = "${{ vars.COMPILE_COMMIT }}" ]
 
-          if [[ "$tree" == "$(git rev-parse "$target_ref^{tree}")" ]]; then
-            echo "$BRANCH_PR_TARGET is already up to date."
+      - name: Add the new source
+        run: |
+          if git diff --quiet "origin/$BRANCH_PR_TARGET" "origin/$BRANCH_TESTING^"; then
             exit 0
           fi
 
-          read -r month day year < <(date -u '+%B %-d %Y')
-          case "$day" in
-            1|21|31) suffix="st" ;;
-            2|22) suffix="nd" ;;
-            3|23) suffix="rd" ;;
-            *) suffix="th" ;;
+          case $(date +%-d) in
+            1 | 21 | 31) suffix=st ;;
+            2 | 22) suffix=nd ;;
+            3 | 23) suffix=rd ;;
+            *) suffix=th ;;
           esac
 
-          message="$month ${day}${suffix}, $year Update"
-          parent="$target_ref"
-          if [[ "$(git log -1 --format=%s "$target_ref")" == "$message" ]]; then
-            parent="$target_ref^"
+          message=$(date "+%B %-d$suffix, %Y Update")
+
+          # A second update on one day takes the first one's place
+          if [ "$(git log --format=%s --max-count=1 "origin/$BRANCH_PR_TARGET")" = "$message" ]; then
+            parent="origin/$BRANCH_PR_TARGET^"
+          else
+            parent="origin/$BRANCH_PR_TARGET"
           fi
 
-          commit="$(
-            git -c user.name="$GIT_NAME" -c user.email="$GIT_EMAIL" \
-              commit-tree "$tree" -p "$parent" -m "$message"
-          )"
+          git config user.email "${{ vars.GIT_EMAIL }}"
+          git config user.name "${{ vars.GIT_NAME }}"
 
-          git push --force-with-lease origin "$commit:refs/heads/$BRANCH_PR_TARGET"
+          update=$(git commit-tree -m "$message" -p "$parent" "origin/$BRANCH_TESTING^^{tree}")
+          git push --force-with-lease origin "$update:refs/heads/$BRANCH_PR_TARGET"

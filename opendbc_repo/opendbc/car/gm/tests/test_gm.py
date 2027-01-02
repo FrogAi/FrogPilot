@@ -1,147 +1,172 @@
-from collections import defaultdict
-from types import SimpleNamespace
-
-from parameterized import parameterized
+import unittest
+from unittest.mock import patch
 
 from opendbc.can import CANPacker
-from opendbc.car import Bus, gen_empty_fingerprint, structs
+from opendbc.car import Bus, car_helpers, fw_versions, gen_empty_fingerprint
+from opendbc.car.can_definitions import CanData
+from opendbc.car.fingerprints import all_legacy_fingerprint_cars, eliminate_incompatible_cars
 from opendbc.car.gm import gmcan
-from opendbc.car.gm.fingerprints import FINGERPRINTS
+from opendbc.car.gm.fingerprints import FINGERPRINTS, FW_VERSIONS
 from opendbc.car.gm.interface import CarInterface
-from opendbc.car.gm.values import CAMERA_ACC_CAR, CC_ONLY_CAR, DBC, GM_RX_OFFSET, CanBus, CruiseButtons
-from opendbc.car.tests.test_car_interfaces import TOGGLES, Toggles
-from opendbc.safety import ALTERNATIVE_EXPERIENCE
+from opendbc.car.gm.values import CAMERA_ACC_CAR, CAR, DBC, GM_RX_OFFSET, GM_SOFTWARE_MODULE_1_REQUEST, CanBus
+from opendbc.car.structs import CarParams
+from opendbc.testing import parameterized
 
 CAMERA_DIAGNOSTIC_ADDRESS = 0x24b
 
+# A 2017-18 Volt with the harness at its ASCM, and the ASCM's own messages on the camera bus
+VOLT_ASCM_MESSAGES = {
+  189: 7, 193: 8, 197: 8, 201: 8, 209: 7, 211: 2, 241: 6, 288: 5, 298: 8, 304: 1, 308: 4, 309: 8, 311: 8, 313: 8, 320: 3, 328: 1, 352: 5, 381: 6, 384: 4,
+  386: 8, 388: 8, 451: 8, 452: 8, 453: 6, 479: 3, 481: 7, 485: 8, 489: 8, 493: 8, 497: 8, 500: 6, 501: 8, 528: 4, 532: 6, 560: 8, 562: 8, 563: 5, 565: 5,
+  566: 5, 608: 8, 609: 6, 610: 6, 611: 6, 612: 8, 613: 8, 707: 8, 715: 8, 717: 5, 761: 7, 810: 8, 840: 5, 842: 5, 844: 8, 869: 4, 880: 6, 977: 8, 1001: 8,
+  1017: 8, 1020: 8, 1033: 7, 1034: 7, 1217: 8, 1221: 5, 1233: 8, 1249: 8, 1265: 8, 1267: 1, 1280: 4, 1296: 4, 1300: 8, 1922: 7, 1930: 7
+}
+ASCM_MESSAGES = {0x180: 4, 0x2CB: 8, 0x370: 6}
 
-class TestGMFingerprint:
-  @parameterized.expand(FINGERPRINTS.items())
+
+def recognize(by_messages, messages, versions):
+  fw = [CarParams.CarFw(ecu=ecu[0], address=ecu[1], subAddress=0, fwVersion=versions[0], brand="gm") for ecu, versions in versions.items()]
+  finger = gen_empty_fingerprint()
+  finger[0] = messages
+  with patch.multiple(car_helpers, get_vin=lambda *a: (-1, -1, "0" * 17), get_present_ecus=lambda *a: set(), get_fw_versions_ordered=lambda *a: fw,
+                      can_fingerprint=lambda *a: (by_messages, finger)):
+    return car_helpers.fingerprint(lambda wait_for_one=False: [], lambda _: None, lambda _: None, None)[0]
+
+
+def read_car_state(car_model, messages, camera_messages, *sent):
+  CI = CarInterface(CarInterface.get_non_essential_params(car_model))
+  can = [CanData(address, bytes(length), CanBus.POWERTRAIN) for address, length in messages.items()]
+  can += [CanData(address, bytes(length), CanBus.CAMERA) for address, length in camera_messages.items()]
+  for step in range(1, 6):
+    CS = CI.update([(step * 10_000_000, [*can, *sent])])
+  return CS
+
+
+class TestGMCarState(unittest.TestCase):
+  def test_light_brake_at_standstill(self):
+    CP = CarInterface.get_params(CAR.CHEVROLET_BOLT_EUV, gen_empty_fingerprint(), [], False, False, False)
+    packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+
+    for speed, brake_pressed, position, not_ready in ((0, 1, 19, True), (0, 1, 20, False), (0, 0, 0, False), (10, 1, 19, False)):
+      with self.subTest(speed=speed, brake_pressed=brake_pressed, position=position):
+        msgs = [
+          packer.make_can_msg("EBCMWheelSpdRear", 0, {"RLWheelSpd": speed, "RRWheelSpd": speed}),
+          packer.make_can_msg("ECMAcceleratorPos", 0, {"BrakePedalPos": position}),
+          packer.make_can_msg("ECMEngineStatus", 0, {"BrakePressed": brake_pressed}),
+        ]
+        CI = CarInterface(CP)
+        for i in range(2):
+          CS = CI.update([(int(i * 1e8), [CanData(*msg) for msg in msgs])])
+
+        self.assertEqual(CS.brakePressed, bool(brake_pressed))
+        self.assertEqual(CS.carNotReady, not_ready)
+
+
+class TestGMEscaladeESV(unittest.TestCase):
+  def test_dashcam(self):
+    for car_model, radar_bus, is_release, dashcam_only in (
+      (CAR.CADILLAC_ESCALADE_ESV, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], True, False),
+      (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], False, False),
+      (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, FINGERPRINTS[CAR.CADILLAC_ESCALADE_ESV][0], True, True),
+      (CAR.CADILLAC_ESCALADE_ESV_2016_CAD, {}, False, False),
+    ):
+      fingerprint = gen_empty_fingerprint()
+      fingerprint[CanBus.OBSTACLE] = radar_bus
+      assert CarInterface.get_params(car_model, fingerprint, [], False, is_release, False).dashcamOnly == dashcam_only, (car_model, is_release)
+
+
+class TestGMFingerprint(unittest.TestCase):
+  @parameterized("car_model, fingerprints", FINGERPRINTS.items())
   def test_can_fingerprints(self, car_model, fingerprints):
     assert len(fingerprints) > 0
 
     assert all(len(finger) for finger in fingerprints)
 
     # The camera can sometimes be communicating on startup
-    if car_model in CAMERA_ACC_CAR - CC_ONLY_CAR:
+    if car_model in CAMERA_ACC_CAR:
       for finger in fingerprints:
         for required_addr in (CAMERA_DIAGNOSTIC_ADDRESS, CAMERA_DIAGNOSTIC_ADDRESS + GM_RX_OFFSET):
           assert finger.get(required_addr) == 8, required_addr
 
+  def test_gas_regen_checksum(self):
+    packer = CANPacker("gm_global_a_powertrain_generated")
+    # Carry boundary when low byte and rolling counter are 0 (captured from 2021 Trailblazer stock camera)
+    msg = gmcan.create_gas_regen_command(packer, 0, 154.0, 0, True, False)
+    assert msg[1] == bytes.fromhex("0142c50000bd3b00")
 
-# FrogPilot variables
-class TestGMButtons:
-  # The cars' own ASCMSteeringButton frames by (button, counter): a 2017 Yukon XL without ACC (commaCarSegments
-  # b513af7447934108/00000007--fc8cb7ced6/20) and a Yukon with ACC (36c62b5da6f08154|00000052--983c17c5b2/0)
-  K2_CC_FRAMES = {
-    (1, 0): "000000010018df", (1, 1): "00000001011dce", (1, 2): "000000010212fd", (1, 3): "000000010317ec",
-    (2, 0): "000000010028cf", (2, 1): "00000001012dbe", (2, 2): "000000010222ed", (2, 3): "000000010327dc",
-    (3, 0): "000000010038bf", (3, 1): "00000001013dae", (3, 2): "000000010232dd", (3, 3): "000000010337cc",
-  }
-  YUKON_FRAMES = {(1, 0): "000000010010ff", (1, 1): "000000010115ee", (1, 2): "00000001021add", (1, 3): "00000001031fcc"}
-
-  @parameterized.expand([("CHEVROLET_SUBURBAN_CC", K2_CC_FRAMES), ("GMC_YUKON_CC", K2_CC_FRAMES), ("CHEVROLET_SUBURBAN", YUKON_FRAMES)])
-  def test_car_frames(self, car_model, frames):
-    CP = structs.CarParams(carFingerprint=car_model)
-    packer = CANPacker(DBC[car_model][Bus.pt])
-
-    for (button, counter), frame in frames.items():
-      _, dat, _ = gmcan.create_buttons(packer, CP, CanBus.POWERTRAIN, float(counter), button)
-      assert dat.hex() == frame, (button, counter)
+    # Borrow boundary when low byte + rolling counter > 0x100
+    msg = gmcan.create_gas_regen_command(packer, 0, 153.875, 2, True, False)
+    assert msg[1] == bytes.fromhex("8142c4ff00bd3aff")
 
 
-class TestGMCarState:
-  def test_cruise_main_off_seen(self):
-    CP = CarInterface.get_non_essential_params("CHEVROLET_BOLT_EUV")
-    FPCP = CarInterface.get_frogpilot_params("CHEVROLET_BOLT_EUV", gen_empty_fingerprint(), [], CP, TOGGLES)
-    CI = CarInterface(CP, FPCP)
-    packer = CANPacker(DBC[CP.carFingerprint][Bus.pt])
+class TestGMFirmware(unittest.TestCase):
+  @parameterized("car_model, ecus", FW_VERSIONS.items())
+  def test_fw_versions_identify_the_car(self, car_model, ecus):
+    for part_numbers in ecus.values():
+      for part_number in part_numbers:
+        class FakeQuery:
+          """Stands in for the CAN query: only software module 1 returns the part number"""
+          version = part_number
 
-    CI.update([], TOGGLES)
-    pt_messages = [state.name for state in CI.can_parsers[Bus.pt].message_states.values()]
+          def __init__(self, can_send, can_recv, bus, addrs, request, response, rx_offset):
+            self.addrs, self.request = addrs, request
 
-    def update(step, cruise_main, all_messages=True, lka_button=0):
-      if all_messages:
-        names = pt_messages
-      else:
-        names = ["ECMEngineStatus"]
+          def get_data(self, timeout):
+            version = self.version if self.request[-1] == GM_SOFTWARE_MODULE_1_REQUEST else b"\x00"
+            return {addr: version for addr in self.addrs}
 
-      frames = []
-      for name in names:
-        if name == "ECMEngineStatus":
-          values = {"CruiseMainOn": cruise_main}
-        elif name == "ASCMSteeringButton":
-          values = {"LKAButton": lka_button}
-        else:
-          values = {}
-        frames.append(packer.make_can_msg(name, 0, values))
+        with patch.object(fw_versions, "IsoTpParallelQuery", FakeQuery):
+          car_fw = fw_versions.get_fw_versions(lambda wait_for_one=False: [], lambda _: None, lambda _: None, query_brand="gm")
 
-      return CI.update([(step * 10_000_000, frames)], TOGGLES)
+        _, candidates = fw_versions.match_fw_to_car(car_fw, vin="", allow_fuzzy=False)
+        assert candidates == {car_model}
 
-    update(0, 0, all_messages=False)
-    assert not CI.CS.cruise_main_off_seen
+  def test_camera_settles_a_tie(self):
+    # only what both cars send
+    equinox, silverado = FINGERPRINTS[CAR.CHEVROLET_EQUINOX][1], FINGERPRINTS[CAR.CHEVROLET_SILVERADO][0]
+    tied = {address: length for address, length in equinox.items() if silverado.get(address) == length}
+    candidates = all_legacy_fingerprint_cars()
+    for address, length in tied.items():
+      candidates = eliminate_incompatible_cars(CanData(address, bytes(length), 0), candidates)
+    assert {CAR.CHEVROLET_EQUINOX, CAR.CHEVROLET_SILVERADO} <= set(candidates)
 
-    for step in range(1, 50):
-      CS, _ = update(step, 1, lka_button=step % 2)
-      assert not any(be.type == structs.CarState.ButtonEvent.Type.lkas for be in CS.buttonEvents)
-    assert not CI.CS.cruise_main_off_seen
+    assert recognize(None, tied, {}) is None
+    assert recognize(None, tied, FW_VERSIONS[CAR.CHEVROLET_EQUINOX]) == CAR.CHEVROLET_EQUINOX
 
-    update(50, 0)
-    assert CI.CS.cruise_main_off_seen
+  def test_messages_come_first(self):
+    assert recognize(CAR.CHEVROLET_SILVERADO, FINGERPRINTS[CAR.CHEVROLET_SILVERADO][0], FW_VERSIONS[CAR.CHEVROLET_EQUINOX]) == CAR.CHEVROLET_SILVERADO
 
 
-class TestGMMainOffAtStart:
-  def _main_presses(self, car_model, steps, always_on_lateral=True, can_valid=True, live_toggle=None):
-    if live_toggle is None:
-      live_toggle = always_on_lateral
+class TestGMVoltASCM(unittest.TestCase):
+  def test_brake_pressed(self):
+    packer = CANPacker("gm_global_a_powertrain_generated")
+    for position, ecm_brake, pressed in ((7, 1, False), (8, 0, True)):
+      CS = read_car_state(CAR.CHEVROLET_VOLT_ASCM, VOLT_ASCM_MESSAGES, ASCM_MESSAGES,
+                          packer.make_can_msg("EBCMBrakePedalPosition", CanBus.POWERTRAIN, {"BrakePedalPosition": position}),
+                          packer.make_can_msg("ECMEngineStatus", CanBus.POWERTRAIN, {"BrakePressed": ecm_brake}))
+      assert CS.brakePressed == pressed, position
 
-    toggles = Toggles(always_on_lateral=live_toggle)
-    CP = CarInterface.get_non_essential_params(car_model)
-    if always_on_lateral:
-      CP.alternativeExperience |= ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL
-    FPCP = CarInterface.get_frogpilot_params(car_model, gen_empty_fingerprint(), [], CP, toggles)
-    controller = CarInterface(CP, FPCP).CC
-    controller.frogpilot_toggles = toggles
+  def test_car_state(self):
+    # it sends no ECMAcceleratorPos or AEBCmd, and its ACCCruiseState is always 0
+    CS = read_car_state(CAR.CHEVROLET_VOLT_ASCM, VOLT_ASCM_MESSAGES, ASCM_MESSAGES)
+    assert CS.canValid
+    assert not CS.cruiseState.nonAdaptive
 
-    CS = SimpleNamespace(buttons_counter=2, cam_lka_steering_cmd_counter=0, cruise_main_off_seen=False, loopback_lka_steering_cmd_ts_nanos=0,
-                         loopback_lka_steering_cmd_updated=False, out=structs.CarState(), pscm_status=defaultdict(int), pt_lka_steering_cmd_counter=0)
+  def test_harness(self):
+    for camera_bus, car_model in (
+      (ASCM_MESSAGES, CAR.CHEVROLET_VOLT_ASCM),
+      (ASCM_MESSAGES | {0x180: 8}, CAR.CHEVROLET_VOLT),
+      ({0x180: 8}, CAR.CHEVROLET_VOLT),  # OBD-II harness, chassis bus
+      ({0x180: 4, 0x320: 6}, CAR.CHEVROLET_VOLT),  # camera harness
+      ({}, CAR.CHEVROLET_VOLT),
+    ):
+      fingerprint = gen_empty_fingerprint()
+      fingerprint[CanBus.CAMERA] = camera_bus
+      assert CarInterface.get_params(CAR.CHEVROLET_VOLT, fingerprint, [], False, False, False).carFingerprint == car_model, camera_bus
 
-    presses = []
-    for frame, (panda_ready, cruise_main, engaged, cruise_active) in enumerate(steps):
-      CS.cruise_main_off_seen |= can_valid and not cruise_main
-      CS.loopback_lka_steering_cmd_ts_nanos = int(panda_ready)
-      CS.out.cruiseState.available = cruise_main
-      CS.out.cruiseState.enabled = cruise_active
-
-      _, can_sends = controller.update(structs.CarControl(enabled=engaged).as_reader(), CS, 0)
-      for addr, dat, bus in can_sends:
-        if addr == 0x1E1 and (dat[5] >> 4) & 0x7 == CruiseButtons.MAIN:
-          presses.append((frame, bus, dat[4] & 0x3))
-
-    return presses
-
-  def test_main_off_follows_safety_mode(self):
-    steps = [(True, True, False, False)]
-
-    assert self._main_presses("CHEVROLET_BOLT_EUV", steps, always_on_lateral=False, live_toggle=True) == []
-    assert self._main_presses("CHEVROLET_BOLT_EUV", steps, always_on_lateral=True, live_toggle=False) == [(0, 0, 3)]
-
-  def test_main_off_once(self):
-    steps = [(False, True, False, False), (True, True, False, False), (True, True, False, False), (True, False, False, False), (True, True, False, False)]
-
-    assert self._main_presses("CHEVROLET_BOLT_EUV", steps) == [(1, 0, 3)]
-    assert self._main_presses("CHEVROLET_BOLT_EUV", steps, always_on_lateral=False) == []
-
-  @parameterized.expand([("cruise_active", (False, True, False, True)), ("engaged", (False, True, True, False)), ("main_off", (False, False, False, False))])
-  def test_no_main_off(self, _, before_panda_ready):
-    steps = [before_panda_ready, (True, True, False, False)]
-
-    assert self._main_presses("CHEVROLET_BOLT_EUV", steps) == []
-
-  def test_no_main_on_press(self):
-    assert self._main_presses("CHEVROLET_BOLT_EUV", [(True, False, False, False)], can_valid=False) == []
-
-  @parameterized.expand([("CADILLAC_XT4", False), ("CHEVROLET_BOLT_CC", True), ("CHEVROLET_BOLT_EUV", True), ("CHEVROLET_SUBURBAN_CC", True),
-                         ("CHEVROLET_VOLT", False), ("GMC_YUKON_CC", True)])
-  def test_platforms(self, car_model, sends):
-    assert bool(self._main_presses(car_model, [(True, True, False, False)])) == sends
+  def test_steers_like_volt(self):
+    ascm, volt = (CarInterface(CarInterface.get_non_essential_params(car_model)) for car_model in (CAR.CHEVROLET_VOLT_ASCM, CAR.CHEVROLET_VOLT))
+    for name in ("centerToFront", "minSteerSpeed", "steerActuatorDelay", "steerRatio", "tireStiffnessFactor", "wheelbase"):
+      assert getattr(ascm.CP, name) == getattr(volt.CP, name), name
+    assert ascm.CP.lateralTuning.to_dict() == volt.CP.lateralTuning.to_dict()
+    assert ascm.get_steer_feedforward_function() == volt.get_steer_feedforward_function()

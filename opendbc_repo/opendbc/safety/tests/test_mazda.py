@@ -2,13 +2,14 @@
 import unittest
 
 from opendbc.car.structs import CarParams
-from opendbc.safety import ALTERNATIVE_EXPERIENCE
-from opendbc.safety.tests.libsafety import libsafety_py
 import opendbc.safety.tests.common as common
-from opendbc.safety.tests.common import CANPackerSafety
+from opendbc.safety.tests.common import make_msg
 
 
 class TestMazdaSafety(common.CarSafetyTest, common.DriverTorqueSteeringSafetyTest):
+
+  DBC = "mazda_2017"
+  SAFETY_MODEL = CarParams.SafetyModel.mazda
 
   TX_MSGS = [[0x243, 0], [0x09d, 0], [0x440, 0]]
   STANDSTILL_THRESHOLD = .1
@@ -26,16 +27,6 @@ class TestMazdaSafety(common.CarSafetyTest, common.DriverTorqueSteeringSafetyTes
 
   # Mazda actually does not set any bit when requesting torque
   NO_STEER_REQ_BIT = True
-
-  def setUp(self):
-    self.packer = CANPackerSafety("mazda_2017")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.mazda, 0)
-    self.safety.init_tests()
-
-  def _torque_meas_msg(self, torque):
-    values = {"STEER_TORQUE_MOTOR": torque}
-    return self.packer.make_can_msg_safety("STEER_TORQUE", 0, values)
 
   def _torque_driver_msg(self, torque):
     values = {"STEER_TORQUE_SENSOR": torque}
@@ -81,20 +72,13 @@ class TestMazdaSafety(common.CarSafetyTest, common.DriverTorqueSteeringSafetyTes
     self.assertTrue(self._tx(self._button_msg(cancel=True)))
     self.assertTrue(self._tx(self._button_msg(resume=True)))
 
-  # FrogPilot variables
-  def _toggle_aol(self, toggle_on):
-    # CRZ_CTRL, CRZ_AVAILABLE is the main on button
-    values = {"CRZ_AVAILABLE": 1 if toggle_on else 0}
-    return self.packer.make_can_msg_safety("CRZ_CTRL", 0, values)
 
-  def test_lkas_button_ignored(self):
-    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL | ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL_LKAS_BUTTON)
-    self._rx(self._toggle_aol(False))
+class TestMazdaIgnition(common.CanIgnitionSafetyTest):
+  IGNITION_VALUES = range(8)
+  IGNITION_ON_VALUES = {6}  # 0x9E byte 0 high 3 bits
 
-    for pressed in (True, False):
-      self._rx(self.packer.make_can_msg_safety("MSG_05", 0, {"LKAS_BUTTON": pressed}))
-
-    self.assertFalse(self.safety.get_lateral_allowed())
+  def _ignition_msg(self, value, counter=None, bus=0):
+    return make_msg(bus, 0x9E, dat=bytes([value << 5]) + b"\x00" * 7)
 
 
 if __name__ == "__main__":

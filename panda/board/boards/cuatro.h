@@ -1,4 +1,5 @@
-#pragma once
+#ifndef BOARD_BOARDS_CUATRO_H
+#define BOARD_BOARDS_CUATRO_H
 
 #include "board_declarations.h"
 
@@ -39,6 +40,8 @@ static void cuatro_set_fan_enabled(bool enabled) {
 
 static void cuatro_set_bootkick(BootState state) {
   set_gpio_output(GPIOA, 0, state != BOOT_BOOTKICK);
+  // DC_IN rising edge wakes SOM from ship mode
+  set_gpio_output(GPIOC, 11, state != BOOT_BOOTKICK);
 }
 
 static void cuatro_set_amp_enabled(bool enabled) {
@@ -50,7 +53,7 @@ static void cuatro_init(void) {
 
   // open drain
   set_gpio_output_type(GPIOD, 3, OUTPUT_TYPE_OPEN_DRAIN); // FAN_EN
-  set_gpio_output_type(GPIOC, 12, OUTPUT_TYPE_OPEN_DRAIN); // VBAT_EN
+  set_gpio_output_type(GPIOC, 11, OUTPUT_TYPE_OPEN_DRAIN); // DC_IN_EN_N
 
   // Power readout
   set_gpio_mode(GPIOC, 5, MODE_ANALOG);
@@ -74,10 +77,6 @@ static void cuatro_init(void) {
 
   // SOM bootkick + reset lines
   cuatro_set_bootkick(BOOT_BOOTKICK);
-
-  // SOM debugging UART
-  gpio_uart7_init();
-  uart_init(&uart_ring_som_debug, 115200);
 
   // fan setup
   set_gpio_alternate(GPIOC, 8, GPIO_AF2_TIM3);
@@ -118,12 +117,11 @@ board board_cuatro = {
   .avdd_mV = 1800U,
   .fan_enable_cooldown_time = 3U,
   .init = cuatro_init,
-  .init_bootloader = unused_init_bootloader,
   .enable_can_transceiver = cuatro_enable_can_transceiver,
   .led_GPIO = {GPIOC, GPIOC, GPIOC},
   .led_pin = {6, 7, 9},
   .led_pwm_channels = {1, 2, 4},
-  .set_can_mode = tres_set_can_mode,
+  .set_can_mode = red_set_can_mode,
   .read_voltage_mV = cuatro_read_voltage_mV,
   .read_current_mA = cuatro_read_current_mA,
   .set_fan_enabled = cuatro_set_fan_enabled,
@@ -133,3 +131,5 @@ board board_cuatro = {
   .read_som_gpio = tres_read_som_gpio,
   .set_amp_enabled = cuatro_set_amp_enabled
 };
+
+#endif  // BOARD_BOARDS_CUATRO_H

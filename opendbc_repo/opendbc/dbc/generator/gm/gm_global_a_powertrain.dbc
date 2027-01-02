@@ -1,5 +1,5 @@
-
 CM_ "IMPORT _community.dbc";
+
 VERSION ""
 
 
@@ -83,6 +83,9 @@ BO_ 209 EBCMBrakePedalSensors: 7 K17_EBCM
  SG_ BrakeNormalized1 : 39|8@0+ (1,0) [0|255] "" XXX
  SG_ BrakeNormalized2 : 47|8@0- (-1,0) [0|255] "" XXX
 
+BO_ 211 MotorTorque: 2 K20_ECM
+ SG_ MotorTorque : 4|13@0+ (1,-3072) [-3072|5119] "" XXX
+
 BO_ 241 EBCMBrakePedalPosition: 6 K17_EBCM
  SG_ BrakePressed : 1|1@0+ (1,0) [0|1] "" XXX
  SG_ BrakePedalPosition : 15|8@0+ (1,0) [0|255] ""  NEO
@@ -140,6 +143,10 @@ BO_ 451 GasAndAcc: 8 XXX
 BO_ 452 AcceleratorPedal2: 8 XXX
  SG_ CruiseState : 15|3@0+ (1,0) [0|7] ""  NEO
  SG_ AcceleratorPedal2 : 47|8@0+ (1,0) [0|0] ""  NEO
+
+BO_ 453 DriverTorqueRequest: 6 K20_ECM
+ SG_ DriverTorqueRequest : 4|13@0+ (1,-3072) [-3072|5119] "" XXX
+ SG_ DriverTorqueFloor : 20|13@0+ (1,-3072) [-3072|5119] "" XXX
 
 BO_ 481 ASCMSteeringButton: 7 K124_ASCM
  SG_ DistanceButton : 22|1@0+ (1,0) [0|0] ""  NEO

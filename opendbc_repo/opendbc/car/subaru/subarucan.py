@@ -147,8 +147,8 @@ def create_es_dashstatus(packer, frame, dashstatus_msg, enabled, long_enabled, l
     "Signal4",
     "Conventional_Cruise",
     "Signal5",
-    "Cruise_Disengaged",
-    "Cruise_Activated",
+    "Cruise_Disengaged_Dash",
+    "Cruise_Activated_Dash",
     "Signal6",
     "Cruise_Set_Speed",
     "Cruise_Fault",
@@ -165,11 +165,12 @@ def create_es_dashstatus(packer, frame, dashstatus_msg, enabled, long_enabled, l
 
   if long_enabled:
     values["Cruise_State"] = 0
-    values["Cruise_Activated"] = enabled
-    values["Cruise_Disengaged"] = 0
+    # TODO: Cruise_Activated_dash should respect gas pressed and standstill stock behavior
+    values["Cruise_Activated_Dash"] = enabled
+    values["Cruise_Disengaged_Dash"] = 0
     values["Car_Follow"] = int(lead_visible)
 
-    values["PCB_Off"] = 1 # AEB is not presevered, so show the PCB_Off on dash
+    values["PCB_Off"] = 1 # AEB is not preserved, so show the PCB_Off on dash
     values["LDW_Off"] = 0
     values["Cruise_Fault"] = 0
 
@@ -337,68 +338,11 @@ def subaru_checksum(address: int, sig, d: bytearray) -> int:
 
 
 # FrogPilot variables
-def create_brake_pedal(packer, frame, brake_pedal_msg, speed_cmd, brake_cmd):
-  values = {s: brake_pedal_msg[s] for s in sorted([
-    "Brake_Lights",
-    "Brake_Pedal",
-    "Signal1",
-    "Signal2",
-    "Signal3",
-    "Signal4",
-    "Speed",
-  ])}
-
-  values["COUNTER"] = frame % 0x10
-
-  if speed_cmd:
-    values["Speed"] = 3
-  if brake_cmd:
-    values["Brake_Pedal"] = 5
-    values["Brake_Lights"] = 1
+def create_brake_pedal(packer, brake_pedal_msg):
+  values = {
+    **brake_pedal_msg,
+    "COUNTER": (brake_pedal_msg["COUNTER"] + 1) % 0x10,
+    "Speed": 3,  # km/h, what the cars that pulled away by themselves on real drives were told
+  }
 
   return packer.make_can_msg("Brake_Pedal", CanBus.camera, values)
-
-
-def create_throttle(packer, frame, throttle_msg, throttle_cmd):
-  values = {s: throttle_msg[s] for s in sorted([
-    "CHECKSUM",
-    "Engine_RPM",
-    "Off_Accel",
-    "Signal1",
-    "Signal2",
-    "Signal3",
-    "Throttle_Combo",
-    "Throttle_Cruise",
-    "Throttle_Pedal",
-  ])}
-
-  values["COUNTER"] = frame % 0x10
-
-  if throttle_cmd:
-    values["Throttle_Pedal"] = 5
-
-  return packer.make_can_msg("Throttle", 2, values)
-
-
-def create_preglobal_throttle(packer, frame, throttle_msg, throttle_cmd):
-  values = {s: throttle_msg[s] for s in sorted([
-    "Engine_RPM",
-    "Not_Full_Throttle",
-    "Off_Throttle",
-    "Off_Throttle_2",
-    "Signal1",
-    "Signal2",
-    "Signal3",
-    "Signal4",
-    "Throttle_Body",
-    "Throttle_Combo",
-    "Throttle_Cruise",
-    "Throttle_Pedal",
-  ])}
-
-  values["COUNTER"] = frame % 0x10
-
-  if throttle_cmd:
-    values["Throttle_Pedal"] = 5
-
-  return packer.make_can_msg("Throttle", 2, values)

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef BOARD_BOARDS_RED_H
+#define BOARD_BOARDS_RED_H
 
 #include "board_declarations.h"
 
@@ -25,13 +26,14 @@ static void red_enable_can_transceiver(uint8_t transceiver, bool enabled) {
   }
 }
 
+// tres and cuatro use the same pins
 static void red_set_can_mode(uint8_t mode) {
-  red_enable_can_transceiver(2U, false);
-  red_enable_can_transceiver(4U, false);
+  current_board->enable_can_transceiver(2U, false);
+  current_board->enable_can_transceiver(4U, false);
   switch (mode) {
     case CAN_MODE_NORMAL:
     case CAN_MODE_OBD_CAN2:
-      if ((bool)(mode == CAN_MODE_NORMAL) != (bool)(harness.status == HARNESS_STATUS_FLIPPED)) {
+      if ((mode == CAN_MODE_NORMAL) != (harness.status == HARNESS_STATUS_FLIPPED)) {
         // B12,B13: disable normal mode
         set_gpio_pullup(GPIOB, 12, PULL_NONE);
         set_gpio_mode(GPIOB, 12, MODE_ANALOG);
@@ -45,7 +47,7 @@ static void red_set_can_mode(uint8_t mode) {
 
         set_gpio_pullup(GPIOB, 6, PULL_NONE);
         set_gpio_alternate(GPIOB, 6, GPIO_AF9_FDCAN2);
-        red_enable_can_transceiver(2U, true);
+        current_board->enable_can_transceiver(2U, true);
       } else {
         // B5,B6: disable normal mode
         set_gpio_pullup(GPIOB, 5, PULL_NONE);
@@ -59,7 +61,7 @@ static void red_set_can_mode(uint8_t mode) {
 
         set_gpio_pullup(GPIOB, 13, PULL_NONE);
         set_gpio_alternate(GPIOB, 13, GPIO_AF9_FDCAN2);
-        red_enable_can_transceiver(4U, true);
+        current_board->enable_can_transceiver(4U, true);
       }
       break;
     default:
@@ -119,7 +121,6 @@ board board_red = {
   .avdd_mV = 3300U,
   .fan_enable_cooldown_time = 0U,
   .init = red_init,
-  .init_bootloader = unused_init_bootloader,
   .enable_can_transceiver = red_enable_can_transceiver,
   .led_GPIO = {GPIOE, GPIOE, GPIOE},
   .led_pin = {4, 3, 2},
@@ -132,3 +133,5 @@ board board_red = {
   .read_som_gpio = unused_read_som_gpio,
   .set_amp_enabled = unused_set_amp_enabled
 };
+
+#endif  // BOARD_BOARDS_RED_H

@@ -1,7 +1,14 @@
-extern int _app_start[0xc000]; // Only first 3 sectors of size 0x4000 are used
+#ifndef BOARD_MAIN_COMMS_H
+#define BOARD_MAIN_COMMS_H
+
+// linker symbol, see stm32h7x5_flash.ld
+extern int app_start[0xc000]; // Only first 3 sectors of size 0x4000 are used
 
 // Prototypes
 void set_safety_mode(uint16_t mode, uint16_t param);
+#ifdef ALLOW_DEBUG
+void self_test_inject(uint8_t test);
+#endif
 bool is_car_safety_mode(uint16_t mode);
 
 static int get_health_pkt(void *dat) {
@@ -9,70 +16,67 @@ static int get_health_pkt(void *dat) {
   struct health_t * health = (struct health_t*)dat;
 
   health->uptime_pkt = uptime_cnt;
-  health->voltage_pkt = current_board->read_voltage_mV();
-  health->current_pkt = current_board->read_current_mA();
+  health->voltage_pkt = (uint16_t)MIN(current_board->read_voltage_mV(), 0xFFFFU);
+  health->current_pkt = (uint16_t)MIN(current_board->read_current_mA(), 0xFFFFU);
 
-  health->ignition_line_pkt = (uint8_t)(harness_check_ignition());
-  health->ignition_can_pkt = ignition_can;
+  health->flags_pkt = 0U;
+  health->flags_pkt |= harness_check_ignition() ? HEALTH_FLAG_IGNITION_LINE : 0U;
+  health->flags_pkt |= ignition_can ? HEALTH_FLAG_IGNITION_CAN : 0U;
+  health->flags_pkt |= safety.controls_allowed ? HEALTH_FLAG_CONTROLS_ALLOWED : 0U;
+  health->flags_pkt |= power_save_enabled ? HEALTH_FLAG_POWER_SAVE_ENABLED : 0U;
+  health->flags_pkt |= heartbeat_lost ? HEALTH_FLAG_HEARTBEAT_LOST : 0U;
+  health->flags_pkt |= safety.safety_rx_checks_invalid ? HEALTH_FLAG_SAFETY_RX_CHECKS_INVALID : 0U;
+  health->flags_pkt |= bootkick_reset_triggered ? HEALTH_FLAG_SOM_RESET_TRIGGERED : 0U;
+  health->flags_pkt |= heartbeat_disabled ? HEALTH_FLAG_HEARTBEAT_DISABLED : 0U;
+  health->flags_pkt |= reset_flags;
 
-  health->controls_allowed_pkt = controls_allowed;
   health->safety_tx_blocked_pkt = safety_tx_blocked;
   health->safety_rx_invalid_pkt = safety_rx_invalid;
   health->tx_buffer_overflow_pkt = tx_buffer_overflow;
   health->rx_buffer_overflow_pkt = rx_buffer_overflow;
   health->car_harness_status_pkt = harness.status;
-  health->safety_mode_pkt = (uint8_t)(current_safety_mode);
-  health->safety_param_pkt = current_safety_param;
-  health->alternative_experience_pkt = alternative_experience;
-  health->power_save_enabled_pkt = power_save_status == POWER_SAVE_STATUS_ENABLED;
-  health->heartbeat_lost_pkt = heartbeat_lost;
-  health->safety_rx_checks_invalid_pkt = safety_rx_checks_invalid;
+  health->safety_mode_pkt = (uint8_t)(safety_setup.current_safety_mode);
+  health->safety_param_pkt = safety_setup.current_safety_param;
+  health->alternative_experience_pkt = safety_setup.alternative_experience;
 
-  // FrogPilot variables
-  #ifndef STM32F4
   health->spi_error_count_pkt = spi_error_count;
-  #endif
 
   health->fault_status_pkt = fault_status;
   health->faults_pkt = faults;
 
-  health->interrupt_load_pkt = interrupt_load;
+  float interrupt_load_scaled = (CLAMP(interrupt_load, 0.0f, 1.0f) * 255.0f) + 0.5f;
+  health->interrupt_load_pkt = (uint8_t)interrupt_load_scaled;
 
   health->fan_power = fan_state.power;
 
   health->sbu1_voltage_mV = harness.sbu1_voltage_mV;
   health->sbu2_voltage_mV = harness.sbu2_voltage_mV;
 
-  health->som_reset_triggered = bootkick_reset_triggered;
+  health->sound_output_level_pkt = sound_output_level;
+
+  float temperature_encoded = (CLAMP(dts_get_temperature(), -40.0f, 214.5f) + 40.0f) + 0.5f;
+  health->temperature_pkt = (uint8_t)temperature_encoded;
 
   return sizeof(*health);
 }
 
-// send on serial, first byte to select the ring
+// Endpoint 2 is only used by the bootstub for flashing.
 void comms_endpoint2_write(const uint8_t *data, uint32_t len) {
-  uart_ring *ur = get_ring_by_number(data[0]);
-  if ((len != 0U) && (ur != NULL)) {
-    if ((data[0] < 2U) || (data[0] >= 4U)) {
-      for (uint32_t i = 1; i < len; i++) {
-        while (!put_char(ur, data[i])) {
-          // wait
-        }
-      }
-    }
-  }
+  UNUSED(data);
+  UNUSED(len);
 }
+
+#if defined(ALLOW_DEBUG) && defined(STM32H7)
+static void __attribute__((noinline)) stack_guard_hit(void) {
+  volatile uint32_t frame[4];
+  frame[0] = 0U;
+  UNUSED(frame);
+}
+#endif
 
 int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
   unsigned int resp_len = 0;
-  uart_ring *ur = NULL;
   uint32_t time;
-
-#ifdef DEBUG_COMMS
-  print("raw control request: "); hexdump(req, sizeof(ControlPacket_t)); print("\n");
-  print("- request "); puth(req->request); print("\n");
-  print("- param1 "); puth(req->param1); print("\n");
-  print("- param2 "); puth(req->param2); print("\n");
-#endif
 
   switch (req->request) {
     // **** 0xa8: get microsecond timer
@@ -97,6 +101,20 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
       resp[0] = (fan_state.rpm & 0x00FFU);
       resp[1] = ((fan_state.rpm & 0xFF00U) >> 8U);
       resp_len = 2;
+      break;
+    // **** 0xb5: request deep sleep, wakes on CAN or SBU
+    #ifdef ALLOW_DEBUG
+    case 0xb5:
+      set_safety_mode(SAFETY_SILENT, 0U);
+      set_power_save_state(true);
+      stop_mode_requested = true;
+      break;
+    #endif
+    // **** 0xb6: read debug logs
+    case 0xb6:
+      while ((resp_len < req->length) && (resp_len < USBPACKET_MAX_SIZE) && debug_get_char((char*)&resp[resp_len])) {
+        ++resp_len;
+      }
       break;
     // **** 0xc0: reset communications state
     case 0xc0:
@@ -187,8 +205,8 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
     case 0xd3:
       {
         resp_len = 64;
-        char * code = (char*)_app_start;
-        int code_len = _app_start[0];
+        char * code = (char*)app_start;
+        int code_len = app_start[0];
         (void)memcpy(resp, &code[code_len], resp_len);
       }
       break;
@@ -196,16 +214,16 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
     case 0xd4:
       {
         resp_len = 64;
-        char * code = (char*)_app_start;
-        int code_len = _app_start[0];
+        char * code = (char*)app_start;
+        int code_len = app_start[0];
         (void)memcpy(resp, &code[code_len + 64], resp_len);
       }
       break;
     // **** 0xd6: get version
     case 0xd6:
-      COMPILE_TIME_ASSERT(sizeof(gitversion) <= USBPACKET_MAX_SIZE);
-      (void)memcpy(resp, gitversion, sizeof(gitversion));
-      resp_len = sizeof(gitversion) - 1U;
+      COMPILE_TIME_ASSERT(sizeof(GITVERSION) <= USBPACKET_MAX_SIZE);
+      (void)memcpy(resp, GITVERSION, sizeof(GITVERSION));
+      resp_len = sizeof(GITVERSION) - 1U;
       break;
     // **** 0xd8: reset ST
     case 0xd8:
@@ -219,13 +237,13 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
     case 0xdc:
       set_safety_mode(req->param1, (uint16_t)req->param2);
       break;
-    // **** 0xdd: get healthpacket and CANPacket versions
-    case 0xdd:
-      resp[0] = HEALTH_PACKET_VERSION;
-      resp[1] = CAN_PACKET_VERSION;
-      resp[2] = CAN_HEALTH_PACKET_VERSION;
-      resp_len = 3;
+    // **** 0xdd: get health and CAN packet versions
+    case 0xdd: {
+      uint32_t versions[2] = {HEALTH_PACKET_VERSION, CAN_PACKET_VERSION_HASH};
+      (void)memcpy(resp, (uint8_t *)versions, sizeof(versions));
+      resp_len = sizeof(versions);
       break;
+    }
     // **** 0xde: set can bitrate
     case 0xde:
       if ((req->param1 < PANDA_CAN_CNT) && is_speed_valid(req->param2, speeds, sizeof(speeds)/sizeof(speeds[0]))) {
@@ -237,41 +255,121 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
     // **** 0xdf: set alternative experience
     case 0xdf:
       // you can only set this if you are in a non car safety mode
-      if (!is_car_safety_mode(current_safety_mode)) {
-        alternative_experience = req->param1;
-      }
-      break;
-    // **** 0xe0: uart read
-    case 0xe0:
-      ur = get_ring_by_number(req->param1);
-      if (!ur) {
-        break;
-      }
-
-      // read
-      uint16_t req_length = MIN(req->length, USBPACKET_MAX_SIZE);
-      while ((resp_len < req_length) &&
-                         get_char(ur, (char*)&resp[resp_len])) {
-        ++resp_len;
+      if (!is_car_safety_mode(safety_setup.current_safety_mode)) {
+        mpu_safety_open();
+        safety_alternative_experience(req->param1);
+        mpu_safety_close();
       }
       break;
     // **** 0xe5: set CAN loopback (for testing)
+    #ifdef ALLOW_DEBUG
     case 0xe5:
       can_loopback = req->param1 > 0U;
       can_init_all();
       break;
+    #endif
     // **** 0xe6: set custom clock source period and pulse length
     case 0xe6:
       clock_source_set_timer_params(req->param1, req->param2);
       break;
     // **** 0xe7: set power save state
     case 0xe7:
-      set_power_save_state(req->param1);
+      // power save only outside car safety modes
+      set_power_save_state((req->param1 != 0U) && !is_car_safety_mode(safety_setup.current_safety_mode));
       break;
     // **** 0xe8: set can-fd auto swithing mode
     case 0xe8:
-      bus_config[req->param1].canfd_auto = req->param2 > 0U;
+      if (req->param1 < PANDA_CAN_CNT) {
+        bus_config[req->param1].canfd_auto = req->param2 > 0U;
+      }
       break;
+    #ifdef ALLOW_DEBUG
+    // **** 0xea: inject fault, for testing
+    case 0xea:
+      if (req->param1 < 32U) {
+        fault_occurred(1UL << req->param1);
+      }
+      break;
+    // **** 0xeb: inject HardFault, for testing
+    case 0xeb:
+      __builtin_trap();
+      break;
+    // **** 0xec: inject NMI, for testing
+    case 0xec:
+      SCB->ICSR = SCB_ICSR_NMIPENDSET_Msk;
+      break;
+    // FrogPilot variables
+    #ifdef STM32H7
+    // **** 0xee: write controls_allowed outside safety, for testing
+    case 0xee:
+      safety.controls_allowed = !safety.controls_allowed;
+      break;
+    // **** 0xf0: run the stack into its MPU guard, for testing
+    case 0xf0:
+      __set_MSP((uint32_t)&stack_guard + 32U);
+      stack_guard_hit();
+      break;
+    // **** 0xed: inject self-test failure, for testing
+    case 0xed:
+      self_test_inject((uint8_t)req->param1);
+      break;
+    // **** 0xef: break an interrupt or the clock check, for testing
+    case 0xef:
+      if (req->param1 == 0U) {
+        nvic_disable(TICK_TIMER_IRQ);
+      } else if (req->param1 == 1U) {
+        nvic_disable(INTERRUPT_TIMER_IRQ);
+      } else if (req->param1 == 2U) {
+        // the tick handler runs without its flag
+        NVIC_SetPendingIRQ(TICK_TIMER_IRQ);
+      } else if (req->param1 == 3U) {
+        // halves the counts per LSI capture
+        register_set(&(TIM16->PSC), 1U, 0xFFFFU);
+      } else if (req->param1 == 4U) {
+        // an unused IRQ, outside nvic_enable
+        NVIC_EnableIRQ(WWDG_IRQn);
+      } else if (req->param1 == 5U) {
+        NVIC_SetPriority(WWDG_IRQn, 1U);
+      } else if (req->param1 == 6U) {
+        // the interrupt timer handler runs without its flag
+        NVIC_SetPendingIRQ(INTERRUPT_TIMER_IRQ);
+      } else if (req->param1 == 7U) {
+        // re-enable the tick disabled by 0
+        nvic_enable(TICK_TIMER_IRQ);
+      } else if ((req->param1 == 8U) && (req->param2 < NUM_INTERRUPTS)) {
+        // one more call than the limit allows
+        interrupts[req->param2].call_counter = interrupts[req->param2].max_call_rate;
+        NVIC_SetPendingIRQ((IRQn_Type)req->param2);
+      } else {
+      }
+      break;
+    // **** 0xf5: break a read-back or cross-check, for testing
+    case 0xf5:
+      if (req->param1 == 0U) {
+        relay_readback_inject = true;
+      } else if (req->param1 == 1U) {
+        register_set(&(INTERRUPT_TIMER->PSC), (INTERRUPT_TIMER->PSC * 23U) / 20U, 0xFFFFU);
+      } else if (req->param1 == 2U) {
+        ADC3_COMMON->CCR &= ~ADC_CCR_VREFEN;
+      } else if (req->param1 == 3U) {
+        register_set(&(TICK_TIMER->PSC), (TICK_TIMER->PSC * 23U) / 20U, 0xFFFFU);
+      } else if (req->param1 == 4U) {
+        // raw writes, outside the register map
+        FDCAN1->IE ^= FDCAN_IE_TCFE;
+      } else if (req->param1 == 5U) {
+        RCC->APB1LENR |= RCC_APB1LENR_TIM13EN;
+      } else if (req->param1 == 6U) {
+        harness_adc2_offset_mV = 500U;
+      } else if (req->param1 == 7U) {
+        // a third MPU region, on unused FMC space
+        MPU->RNR = MPU_REGION_STACK_GUARD + 1U;
+        MPU->RBAR = 0x60000000U;
+        MPU->RASR = mpu_rasr(ARM_MPU_AP_FULL, ARM_MPU_REGION_SIZE_32B);
+      } else {
+      }
+      break;
+    #endif
+    #endif
     // **** 0xf1: Clear CAN ring buffer.
     case 0xf1:
       if (req->param1 == 0xFFFFU) {
@@ -288,9 +386,12 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
     case 0xf3:
       {
         heartbeat_counter = 0U;
+        heartbeat_tick_counter = 0U;
         heartbeat_lost = false;
         heartbeat_disabled = false;
-        heartbeat_engaged = (req->param1 == 1U);
+        mpu_safety_open();
+        safety_heartbeat(req->param1 == 1U);
+        mpu_safety_close();
         break;
       }
     // **** 0xf6: set siren enabled
@@ -299,7 +400,7 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
       break;
     // **** 0xf8: disable heartbeat checks
     case 0xf8:
-      if (!is_car_safety_mode(current_safety_mode)) {
+      if (!is_car_safety_mode(safety_setup.current_safety_mode)) {
         heartbeat_disabled = true;
       }
       break;
@@ -330,3 +431,5 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
   }
   return resp_len;
 }
+
+#endif  // BOARD_MAIN_COMMS_H

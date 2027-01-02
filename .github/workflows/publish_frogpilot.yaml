@@ -1,0 +1,24 @@
+name: Publish FrogPilot
+run-name: Publish ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get the branch
+        run: |
+          git clone --bare --branch "$GITHUB_REF_NAME" --single-branch "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" .
+
+      - name: Refuse a branch without a build on top
+        run: |
+          [ "$(git log --format=%s --max-count=1)" = "${{ vars.COMPILE_COMMIT }}" ]
+
+      - name: Publish the build
+        env:
+          PUBLIC_REPO: ${{ vars.PUBLIC_REPO }}
+        run: |
+          git push --force "https://x-access-token:${{ secrets.PERSONAL_ACCESS_TOKEN }}@${PUBLIC_REPO#https://}" "HEAD:refs/heads/${{ vars.BRANCH_RELEASE }}"

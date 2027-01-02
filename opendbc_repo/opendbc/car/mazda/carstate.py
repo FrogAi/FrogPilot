@@ -6,9 +6,6 @@ from opendbc.car.mazda.values import DBC, LKAS_LIMITS
 
 ButtonType = structs.CarState.ButtonEvent.Type
 
-# FrogPilot variables
-STANDSTILL_LOCKOUT_TIME = 3.5
-
 
 class CarState(CarStateBase):
   def __init__(self, CP):
@@ -20,24 +17,18 @@ class CarState(CarStateBase):
     self.crz_btns_counter = 0
     self.acc_active_last = False
     self.lkas_allowed_speed = False
+    self.lkas_blocked = False
+    self.stop_block_frames = 0
 
     self.distance_button = 0
-
-    # FrogPilot variables
-    self.main_on_at_start = True
-    self.standstill_lockout = False
-
-    self.lkas_button = 0
-    self.standstill_nanos = 0
+    self.accel_button = 0
+    self.decel_button = 0
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
     cp_cam = can_parsers[Bus.cam]
 
     ret = structs.CarState()
-
-    prev_distance_button = self.distance_button
-    self.distance_button = cp.vl["CRZ_BTNS"]["DISTANCE_LESS"]
 
     self.parse_wheel_speeds(ret,
       cp.vl["WHEEL_SPEEDS"]["FL"],
@@ -66,9 +57,7 @@ class CarState(CarStateBase):
     ret.steeringTorqueEps = cp.vl["STEER_TORQUE"]["STEER_TORQUE_MOTOR"]
     ret.steeringRateDeg = cp.vl["STEER_RATE"]["STEER_ANGLE_RATE"]
 
-    # TODO: this should be from 0 - 1.
     ret.brakePressed = cp.vl["PEDALS"]["BRAKE_ON"] == 1
-    ret.brake = cp.vl["BRAKE"]["BRAKE_PRESSURE"]
 
     ret.seatbeltUnlatched = cp.vl["SEATBELT"]["DRIVER_SEATBELT"] == 0
     ret.doorOpen = any([cp.vl["DOORS"]["FL"], cp.vl["DOORS"]["FR"],
@@ -90,12 +79,15 @@ class CarState(CarStateBase):
     else:
       self.lkas_allowed_speed = True
 
-      # FrogPilot variables
-      if cp.ts_nanos["ENGINE_DATA"]["SPEED"] > 0 and ret.standstill:
-        self.standstill_lockout = True
-        self.standstill_nanos = cp.ts_nanos["ENGINE_DATA"]["SPEED"]
-      elif cp.ts_nanos["ENGINE_DATA"]["SPEED"] - self.standstill_nanos > STANDSTILL_LOCKOUT_TIME * 1e9 or not lkas_blocked:
-        self.standstill_lockout = False
+      # The EPS blocks steering at every stop, until about 3 seconds after the car moves off
+      if ret.standstill and (not self.lkas_blocked or self.stop_block_frames > 0):
+        self.stop_block_frames = LKAS_LIMITS.STOP_BLOCK_FRAMES
+      elif lkas_blocked:
+        self.stop_block_frames = max(self.stop_block_frames - 1, 0)
+      else:
+        self.stop_block_frames = 0
+
+    self.lkas_blocked = lkas_blocked
 
     # TODO: the signal used for available seems to be the adaptive cruise signal, instead of the main on
     #       it should be used for carState.cruiseState.nonAdaptive instead
@@ -118,7 +110,7 @@ class CarState(CarStateBase):
     # Check if LKAS is disabled due to lack of driver torque when all other states indicate
     # it should be enabled (steer lockout). Don't warn until we actually get lkas active
     # and lose it again, i.e, after initial lkas activation
-    ret.steerFaultTemporary = self.lkas_allowed_speed and lkas_blocked and not self.standstill_lockout
+    ret.steerFaultTemporary = self.lkas_allowed_speed and lkas_blocked and self.stop_block_frames == 0
 
     self.acc_active_last = ret.cruiseState.enabled
 
@@ -129,16 +121,19 @@ class CarState(CarStateBase):
     self.cam_laneinfo = cp_cam.vl["CAM_LANEINFO"]
     ret.steerFaultPermanent = cp_cam.vl["CAM_LKAS"]["ERR_BIT_1"] == 1
 
-    # TODO: add button types for inc and dec
-    ret.buttonEvents = create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
+    # cruise control button events: distance, inc, and dec
+    prev_distance_button = self.distance_button
+    prev_accel_button = self.accel_button
+    prev_decel_button = self.decel_button
+    self.distance_button = cp.vl["CRZ_BTNS"]["DISTANCE_LESS"]
+    self.accel_button = cp.vl["CRZ_BTNS"]["RES"]
+    self.decel_button = cp.vl["CRZ_BTNS"]["SET_M"]
 
-    # FrogPilot variables
-    prev_lkas_button = self.lkas_button
-    self.lkas_button = cp.vl["MSG_05"]["LKAS_BUTTON"]
-    ret.buttonEvents = [*ret.buttonEvents, *create_button_events(self.lkas_button, prev_lkas_button, {1: ButtonType.lkas})]
-
-    if cp.vl["CRZ_CTRL"]["CRZ_READY"] == 1:
-      self.main_on_at_start &= ret.cruiseState.available and not ret.cruiseState.enabled
+    ret.buttonEvents = [
+      *create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise}),
+      *create_button_events(self.accel_button, prev_accel_button, {1: ButtonType.accelCruise}),
+      *create_button_events(self.decel_button, prev_decel_button, {1: ButtonType.decelCruise}),
+    ]
 
     return ret
 

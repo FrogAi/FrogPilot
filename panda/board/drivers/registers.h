@@ -1,4 +1,16 @@
-#include "registers_declarations.h"
+#ifndef BOARD_DRIVERS_REGISTERS_H
+#define BOARD_DRIVERS_REGISTERS_H
+
+#include "board/drivers/drivers.h"
+
+typedef struct {
+  volatile uint32_t *address;
+  uint32_t value;
+  uint32_t check_mask;
+  bool logged_fault;
+} reg;
+
+#define CHECK_COLLISION(hash, addr) (((uint32_t) register_map[hash].address != 0U) && (register_map[hash].address != (addr)))
 
 static reg register_map[REGISTER_MAP_SIZE];
 
@@ -6,7 +18,7 @@ static reg register_map[REGISTER_MAP_SIZE];
 // See: tests/development/register_hashmap_spread.py
 // Also, check the collision warnings in the debug output, and minimize those.
 static uint16_t hash_addr(uint32_t input){
-  return (((input >> 16U) ^ ((((input + 1U) & 0xFFFFU) * HASHING_PRIME) & 0xFFFFU)) & REGISTER_MAP_SIZE);
+  return (((input >> 16U) ^ ((((input + 1U) & 0xFFFFU) * HASHING_PRIME) & 0xFFFFU)) & (REGISTER_MAP_SIZE - 1U));
 }
 
 // Do not put bits in the check mask that get changed by the hardware
@@ -24,9 +36,7 @@ void register_set(volatile uint32_t *addr, uint32_t val, uint32_t mask){
     register_map[hash].value = (register_map[hash].value & (~mask)) | (val & mask);
     register_map[hash].check_mask |= mask;
   } else {
-    #ifdef DEBUG_FAULTS
-      print("Hash collision: address 0x"); puth((uint32_t) addr); print("!\n");
-    #endif
+    print("Hash collision: address 0x"); puth((uint32_t) addr); print("!\n");
   }
   EXIT_CRITICAL()
 }
@@ -45,12 +55,20 @@ void register_clear_bits(volatile uint32_t *addr, uint32_t val) {
 
 // To be called periodically
 void check_registers(void){
+  // log again every 60 calls, a divergence at boot is printed before the device starts logging
+  static uint8_t calls = 0U;
+  calls = (uint8_t)((calls + 1U) % 60U);
   for(uint16_t i=0U; i<REGISTER_MAP_SIZE; i++){
     if((uint32_t) register_map[i].address != 0U){
       ENTER_CRITICAL()
       if((*(register_map[i].address) & register_map[i].check_mask) != (register_map[i].value & register_map[i].check_mask)){
-        if(!register_map[i].logged_fault){
-          print("Register 0x"); puth((uint32_t) register_map[i].address); print(" divergent! Map: 0x"); puth(register_map[i].value); print(" Reg: 0x"); puth(*(register_map[i].address)); print("\n");
+        if(!register_map[i].logged_fault || (calls == 0U)){
+          print("Register 0x"); puth((uint32_t) register_map[i].address); print(" divergent! Map: 0x"); puth(register_map[i].value); print(" Reg: 0x"); puth(*(register_map[i].address));
+          // FrogPilot variables
+          #ifdef STM32H7
+          print(" CR3: 0x"); puth(PWR->CR3);
+          #endif
+          print("\n");
           register_map[i].logged_fault = true;
         }
         fault_occurred(FAULT_REGISTER_DIVERGENT);
@@ -66,3 +84,5 @@ void init_registers(void) {
     register_map[i].check_mask = 0U;
   }
 }
+
+#endif  // BOARD_DRIVERS_REGISTERS_H

@@ -1,3 +1,6 @@
+#ifndef BOARD_DRIVERS_LED_H
+#define BOARD_DRIVERS_LED_H
+
 
 #define LED_RED 0U
 #define LED_GREEN 1U
@@ -30,3 +33,5 @@ void led_init(void) {
     led_set(i, false);
   }
 }
+
+#endif  // BOARD_DRIVERS_LED_H

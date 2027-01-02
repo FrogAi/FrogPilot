@@ -1,3 +1,9 @@
+#ifndef BOARD_BODY_MAIN_COMMS_H
+#define BOARD_BODY_MAIN_COMMS_H
+
+#include "board/config.h"
+#include "board/body/body.h"
+
 void comms_endpoint2_write(const uint8_t *data, uint32_t len) {
   UNUSED(data);
   UNUSED(len);
@@ -7,6 +13,12 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
   unsigned int resp_len = 0;
 
   switch (req->request) {
+    // **** 0xb6: read debug logs
+    case 0xb6:
+      while ((resp_len < req->length) && (resp_len < USBPACKET_MAX_SIZE) && debug_get_char((char*)&resp[resp_len])) {
+        ++resp_len;
+      }
+      break;
     // **** 0xc1: get hardware type
     case 0xc1:
       resp[0] = hw_type;
@@ -37,16 +49,16 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
     case 0xd4: {
       uint8_t offset = (req->request == 0xd3) ? 0U : 64U;
       resp_len = 64U;
-      char *code = (char *)_app_start;
-      int code_len = _app_start[0];
+      char *code = (char *)app_start;
+      int code_len = app_start[0];
       (void)memcpy(resp, &code[code_len + offset], resp_len);
       break;
     }
 
     // **** 0xd6: get version
     case 0xd6:
-      (void)memcpy(resp, gitversion, sizeof(gitversion));
-      resp_len = sizeof(gitversion) - 1U;
+      (void)memcpy(resp, GITVERSION, sizeof(GITVERSION));
+      resp_len = sizeof(GITVERSION) - 1U;
       break;
 
     // **** 0xd8: reset ST
@@ -54,47 +66,27 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
       NVIC_SystemReset();
       break;
 
-    // **** 0xe0: set motor speed
-    case 0xe0:
-      motor_set_speed((uint8_t)req->param1, (int8_t)req->param2);
-      break;
-
-    // **** 0xe1: stop motor
-    case 0xe1:
-      motor_set_speed((uint8_t)req->param1, 0);
-      break;
-
-    // **** 0xe2: get motor encoder state
-    case 0xe2: {
-      uint8_t motor = (uint8_t)req->param1;
-      int32_t position = motor_encoder_get_position(motor);
-      float rpm = motor_encoder_get_speed_rpm(motor);
-      int32_t rpm_milli = (int32_t)(rpm * 1000.0f);
-      (void)memcpy(resp, &position, sizeof(position));
-      (void)memcpy(resp + sizeof(position), &rpm_milli, sizeof(rpm_milli));
-      resp_len = (uint8_t)(sizeof(position) + sizeof(rpm_milli));
+    // **** 0xdd: get healthpacket and CANPacket version hashes
+    case 0xdd: {
+      uint32_t versions[2] = {HEALTH_PACKET_VERSION, CAN_PACKET_VERSION_HASH};
+      (void)memcpy(resp, (uint8_t *)versions, sizeof(versions));
+      resp_len = sizeof(versions);
       break;
     }
 
-    // **** 0xe3: reset encoder position
-    case 0xe3:
-      motor_encoder_reset((uint8_t)req->param1);
+    // **** 0xb3: set motor speeds
+    case 0xb3:
+      rpm_left = (int16_t)req->param1;
+      rpm_right = (int16_t)req->param2;
       break;
 
-    // **** 0xe4: set motor target speed (rpm * 0.1)
-    case 0xe4: {
-      uint8_t motor = (uint8_t)req->param1;
-      float target_rpm = ((int16_t)req->param2) * 0.1f;
-      motor_speed_controller_set_target_rpm(motor, target_rpm);
-      break;
-    }
-
-    // **** 0xdd: get healthpacket and CANPacket versions
-    case 0xdd:
-      resp[0] = HEALTH_PACKET_VERSION;
-      resp[1] = CAN_PACKET_VERSION;
-      resp[2] = CAN_HEALTH_PACKET_VERSION;
-      resp_len = 3U;
+    // **** 0xb4: enable/disable motors
+    case 0xb4:
+      enable_motors = (req->param1 == 1U);
+      if (enable_motors == 0) {
+        rpm_left = 0;
+        rpm_right = 0;
+      }
       break;
 
     default:
@@ -103,3 +95,5 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
   }
   return resp_len;
 }
+
+#endif  // BOARD_BODY_MAIN_COMMS_H

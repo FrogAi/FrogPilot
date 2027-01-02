@@ -1,9 +1,11 @@
-#include "bootkick_declarations.h"
+#ifndef BOARD_DRIVERS_BOOTKICK_H
+#define BOARD_DRIVERS_BOOTKICK_H
+
+#include "board/drivers/drivers.h"
 
 bool bootkick_reset_triggered = false;
 
 void bootkick_tick(bool ignition, bool recent_heartbeat) {
-  static uint16_t bootkick_last_serial_ptr = 0;
   static uint8_t waiting_to_boot_countdown = 0;
   static uint8_t boot_reset_countdown = 0;
   static uint8_t bootkick_harness_status_prev = HARNESS_STATUS_NC;
@@ -33,8 +35,7 @@ void bootkick_tick(bool ignition, bool recent_heartbeat) {
     waiting_to_boot_countdown = 20U;
   }
   if (waiting_to_boot_countdown > 0U) {
-    bool serial_activity = uart_ring_som_debug.w_ptr_tx != bootkick_last_serial_ptr;
-    if (serial_activity || current_board->read_som_gpio() || (boot_state != BOOT_BOOTKICK)) {
+    if (current_board->read_som_gpio() || (boot_state != BOOT_BOOTKICK)) {
       waiting_to_boot_countdown = 0U;
     } else {
       // try a reset
@@ -57,7 +58,6 @@ void bootkick_tick(bool ignition, bool recent_heartbeat) {
   // update state
   bootkick_ign_prev = ignition;
   bootkick_harness_status_prev = harness.status;
-  bootkick_last_serial_ptr = uart_ring_som_debug.w_ptr_tx;
   if (waiting_to_boot_countdown > 0U) {
     waiting_to_boot_countdown--;
   }
@@ -66,3 +66,5 @@ void bootkick_tick(bool ignition, bool recent_heartbeat) {
   }
   current_board->set_bootkick(boot_state);
 }
+
+#endif  // BOARD_DRIVERS_BOOTKICK_H

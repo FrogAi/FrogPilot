@@ -2,6 +2,7 @@ from opendbc.car import structs, get_safety_config
 from opendbc.car.interfaces import CarInterfaceBase
 from opendbc.car.psa.carcontroller import CarController
 from opendbc.car.psa.carstate import CarState
+from opendbc.car.psa.values import CAR, PSASafetyFlags
 
 TransmissionType = structs.CarParams.TransmissionType
 
@@ -15,8 +16,11 @@ class CarInterface(CarInterfaceBase):
     ret.brand = 'psa'
 
     ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.psa)]
+    if candidate == CAR.PSA_PEUGEOT_508:
+      ret.safetyConfigs[0].safetyParam |= PSASafetyFlags.ANGLE_CAM_BUS.value
 
-    ret.dashcamOnly = True
+    # Releases only record on these, since no drive shows FrogPilot steering one at freeway speed
+    ret.dashcamOnly = is_release
 
     ret.steerActuatorDelay = 0.3
     ret.steerLimitTimer = 0.1

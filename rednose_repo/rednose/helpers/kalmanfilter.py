@@ -1,17 +1,22 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 
+if TYPE_CHECKING:
+  from rednose.helpers.ekf_sym import EKF_sym
+  from rednose.helpers.ekf_sym_pyx import EKF_sym_pyx
+
+
 class KalmanFilter:
   name = "<name>"
-  initial_x = np.zeros((0, 0))
-  initial_P_diag = np.zeros((0, 0))
-  Q = np.zeros((0, 0))
+  initial_x: np.ndarray = np.zeros(0)
+  initial_P_diag: np.ndarray = np.zeros(0)
+  Q: np.ndarray = np.zeros((0, 0))
   obs_noise: dict[int, Any] = {}
 
-  # Should be initialized when initializating a KalmanFilter implementation
-  filter = None
+  # Initialized by each KalmanFilter implementation.
+  filter: "EKF_sym | EKF_sym_pyx"
 
   @property
   def x(self):
@@ -49,4 +54,4 @@ class KalmanFilter:
     if R is None:
       R = self.get_R(kind, len(data))
 
-    self.filter.predict_and_update_batch(t, kind, data, R)
+    return self.filter.predict_and_update_batch(t, kind, data, R)

@@ -1,0 +1,196 @@
+import random
+
+import numpy as np
+
+from opendbc.car.structs import car
+from opendbc.car.vin import VIN_UNKNOWN
+from openpilot.common.test import OpenpilotTestCase
+import openpilot.cereal.messaging as messaging
+from openpilot.cereal import log
+from openpilot.common.params import Params
+from openpilot.selfdrive.locationd import calibrationd
+from openpilot.selfdrive.locationd.calibrationd import Calibrator, INPUTS_NEEDED, INPUTS_WANTED, BLOCK_SIZE, MIN_SPEED_FILTER, \
+                                                         MAX_YAW_RATE_FILTER, SMOOTH_CYCLES, HEIGHT_INIT, MAX_ALLOWED_PITCH_SPREAD, MAX_ALLOWED_YAW_SPREAD, \
+                                                         YAW_LIMITS, LIMIT_HYSTERESIS
+
+
+def process_messages(c, cam_odo_calib, cycles,
+                     cam_odo_speed=MIN_SPEED_FILTER + 1,
+                     carstate_speed=MIN_SPEED_FILTER + 1,
+                     cam_odo_yr=0.0,
+                     cam_odo_speed_std=1e-3,
+                     cam_odo_height_std=1e-3):
+  old_rpy_weight_prev = 0.0
+  for _ in range(cycles):
+    assert (old_rpy_weight_prev - c.old_rpy_weight < 1/SMOOTH_CYCLES + 1e-3)
+    old_rpy_weight_prev = c.old_rpy_weight
+    c.handle_v_ego(carstate_speed)
+    c.handle_cam_odom([cam_odo_speed,
+                       np.sin(cam_odo_calib[2]) * cam_odo_speed,
+                       -np.sin(cam_odo_calib[1]) * cam_odo_speed],
+                        [0.0, 0.0, cam_odo_yr],
+                        [0.0, 0.0, 0.0],
+                        [cam_odo_speed_std, cam_odo_speed_std, cam_odo_speed_std],
+                        [0.0, 0.0, HEIGHT_INIT.item()],
+                        [cam_odo_height_std, cam_odo_height_std, cam_odo_height_std])
+
+class TestCalibrationd(OpenpilotTestCase):
+
+  def test_read_saved_params(self):
+    msg = messaging.new_message('extrinsicsCalibration')
+    msg.extrinsicsCalibration.validBlocks = random.randint(1, 10)
+    msg.extrinsicsCalibration.rpyCalib = [random.random() for _ in range(3)]
+    msg.extrinsicsCalibration.height = [random.random() for _ in range(1)]
+    Params().put("CalibrationParams", msg.to_bytes(), block=True)
+    c = Calibrator(param_put=True)
+
+    np.testing.assert_allclose(msg.extrinsicsCalibration.rpyCalib, c.rpy)
+    np.testing.assert_allclose(msg.extrinsicsCalibration.height, c.height)
+    assert msg.extrinsicsCalibration.validBlocks == c.valid_blocks
+
+
+  def test_calibration_auto_reset_clears_saved_params(self):
+    msg = messaging.new_message('extrinsicsCalibration')
+    msg.extrinsicsCalibration.validBlocks = INPUTS_NEEDED
+    msg.extrinsicsCalibration.rpyCalib = [0.0, 0.0, 0.0]
+    msg.extrinsicsCalibration.height = HEIGHT_INIT.tolist()
+    Params().put("CalibrationParams", msg.to_bytes(), block=True)
+    c = Calibrator(param_put=True)
+    assert c.cal_status == log.ExtrinsicsCalibration.Status.calibrated
+
+    process_messages(c, [0.0, MAX_ALLOWED_PITCH_SPREAD * 1.1, 0.0], BLOCK_SIZE + 10)
+    assert c.cal_status == log.ExtrinsicsCalibration.Status.recalibrating
+    assert Params().get("CalibrationParams") is None
+
+    reloaded = Calibrator(param_put=True)
+    assert reloaded.cal_status == log.ExtrinsicsCalibration.Status.uncalibrated
+    assert reloaded.valid_blocks == 0
+
+
+  def test_calibration_basics(self):
+    c = Calibrator(param_put=False)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * (INPUTS_WANTED + 1))
+    assert c.valid_blocks == INPUTS_WANTED
+    np.testing.assert_allclose(c.rpy, np.zeros(3))
+    np.testing.assert_allclose(c.height, HEIGHT_INIT)
+    c.reset()
+
+
+  def test_calibration_low_speed_reject(self):
+    c = Calibrator(param_put=False)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * INPUTS_WANTED, cam_odo_speed=MIN_SPEED_FILTER - 1)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * INPUTS_WANTED, carstate_speed=MIN_SPEED_FILTER - 1)
+    assert c.valid_blocks == 0
+    np.testing.assert_allclose(c.rpy, np.zeros(3))
+    np.testing.assert_allclose(c.height, HEIGHT_INIT)
+
+
+  def test_calibration_yaw_rate_reject(self):
+    c = Calibrator(param_put=False)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * INPUTS_WANTED, cam_odo_yr=MAX_YAW_RATE_FILTER)
+    assert c.valid_blocks == 0
+    np.testing.assert_allclose(c.rpy, np.zeros(3))
+    np.testing.assert_allclose(c.height, HEIGHT_INIT)
+
+
+  def test_calibration_speed_std_reject(self):
+    c = Calibrator(param_put=False)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * INPUTS_WANTED, cam_odo_speed_std=1e3)
+    assert c.valid_blocks == INPUTS_NEEDED
+    np.testing.assert_allclose(c.rpy, np.zeros(3))
+
+
+  def test_calibration_speed_std_height_reject(self):
+    c = Calibrator(param_put=False)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * INPUTS_WANTED, cam_odo_height_std=1e3)
+    assert c.valid_blocks == INPUTS_NEEDED
+    np.testing.assert_allclose(c.rpy, np.zeros(3))
+
+
+  def test_calibration_auto_reset(self):
+    c = Calibrator(param_put=False)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * (INPUTS_NEEDED + 1))
+    assert c.valid_blocks == INPUTS_NEEDED
+    np.testing.assert_allclose(c.rpy, [0.0, 0.0, 0.0], atol=1e-3)
+    process_messages(c, [0.0, MAX_ALLOWED_PITCH_SPREAD*0.9, MAX_ALLOWED_YAW_SPREAD*0.9], BLOCK_SIZE + 10)
+    assert c.valid_blocks == INPUTS_NEEDED + 1
+    assert c.cal_status == log.ExtrinsicsCalibration.Status.calibrated
+
+    c = Calibrator(param_put=False)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * (INPUTS_NEEDED + 1))
+    assert c.valid_blocks == INPUTS_NEEDED
+    np.testing.assert_allclose(c.rpy, [0.0, 0.0, 0.0])
+    process_messages(c, [0.0, MAX_ALLOWED_PITCH_SPREAD*1.1, 0.0], BLOCK_SIZE + 10)
+    assert c.valid_blocks == 0
+    assert c.cal_status == log.ExtrinsicsCalibration.Status.recalibrating
+    np.testing.assert_allclose(c.rpy, [0.0, MAX_ALLOWED_PITCH_SPREAD*1.1, 0.0], atol=1e-2)
+
+    c = Calibrator(param_put=False)
+    process_messages(c, [0.0, 0.0, 0.0], BLOCK_SIZE * (INPUTS_NEEDED + 1))
+    assert c.valid_blocks == INPUTS_NEEDED
+    np.testing.assert_allclose(c.rpy, [0.0, 0.0, 0.0])
+    process_messages(c, [0.0, 0.0, MAX_ALLOWED_YAW_SPREAD*1.1], BLOCK_SIZE + 10)
+    assert c.valid_blocks == 0
+    assert c.cal_status == log.ExtrinsicsCalibration.Status.recalibrating
+    np.testing.assert_allclose(c.rpy, [0.0, 0.0, MAX_ALLOWED_YAW_SPREAD*1.1], atol=1e-2)
+
+  def test_calibration_limit_hysteresis(self):
+    Status = log.ExtrinsicsCalibration.Status
+    just_over = float(YAW_LIMITS[1]) + 0.001
+
+    c = Calibrator(param_put=False)
+    c.valid_blocks = INPUTS_NEEDED
+    for yaw, status in [(just_over, Status.invalid),
+                        (YAW_LIMITS[1] - 0.001, Status.calibrated),
+                        (just_over, Status.calibrated),
+                        (YAW_LIMITS[1] + LIMIT_HYSTERESIS + 0.001, Status.invalid),
+                        (just_over, Status.invalid)]:
+      c.rpys[:] = [0.0, 0.0, yaw]
+      c.update_status()
+      assert c.cal_status == status
+
+    # same on the next drive
+    for status in (Status.calibrated, Status.invalid):
+      msg = messaging.new_message('extrinsicsCalibration')
+      msg.extrinsicsCalibration.validBlocks = INPUTS_WANTED
+      msg.extrinsicsCalibration.rpyCalib = [0.0, 0.0, just_over]
+      msg.extrinsicsCalibration.calStatus = status
+      Params().put("CalibrationParams", msg.to_bytes(), block=True)
+      assert Calibrator(param_put=True).cal_status == status
+
+  def test_another_car_starts_fresh(self, mocker):
+    mocker.patch.object(calibrationd, "config_realtime_process")
+    mocker.patch.object(messaging, "PubMaster")
+    mocker.patch.object(messaging, "SubMaster").return_value.update.side_effect = KeyboardInterrupt
+
+    params = Params()
+    params.put("CarParamsPrevRoute", car.CarParams(carFingerprint="HONDA_CIVIC", carVin="TESTVIN0000000001").to_bytes(), block=True)
+    for vin, kept in (("TESTVIN0000000001", True), (VIN_UNKNOWN, True), ("TESTVIN0000000002", False)):
+      params.put("CalibrationParams", messaging.new_message('extrinsicsCalibration').to_bytes(), block=True)
+      params.put("CarParams", car.CarParams(carFingerprint="HONDA_CIVIC", carVin=vin).to_bytes(), block=True)
+
+      with self.assertRaises(KeyboardInterrupt):
+        calibrationd.main()
+      assert (params.get("CalibrationParams") is not None) == kept, vin
+
+  def test_one_invalid_cycle(self, mocker):
+    Params().put("CarParams", car.CarParams().to_bytes(), block=True)
+    mocker.patch.object(calibrationd, "config_realtime_process")
+
+    cycles = range(1, 6)
+    for invalid, valid in (*(((cycle,), True) for cycle in cycles), (cycles, False)):
+      pm, sm = mocker.MagicMock(), mocker.MagicMock(frame=0, updated={'cameraOdometry': False})
+      mocker.patch.object(messaging, "PubMaster", return_value=pm)
+      mocker.patch.object(messaging, "SubMaster", return_value=sm)
+
+      def update(timeout, sm=sm):
+        if sm.frame == cycles[-1]:
+          raise KeyboardInterrupt
+        sm.frame += 1
+
+      sm.update.side_effect = update
+      sm.all_checks.side_effect = lambda sm=sm, invalid=invalid: sm.frame not in invalid
+
+      with self.assertRaises(KeyboardInterrupt):
+        calibrationd.main()
+      assert [call.args[1].valid for call in pm.send.call_args_list] == [valid], invalid

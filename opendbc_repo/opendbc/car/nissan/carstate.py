@@ -24,9 +24,6 @@ class CarState(CarStateBase):
 
     self.distance_button = 0
 
-    # FrogPilot variables
-    self.lkas_button = None
-
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
     cp_cam = can_parsers[Bus.cam]
@@ -89,16 +86,20 @@ class CarState(CarStateBase):
       ret.cruiseState.speed = speed * conversion
       ret.cruiseState.speedCluster = (speed - 1) * conversion  # Speed on HUD is always 1 lower than actually sent on can bus
 
+    # Altima EPS faults when user overrides above a certain torque.
+    # It also faults on sharp curves, although the threshold is unknown at this time
     if self.CP.carFingerprint == CAR.NISSAN_ALTIMA:
       ret.steeringTorque = cp_cam.vl["STEER_TORQUE_SENSOR"]["STEER_TORQUE_DRIVER"]
+      ret.steerFaultTemporary = cp_cam.vl["STEER_TORQUE_SENSOR"]["LKAS_STATUS"] == 9
+      ret.steeringAngleDeg = cp_cam.vl["STEER_TORQUE_SENSOR"]["STEER_ANGLE"]
     else:
       ret.steeringTorque = cp.vl["STEER_TORQUE_SENSOR"]["STEER_TORQUE_DRIVER"]
+      ret.steerFaultTemporary = cp.vl["STEER_TORQUE_SENSOR"]["LKAS_STATUS"] == 9
+      ret.steeringAngleDeg = cp.vl["STEER_TORQUE_SENSOR"]["STEER_ANGLE"]
 
     self.steeringTorqueSamples.append(ret.steeringTorque)
     # Filtering driver torque to prevent steeringPressed false positives
     ret.steeringPressed = bool(abs(sum(self.steeringTorqueSamples) / TORQUE_SAMPLES) > CarControllerParams.STEER_THRESHOLD)
-
-    ret.steeringAngleDeg = cp.vl["STEER_ANGLE_SENSOR"]["STEER_ANGLE"]
 
     ret.leftBlinker = bool(cp.vl["LIGHTS"]["LEFT_BLINKER"])
     ret.rightBlinker = bool(cp.vl["LIGHTS"]["RIGHT_BLINKER"])
@@ -117,14 +118,8 @@ class CarState(CarStateBase):
     # TODO: is this needed?
     if self.CP.carFingerprint == CAR.NISSAN_ALTIMA:
       ret.invalidLkasSetting = bool(cp.vl["LKAS_SETTINGS"]["LKAS_ENABLED"])
-
-      # FrogPilot variables
-      lkas_settings_seen = cp.ts_nanos["LKAS_SETTINGS"]["LKAS_ENABLED"] > 0
     else:
       ret.invalidLkasSetting = bool(cp_adas.vl["LKAS_SETTINGS"]["LKAS_ENABLED"])
-
-      # FrogPilot variables
-      lkas_settings_seen = cp_adas.ts_nanos["LKAS_SETTINGS"]["LKAS_ENABLED"] > 0
 
     self.cruise_throttle_msg = copy.copy(cp.vl["CRUISE_THROTTLE"])
 
@@ -136,14 +131,6 @@ class CarState(CarStateBase):
       self.lkas_hud_info_msg = copy.copy(cp_adas.vl["PROPILOT_HUD_INFO_MSG"])
 
     ret.buttonEvents = create_button_events(self.distance_button, prev_distance_button, {1: ButtonType.gapAdjustCruise})
-
-    # FrogPilot variables
-    if lkas_settings_seen:
-      prev_lkas_button = self.lkas_button
-      self.lkas_button = ret.invalidLkasSetting
-
-      if prev_lkas_button is not None and self.lkas_button != prev_lkas_button:
-        ret.buttonEvents = [*ret.buttonEvents, *create_button_events(1, 0, {1: ButtonType.lkas}), *create_button_events(0, 1, {1: ButtonType.lkas})]
 
     return ret
 

@@ -1,0 +1,1767 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt-BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid " Steering torque response calibration is complete."
+msgstr " A calibração da resposta de torque da direção foi concluída."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid " Steering torque response calibration is {}% complete."
+msgstr " A calibração da resposta de torque da direção está {}% concluída."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid " Your device is pointed {:.1f}° {} and {:.1f}° {}."
+msgstr " Seu dispositivo está apontado {:.1f}° {} e {:.1f}° {}."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid " s"
+msgstr " s"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_onboarding.py
+msgid "\"FrogPilot-Testing\" gets new features first, and drives from the people who use it show whether they work. That is why \"Help Improve FrogPilot\" is always on here, even if you said no before. If you do not want to share your drives, do not use \"FrogPilot-Testing\".<br><br>You can object to this data sharing at any time. FrogPilot.com/privacy says how."
+msgstr "O FrogPilot-Testing recebe os novos recursos primeiro, e as viagens de quem o usa mostram se eles funcionam. Por isso, a opção “Ajudar a Melhorar o FrogPilot” fica sempre ativada aqui, mesmo que você já tenha dito não. Se você não quiser compartilhar suas viagens, não use o FrogPilot-Testing.<br><br>Você pode se opor a esse compartilhamento de dados a qualquer momento. Veja como em FrogPilot.com/privacy."
+
+#: openpilot/frogpilot/selfdrive/ui/mici/widgets/frogpilot_pause_uploads_toggle.py
+msgid ""
+"\"On\" sends no drives to comma connect or FrogPilot.\n"
+"\"Only While Driving\" sends drives on Wi-Fi after you turn the car off.\n"
+"Your choice stays until you change it, even after a restart.\n"
+"Your drives are saved on your device until it needs the space.\n"
+"After you pick \"Off\", saved drives are sent to comma connect.\n"
+"With \"On\", your only video of an accident is on your device.\n"
+"With \"On\", it is harder for comma or FrogPilot to help you.\n"
+"Software crash reports and files comma connect asks for are always sent.\n"
+"\"On\" keeps your location out of new software logs, which are still sent.\n"
+"comma can get your location during a drive.\n"
+"Navigation sends your location too, if you use it.\n"
+"\"Pause Drive Recording\" stops saving drives and software logs.\n"
+"\"Help Improve FrogPilot\" still sends stats, settings, and nearest large city."
+msgstr ""
+"“Ativado” não envia nenhuma viagem ao comma connect nem ao FrogPilot.\n"
+"“Só ao Dirigir” envia as viagens por Wi-Fi depois que você desliga o carro.\n"
+"Sua escolha vale até você mudá-la, mesmo depois de reiniciar.\n"
+"Suas viagens ficam salvas no dispositivo até ele precisar do espaço.\n"
+"Com “Desativado”, as viagens salvas são enviadas ao comma connect.\n"
+"Com “Ativado”, seu único vídeo de um acidente fica no dispositivo.\n"
+"Com “Ativado”, é mais difícil a comma ou o FrogPilot ajudar você.\n"
+"Relatórios de falhas do software e arquivos que o comma connect pede são sempre enviados.\n"
+"Com “Ativado”, os novos registros do software não incluem sua localização, mas ainda são enviados.\n"
+"A comma pode obter sua localização durante uma viagem.\n"
+"Se você usar a navegação, ela também envia sua localização.\n"
+"“Pausar Gravação de Viagens” impede que viagens e registros do software sejam salvos.\n"
+"“Ajudar a Melhorar o FrogPilot” ainda envia estatísticas, configurações e a cidade grande mais próxima."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "\"Taco Bell Run\" Steering Torque Hack"
+msgstr "Ajuste de torque da direção “Taco Bell Run”"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "%1"
+msgstr "%1"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid ","
+msgstr "."
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "--"
+msgstr "--"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "."
+msgstr ","
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "1 hour"
+msgstr "1 hora"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "1 year of drive storage"
+msgstr "1 ano de armazenamento de condução"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "2 hours"
+msgstr "2 horas"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "24/7 LTE connectivity"
+msgstr "Conectividade LTE 24/7"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "2G"
+msgstr "2G"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "3 hours"
+msgstr "3 horas"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "3G"
+msgstr "3G"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "4 hours"
+msgstr "4 horas"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "5G"
+msgstr "5G"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>A quick tap of the + or - cruise button moves your max speed to the next multiple of 5, instead of changing it by 1.</b> From 63, + goes to 65 and - goes to 60. Where it is available, holding the button is swapped too. It first moves to the next multiple of 5, then changes your max speed by 1 at a time instead of by 5. If holding still changes it by 5, turn this setting off to pick a speed such as 63. Some cars ignore this setting, and their buttons work as before."
+msgstr "<b>Um toque rápido no botão + ou - do controle de cruzeiro leva a velocidade máxima ao próximo múltiplo de 5, em vez de alterá-la em 1.</b> Se ela estiver em 63, o botão + a leva para 65, e o botão - a leva para 60. Quando disponível, o efeito de manter o botão pressionado também se inverte: a velocidade máxima vai primeiro para o próximo múltiplo de 5 e depois muda de 1 em 1, e não de 5 em 5. Se ela continuar mudando de 5 em 5 enquanto você mantém o botão pressionado, desative esta configuração para escolher uma velocidade como 63. Alguns carros ignoram esta configuração, e os botões continuam funcionando como antes."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Change how openpilot drives.</b> You only see settings that your car supports, and a higher \"Settings Level\" may show more of them."
+msgstr "<b>Altere a forma como o openpilot dirige.</b> Só aparecem configurações compatíveis com o seu carro, e um “Nível do Menu” mais alto pode mostrar mais delas."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Change how openpilot looks and sounds.</b> A higher \"Settings Level\" may show more settings."
+msgstr "<b>Altere a aparência e os sons do openpilot.</b> Um “Nível do Menu” mais alto pode mostrar mais configurações."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Change how openpilot works with your car.</b> You only see settings that your car supports, and a higher \"Settings Level\" may show more of them."
+msgstr "<b>Altere a forma como o openpilot funciona com o seu carro.</b> Só aparecem configurações compatíveis com o seu carro, e um “Nível do Menu” mais alto pode mostrar mais delas."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Change what your device does with your drives.</b> Pick what you want in \"MANAGE\".<br><br>Turning this switch off only locks \"MANAGE\". \"Pause Drive Recording\" and \"Pause Uploads\" keep working the way you set them."
+msgstr "<b>Altere o que o dispositivo faz com suas viagens.</b> Em “GERENCIAR”, escolha o que você quer.<br><br>Desligar este interruptor só bloqueia “GERENCIAR”. “Pausar Gravação de Viagens” e “Pausar Envios” continuam funcionando como você definiu."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "<b>Choose how many of FrogPilot's settings you see, with FrogPilot's recommended values used for the hidden ones.</b> Your choices stop being used while they're hidden, so switching levels can change how openpilot drives or turn something you turned off back on. They come back when you choose a level that shows them.<br><br>Minimal - Only the basic settings, for when you're new to openpilot<br>Standard - Adds more settings, for when you've driven with openpilot for a while<br>Advanced - Adds finer control of driving, sounds, and the screen, for when you know how openpilot drives your car<br>Developer - Adds the rest, including gas, brake, and steering values that can make openpilot drive unsafely if they're set wrong<br><br>Default: Minimal, Standard, or Advanced, based on the driving hours and settings saved on this device."
+msgstr "<b>Escolha quantas configurações do FrogPilot você quer ver. As que ficam ocultas usam os valores recomendados pelo FrogPilot.</b> O que você escolheu nessas configurações deixa de valer enquanto elas estão ocultas, então mudar de nível pode alterar a forma como o openpilot dirige ou reativar algo que você tinha desativado. Suas escolhas voltam a valer quando você muda para um nível que mostra essas configurações.<br><br>Mínimo – Só as configurações básicas, para quando você estiver começando a usar o openpilot<br>Padrão – Adiciona mais configurações, para quando você já tiver dirigido com o openpilot por algum tempo<br>Avançado – Adiciona um controle mais detalhado sobre a condução, os sons e a tela, para quando você já souber como o openpilot dirige o seu carro<br>Desenvolvedor – Adiciona o restante, incluindo valores do acelerador, do freio e da direção que podem fazer o openpilot dirigir de forma insegura se estiverem errados<br><br>Nível inicial: Mínimo, Padrão ou Avançado, com base nas horas de condução e nas configurações salvas neste dispositivo."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Download and install new versions of FrogPilot automatically while your car is off.</b> Your device downloads them over Wi-Fi. A phone's hotspot counts as Wi-Fi and uses your phone's data unless it is marked as metered, which makes your device wait for other Wi-Fi. Android phones usually mark their own hotspot as metered. You can mark any hotspot as metered or unmetered yourself in your device's network settings. After three days without Wi-Fi, your device uses any connection it has, even a SIM card or a metered hotspot. It restarts to install them after its screen turns off. When this is off, updates wait until you download them on this page."
+msgstr "<b>Baixe e instale novas versões do FrogPilot automaticamente com o carro desligado.</b> O dispositivo baixa as versões por Wi-Fi. O hotspot de um telefone conta como Wi-Fi e usa os dados móveis do telefone, a menos que esteja marcado como rede limitada. Nesse caso, o dispositivo espera por outra rede Wi-Fi. Telefones Android geralmente marcam o próprio hotspot como rede limitada. Você também pode marcar qualquer hotspot como rede limitada ou ilimitada nas configurações de rede deste dispositivo. Depois de três dias sem Wi-Fi, o dispositivo usa qualquer conexão que tiver, até mesmo a de um chip SIM ou a de um hotspot marcado como rede limitada. Depois que a tela do dispositivo apaga, ele reinicia para instalar as novas versões. Com esta opção desativada, as atualizações esperam até você baixá-las nesta página."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Extra settings just for your make of car.</b> You only see the ones that your car supports, and a higher \"Settings Level\" may show more of them."
+msgstr "<b>Configurações extras específicas para a marca do seu carro.</b> Só aparecem as compatíveis com o seu carro, e um “Nível do Menu” mais alto pode mostrar mais delas."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Give openpilot a theme with its own look and sounds, and an animation that crosses the screen while your turn signal is on.</b><br><br>On the driving screen, the lane lines, the path, and the marker on the car ahead change color. In the sidebar on the left, the top and bottom buttons get new pictures and the white stripes on the status boxes change color. openpilot also makes different sounds when it takes control and when it gives it back.<br><br>The buttons still do the same things. Where openpilot controls your speed, the path still turns toward green when it speeds up and toward red when it brakes. Alerts look the same and are never covered, and every other sound stays the same.<br><br>The animation crosses again and again toward the side you are signaling. While your turn signal is on, the face icon for driver monitoring is hidden, but driver monitoring keeps working.<br><br>If openpilot can read your car's blind spot monitoring, a picture replaces the animation when it reports a vehicle on the side you are signaling. It stays in the bottom corner where the animation starts, on the opposite side from the vehicle. For a vehicle on your left, that is the bottom right. Even without this picture, the lane may not be clear."
+msgstr "<b>Dê ao openpilot um tema com aparência e sons próprios e uma animação que atravessa a tela enquanto a seta está acionada.</b><br><br>Na tela de condução, as linhas de faixa, a trajetória e o marcador do carro à frente mudam de cor. Na barra lateral, à esquerda, os botões de cima e de baixo ganham novas imagens e as listras brancas das caixas de status mudam de cor. O openpilot também emite sons diferentes quando assume o controle e quando o devolve.<br><br>Os botões continuam fazendo as mesmas coisas. Quando o openpilot controla a velocidade, a trajetória continua ficando mais verde quando ele acelera e mais vermelha quando ele freia. Os alertas mantêm a mesma aparência e nunca ficam cobertos, e todos os outros sons continuam iguais.<br><br>A animação atravessa a tela repetidamente em direção ao lado indicado pela seta. Enquanto a seta está acionada, o ícone de rosto do monitoramento do motorista fica oculto, mas o monitoramento do motorista continua funcionando.<br><br>Se o openpilot conseguir ler o alerta de ponto cego do seu carro, uma imagem substitui a animação quando esse alerta avisa que há um veículo no lado indicado pela seta. A imagem fica no canto inferior em que a animação começa, no lado oposto ao do veículo. Se o veículo estiver à sua esquerda, a imagem fica no canto inferior direito. Mesmo quando essa imagem não aparece, a faixa pode não estar livre."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Let your car pull away from a stop by itself when the car ahead does.</b><br><br>Your car's cruise control already stops behind other cars. After a few seconds, you have to press the resume button or the gas pedal to go again. With a hand-lever parking brake, cruise control turns off instead. This setting keeps it on and ready to go while openpilot is engaged and there is a car ahead.<br><br>Your car can start moving at a red light if the car ahead goes, and it may not wait for someone crossing. openpilot does not warn you first, so be ready to brake."
+msgstr "<b>Faça seu carro voltar a andar sozinho depois de uma parada quando o carro à frente andar.</b><br><br>O controle de cruzeiro do seu carro já para atrás de outros carros. Depois de alguns segundos, você precisa pressionar o botão Retomar ou o acelerador para voltar a andar. Já em carros com alavanca de freio de mão, o controle de cruzeiro se desativa depois desse tempo. Esta configuração mantém o controle de cruzeiro ativado e pronto para fazer seu carro voltar a andar enquanto o openpilot estiver engajado e houver um carro à frente.<br><br>Seu carro pode começar a andar com o semáforo vermelho se o carro à frente andar, e pode não esperar se alguém estiver atravessando. O openpilot não avisa antes, então esteja pronto para frear."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Manage your device and your FrogPilot data.</b> A higher \"Settings Level\" may show more settings."
+msgstr "<b>Gerencie seu dispositivo e seus dados do FrogPilot.</b> Um “Nível do Menu” mais alto pode mostrar mais configurações."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>See how much you've driven with FrogPilot installed, or start counting again from zero.</b> Stats can only be reset while the car is off. They stay on your device unless \"Help Improve FrogPilot\" is on or you use FrogPilot.com to move them to another device. \"ALL TIME\" and \"PAST WEEK\" on your home screen are kept by comma, and \"RESET\" does not change them."
+msgstr "<b>Veja quanto você já dirigiu com o FrogPilot instalado ou recomece a contagem do zero.</b> As estatísticas só podem ser redefinidas com o carro desligado. Elas ficam no seu dispositivo, a menos que a opção “Ajudar a Melhorar o FrogPilot” esteja ativada ou que você use o FrogPilot.com para transferi-las para outro dispositivo. As estatísticas em “TOTAL” e “ÚLTIMOS 7 DIAS”, na tela inicial, são armazenadas pela comma, e o botão “REDEFINIR” não as altera."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_error_log.py
+msgid "<b>See the last errors openpilot ran into.</b> The newest is at the top. When you ask for help with a problem, a photo of the log shows what went wrong. Private details such as your location and VIN are removed, but an error can name your car's model."
+msgstr "<b>Veja os últimos erros do openpilot.</b> O mais recente aparece no topo. Quando você pede ajuda com um problema, uma foto do registro mostra o que deu errado. Informações pessoais, como sua localização e o número do chassi, são removidas, mas um erro pode citar o modelo do seu carro."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Share your driving data to help make FrogPilot better on your car.</b> Drives shared by other owners helped tune FrogPilot. Sharing yours helps make your car, and others like it, drive more smoothly in future updates. It also helps find and fix problems, even ones nobody reports. And it helps get more features turned on for your model of car after real drives show they work.<br><br>When this is on, your device sends FrogPilot's developer a detailed log of every drive. Each log has your speed, steering, pedals, buttons, and each warning to pay attention. It also has the messages your car's computers send each other, and what openpilot, the driving system FrogPilot is built on, saw and decided, with any errors it had. What it saw is sent as lanes and cars, never as pictures.<br><br>Your device also sends your car's make and model, your FrogPilot settings, and your nearest large city, state, and country. It sends your driving stats since you installed FrogPilot too, such as distance, set speeds, and collision alerts.<br><br>To protect your privacy, FrogPilot removes data it does not need and all the personal details it can. Before a log is sent, your device removes video, sound, GPS location, your email, and the part of your VIN that only your car has. The part of your VIN that says what kind of car it is stays in. On cars where the removal could not be checked, such as MG and Nissan, GPS location or the full VIN could still get through. Speed and steering stay in, so someone who knows what city a drive was in could work out the route.<br><br>FrogPilot does not sell your data. The services used to build and run FrogPilot can handle parts of it. They are listed at FrogPilot.com/privacy. Logs are stored under your device's ID and deleted within 9 days of being sent. A copy the developer is still working with can stay longer. If you linked your device to a FrogPilot.com account, its logs are tied to that account, and your public profile shows a badge while they come in.<br><br>Everything is sent while your car is off. Logs also wait for Wi-Fi or Ethernet, because each hour of driving takes about 400 MB. A phone's hotspot counts as Wi-Fi and uses your phone's data unless it is marked as metered, which makes your device wait for other Wi-Fi. Android phones usually mark their own hotspot as metered. You can mark any hotspot as metered or unmetered yourself in your device's network settings. Everything except the logs takes almost no data and is sent over any connection, including a SIM card."
+msgstr "<b>Compartilhe seus dados de condução para ajudar a melhorar o FrogPilot no seu carro.</b> Viagens compartilhadas por outros usuários ajudaram a ajustar o FrogPilot. Ao compartilhar as suas, você ajuda a deixar a condução mais suave no seu carro e em outros como ele em atualizações futuras. Também ajuda a encontrar e corrigir problemas, até os que ninguém relata. E ajuda a liberar mais recursos no seu modelo de carro depois que viagens reais mostrarem que eles funcionam.<br><br>Com esta opção ativada, seu dispositivo envia ao desenvolvedor do FrogPilot um registro detalhado dos dados de cada viagem. Cada registro contém a velocidade, os movimentos do volante, o uso dos pedais e dos botões e cada alerta para prestar atenção. Ele também contém as mensagens que os computadores do carro trocam entre si e o que o openpilot, o sistema de condução que serve de base para o FrogPilot, viu e decidiu, além de eventuais erros do openpilot. O que ele viu é enviado como dados sobre faixas e carros, nunca como imagens.<br><br>Seu dispositivo também envia a marca e o modelo do carro, suas configurações do FrogPilot e a cidade grande mais próxima de você, além do estado e do país. Envia ainda suas estatísticas de condução desde que você instalou o FrogPilot, como distância, velocidades de cruzeiro e alertas de colisão.<br><br>Para proteger sua privacidade, o FrogPilot remove os dados de que não precisa e o máximo possível de informações pessoais. Antes de enviar um registro, seu dispositivo remove o vídeo, o áudio, a localização por GPS, seu e-mail e a parte do número do chassi (VIN) que só o seu carro tem. A parte do número do chassi que indica o tipo de carro continua no registro. Nos carros em que essa remoção não pôde ser verificada, como os da MG e da Nissan, a localização por GPS ou o número completo do chassi ainda podem acabar sendo enviados. A velocidade e os movimentos do volante continuam no registro, então quem souber em que cidade uma viagem foi feita pode descobrir o trajeto.<br><br>O FrogPilot não vende seus dados. Os serviços de terceiros usados para desenvolver e operar o FrogPilot podem processar parte desses dados. A lista desses serviços está em FrogPilot.com/privacy. Os registros são armazenados com o ID do seu dispositivo e excluídos em até 9 dias após o envio. Uma cópia que o desenvolvedor ainda esteja usando pode ser mantida por mais tempo. Se você vinculou seu dispositivo a uma conta do FrogPilot.com, os registros dele ficam associados a essa conta, e seu perfil público mostra um selo enquanto os registros continuarem chegando.<br><br>Tudo é enviado com o carro desligado. Além disso, os registros esperam por uma conexão Wi-Fi ou Ethernet, porque cada hora de condução ocupa cerca de 400 MB. O hotspot de um telefone conta como Wi-Fi e usa os dados móveis do telefone, a menos que esteja marcado como rede limitada. Nesse caso, o dispositivo espera por outra rede Wi-Fi. Telefones Android geralmente marcam o próprio hotspot como rede limitada. Você também pode marcar qualquer hotspot como rede limitada ou ilimitada nas configurações de rede deste dispositivo. Tudo, exceto os registros, quase não consome dados e é enviado por qualquer conexão, inclusive a de um chip SIM."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Small extras for how openpilot controls your speed, such as how far one tap of a cruise button moves your max speed.</b> Pick the ones you want in \"MANAGE\".<br><br>This switch turns all of them off at once, and keeps your choices for when you turn it back on."
+msgstr "<b>Pequenos recursos extras para o controle da velocidade pelo openpilot, como ajustar quanto a velocidade máxima muda a cada toque em um botão do controle de cruzeiro.</b> Em “GERENCIAR”, escolha os que você quer usar.<br><br>Este interruptor desativa todos eles de uma vez e mantém suas escolhas para quando você o ligar de novo."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Stop your device from recording your drives for as long as this is on.</b> It stays on after a restart, until you turn it off. No video, sound, driving logs, or software logs are saved, even if you turned on recording for the cabin camera or the microphone. openpilot drives the same.<br><br>A drive that was not recorded cannot be brought back. After an accident, there is no video of it on your device or in comma connect. It is also much harder for comma and FrogPilot to help you with a problem, because there is no record of your drive.<br><br>Drives you already recorded stay on your device until it needs the space, and they are still sent as usual. If you do not want them sent, also turn on \"Pause Uploads\", without \"Only While Driving\". Software logs that were already saved are sent either way.<br><br>A change takes effect right away, even during a drive. What was recorded before you turned this on is kept. After you turn it off, your device records your drives again.<br><br>Some things are still saved while this is on. Your device keeps your stats, software crash reports, and a short log each time it starts. It can also keep your car's last known location, which that log includes. The log is sent to comma connect the same way as a drive, so \"Pause Uploads\" holds it back too. FrogPilot still gets the crash reports, and also your stats, settings, and nearest large city if \"Help Improve FrogPilot\" is on."
+msgstr "<b>Impeça seu dispositivo de gravar suas viagens enquanto esta opção estiver ativada.</b> Ela continua ativada depois que o dispositivo reinicia, até você desativá-la. Nenhum vídeo, áudio, registro de condução ou registro do software é salvo, mesmo que você tenha ativado a gravação da câmera da cabine ou do microfone. O openpilot dirige da mesma forma.<br><br>Uma viagem que não foi gravada não pode ser recuperada. Depois de um acidente, não há nenhum vídeo dele no dispositivo nem no comma connect. Também fica muito mais difícil para a comma e o FrogPilot ajudarem você com um problema, porque não há registro da sua viagem.<br><br>As viagens já gravadas ficam no dispositivo até ele precisar do espaço e continuam sendo enviadas normalmente. Se você não quiser que elas sejam enviadas, ative também “Pausar Envios”, sem “Só ao Dirigir”. Os registros do software que já tinham sido salvos são enviados de qualquer forma.<br><br>A alteração passa a valer imediatamente, mesmo durante uma viagem. O que foi gravado antes de você ativar esta opção é mantido. Depois que você a desativa, o dispositivo volta a gravar suas viagens.<br><br>Alguns dados continuam sendo salvos enquanto esta opção está ativada. O dispositivo guarda suas estatísticas, os relatórios de falhas do software e um registro curto de cada inicialização. Ele também pode guardar a última localização conhecida do seu carro, que é incluída nesse registro. O registro é enviado ao comma connect da mesma forma que uma viagem, então “Pausar Envios” também suspende o envio dele. O FrogPilot continua recebendo os relatórios de falhas e, se a opção “Ajudar a Melhorar o FrogPilot” estiver ativada, também suas estatísticas, suas configurações e a cidade grande mais próxima de você."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Stop your device from sending your drives to comma connect or FrogPilot by itself for as long as this is on.</b> It stays on after a restart, until you turn it off. This covers the video, sound, and driving logs of every drive.<br><br>Your drives are still saved on your device, and the oldest ones are deleted when it needs the space. You cannot watch them in comma connect, so after an accident, your only video of it is on your device. It is also harder for comma and FrogPilot to help you with a problem, because they cannot see your drive.<br><br>After you turn this off, the drives that are still on your device are sent to comma connect. FrogPilot never gets the driving logs of drives you started and finished while this was on.<br><br>With \"Only While Driving\", uploads only wait until you turn the car off. Your device then sends everything as usual, and also driving logs for FrogPilot if \"Help Improve FrogPilot\" is on. It needs Wi-Fi or Ethernet for that, at home or anywhere else, and a phone's hotspot counts as Wi-Fi unless it is marked as metered.<br><br>Some things are still sent while this is on. comma connect gets your device's software logs, which are notes on how the software runs. Logs saved while this is on leave out your car's location, but earlier ones, and ones saved with \"Only While Driving\", can include it. \"Pause Drive Recording\" stops new drives and software logs from being saved. comma connect also gets any file it asks your device for, such as video you request there of an earlier drive. It can also get your car's location the same way. FrogPilot gets software crash reports, and also your stats, settings, and nearest large city if \"Help Improve FrogPilot\" is on."
+msgstr "<b>Impeça seu dispositivo de enviar suas viagens automaticamente ao comma connect ou ao FrogPilot enquanto esta opção estiver ativada.</b> Ela continua ativada depois que o dispositivo reinicia, até você desativá-la. Vale para o vídeo, o áudio e os registros de condução de todas as viagens.<br><br>Suas viagens continuam sendo salvas no dispositivo, e as mais antigas são excluídas quando ele precisa do espaço. Não é possível vê-las no comma connect, então, depois de um acidente, o único vídeo que você tem dele fica no dispositivo. Também fica mais difícil para a comma e o FrogPilot ajudarem você com um problema, porque eles não podem ver sua viagem.<br><br>Depois que você desativa esta opção, as viagens que ainda estão no dispositivo são enviadas ao comma connect. O FrogPilot nunca recebe os registros de condução das viagens que você começou e terminou enquanto esta opção estava ativada.<br><br>Com “Só ao Dirigir”, os envios só esperam até você desligar o carro. Depois disso, o dispositivo envia tudo normalmente e, se a opção “Ajudar a Melhorar o FrogPilot” estiver ativada, também os registros de condução para o FrogPilot. Para isso, ele precisa de Wi-Fi ou Ethernet, em casa ou em qualquer outro lugar, e o hotspot de um telefone conta como Wi-Fi, a menos que esteja marcado como rede limitada.<br><br>Alguns dados continuam sendo enviados enquanto esta opção está ativada. O comma connect recebe os registros do software do dispositivo, que são anotações sobre o funcionamento do software. Os registros salvos enquanto esta opção está ativada não incluem a localização do carro, mas os anteriores e os salvos com “Só ao Dirigir” podem incluí-la. “Pausar Gravação de Viagens” impede que novas viagens e novos registros do software sejam salvos. O comma connect também recebe qualquer arquivo que pedir ao dispositivo, como o vídeo de uma viagem anterior que você solicitar pelo comma connect. O comma connect também pode obter a localização do carro da mesma forma. O FrogPilot recebe relatórios de falhas do software e, se a opção “Ajudar a Melhorar o FrogPilot” estiver ativada, também suas estatísticas, suas configurações e a cidade grande mais próxima de você."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>The ID FrogPilot stores your device's data under.</b> Give it when you ask for a copy of your data or ask for it to be deleted. It is not the \"Dongle ID\" on the Device page, which is comma's."
+msgstr "<b>O ID que o FrogPilot usa para armazenar os dados do seu dispositivo.</b> Informe-o quando pedir uma cópia dos seus dados ou a exclusão deles. Ele não é o “ID do Dongle”, que é da comma e fica na página “Dispositivo”."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>WARNING: Selecting the wrong car can make openpilot steer, speed up, or brake too much or too little, so only select your exact make, model, and year.</b> Until you select your car here, openpilot only records your drives, because it does not recognize your car. With some cars in the list, openpilot only records your drives even after you select them, and the list does not mark those.<br><br>If your exact car is not in the list, select \"Detect automatically\". openpilot then only records your drives. Do not select a similar car from the same maker instead, even if openpilot can drive with it.<br><br>If your screen says \"Unknown Vehicle Variant\", you probably selected the wrong car, and openpilot will not drive. A wrong car from the same maker, or from its sister brand, may not show this message, so read your selection again before you drive.<br><br>openpilot stops using your selection when it recognizes your car by itself, such as after an update adds your car. This setting is then hidden, but your selection stays saved.<br><br>Default: Detect automatically."
+msgstr "<b>AVISO: selecionar o carro errado pode fazer o openpilot virar, acelerar ou frear demais ou de menos, então selecione apenas a marca, o modelo e o ano exatos do seu carro.</b> Enquanto você não selecionar seu carro aqui, o openpilot apenas grava suas viagens, porque não reconhece o seu carro. Com alguns carros da lista, o openpilot apenas grava as viagens mesmo depois que você os seleciona, e a lista não indica quais são.<br><br>Se a lista não tiver exatamente o seu carro, selecione “Detectar automaticamente”. Nesse caso, o openpilot apenas grava suas viagens. Não selecione um carro parecido do mesmo fabricante no lugar do seu, mesmo que o openpilot consiga dirigir com essa seleção.<br><br>Se a tela mostrar “Unknown Vehicle Variant”, você provavelmente selecionou o carro errado, e o openpilot não vai dirigir. Se o carro errado for do mesmo fabricante ou de uma marca irmã, essa mensagem pode não aparecer, então confira sua seleção novamente antes de dirigir.<br><br>O openpilot para de usar sua seleção quando reconhece o seu carro por conta própria, por exemplo, depois que uma atualização adiciona o seu carro. Nesse caso, esta configuração fica oculta, mas sua seleção continua salva.<br><br>Padrão: Detectar automaticamente."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>WARNING: This can lock your keys, a child, or a pet in the car, so take them with you, even for a quick stop.</b> openpilot only notices a driver whose face the cabin camera can see, and nobody else.<br><br>When you turn the car off, the device's screen goes dark after about 30 seconds. openpilot then waits for the time you choose here and locks all the doors, once for each time you turn the car off. The wait only runs while the side doors are closed and the camera sees nobody in the driver's seat. If that changes, it starts over. openpilot does not notice an open trunk or hatch.<br><br>The device's cameras stay on until the doors are locked or 15 minutes have passed, and then openpilot stops trying. It does not save or send what they see for this. Keeping them on uses a little of your car's battery.<br><br>Still lock the car yourself when you leave it. This may not work on your car, and the device can shut down before the time is up.<br><br>This works even when \"Enable openpilot\" is off.<br><br>Default: Never."
+msgstr "<b>AVISO: isto pode trancar suas chaves, uma criança ou um animal de estimação dentro do carro, então leve-os com você, mesmo em uma parada rápida.</b> O openpilot só detecta o motorista, e apenas se a câmera da cabine conseguir ver o rosto dele. Nenhuma outra pessoa é detectada.<br><br>Quando você desliga o carro, a tela do dispositivo apaga depois de cerca de 30 segundos. Em seguida, o openpilot espera o tempo que você escolher aqui e trava todas as portas, uma única vez a cada desligamento do carro. A contagem regressiva só avança enquanto as portas laterais estão fechadas e a câmera não vê ninguém no banco do motorista. Se isso mudar, ela recomeça do início. O openpilot não detecta se o porta-malas ou a tampa traseira estão abertos.<br><br>As câmeras do dispositivo ficam ligadas até as portas serem travadas ou até passarem 15 minutos, e então o openpilot para de tentar travá-las. Ele não salva nem envia as imagens que usa para isso. Manter as câmeras ligadas gasta um pouco da bateria do carro.<br><br>Mesmo usando esta configuração, não deixe de travar o carro ao sair dele. Ela pode não funcionar no seu carro, e o dispositivo pode desligar antes de a contagem terminar.<br><br>Esta configuração funciona mesmo quando “Ativar openpilot” está desativado.<br><br>Padrão: Nunca."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>WARNING: This lets openpilot turn the steering wheel with more force (torque), past the safety limit set by comma, the company that makes openpilot.</b> comma could also ban you for this from its online services, such as comma connect, where you see your past drives.<br><br>Without this setting, openpilot can run out of force in a tight turn, and your car moves toward the outside of the turn. The extra force helps your car turn tighter. It is up to 42% more below 25 mph (40 km/h). It drops to 22% more the moment you reach that speed, so speeding up in a tight turn can make your car move outward. Steering in gentle curves gets stronger too, most of all at low speed.<br><br>If openpilot steers the wrong way, the extra force makes that stronger too. Below 25 mph (40 km/h), the force also builds up as much as five times faster. The steering wheel can move suddenly, and you have less time to react. At any speed, you have to push the steering wheel about 40% harder before openpilot gives way. The same goes for starting a lane change, and for answering a \"Touch Steering Wheel\" alert. The brake pedal still turns openpilot off, the same as before.<br><br>Your car can still move toward the outside of a tight turn, and then you have to steer. Below 22 mph (35 km/h), openpilot does not warn you when that happens. This setting does not slow your car down for turns, and it does not turn at intersections for you.<br><br>The name comes from a drive in 2022, where comma's own engineers gave a Kia EV6 this much force."
+msgstr "<b>AVISO: esta configuração permite que o openpilot gire o volante com mais força (torque), além do limite de segurança definido pela comma, a empresa que desenvolve o openpilot.</b> Por causa disso, a comma também pode banir você dos serviços on-line dela, como o comma connect, onde você vê suas viagens anteriores.<br><br>Sem esta configuração, o openpilot pode não ter força suficiente em uma curva fechada, e seu carro vai para o lado de fora da curva. A força extra ajuda seu carro a fazer curvas mais fechadas. Abaixo de 25 mph (40 km/h), a força é até 42% maior. No momento em que você atinge essa velocidade, o aumento cai para 22%, então acelerar em uma curva fechada pode fazer seu carro ir para o lado de fora da curva. O openpilot também gira o volante com mais força em curvas suaves, principalmente em baixa velocidade.<br><br>Se o openpilot girar o volante para o lado errado, a força extra também torna esse movimento mais forte. Abaixo de 25 mph (40 km/h), a força também aumenta até cinco vezes mais rápido. O volante pode se mover de repente, e você tem menos tempo para reagir. Em qualquer velocidade, você precisa fazer cerca de 40% mais força no volante para o openpilot ceder. O mesmo vale para iniciar uma mudança de faixa e para responder ao alerta “Touch Steering Wheel”. O pedal do freio continua desativando o openpilot, como antes.<br><br>Seu carro ainda pode ir para o lado de fora de uma curva fechada e, nesse caso, você precisa virar o volante. Abaixo de 22 mph (35 km/h), o openpilot não avisa quando isso acontece. Esta configuração não reduz a velocidade do seu carro nas curvas nem vira por você nos cruzamentos.<br><br>O nome vem de uma viagem de 2022 em que os próprios engenheiros da comma deram essa mesma força a um Kia EV6."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>WARNING: Without a DSU re-route harness in your car, turning this on stops openpilot from working and can disable your car's Automatic Emergency Braking (AEB).</b><br><br>The DSU is the computer that runs your car's own cruise control and AEB. The harness is a wiring adapter that you build and install yourself. It sends the DSU's messages through your openpilot device.<br><br>After you install the harness, turn this on. openpilot then controls your car's gas and brakes at any speed, in place of the DSU. The DSU's other messages, AEB included, still reach your car. This has not been tested on a real drive yet.<br><br>If you take the harness out, turn this off. With the harness out and this on, you cannot engage openpilot and your screen shows \"Harness Relay Malfunction\". With the harness in and this off, you cannot engage it either, and your screen shows \"Unknown Vehicle Variant\"."
+msgstr "<b>AVISO: sem um chicote de redirecionamento da DSU no seu carro, ativar esta opção faz o openpilot parar de funcionar e pode desativar a frenagem automática de emergência (AEB) do carro.</b><br><br>A DSU é o computador responsável pelo controle de cruzeiro e pela AEB originais do carro. O chicote é um adaptador de fiação que você monta e instala por conta própria. Ele faz as mensagens da DSU passarem pelo seu dispositivo openpilot.<br><br>Depois de instalar o chicote, ative esta opção. O openpilot passa então a controlar o acelerador e os freios do carro em qualquer velocidade, no lugar da DSU. As outras mensagens da DSU, inclusive as da AEB, continuam chegando ao carro. Esta opção ainda não foi testada em uma viagem real.<br><br>Se você remover o chicote, desative esta opção. Com o chicote removido e esta opção ativada, não é possível engajar o openpilot, e a tela mostra “Harness Relay Malfunction”. Com o chicote instalado e esta opção desativada, também não é possível engajar o openpilot, e a tela mostra “Unknown Vehicle Variant”."
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot cannot stop this car or slow it quickly, so you must brake for sharp curves, red lights, stop signs, and traffic that is stopped, braking, or much slower than you.</b><br><br>When this is on, openpilot steers and also controls your speed through cruise control. It starts slowing for slower traffic, curves, red lights, and stop signs, but much more gently than you would. It can miss any of them, and it may not slow for anything else. Brake early, and do not wait for a chime. You could hit stopped traffic or run a red light with openpilot still on. When openpilot sees nothing to slow for, it speeds back up to the speed you set.<br><br>Below about 25 mph (40 km/h), openpilot turns off, steering included, even while it is slowing for a red light. It also turns off when you brake or use the regen paddle. When it turns off, you must steer and control your speed. A chime usually plays. To turn openpilot back on, press SET above about 25 mph (40 km/h), with cruise control switched on.<br><br>When this is off, openpilot only steers. Your cruise control holds the speed you set and does not slow for anything.<br><br>If this car has automatic emergency braking (AEB), this setting does not change it. Turn this setting off before you move the device to another car. If it stays on, openpilot may control that car's gas and brakes and turn off its AEB.<br><br>Alpha means this is an early version that is not fully tested. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>AVISO: o openpilot não consegue parar este carro nem reduzir a velocidade rapidamente, então você precisa frear diante de curvas fechadas, semáforos vermelhos, placas de pare e veículos parados, freando ou muito mais lentos que o seu.</b><br><br>Com esta opção ativada, o openpilot controla a direção e, por meio do controle de cruzeiro, também a velocidade. Ele começa a reduzir a velocidade diante de veículos mais lentos, curvas, semáforos vermelhos e placas de pare, mas de forma muito mais suave do que você faria. Ele pode deixar de detectar qualquer um deles e talvez não reduza a velocidade diante de mais nada. Freie com antecedência e não espere por um aviso sonoro. Com o openpilot ainda ativado, você pode bater em veículos parados ou avançar um semáforo vermelho. Quando não detecta nenhum motivo para reduzir a velocidade, o openpilot volta a acelerar até a velocidade que você definiu.<br><br>Abaixo de cerca de 25 mph (40 km/h), o openpilot se desativa, inclusive o controle da direção, mesmo quando está reduzindo a velocidade diante de um semáforo vermelho. Ele também se desativa quando você freia ou usa a alavanca de frenagem regenerativa. Quando ele se desativa, você precisa controlar a direção e a velocidade. Normalmente, um aviso sonoro é emitido. Para reativar o openpilot, pressione SET com a velocidade acima de cerca de 25 mph (40 km/h) e o controle de cruzeiro ligado.<br><br>Com esta opção desativada, o openpilot só controla a direção. O controle de cruzeiro mantém a velocidade que você definiu e não a reduz diante de nada.<br><br>Se este carro tiver frenagem automática de emergência (AEB), esta configuração não altera esse sistema. Desative esta configuração antes de passar o dispositivo para outro carro. Se ela continuar ativada, o openpilot poderá controlar o acelerador e os freios desse outro carro e desativar a AEB dele.<br><br>Alpha significa que esta é uma versão inicial que ainda não foi totalmente testada. Alterar esta configuração reiniciará o openpilot se o carro estiver ligado."
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "<b>WARNING: openpilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>On this car, openpilot defaults to the car's built-in ACC instead of openpilot's longitudinal control. Enable this to switch to openpilot longitudinal control. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>AVISO: o controle longitudinal do openpilot está em fase alpha neste carro e pode desativar a frenagem automática de emergência (AEB).</b><br><br>Neste carro, o openpilot usa por padrão o ACC original do carro, em vez do controle longitudinal do openpilot. Ative esta opção para usar o controle longitudinal do openpilot. Alterar esta configuração reiniciará o openpilot se o carro estiver ligado."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "<b>Your car locks all its doors each time you shift out of Park, and unlocks them each time you shift into Park.</b> Tap \"Lock\" or \"Unlock\" to turn either one off or on, or turn both off at once with the switch. The buttons do not lock or unlock the doors right away.<br><br>Some cars may ignore this without telling you, so check your doors before you rely on it. You still have to lock the car when you leave it.<br><br>After the doors unlock, anyone outside can open one while you wait in the car. If you do not want that, turn \"Unlock\" off.<br><br>If you drive off right after turning the car on, the doors lock a few seconds later. If someone unlocks a door during the drive, openpilot does not lock it again until the next time you shift out of Park.<br><br>This also works when openpilot is not driving, as long as \"Enable openpilot\" is on. It does not change your car's own automatic door locks."
+msgstr "<b>Seu carro trava todas as portas sempre que você tira o câmbio da posição P (estacionamento) e as destrava sempre que você coloca o câmbio nessa posição.</b> Toque em “Travar” ou “Destravar” para desativar ou ativar cada uma dessas funções, ou desative as duas de uma vez com o interruptor desta configuração. Tocar nesses botões não trava nem destrava as portas.<br><br>Alguns carros podem ignorar esta configuração sem avisar, então verifique as portas antes de confiar nela. Você ainda precisa travar o carro ao sair dele.<br><br>Depois que as portas são destravadas, qualquer pessoa do lado de fora pode abrir uma delas enquanto você espera no carro. Se você não quiser isso, desative “Destravar”.<br><br>Se você sair dirigindo logo após ligar o carro, as portas travam alguns segundos depois. Se alguém destravar uma porta durante o trajeto, o openpilot não a trava novamente até a próxima vez que você tirar o câmbio da posição P.<br><br>Esta configuração também funciona quando o openpilot não está dirigindo, desde que “Ativar openpilot” esteja ativado. Ela não altera as travas automáticas originais do seu carro."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "<br><br>Steering lag calibration is complete."
+msgstr "<br><br>A calibração da latência da direção está concluída."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "<br><br>Steering lag calibration is {}% complete."
+msgstr "<br><br>A calibração da latência da direção está {}% concluída."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "ACTIVE"
+msgstr "ATIVO"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "ADB (Android Debug Bridge) allows connecting to your device over USB or over the network. See https://docs.comma.ai/how-to/connect-to-comma for more info."
+msgstr "ADB (Android Debug Bridge) permite conectar-se ao seu dispositivo por meio do USB ou através da rede. Veja https://docs.comma.ai/how-to/connect-to-comma para mais informações."
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "ADD"
+msgstr "ADICIONAR"
+
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
+msgid "ALL TIME"
+msgstr "TOTAL"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "APN Setting"
+msgstr "Configuração de APN"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Acknowledge Excessive Actuation"
+msgstr "Reconhecer Atuação Excessiva"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Advanced"
+msgstr "Avançado"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "Advanced (tuning level)"
+msgstr "Avançado"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Aggressive"
+msgstr "Agressivo"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Agree"
+msgstr "Concordo"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "All the turning of your steering wheel, left and right, added up into full circles. Turning by openpilot counts too."
+msgstr "Soma de todos os movimentos do volante, para a esquerda e para a direita, convertida em voltas completas. Os movimentos feitos pelo openpilot também contam."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Driver Monitoring"
+msgstr "Monitoramento de Motorista Sempre Ativo"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "April"
+msgstr "abril"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Are you sure you want to power off?"
+msgstr "Tem certeza de que deseja desligar?"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Are you sure you want to reboot?"
+msgstr "Tem certeza de que deseja reiniciar?"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Are you sure you want to reset calibration?"
+msgstr "Tem certeza de que deseja redefinir a calibração?"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Are you sure you want to uninstall?"
+msgstr "Tem certeza de que deseja desinstalar?"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "August"
+msgstr "agosto"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Automatically Lock/Unlock Doors"
+msgstr "Travas Automáticas das Portas"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Automatically Update FrogPilot"
+msgstr "Atualizar o FrogPilot Automaticamente"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Average Speed"
+msgstr "Velocidade Média"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+#: openpilot/system/ui/widgets/network.py
+msgid "Back"
+msgstr "Voltar"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Become a comma prime member at connect.comma.ai"
+msgstr "Torne-se membro comma prime em connect.comma.ai"
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
+msgstr "Adicione connect.comma.ai à tela inicial para usá-lo como um app"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "CHANGE"
+msgstr "ALTERAR"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "CHECK"
+msgstr "VERIFICAR"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+#: openpilot/system/ui/widgets/network.py
+msgid "CONNECT"
+msgstr "CONECTAR"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "CONNECTING..."
+msgstr "CONECTANDO..."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Cabin Camera"
+msgstr "Câmera da Cabine"
+
+#: openpilot/system/ui/widgets/confirm_dialog.py
+#: openpilot/system/ui/widgets/keyboard.py
+#: openpilot/system/ui/widgets/network.py
+#: openpilot/system/ui/widgets/option_dialog.py
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Car Model"
+msgstr "Modelo do Carro"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Car not recognized. openpilot was unable to identify your car. It's either unsupported or its ECUs are not recognized. Please submit a pull request to add the firmware versions to the proper vehicle. Need help? Join discord.comma.ai."
+msgstr "Carro não reconhecido. O openpilot não conseguiu identificar o seu carro. Ou ele não é compatível, ou as ECUs dele não são reconhecidas. Envie um pull request para adicionar as versões de firmware ao veículo correto. Precisa de ajuda? Entre em discord.comma.ai."
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Cellular Metered"
+msgstr "Dados móveis limitados"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Change Language"
+msgstr "Alterar Idioma"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Changing this setting will restart openpilot if the car is powered on."
+msgstr "Alterar esta configuração reiniciará o openpilot se o carro estiver ligado."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut GPU unavailable. Check the GPU is securely seated, then restart the car."
+msgstr "GPU do Chestnut indisponível. Verifique se a GPU está bem encaixada. Depois, desligue e ligue o carro."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut USB link is slow. Check the USB cable. The current speed is %1."
+msgstr "A conexão USB do Chestnut está lenta. Verifique o cabo USB. A velocidade atual é de %1."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut detected! Switch to the nightly-chestnut branch to use chestnut-class models."
+msgstr "Chestnut detectado! Mude para a branch nightly-chestnut para usar os modelos da classe Chestnut."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut model error. Restart the car to retry."
+msgstr "Erro no modelo do Chestnut. Desligue e ligue o carro para tentar novamente."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut not detected. Check USB and 12V connections, then restart the car."
+msgstr "Chestnut não detectado. Verifique as conexões USB e de 12 V. Depois, desligue e ligue o carro."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut overheated. Ensure good airflow."
+msgstr "Chestnut superaquecido. Garanta uma boa circulação de ar."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power disconnected. Check the 12V connection, then restart the car."
+msgstr "Energia do Chestnut desconectada. Verifique a conexão de 12 V. Depois, desligue e ligue o carro."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power lost. Check the 12V connection, then restart the car."
+msgstr "O Chestnut ficou sem energia. Verifique a conexão de 12 V. Depois, desligue e ligue o carro."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut power restored. Restart the car to retry."
+msgstr "Energia do Chestnut restabelecida. Desligue e ligue o carro para tentar novamente."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Chestnut update failed. Check the USB cable."
+msgstr "Falha na atualização do Chestnut. Verifique o cabo USB."
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Click \"add new device\" and scan the QR code on the right"
+msgstr "Toque em \"add new device\" e escaneie o QR code à direita"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Close"
+msgstr "Fechar"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Collision Alerts"
+msgstr "Alertas de Colisão"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Connect to the internet. openpilot won't automatically start until it connects to the internet to check for updates."
+msgstr "Conecte-se à internet. O openpilot não será iniciado automaticamente até que ele se conecte à internet para verificar se há atualizações."
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Current Version"
+msgstr "Versão Atual"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Custom Themes"
+msgstr "Temas Personalizados"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "DATA"
+msgstr "DADOS"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "DEVICE CONTROLS"
+msgstr "OPÇÕES DO DISPOSITIVO"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "DOWNLOAD"
+msgstr "BAIXAR"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "DSU Re-Route Harness"
+msgstr "Chicote de Redirecionamento da DSU"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "December"
+msgstr "dezembro"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Decline"
+msgstr "Recusar"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Decline, uninstall FrogPilot"
+msgstr "Recusar, desinstalar o FrogPilot"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Detect automatically"
+msgstr "Detectar automaticamente"
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Developer"
+msgstr "Desenvolv"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "Developer (tuning level)"
+msgstr "Desenv."
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Device"
+msgstr "Dispositivo"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Device Settings"
+msgstr "Configurações do Dispositivo"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device mount changed. openpilot detected a change in the device's mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield."
+msgstr "Montagem do dispositivo alterada. O openpilot detectou uma mudança na posição de montagem do dispositivo. Verifique se o dispositivo está totalmente encaixado no suporte e se o suporte está firmemente preso ao para-brisa."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device not registered. This device failed to register with comma.ai, so it won't connect or upload to comma.ai servers and receives no support. If you purchased it at comma.ai/shop, open a ticket at comma.ai/support."
+msgstr "Dispositivo não registrado. Não foi possível registrar este dispositivo na comma.ai, então ele não se conecta aos servidores da comma.ai, não envia dados para eles e não recebe suporte. Se você o comprou em comma.ai/shop, abra um ticket em comma.ai/support."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device overheated. The system is cooling down before starting. Current internal component temperature: %1."
+msgstr "Dispositivo superaquecido. O sistema está esfriando antes de iniciar. Temperatura atual dos componentes internos: %1."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Disengage on Accelerator Pedal"
+msgstr "Desativar ao pressionar o acelerador"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Disengage to Power Off"
+msgstr "Desativar para Desligar"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Disengage to Reboot"
+msgstr "Desativar para Reiniciar"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Disengage to Reset Calibration"
+msgstr "Desativar para Redefinir Calibração"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Disengagements"
+msgstr "Desativações do openpilot"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Display speed in km/h instead of mph."
+msgstr "Exibir velocidade em km/h em vez de mph."
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Distance Driven"
+msgstr "Distância Percorrida"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Distance Driven This Month"
+msgstr "Distância Percorrida neste Mês"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Distance Driven in Reverse"
+msgstr "Distância Percorrida em Marcha à Ré"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Distance and Time"
+msgstr "Distância e Tempo"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Do Not Show Again"
+msgstr "Não Mostrar de Novo"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Dongle ID"
+msgstr "ID do Dongle"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Download"
+msgstr "Baixar"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
+msgid "Drives"
+msgstr "Viagens"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_onboarding.py
+msgid "Drives shared by other owners helped tune FrogPilot. Sharing yours helps:<br><br>• Make your car, and others like it, drive more smoothly in future updates<br>• Find and fix problems, even ones nobody reports<br>• Get more features turned on for your model of car after real drives show they work<br><br>To protect your privacy, FrogPilot removes data it does not need and all the personal details it can."
+msgstr "Viagens compartilhadas por outros usuários ajudaram a ajustar o FrogPilot. Ao compartilhar as suas, você ajuda a:<br><br>• Deixar a condução mais suave no seu carro e em outros como ele em atualizações futuras<br>• Encontrar e corrigir problemas, até os que ninguém relata<br>• Liberar mais recursos no seu modelo de carro depois que viagens reais mostrarem que eles funcionam<br><br>Para proteger sua privacidade, o FrogPilot remove os dados de que não precisa e o máximo possível de informações pessoais."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Driving Controls"
+msgstr "Controles de Condução"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Driving Personality"
+msgstr "Personalidade"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "EDIT"
+msgstr "EDITAR"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "ERROR"
+msgstr "ERRO"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "ETH"
+msgstr "ETH"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "Each setting shows the start of its description the first time you see it. Tap its name at any time to read the whole description, and tap again to close it."
+msgstr "Na primeira vez que você vê uma configuração, ela mostra o início da descrição. Toque no nome dela quando quiser para ler a descrição completa e toque de novo para fechá-la."
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Enable"
+msgstr "Ativar"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Enable ADB"
+msgstr "Ativar ADB"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Enable Lane Departure Warnings"
+msgstr "Ativar alertas de saída de faixa"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enable Roaming"
+msgstr "Ativar roaming"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Enable SSH"
+msgstr "Ativar SSH"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enable Tethering"
+msgstr "Ativar compartilhamento"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Enable driver monitoring even when openpilot is not engaged."
+msgstr "Ativar monitoramento do motorista mesmo quando o openpilot não está engajado."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Enable openpilot"
+msgstr "Ativar openpilot"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Engagements"
+msgstr "Ativações do openpilot"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enter APN"
+msgstr "Digite APN"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enter SSID"
+msgstr "Digite SSID"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enter new tethering password"
+msgstr "Digite nova senha tethering"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enter password"
+msgstr "Digite a senha"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Enter your GitHub username"
+msgstr "Digite seu nome de usuário do GitHub"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_uninstall.py
+msgid "Erase"
+msgstr "Apagar"
+
+#: openpilot/system/ui/widgets/list_view.py
+msgid "Error"
+msgstr "Erro"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_error_log.py
+msgid "Error Log"
+msgstr "Registro de Erros"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Excessive %1 actuation. This was detected on your last drive. Please contact comma.ai/support and share your device's Dongle ID for troubleshooting."
+msgstr "Atuação %1 excessiva. Isso foi detectado na sua última viagem. Entre em contato com o suporte em comma.ai/support e compartilhe o ID do Dongle do seu dispositivo para solução de problemas."
+
+#: openpilot/system/ui/widgets/network.py
+msgid "FORGETTING..."
+msgstr "ESQUECENDO..."
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Favorite Set Speed"
+msgstr "Velocidade de Cruzeiro Mais Usada"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "February"
+msgstr "fevereiro"
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Finish Setup"
+msgstr "Configure"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes."
+msgstr "Conclua a configuração. Emparelhe seu dispositivo com o comma connect para ver as viagens recentes e as rotas marcadas."
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Firehose"
+msgstr "Fluxo contínuo"
+
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Firehose Mode"
+msgstr "Modo Firehose"
+
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+msgid ""
+"For maximum effectiveness, bring your device inside and connect to a good USB-C adapter and Wi-Fi weekly.\n"
+"\n"
+"Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card.\n"
+"\n"
+"\n"
+"Frequently Asked Questions\n"
+"\n"
+"Does it matter how or where I drive? Nope, just drive as you normally would.\n"
+"\n"
+"Do all of my segments get pulled in Firehose Mode? No, we selectively pull a subset of your segments.\n"
+"\n"
+"What's a good USB-C adapter? Any fast phone or laptop charger should be fine.\n"
+"\n"
+"Does it matter which software I run? Yes, only upstream openpilot (and particular forks) are able to be used for training."
+msgstr ""
+"Para maior eficácia, leve seu dispositivo para dentro de casa e conecte-o a um bom adaptador USB-C e ao Wi-Fi semanalmente.\n"
+"\n"
+"O Modo Firehose também pode funcionar enquanto você dirige, se estiver conectado a um hotspot ou a um chip SIM com dados ilimitados.\n"
+"\n"
+"\n"
+"Perguntas Frequentes\n"
+"\n"
+"Faz diferença como ou onde eu dirijo? Não, basta dirigir normalmente.\n"
+"\n"
+"Todos os meus segmentos são enviados no Modo Firehose? Não, selecionamos apenas parte dos seus segmentos.\n"
+"\n"
+"Qual adaptador USB-C devo usar? Qualquer carregador rápido de telefone ou laptop deve servir.\n"
+"\n"
+"Faz diferença qual software eu uso? Sim, apenas o openpilot oficial (e alguns forks específicos) pode ser usado para treinamento."
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Forget"
+msgstr "Esquecer"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Forget Wi-Fi Network \"{}\"?"
+msgstr "Esquecer rede Wi-Fi \"{}\"?"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "Friday"
+msgstr "Sexta-feira"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "FrogPilot Device ID"
+msgstr "ID no FrogPilot"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "FrogPilot Stats"
+msgstr "Estatísticas do FrogPilot"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "FrogPilot set your \"Settings Level\" to \"{}\", based on the driving hours and settings saved on this device. Change it at any time at the top of FrogPilot's settings."
+msgstr "O FrogPilot definiu o “Nível do Menu” como “{}”, com base nas horas de condução e nas configurações salvas neste dispositivo. Você pode mudá-lo quando quiser no topo das configurações do FrogPilot."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_onboarding.py
+msgid "FrogPilot-Testing Shares Your Drives"
+msgstr "O FrogPilot-Testing compartilha suas viagens"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Full Stops"
+msgstr "Paradas Completas"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Full Turns of the Steering Wheel"
+msgstr "Voltas Completas do Volante"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "GAS / BRAKE"
+msgstr "ACELERADOR / FREIO"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "GOOD"
+msgstr "BOM"
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Go to https://connect.comma.ai on your phone"
+msgstr "Acesse https://connect.comma.ai no seu telefone"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "HIGH"
+msgstr "ALTO"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Hazard lights do not count."
+msgstr "O tempo com o pisca-alerta ligado não conta."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_onboarding.py
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Help Improve FrogPilot"
+msgstr "Ajudar a Melhorar o FrogPilot"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_onboarding.py
+msgid "Help Improve FrogPilot?"
+msgstr "Quer ajudar a melhorar o FrogPilot?"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Hidden Network"
+msgstr "Rede oculta"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Highest openpilot Acceleration"
+msgstr "Maior Aceleração do openpilot"
+
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
+msgid "Hours"
+msgstr "Horas"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "How far your car has gone backward in all. It can come out low, because counting starts a little after you start the car."
+msgstr "Distância total que seu carro percorreu em marcha à ré. O valor pode ficar abaixo do real, porque a contagem começa pouco depois de você ligar o carro."
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "How many times your car came to a complete stop. Creeping forward less than about 16 feet (5 m) and stopping again does not add another."
+msgstr "Quantas vezes seu carro parou completamente. Avançar devagar por menos de aproximadamente 16 pés (5 m) e parar de novo não conta como outra parada."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Hyundai/Kia/Genesis Settings"
+msgstr "Configurações Hyundai/Kia/Genesis"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "INACTIVE: connect to an unmetered network"
+msgstr "INATIVO: conecte-se a uma rede sem limite de dados"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid "INACTIVE: paused by \"Pause Uploads\""
+msgstr "INATIVO: pausado pela opção “Pausar Envios”"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "INSTALL"
+msgstr "INSTALAR"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "IP Address"
+msgstr "Endereço IP"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_onboarding.py
+msgid "If you say no, none of this is shared and FrogPilot works the same, but your drives will not help future updates improve how your car drives. You can change your answer anytime in Settings."
+msgstr "Se você disser não, nada disso será compartilhado e o FrogPilot funcionará da mesma forma, mas suas viagens não ajudarão as atualizações futuras a melhorar a condução do seu carro. Você pode mudar sua resposta quando quiser nas Configurações."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "If you turn this off, FrogPilot works the same, but your drives stop helping future updates improve how your car drives. Sharing stops right away, and logs of drives made while this is off are never sent. FrogPilot's copies of your settings, stats, and city are deleted the next time your device connects to its server. Logs already sent are still deleted on the schedule above. Logs still waiting to be sent stay on your device until it needs the space, and are only sent if you turn this back on or use \"FrogPilot-Testing\", where it is always on."
+msgstr "Se você desativar esta opção, o FrogPilot funcionará da mesma forma, mas suas viagens deixarão de ajudar as atualizações futuras a melhorar a condução do seu carro. O compartilhamento é interrompido imediatamente, e os registros das viagens feitas com esta opção desativada nunca são enviados. As cópias das suas configurações, estatísticas e cidade guardadas no servidor do FrogPilot são excluídas na próxima vez que seu dispositivo se conectar a ele. Os registros já enviados continuam sendo excluídos nos prazos indicados acima. Os registros que ainda aguardam envio ficam no dispositivo até que ele precise do espaço e só são enviados se você reativar esta opção ou usar o FrogPilot-Testing, onde ela fica sempre ativada."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Initial Max Speed"
+msgstr "Velocidade Máxima Inicial"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install Update"
+msgstr "Instalar Atualização"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "January"
+msgstr "janeiro"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Joystick Debug Mode"
+msgstr "Modo de Depuração do Joystick"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "July"
+msgstr "julho"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "June"
+msgstr "junho"
+
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
+msgid "KM"
+msgstr "km"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_uninstall.py
+msgid "Keep"
+msgstr "Manter"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_uninstall.py
+msgid "Keep your FrogPilot settings and stats for the next time you install FrogPilot? Choose \"Erase\" if someone else will use this device."
+msgstr "Manter suas configurações e estatísticas do FrogPilot para a próxima vez que você o instalar? Escolha “Apagar” se outra pessoa for usar este dispositivo."
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "LOADING"
+msgstr "CARREGANDO"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "LTE"
+msgstr "LTE"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Lateral Maneuver Mode"
+msgstr "Modo de Manobra Lateral"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Lock"
+msgstr "Travar"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Lock Doors After Turning the Car Off"
+msgstr "Travar Portas Após Desligar o Carro"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Longest Distance Without an Override"
+msgstr "Maior Distância sem Intervenção"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Longitudinal Maneuver Mode"
+msgstr "Modo de Manobra Longitudinal"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "MANAGE"
+msgstr "GERENCIAR"
+
+#: openpilot/frogpilot/selfdrive/ui/onroad/frogpilot_hud_renderer.py
+msgid "MAX"
+msgstr "MÁX"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "March"
+msgstr "março"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage."
+msgstr "Velocidade máxima ao engajar o openpilot. Se você já estiver dirigindo mais rápido, sua velocidade atual será usada. O botão Retomar restaura a velocidade máxima anterior. As alterações passam a valer na próxima vez que você engajar o openpilot."
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Maximize your training data uploads to improve openpilot's driving models."
+msgstr "Maximize seus envios de dados de treinamento para melhorar os modelos de condução do openpilot."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "May"
+msgstr "maio"
+
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
+msgid "Miles"
+msgstr "Milhas"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "Minimal (tuning level)"
+msgstr "Mínimo"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "Monday"
+msgstr "Segunda-feira"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "N/A"
+msgstr "Indisp."
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "NO"
+msgstr "NÃO"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "NVMe drive not mounted."
+msgstr "Unidade NVMe não montada."
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Network"
+msgstr "Rede"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Never"
+msgstr "Nunca"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "No SSH keys found for user '{}'"
+msgstr "Nenhuma chave SSH encontrada para o usuário '{}'"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_onboarding.py
+msgid "No Thanks"
+msgstr "Não, obrigado"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "No release notes available."
+msgstr "Sem notas de versão disponíveis."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "No signal from your comma Pedal. openpilot uses this add-on to press the gas, so openpilot stayed off. Check the pedal's plugs, then start the car again. If the pedal is removed or broken, openpilot can run without it. On some cars, openpilot then only steers, so you must brake. On others, openpilot may turn off at low speeds. Tap to use openpilot without the pedal, from the next start until the pedal works again."
+msgstr "Sem sinal do seu comma Pedal. O openpilot usa esse acessório para acelerar, por isso o openpilot permaneceu desativado. Verifique os conectores do comma Pedal. Depois, ligue o carro novamente. Se o comma Pedal foi removido ou está com defeito, o openpilot pode funcionar sem ele. Em alguns carros, o openpilot passa a controlar apenas a direção, então você precisa frear. Em outros, o openpilot pode se desativar em baixa velocidade. Toque para usar o openpilot sem o comma Pedal a partir da próxima vez que você ligar o carro, até que o comma Pedal volte a funcionar."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "November"
+msgstr "novembro"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "OFFLINE"
+msgstr "OFF-LINE"
+
+#: openpilot/system/ui/widgets/confirm_dialog.py
+#: openpilot/system/ui/widgets/html_render.py
+msgid "OK"
+msgstr "OK"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "ONLINE"
+msgstr "ON-LINE"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "October"
+msgstr "outubro"
+
+#: openpilot/frogpilot/selfdrive/ui/mici/widgets/frogpilot_pause_uploads_toggle.py
+msgid "Off"
+msgstr "Desativado"
+
+#: openpilot/frogpilot/selfdrive/ui/mici/widgets/frogpilot_pause_uploads_toggle.py
+msgid "On"
+msgstr "Ativado"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "On the Road"
+msgstr "Durante a Condução"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Only While Driving"
+msgstr "Só ao Dirigir"
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Open"
+msgstr "Abrir"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Overrides"
+msgstr "Intervenções do Motorista"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "PAIR"
+msgstr "EMPARELHAR"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "PANDA"
+msgstr "PANDA"
+
+#: openpilot/frogpilot/selfdrive/ui/lib/frogpilot_drive_stats.py
+msgid "PAST WEEK"
+msgstr "ÚLTIMOS 7 DIAS"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "PREVIEW"
+msgstr "PRÉVIA"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "PRIME FEATURES:"
+msgstr "RECURSOS PRIME:"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Pair Device"
+msgstr "Emparelhar Dispositivo"
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Pair device"
+msgstr "Emparelhar dispositivo"
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Pair your device to your comma account"
+msgstr "Emparelhe seu dispositivo à sua conta comma"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Pair your device with comma connect (connect.comma.ai) and claim your comma prime offer."
+msgstr "Emparelhe seu dispositivo com o comma connect (connect.comma.ai) e resgate sua oferta comma prime."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Pause Drive Recording"
+msgstr "Pausar Gravação de Viagens"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Pause Uploads"
+msgstr "Pausar Envios"
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Please connect to Wi-Fi to complete initial pairing"
+msgstr "Conecte-se ao Wi‑Fi para concluir o emparelhamento inicial"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Poor driver visibility. Ensure the device has a clear view of the driver, which can be checked in the device settings. Extreme lighting conditions or unconventional mounting positions may also trigger this alert."
+msgstr "Motorista pouco visível. Garanta que o dispositivo tenha uma visão clara do motorista. Você pode verificar isso nas configurações do dispositivo. Condições extremas de iluminação ou posições de montagem incomuns também podem acionar este alerta."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Power Off"
+msgstr "Desligar"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Prevent large data uploads when on a metered Wi-Fi connection"
+msgstr "Evitar uploads grandes de dados em conexões Wi-Fi limitadas"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Prevent large data uploads when on a metered cellular connection"
+msgstr "Evitar uploads grandes de dados em conexões móveis limitadas"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
+msgstr "Pré-visualize a câmera da cabine para garantir que o monitoramento do motorista tenha boa visibilidade. (O veículo deve estar desligado.)"
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "QR Code Error"
+msgstr "Erro no QR Code"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Quality of Life"
+msgstr "Conveniência"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "REMOVE"
+msgstr "REMOVER"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "RESET"
+msgstr "REDEFINIR"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "REVIEW"
+msgstr "REVISAR"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Reboot"
+msgstr "Reiniciar"
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "Reboot Device"
+msgstr "Reiniciar Dispositivo"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Reboot and Update"
+msgstr "Reiniciar e Atualizar"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Receive alerts to steer back into the lane when your vehicle drifts over a detected lane line without a turn signal activated while driving over 31 mph (50 km/h)."
+msgstr "Receba alertas para voltar à faixa quando o veículo cruzar uma linha de faixa detectada sem a seta acionada, em velocidades acima de 31 mph (50 km/h)."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Record and Upload Cabin Camera"
+msgstr "Gravar e Enviar Vídeo da Câmera da Cabine"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Record and Upload Microphone Audio"
+msgstr "Gravar e Enviar Áudio do Microfone"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Record and store microphone audio while driving. The audio will be included in the dashcam video in comma connect."
+msgstr "Grave e armazene o áudio do microfone enquanto dirige. O áudio será incluído no vídeo da dashcam no comma connect."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Regulatory"
+msgstr "Regulatório"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Relaxed"
+msgstr "Relaxado"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Remote access"
+msgstr "Acesso remoto"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Remote snapshots"
+msgstr "Capturas remotas"
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Request timed out"
+msgstr "Tempo da solicitação esgotado"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Reset"
+msgstr "Redefinir"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Reset Calibration"
+msgstr "Redefinir Calibração"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Reset all FrogPilot stats on this device to zero? This cannot be undone."
+msgstr "Redefinir para zero todas as estatísticas do FrogPilot neste dispositivo? Essa ação não pode ser desfeita."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Reverse Cruise Increase"
+msgstr "Incrementos Invertidos do Controle de Cruzeiro"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Review Training Guide"
+msgstr "Revisar Guia de Treinamento"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Review the rules, features, and limitations of openpilot"
+msgstr "Revise as regras, recursos e limitações do openpilot"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "SELECT"
+msgstr "SELECIONAR"
+
+#: openpilot/frogpilot/selfdrive/ui/onroad/frogpilot_hud_renderer.py
+msgid "SET"
+msgstr "SET"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "SSH Keys"
+msgstr "Chaves SSH"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "Saturday"
+msgstr "Sábado"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Scanning Wi-Fi networks..."
+msgstr "Procurando redes Wi-Fi..."
+
+#: openpilot/system/ui/widgets/option_dialog.py
+msgid "Select"
+msgstr "Selecione"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Select a branch"
+msgstr "Selecione uma ramificação"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Select a language"
+msgstr "Selecione um idioma"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Select your car's exact model and year"
+msgstr "Selecione o modelo e o ano exatos do seu carro"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Select your car's make"
+msgstr "Selecione a marca do seu carro"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "September"
+msgstr "setembro"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Serial"
+msgstr "Número de série"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "Settings Level"
+msgstr "Nível do Menu"
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Snooze Update"
+msgstr "Adiar Atualização"
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Software"
+msgstr "Sistema"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Standard"
+msgstr "Padrão"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "Standard (tuning level)"
+msgstr "Padrão"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr "O modo Padrão é o recomendado. No modo Agressivo, o openpilot segue o veículo à frente mais de perto e acelera e freia com mais firmeza. No modo Relaxado, o openpilot mantém a mesma distância que no modo Padrão e acelera com mais suavidade. Em carros compatíveis, você pode alternar essas personalidades com o botão de distância do volante."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Stop and Go"
+msgstr "Anda e para"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Subaru Settings"
+msgstr "Configurações Subaru"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "Sunday"
+msgstr "Domingo"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "Switch"
+msgstr "Mudar"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_layout.py
+msgid "Switch to \"Developer\"? It adds settings that can make openpilot drive unsafely if they're set wrong.<br><br>If you've changed any of them before, your choices are used again. Choosing a lower level hides them and stops using them."
+msgstr "Mudar para o nível “Desenvolvedor”? Ele adiciona configurações que podem fazer o openpilot dirigir de forma insegura se estiverem erradas.<br><br>Se você já tinha alterado alguma delas, suas escolhas voltam a valer. Se depois você mudar para um nível mais baixo, essas configurações ficam ocultas e suas escolhas deixam de valer."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "System Settings"
+msgstr "Configurações do Sistema"
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "System Unresponsive"
+msgstr "Sistema sem resposta"
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "TAKE CONTROL IMMEDIATELY"
+msgstr "ASSUMA O CONTROLE IMEDIATAMENTE"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "TEMP"
+msgstr "TEMP."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "THEME"
+msgstr "TEMA"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Target Branch"
+msgstr "Branch Alvo"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Tethering Password"
+msgstr "Senha Tethering"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "That is {} of the way around the Earth."
+msgstr "Isso equivale a {} de uma volta ao redor da Terra."
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "That is {} times around the Earth."
+msgstr "Em voltas ao redor da Terra, isso dá {}."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "The newest version of the \"%1\" branch was not installed, because it does not run on your device. Your device stays on the version it has now. To switch, select another branch in the Software settings."
+msgstr "A versão mais recente da branch “%1” não foi instalada porque não funciona no seu dispositivo. O dispositivo continua com a versão atual. Para mudar, selecione outra branch na página “Sistema” das configurações."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Theme and Appearance"
+msgstr "Tema e Aparência"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_error_log.py
+msgid "There are no errors to show."
+msgstr "Não há erros para mostrar."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "This is always on in \"FrogPilot-Testing\", because drives from the people who use it show whether new features work. To stop sharing, use a different version of FrogPilot, and turn this off there if it is on."
+msgstr "Esta opção fica sempre ativada no FrogPilot-Testing, porque as viagens de quem o usa mostram se os novos recursos funcionam. Para parar de compartilhar, use outra versão do FrogPilot e, se esta opção estiver ativada nela, desative-a."
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "This stat was added later, so it only covers your last {} of driving."
+msgstr "Esta estatística foi adicionada depois, então só abrange suas viagens mais recentes, que somam {} de condução."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "This switch does not change how your device signs in to FrogPilot's server, FrogPilot's software crash reports, or what your device sends to comma, the company that makes it. Learn more at FrogPilot.com/privacy."
+msgstr "Esta opção não altera a forma como seu dispositivo se identifica no servidor do FrogPilot, os relatórios de falhas do software do FrogPilot nem o que seu dispositivo envia à comma, a empresa que o fabrica. Saiba mais em FrogPilot.com/privacy."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "Thursday"
+msgstr "Quinta-feira"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time Driven"
+msgstr "Tempo de Condução"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time Driving Manually"
+msgstr "Tempo de Condução Manual"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time Stopped"
+msgstr "Tempo Parado"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time With \"Aggressive\" Personality"
+msgstr "Tempo com a Personalidade “Agressivo”"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time With \"Relaxed\" Personality"
+msgstr "Tempo com a Personalidade “Relaxado”"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time With \"Standard\" Personality"
+msgstr "Tempo com a Personalidade “Padrão”"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time With a Car Ahead"
+msgstr "Tempo com um Carro à Frente"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time With a Turn Signal On"
+msgstr "Tempo com a Seta Acionada"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time openpilot Controlled the Speed"
+msgstr "Controle da Velocidade pelo openpilot"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time openpilot Was Steering"
+msgstr "Controle da Direção pelo openpilot"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time spent stopped is included, such as at red lights, so this comes out lower than the speed you usually drive."
+msgstr "O cálculo inclui o tempo parado, como em semáforos vermelhos, então o resultado fica abaixo da sua velocidade habitual."
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "Time your car was moving while openpilot saw a vehicle ahead, near or far. openpilot does not have to be driving, and time spent stopped does not count."
+msgstr "Tempo em que seu carro esteve em movimento enquanto o openpilot detectava um veículo à frente, perto ou longe. O openpilot não precisa estar dirigindo, e o tempo parado não conta."
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Toggles"
+msgstr "Alternativas"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Toyota/Lexus Settings"
+msgstr "Configurações Toyota/Lexus"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "Tuesday"
+msgstr "Terça-feira"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "UI Debug Mode"
+msgstr "Modo de depuração da interface do usuário"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "UNINSTALL"
+msgstr "DESINSTALAR"
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "UPDATE"
+msgstr "ATUALIZAR"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Uninstall"
+msgstr "Desinstalar"
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "Unknown"
+msgstr "Desconhecido"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Unlock"
+msgstr "Destravar"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update check needed. Connect to the internet to check for updates. If you don't connect, openpilot won't engage in %1."
+msgstr "Verificação de atualizações necessária. Conecte-se à internet para verificar se há atualizações. Se você não se conectar em até %1, não será possível engajar o openpilot."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update failed. Ensure the software is correctly installed. Uninstall and re-install if this error persists, or reflash the device at flash.comma.ai."
+msgstr "Falha na atualização. Verifique se o software está instalado corretamente. Se o erro persistir, desinstale e reinstale o software ou regrave o sistema operacional do dispositivo em flash.comma.ai."
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Updates are only downloaded while the car is off."
+msgstr "Atualizações são baixadas apenas com o carro desligado."
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Upgrade Now"
+msgstr "Atualizar Agora"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Upload data from the cabin camera and help improve the driver monitoring algorithm."
+msgstr "Envie dados da câmera da cabine e ajude a melhorar o algoritmo de monitoramento do motorista."
+
+#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_setup.py
+msgid "Uploads Paused"
+msgstr "Envios Pausados"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Uploads ignored. Uploads are being ignored due to a potential safety policy violation. Contact comma.ai/support if you believe this was made in error."
+msgstr "Uploads ignorados. Os uploads estão sendo ignorados devido a uma possível violação da política de segurança. Entre em contato com o suporte em comma.ai/support se você acredita que houve um erro."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Use Metric System"
+msgstr "Usar Sistema Métrico"
+
+#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_offroad_alerts.py
+msgid "Use openpilot Without Pedal"
+msgstr "Usar o openpilot sem comma Pedal"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature."
+msgstr "Use o sistema openpilot para controle de cruzeiro adaptativo e assistência ao motorista para manutenção de faixa. Sua atenção é necessária o tempo todo para usar esse recurso."
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "VEHICLE"
+msgstr "VEÍCULO"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "VEHICLE SETTINGS"
+msgstr "CONFIGURAÇÕES DO VEÍCULO"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "VIEW"
+msgstr "VER"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "Vehicle Settings"
+msgstr "Configurações do Veículo"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid "WARNING: openpilot cannot tell if a child, a pet, or your keys are still in the car. Always take them with you, and keep a spare key outside the car."
+msgstr "AVISO: o openpilot não tem como saber se suas chaves, uma criança ou um animal de estimação ainda estão dentro do carro. Leve-os sempre com você e mantenha uma chave reserva fora do carro."
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "Waiting to start"
+msgstr "Aguardando para iniciar"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Warning: This grants SSH access to all public keys in your GitHub settings. Never enter a GitHub username other than your own. A comma employee will NEVER ask you to add their GitHub username."
+msgstr "Aviso: isso concede acesso SSH a todas as chaves públicas nas suas configurações do GitHub. Nunca digite um nome de usuário do GitHub que não seja o seu. Um funcionário da comma NUNCA pedirá que você adicione o nome de usuário do GitHub dele."
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "Wednesday"
+msgstr "Quarta-feira"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Welcome to FrogPilot"
+msgstr "Bem-vindo ao FrogPilot"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_onboarding.py
+msgid "When \"Help Improve FrogPilot\" is on, your device sends FrogPilot's developer a log of every drive, with your speed, steering, pedals, other car data, any openpilot errors, and each warning to pay attention. Your settings, lifetime driving stats, and nearest large city are sent too.<br><br>Your device first removes video, sound, GPS location, your email, and the part of your VIN that only your car has. On cars where this could not be checked, such as MG and Nissan, location or the full VIN could still get through. Speed and steering stay in, so someone who knows what city a drive was in could work out the route. Learn more at FrogPilot.com/privacy.<br><br>FrogPilot does not sell your data. The services used to build and run FrogPilot can handle parts of it. Logs are stored under your device's ID and deleted within 9 days of being sent, or later if the developer still needs them. Logs are only sent while your car is off, about 400 MB per hour of driving, over Ethernet or Wi-Fi, including phone hotspots not marked as metered."
+msgstr "Com a opção “Ajudar a Melhorar o FrogPilot” ativada, seu dispositivo envia ao desenvolvedor do FrogPilot um registro dos dados de cada viagem, com velocidade, movimentos do volante, uso dos pedais, outros dados do carro, eventuais erros do openpilot e cada alerta para prestar atenção. Suas configurações, estatísticas de condução desde a instalação do FrogPilot e a cidade grande mais próxima de você também são enviadas.<br><br>Antes do envio, seu dispositivo remove do registro o vídeo, o áudio, a localização por GPS, seu e-mail e a parte do número do chassi (VIN) que só o seu carro tem. Nos carros em que essa remoção não pôde ser verificada, como os da MG e da Nissan, a localização por GPS ou o número completo do chassi ainda podem acabar sendo enviados. A velocidade e os movimentos do volante continuam no registro, então quem souber em que cidade uma viagem foi feita pode descobrir o trajeto. Saiba mais em FrogPilot.com/privacy.<br><br>O FrogPilot não vende seus dados. Os serviços de terceiros usados para desenvolver e operar o FrogPilot podem processar parte desses dados. Os registros são armazenados com o ID do seu dispositivo e excluídos em até 9 dias após o envio, ou mais tarde se o desenvolvedor ainda precisar deles. Eles têm cerca de 400 MB por hora de condução e só são enviados com o carro desligado, por Ethernet ou Wi-Fi, inclusive por hotspots de telefone não marcados como rede limitada."
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "When enabled, pressing the accelerator pedal will disengage openpilot."
+msgstr "Quando ativado, pressionar o pedal do acelerador desengajará o openpilot."
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "Wi-Fi"
+msgstr "Wi‑Fi"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Wi-Fi Network Metered"
+msgstr "Rede Wi-Fi limitada"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "With openpilot"
+msgstr "Com o openpilot"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/settings/frogpilot_menu.py
+msgid ""
+"With this on, no video, sound, driving logs, or software logs are saved.\n"
+"The cabin camera and the microphone record nothing either.\n"
+"It stays on until you turn it off, even after a restart.\n"
+"After an accident, you have no video of what happened.\n"
+"It is much harder for comma or FrogPilot to help you.\n"
+"Earlier drives stay on your device until it needs the space.\n"
+"Earlier drives are still sent unless \"Pause Uploads\" is \"On\".\n"
+"Software crash reports, stats, and a short startup log are still saved.\n"
+"The startup log can include your location, and is sent like a drive.\n"
+"Software crash reports are still sent to FrogPilot.\n"
+"\"Help Improve FrogPilot\" still sends stats, settings, and nearest large city."
+msgstr ""
+"Com esta opção ativada, nenhum vídeo, áudio, registro de condução ou do software é salvo.\n"
+"A câmera da cabine e o microfone também não gravam nada.\n"
+"Continua ativada até você desativá-la, mesmo depois de reiniciar.\n"
+"Depois de um acidente, você não tem nenhum vídeo do que aconteceu.\n"
+"Fica muito mais difícil para a comma ou o FrogPilot ajudar você.\n"
+"Viagens anteriores ficam no dispositivo até ele precisar do espaço.\n"
+"Viagens anteriores ainda são enviadas, a menos que “Pausar Envios” esteja em “Ativado”.\n"
+"Relatórios de falhas do software, estatísticas e um registro curto de inicialização ainda são salvos.\n"
+"O registro de inicialização pode incluir sua localização e é enviado como as viagens.\n"
+"Relatórios de falhas do software ainda são enviados ao FrogPilot.\n"
+"“Ajudar a Melhorar o FrogPilot” ainda envia estatísticas, configurações e a cidade grande mais próxima."
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Wrong password"
+msgstr "Senha errada"
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "You must accept the Terms and Conditions in order to use openpilot."
+msgstr "Você deve aceitar os Termos e Condições para usar o openpilot."
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "You must accept the Terms and Conditions to use openpilot. Read the latest terms at https://comma.ai/terms before continuing."
+msgstr "Você deve aceitar os Termos e Condições para usar o openpilot. Leia os termos mais recentes em https://comma.ai/terms antes de continuar."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Your SmartDSU's old software stops openpilot on long drives. The SmartDSU is the add-on part in your car that lets openpilot control the gas and brakes. About 71 minutes after you start the car, openpilot stops steering, accelerating, and braking, with no early warning. Your screen shows \"TAKE CONTROL IMMEDIATELY\" and \"Harness Relay Malfunction\", and you must take over at once. Your brake pedal still works, but your car's own Automatic Emergency Braking (AEB) can stop working, even if you were not using openpilot. To avoid this, park and turn the car off and on before the 71 minutes are up. If it happens, do the same as soon as you can park safely. Newer software for the SmartDSU should fix this, but updating openpilot does not. Some SmartDSUs may not be able to use it, so ask whoever made or sold yours. After the SmartDSU is updated, this notice goes away when you start your next drive."
+msgstr "O software antigo da sua SmartDSU desativa o openpilot em viagens longas. A SmartDSU é o acessório instalado no seu carro que permite ao openpilot controlar o acelerador e os freios. Cerca de 71 minutos depois que você liga o carro, o openpilot para de controlar a direção, de acelerar e de frear, sem aviso prévio. A tela mostra “TAKE CONTROL IMMEDIATELY” e “Harness Relay Malfunction”, e você precisa assumir o controle imediatamente. O pedal do freio continua funcionando, mas a frenagem automática de emergência (AEB) do seu carro pode parar de funcionar, mesmo que você não esteja usando o openpilot. Para evitar isso, antes que os 71 minutos se completem, estacione, desligue o carro e ligue-o novamente. Se isso acontecer, siga os mesmos passos assim que puder estacionar com segurança. Um software mais recente para a SmartDSU deve corrigir o problema, mas atualizar o openpilot não o corrige. Algumas SmartDSUs talvez não consigam usar esse software, então consulte quem fabricou ou vendeu a sua. Depois que a SmartDSU for atualizada, este aviso desaparecerá quando você iniciar a próxima viagem."
+
+#: openpilot/frogpilot/selfdrive/ui/widgets/frogpilot_setup.py
+msgid "Your drives are not being sent automatically. To send them, turn off \"Pause Uploads\" in settings."
+msgstr "Suas viagens não estão sendo enviadas automaticamente. Para enviá-las, desative “Pausar Envios” nas configurações."
+
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "camera starting"
+msgstr "câmera iniciando"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "checking..."
+msgstr "verificando..."
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime"
+msgstr "comma prime"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "default"
+msgstr "padrão"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "down"
+msgstr "para baixo"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "downloading..."
+msgstr "baixando..."
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "failed to check for update"
+msgstr "falha ao verificar atualização"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "finalizing update..."
+msgstr "finalizando atualização..."
+
+#: openpilot/system/ui/widgets/network.py
+msgid "for \"{}\""
+msgstr "para \"{}\""
+
+#: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "km/h"
+msgstr "km/h"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "lateral"
+msgstr "lateral"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "leave blank for automatic configuration"
+msgstr "deixe em branco para configuração automática"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "left"
+msgstr "à esquerda"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "longitudinal"
+msgstr "longitudinal"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "metered"
+msgstr "limitados"
+
+#: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "mph"
+msgstr "mph"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "never"
+msgstr "nunca"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "now"
+msgstr "agora"
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "openpilot Longitudinal Control (Alpha)"
+msgstr "Controle Longitudinal do openpilot (Alpha)"
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "openpilot Unavailable"
+msgstr "openpilot Indisponível"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "openpilot does not recognize your car, so it only records your drives. If your exact car is in FrogPilot's list, you can select it yourself. In settings, open \"FrogPilot\", then \"VEHICLE SETTINGS\" beside \"Vehicle Settings\", then \"Car Model\"."
+msgstr "O openpilot não reconhece o seu carro, então apenas grava suas viagens. Se a lista do FrogPilot tiver exatamente o seu carro, você pode selecioná-lo manualmente. Nas configurações, abra “FrogPilot”, toque no botão “CONFIGURAÇÕES DO VEÍCULO” ao lado de “Configurações do Veículo” e, por fim, abra “Modelo do Carro”."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on."
+msgstr "O openpilot se calibra continuamente, então raramente é necessário redefinir a calibração. Redefinir a calibração reiniciará o openpilot se o carro estiver ligado."
+
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+msgid ""
+"openpilot learns to drive by watching humans, like you, drive.\n"
+"\n"
+"Firehose Mode allows you to maximize your training data uploads to improve openpilot's driving models. More data means bigger models, which means better driving."
+msgstr ""
+"O openpilot aprende a dirigir observando humanos, como você, dirigirem.\n"
+"\n"
+"O Modo Firehose permite maximizar seus envios de dados de treinamento para melhorar os modelos de condução do openpilot. Mais dados significam modelos maiores, o que resulta em uma condução melhor."
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
+msgstr "o openpilot requer que o dispositivo seja montado dentro de 4° para a esquerda ou direita e dentro de 5° para cima ou 9° para baixo."
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "openpilot slows this car without using the brakes. This is normal for this car. openpilot lets off the accelerator instead, which slows this car less than hard braking. It may slow less when the battery is nearly full or cold. It can slow for curves and stop for traffic, red lights, and stop signs, but it can miss any of them. It often slows too late to stop at a red light, or when the car ahead brakes hard, so you must brake. Do not wait for a warning. Pressing the brake pedal or using the regen paddle turns openpilot off, steering included."
+msgstr "O openpilot reduz a velocidade deste carro sem usar os freios. Isso é normal neste carro. Em vez de frear, o openpilot solta o acelerador, o que desacelera este carro menos do que uma frenagem forte. A desaceleração pode ser menor quando a bateria está fria ou quase cheia. O openpilot pode reduzir a velocidade em curvas e parar diante de veículos, semáforos vermelhos e placas de pare, mas pode deixar de detectar qualquer um deles. Muitas vezes, ele reduz a velocidade tarde demais para parar em um semáforo vermelho ou quando o carro à frente freia com força, então você precisa frear. Não espere por um aviso. Pisar no pedal do freio ou usar a alavanca de frenagem regenerativa desativa o openpilot, inclusive o controle da direção."
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
+msgid ""
+"paused by\n"
+"\"Pause Uploads\""
+msgstr ""
+"pausado pela opção\n"
+"“Pausar Envios”"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "right"
+msgstr "à direita"
+
+#: openpilot/system/ui/widgets/network.py
+msgid "unmetered"
+msgstr "ilimitados"
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "up"
+msgstr "para cima"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "up to date, last checked never"
+msgstr "atualizado, última verificação: nunca"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "up to date, last checked {}"
+msgstr "atualizado, última verificação: {}"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "update available"
+msgstr "atualização disponível"
+
+#: openpilot/frogpilot/selfdrive/ui/layouts/frogpilot_home.py
+msgid "{weekday}, {month} {day}"
+msgstr "{weekday}, {day} de {month}"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{} ({})"
+msgstr "{} ({})"
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "{} ALERT"
+msgid_plural "{} ALERTS"
+msgstr[0] "{} ALERTA"
+msgstr[1] "{} ALERTAS"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "{} day ago"
+msgid_plural "{} days ago"
+msgstr[0] "{} dia atrás"
+msgstr[1] "{} dias atrás"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{} foot"
+msgid_plural "{} feet"
+msgstr[0] "{} pé"
+msgstr[1] "{} pés"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{} hour"
+msgid_plural "{} hours"
+msgstr[0] "{} hora"
+msgstr[1] "{} horas"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "{} hour ago"
+msgid_plural "{} hours ago"
+msgstr[0] "{} hora atrás"
+msgstr[1] "{} horas atrás"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{} km"
+msgstr "{} km"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{} m/s²"
+msgstr "{} m/s²"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{} meter"
+msgid_plural "{} meters"
+msgstr[0] "{} metro"
+msgstr[1] "{} metros"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{} mile"
+msgid_plural "{} miles"
+msgstr[0] "{} milha"
+msgstr[1] "{} milhas"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{} minute"
+msgid_plural "{} minutes"
+msgstr[0] "{} minuto"
+msgstr[1] "{} minutos"
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "{} minute ago"
+msgid_plural "{} minutes ago"
+msgstr[0] "{} minuto atrás"
+msgstr[1] "{} minutos atrás"
+
+#: openpilot/frogpilot/common/frogpilot_stats.py
+msgid "{}%"
+msgstr "{}%"
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "← Back"
+msgstr "← Voltar"
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ SUBSCRIBED"
+msgstr "✓ ASSINADO"
+
