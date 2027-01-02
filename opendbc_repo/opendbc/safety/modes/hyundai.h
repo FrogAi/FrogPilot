@@ -268,6 +268,8 @@ static bool hyundai_tx_hook(const CANPacket_t *msg) {
 }
 
 static safety_config hyundai_init(uint16_t param) {
+  const uint16_t HYUNDAI_PARAM_SEND_MDPS12 = 32768U;
+
   static const CanMsg HYUNDAI_LONG_TX_MSGS[] = {
     HYUNDAI_LONG_COMMON_TX_MSGS(0)
     {0x38D, 0, 8, .check_relay = false},  // FCA11 Bus 0
@@ -302,6 +304,12 @@ static safety_config hyundai_init(uint16_t param) {
     {0x50, 0, 16, .check_relay = true},   // LKAS Bus 0
     {0x2A4, 0, 24, .check_relay = true},  // CAM_0x2A4 Bus 0
     {0x4F1, 1, 4, .check_relay = false},  // CLU11 Bus 1
+  };
+
+  // the camera gets the MDPS status with the torque interface idle
+  static const CanMsg HYUNDAI_SEND_MDPS12_TX_MSGS[] = {
+    HYUNDAI_COMMON_TX_MSGS(0)
+    {0x251, 2, 8, .check_relay = true},  // MDPS12 Bus 2
   };
 
   hyundai_common_init(param);
@@ -379,7 +387,11 @@ static safety_config hyundai_init(uint16_t param) {
       HYUNDAI_FCEV_GAS_ADDR_CHECK
     };
 
-    SET_TX_MSGS(HYUNDAI_TX_MSGS, ret);
+    if (GET_FLAG(param, HYUNDAI_PARAM_SEND_MDPS12)) {
+      SET_TX_MSGS(HYUNDAI_SEND_MDPS12_TX_MSGS, ret);
+    } else {
+      SET_TX_MSGS(HYUNDAI_TX_MSGS, ret);
+    }
     if (safety_setup.hyundai_fcev_gas_signal) {
       SET_RX_CHECKS(hyundai_fcev_rx_checks, ret);
     } else {

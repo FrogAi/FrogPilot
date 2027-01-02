@@ -232,6 +232,10 @@ class CarController(CarControllerBase):
                                                 hud_control.leftLaneVisible, hud_control.rightLaneVisible,
                                                 left_lane_warning, right_lane_warning))
 
+    # 100 Hz MDPS status for the camera, on the G90s whose radar sends FCA11
+    if self.car_fingerprint == CAR.GENESIS_G90 and self.CP.flags & HyundaiFlags.USE_FCA and not self.CP.openpilotLongitudinalControl:
+      can_sends.append(hyundaican.create_mdps12(self.packer, self.frame, CS.mdps12, self.CAN))
+
     # Button messages
     if not self.CP.openpilotLongitudinalControl:
       if self.cancel_counter > CANCEL_BUTTON_DELAY_FRAMES:

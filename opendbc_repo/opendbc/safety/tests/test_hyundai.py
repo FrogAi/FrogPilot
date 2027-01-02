@@ -186,6 +186,17 @@ class TestHyundaiSafetyFCEV(TestHyundaiSafety):
     return self.packer.make_can_msg_safety("FCEV_ACCELERATOR", 0, values)
 
 
+class TestHyundaiSafetySendMDPS12(TestHyundaiSafety):
+  SAFETY_PARAM = HyundaiSafetyFlags.SEND_MDPS12
+
+  TX_MSGS = [[0x340, 0], [0x4F1, 0], [0x485, 0], [0x251, 2]]
+  RELAY_MALFUNCTION_ADDRS = {0: (0x340, 0x485), 2: (0x251,)}  # LKAS11, LFAHDA_MFC, MDPS12
+  FWD_BLACKLISTED_ADDRS = {2: [0x340, 0x485], 0: [0x251]}
+
+  def test_mdps12_allowed(self):
+    self.assertTrue(self._tx(self.packer.make_can_msg_safety("MDPS12", 2, {})))
+
+
 class TestHyundaiLegacySafety(TestHyundaiSafety):
   SAFETY_MODEL = CarParams.SafetyModel.hyundaiLegacy
 
