@@ -1,4 +1,3 @@
-import configparser
 import glob
 import json
 import os
@@ -8,14 +7,19 @@ import time
 from functools import cached_property, lru_cache
 from pathlib import Path
 
+from jeepney import DBusAddress
+from jeepney.io.blocking import open_dbus_connection
+from jeepney.wrappers import Properties
+
 from openpilot.cereal import log
 from openpilot.common.esim.base import WEBBING_ICCID_PREFIX
-from openpilot.common.utils import sudo_read, sudo_write
+from openpilot.common.utils import sudo_write
 from openpilot.common.gpio import gpio_set, gpio_init, get_irqs_for_action
 from openpilot.common.esim.base import LPABase
 from openpilot.common.hardware.base import HardwareBase, ThermalConfig, ThermalZone
 from openpilot.common.hardware.comma.pins import GPIO
 from openpilot.common.hardware.comma.amplifier import Amplifier
+from openpilot.system.ui.lib.networkmanager import NM, NM_IFACE, NM_PATH
 
 MODEM_STATE_PATH = "/dev/shm/modem"
 
@@ -231,31 +235,9 @@ class HardwareComma(HardwareBase):
       return Params().get_bool("GsmMetered")
     try:
       if network_type == NetworkType.wifi:
-        ssid = wpa_supplicant_cmd("STATUS").get("ssid", "")
-        if ssid:
-          # wpa_supplicant escapes non-printable bytes as \xNN; NM keyfile stores ASCII SSIDs as a literal and others as a byte;byte; list
-          ssid_bytes = ssid.encode().decode('unicode_escape').encode('latin-1')
-          ssid_keyfile_list = ';'.join(str(b) for b in ssid_bytes) + ';'
-
-          nm_dirs = ("/run/NetworkManager/system-connections", "/data/etc/NetworkManager/system-connections")
-          for fpath in (p for d in nm_dirs for p in Path(d).glob("*.nmconnection")):
-            raw = sudo_read(str(fpath))
-            if not raw:
-              continue
-            cp = configparser.ConfigParser(interpolation=None)
-            try:
-              cp.read_string(raw)
-              keyfile_ssid = cp.get("wifi", "ssid", fallback="")
-              if keyfile_ssid != ssid and keyfile_ssid != ssid_keyfile_list:
-                continue
-              metered = cp.getint("connection", "metered", fallback=0)
-            except (configparser.Error, ValueError):
-              continue
-            if metered == 1:  # NM_METERED_YES
-              return True
-            if metered == 2:  # NM_METERED_NO
-              return False
-            break
+        with open_dbus_connection(bus="SYSTEM") as conn:
+          reply = conn.send_and_get_reply(Properties(DBusAddress(NM_PATH, bus_name=NM, interface=NM_IFACE)).get("Metered"), timeout=0.2)
+          return reply.body[0][1] in (1, 3)  # NM_METERED_YES, or NM_METERED_GUESS_YES, since Android hotspots announce it
     except Exception:
       pass
 
