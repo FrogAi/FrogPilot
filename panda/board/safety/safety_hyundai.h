@@ -78,6 +78,12 @@ const CanMsg HYUNDAI_CAN_CANFD_BLENDED_HDA2_TX_MSGS[] = {
   {0x4F1, 1, 4},   // CLU11 Bus 1
 };
 
+// the camera gets the MDPS status with the torque interface idle
+const CanMsg HYUNDAI_SEND_MDPS12_TX_MSGS[] = {
+  HYUNDAI_COMMON_TX_MSGS(0)
+  {0x251, 2, 8},  // MDPS12 Bus 2
+};
+
 #define HYUNDAI_COMMON_RX_CHECKS(legacy, pt_bus)                                                                                              \
   {.msg = {{0x260, (pt_bus), 8, .check_checksum = true, .max_counter = 3U, .frequency = 100U},                                       \
            {0x371, (pt_bus), 8, .frequency = 100U}, { 0 }}},                                                                         \
@@ -148,7 +154,10 @@ RxCheck hyundai_legacy_rx_checks[] = {
   HYUNDAI_SCC12_ADDR_CHECK(0)
 };
 
+const int HYUNDAI_PARAM_SEND_MDPS12 = 32768;
+
 bool hyundai_legacy = false;
+bool hyundai_send_mdps12 = false;
 
 
 static uint8_t hyundai_get_counter(const CANPacket_t *to_push) {
@@ -307,6 +316,11 @@ static void hyundai_rx_hook(const CANPacket_t *to_push) {
   if (hyundai_canfd_hda2 && (bus == 0)) {
     generic_rx_checks((addr == 0x50) || (addr == 0x2A4));
   }
+
+  // ensure the car's MDPS status stays blocked from the camera
+  if (hyundai_send_mdps12 && (bus == 2)) {
+    generic_rx_checks(addr == 0x251);
+  }
 }
 
 static bool hyundai_tx_hook(const CANPacket_t *to_send) {
@@ -384,7 +398,11 @@ static int hyundai_fwd_hook(int bus_num, int addr) {
 
   // forward cam to ccan and viceversa, except lkas cmd
   if (bus_num == 0) {
-    bus_fwd = 2;
+    // the camera gets our MDPS status
+    bool is_mdps_msg = (addr == 0x251) && hyundai_send_mdps12;
+    if (!is_mdps_msg) {
+      bus_fwd = 2;
+    }
   }
 
   if (bus_num == 2) {
@@ -408,6 +426,7 @@ static safety_config hyundai_init(uint16_t param) {
   hyundai_common_init(param);
   hyundai_legacy = false;
   hyundai_canfd_hda2 = hyundai_canfd_hda2 && hyundai_can_canfd_blended;
+  hyundai_send_mdps12 = GET_FLAG(param, HYUNDAI_PARAM_SEND_MDPS12) && !hyundai_camera_scc && !hyundai_can_canfd_blended && !hyundai_longitudinal;
 
   safety_config ret;
   if (hyundai_can_canfd_blended) {
@@ -437,7 +456,11 @@ static safety_config hyundai_init(uint16_t param) {
       SET_TX_MSGS(HYUNDAI_CAMERA_SCC_TX_MSGS, ret);
     }
   } else {
-    SET_TX_MSGS(HYUNDAI_TX_MSGS, ret);
+    if (hyundai_send_mdps12) {
+      SET_TX_MSGS(HYUNDAI_SEND_MDPS12_TX_MSGS, ret);
+    } else {
+      SET_TX_MSGS(HYUNDAI_TX_MSGS, ret);
+    }
     if (hyundai_fcev_gas_signal) {
       SET_RX_CHECKS(hyundai_fcev_rx_checks, ret);
     } else {
@@ -454,6 +477,7 @@ static safety_config hyundai_legacy_init(uint16_t param) {
   hyundai_camera_scc = false;
   hyundai_can_canfd_blended = false;
   hyundai_canfd_hda2 = false;
+  hyundai_send_mdps12 = false;
   return BUILD_SAFETY_CFG(hyundai_legacy_rx_checks, HYUNDAI_TX_MSGS);
 }
 

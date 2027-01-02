@@ -134,6 +134,20 @@ def create_clu11(packer, frame, clu11, button, CP, CAN):
   return packer.make_can_msg("CLU11", bus, values)
 
 
+def create_mdps12(packer, frame, mdps12, CAN):
+  # The radar's collision warning faults when the camera sees the MDPS torque interface active for another controller,
+  # so the camera gets the MDPS status with that interface idle
+  values = mdps12 | {
+    "CF_Mdps_ToiUnavail": 1,
+    "CF_Mdps_ToiActive": 0,
+    "CF_Mdps_MsgCount2": frame % 0x100,
+    "CF_Mdps_Chksum2": 0,
+  }
+  # Checksum of all other bytes
+  values["CF_Mdps_Chksum2"] = sum(packer.make_can_msg("MDPS12", CAN.CAM, values)[2]) % 256
+  return packer.make_can_msg("MDPS12", CAN.CAM, values)
+
+
 def create_lfahda_mfc(packer, frame, enabled, CP, CAN, hda_set_speed=0):
   if CP.flags & HyundaiFlags.CAN_CANFD_BLENDED:
     return packer.make_can_msg("LFAHDA_MFC", CAN.ECAN, {

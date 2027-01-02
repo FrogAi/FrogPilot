@@ -170,6 +170,8 @@ class CarInterface(CarInterfaceBase):
 
     if ret.openpilotLongitudinalControl:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_LONG
+    elif candidate == CAR.GENESIS_G90 and ret.flags & HyundaiFlags.USE_FCA:
+      ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_SEND_MDPS12
     if ret.flags & HyundaiFlags.HYBRID:
       ret.safetyConfigs[-1].safetyParam |= Panda.FLAG_HYUNDAI_HYBRID_GAS
     elif ret.flags & HyundaiFlags.EV:
