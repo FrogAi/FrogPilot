@@ -81,6 +81,20 @@ class TestRivianController:
 
     assert statuses == [1, 1, 1, 1, 1, 0, 2, 1]
 
+  @pytest.mark.parametrize("gen2", [False, True])
+  def test_driver_override(self, gen2):
+    CI, packer = setup_car(gen2=gen2)
+    CC = car.CarControl.new_message(enabled=True, latActive=True, actuators={"steer": 1.})
+
+    for hands_on_level, steering in ((1, True), (2, gen2), (3, gen2), (1, True)):
+      update(CI, CC, [packer.make_can_msg("EPAS_SystemStatus", 0, {"EPAS_HandsOnLevel": hands_on_level, "EPAS_TorsionBarTorque": 0})])
+      _, sends = CI.apply(CC.as_reader(), 0)
+
+      command = decode(sends, "ACM_lkaHbaCmd", 0)
+
+      assert command["ACM_lkaActToi"] == [steering], hands_on_level
+      assert (command["ACM_lkaStrToqReq"][0] > 0) == steering, hands_on_level
+
   def test_late_cruise_status(self):
     CI, packer = setup_car()
     CC = car.CarControl.new_message()

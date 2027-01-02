@@ -19,17 +19,20 @@ class CarController(CarControllerBase):
     actuators = CC.actuators
     can_sends = []
 
+    # Rivian EPS stops steering on heavy driver override, and only starts again once the driver eases off and we've released the request
+    lat_active = CC.latActive and CS.hands_on_level < 2
+
     apply_steer = 0
     steer_max = round(float(np.interp(CS.out.vEgoRaw, CarControllerParams.STEER_MAX_LOOKUP[0],
                                       CarControllerParams.STEER_MAX_LOOKUP[1])))
-    if CC.latActive:
+    if lat_active:
       new_steer = int(round(CC.actuators.steer * steer_max))
       apply_steer = apply_driver_steer_torque_limits(new_steer, self.apply_steer_last,
                                                      CS.out.steeringTorque, CarControllerParams, steer_max)
 
     # send steering command
     self.apply_steer_last = apply_steer
-    can_sends.append(create_lka_steering(self.packer, self.frame, CS.acm_lka_hba_cmd, apply_steer, CC.enabled, CC.latActive))
+    can_sends.append(create_lka_steering(self.packer, self.frame, CS.acm_lka_hba_cmd, apply_steer, CC.enabled, lat_active))
 
     if self.frame % 5 == 0 and not (self.CP.flags & RivianFlags.GEN2):
       can_sends.append(create_wheel_touch(self.packer, CS.sccm_wheel_touch, CC.enabled))
