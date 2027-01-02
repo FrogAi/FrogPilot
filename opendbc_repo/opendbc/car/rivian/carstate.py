@@ -13,6 +13,7 @@ class CarState(CarStateBase):
     super().__init__(CP)
     self.last_speed = V_CRUISE_MAX
 
+    self.hands_on_level = 0
     self.acm_lka_hba_cmd: dict | None = None
     self.sccm_wheel_touch: dict | None = None
     self.vdm_adas_status: list[dict] | None = None
@@ -89,6 +90,7 @@ class CarState(CarStateBase):
     # Messages needed by carcontroller
     self.acm_lka_hba_cmd = copy.copy(cp_cam.vl["ACM_lkaHbaCmd"])
     if not (self.CP.flags & RivianFlags.GEN2):
+      self.hands_on_level = cp.vl["EPAS_SystemStatus"]["EPAS_HandsOnLevel"]  # never seen above 1 on GEN2
       self.sccm_wheel_touch = copy.copy(cp.vl["SCCM_WheelTouch"])
     # This message can lag and send two messages at once, make sure we forward all of them
     adas_status_msgs = cp.vl_all["VDM_AdasSts"]
